@@ -775,7 +775,10 @@ internal sealed class SecurityService(
 
             var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             if (!TryWriteUsbKey(drive.RootPath, token, pendingBinding?.TokenHash))
+            {
+                credentials.UsbBindings.AddRange(matchingBindings);
                 return false;
+            }
 
             var binding = new UsbBindingCredential
             {
@@ -790,6 +793,7 @@ internal sealed class SecurityService(
                 return true;
             }
 
+            logger.LogWarning("USB binding credentials could not be persisted.");
             credentials.UsbBindings.Remove(binding);
             credentials.UsbBindings.AddRange(matchingBindings);
             TryDeleteUsbKeyAtPath(drive.RootPath, binding.TokenHash);
@@ -1374,7 +1378,10 @@ internal sealed class SecurityService(
             {
                 if (expectedExistingTokenHash is null ||
                     !MarkerTokenMatches(path, expectedExistingTokenHash))
+                {
+                    logger.LogWarning("Refusing to replace an existing USB binding marker that does not match a pending local binding.");
                     return false;
+                }
 
                 // The marker belongs to a locally revoked binding. Clear its
                 // hidden/system attributes before replacing it on rebind.
@@ -1388,15 +1395,18 @@ internal sealed class SecurityService(
             if (_bindingMarker.TryHide(path))
                 return true;
 
+            logger.LogWarning("The USB binding marker was written but could not be hidden.");
             TryDeleteFile(path);
             return false;
         }
-        catch (IOException)
+        catch (IOException exception)
         {
+            logger.LogWarning(exception, "Failed to write the USB binding marker to removable storage.");
             return false;
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException exception)
         {
+            logger.LogWarning(exception, "Writing the USB binding marker was denied.");
             return false;
         }
         finally

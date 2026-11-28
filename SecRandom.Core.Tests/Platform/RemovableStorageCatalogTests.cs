@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Platforms.Linux;
 using SecRandom.Platforms.MacOs;
+using SecRandom.Platforms.Windows;
 using SecRandom.Services.Security;
 
 namespace SecRandom.Core.Tests.Platform;
@@ -86,6 +87,27 @@ public class RemovableStorageCatalogTests
 
         Assert.Equal(string.Empty, device.DriveLetter);
         Assert.DoesNotContain("/run/media/user/private-usb", device.DriveLetter, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WindowsBindingMarker_WhenSystemAttributeIsRejected_FallsBackToHidden()
+    {
+        var attributes = FileAttributes.Normal;
+
+        var hidden = WindowsRemovableStorageBindingMarker.TryHide(
+            "marker",
+            _ => attributes,
+            (_, requested) =>
+            {
+                if ((requested & FileAttributes.System) != 0)
+                    throw new IOException("System attribute is unsupported.");
+
+                attributes = requested;
+            });
+
+        Assert.True(hidden);
+        Assert.True(attributes.HasFlag(FileAttributes.Hidden));
+        Assert.False(attributes.HasFlag(FileAttributes.System));
     }
 
     private sealed class TestRemovableStorageCatalog(params RemovableStorageDevice[] devices) : IRemovableStorageCatalog
