@@ -217,7 +217,9 @@ public partial class MoreSettingsPage : UserControl, INotifyPropertyChanged
         if (target is null)
             return;
 
-        var page = sender is Control control ? TopLevel.GetTopLevel(control) : null;
+        // MenuItem belongs to the flyout PopupRoot, which has no OverlayLayer for dialogs.
+        // Resolve the actual window from this settings page instead.
+        var page = TopLevel.GetTopLevel(this);
         var result = await new FAContentDialog
         {
             Title = MoreResources.M_ClearOverview_Title,

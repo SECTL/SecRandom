@@ -54,6 +54,7 @@ public partial class FloatingWindow : Window
     private PixelPoint _dockDragStartPosition;
     private PixelPoint _windowDragStartScreenPoint;
     private PixelPoint _windowDragStartPosition;
+    private IPointer? _windowDragPointer;
     private Screen? _windowDragScreen;
     private bool _windowDragStartedByMouse;
     private PixelRect? _dockWorkingArea;
@@ -136,7 +137,7 @@ public partial class FloatingWindow : Window
         AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerCaptureLostEvent, OnDockPointerCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerCaptureLostEvent, OnFloatingWindowPointerCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
         ViewModel.Config.FloatingWindowSettings.PropertyChanged += FloatingWindowSettings_OnPropertyChanged;
         ViewModel.Config.LinkageSettings.PropertyChanged += LinkageSettings_OnPropertyChanged;
         _linkageService.StateChanged += LinkageServiceOnStateChanged;
@@ -1179,6 +1180,7 @@ public partial class FloatingWindow : Window
                 _isPendingWindowDrag = true;
                 _isMovingWindow = false;
                 _isNativeWindowDrag = true;
+                _windowDragPointer = e.Pointer;
                 _nativeWindowDragStartPosition = Position;
                 BeginMoveDrag(e);
                 return;
@@ -1187,6 +1189,7 @@ public partial class FloatingWindow : Window
             ++_snapAnimationRevision;
             _isPendingWindowDrag = true;
             _isMovingWindow = false;
+            _windowDragPointer = e.Pointer;
             // 记住这次按下是鼠标还是手指：手指的抖动比鼠标大得多，拖动阈值与"丢松手"兜底
             // 都只对真正是鼠标的那次按下生效，避免触控拖动被抬起键的兜底逻辑提前收尾。
             _windowDragStartedByMouse = e.Pointer.Type == PointerType.Mouse;
@@ -1216,6 +1219,9 @@ public partial class FloatingWindow : Window
         if (TryHandleQuickPickPointerMoved(e))
             return;
 
+        if (_isPendingWindowDrag && !ReferenceEquals(e.Pointer, _windowDragPointer))
+            return;
+
         if (_isNativeWindowDrag)
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -1243,7 +1249,7 @@ public partial class FloatingWindow : Window
             return;
         }
 
-        if (!_isPendingWindowDrag)
+        if (!_isPendingWindowDrag || !ReferenceEquals(e.Pointer, _windowDragPointer))
             return;
 
         var pointerPosition = Position + ToPixelPoint(e.GetPosition(this));
@@ -1352,7 +1358,7 @@ public partial class FloatingWindow : Window
             return;
         }
 
-        if (!_isPendingWindowDrag)
+        if (!_isPendingWindowDrag || !ReferenceEquals(e.Pointer, _windowDragPointer))
             return;
 
         if (_isNativeWindowDrag)
@@ -1363,6 +1369,8 @@ public partial class FloatingWindow : Window
             {
                 _isPendingWindowDrag = false;
                 _isMovingWindow = false;
+                _windowDragPointer = null;
+                _windowDragScreen = null;
                 return;
             }
 
@@ -1377,23 +1385,64 @@ public partial class FloatingWindow : Window
         // 真的发生过，先清掉会让它直接返回，贴边吸附与自动收纳都不会再排上。
         var wasMoving = _isMovingWindow;
         _isPendingWindowDrag = false;
+        _windowDragPointer = null;
+        _windowDragStartedByMouse = false;
         if (!wasMoving)
+        {
+            _windowDragScreen = null;
             return;
+        }
 
         e.Handled = true;
         CompleteWindowDrag(e.Pointer);
     }
 
-    private void OnDockPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    private void OnFloatingWindowPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
-        if (!_isMovingDockHandle || !ReferenceEquals(e.Pointer, _dockDragPointer)
-                                 || ReferenceEquals(e.Pointer.Captured, this))
+        if (_isMovingDockHandle)
+        {
+            if (!ReferenceEquals(e.Pointer, _dockDragPointer)
+                || ReferenceEquals(e.Pointer.Captured, this))
+                return;
+
+            _isMovingDockHandle = false;
+            _dockDragPointer = null;
+            if (_dockHandleWasDragged)
+                SavePosition();
+            return;
+        }
+
+        // Windows touch can revoke capture while a finger is dragging the expanded
+        // window. There may be no PointerReleased event afterwards, so finish the
+        // drag here to run the same edge-snap path as an ordinary release. Keep the
+        // quick-pick holding handoff intact: it has not started a real window drag
+        // yet (_isMovingWindow is still false), and a promoted right-button press
+        // may arrive after this capture loss.
+        if (!ReferenceEquals(e.Pointer, _windowDragPointer)
+            || ReferenceEquals(e.Pointer.Captured, this))
             return;
 
-        _isMovingDockHandle = false;
-        _dockDragPointer = null;
-        if (_dockHandleWasDragged)
-            SavePosition();
+        if (ShouldCompleteWindowDragOnCaptureLost(_isMovingWindow, _isNativeWindowDrag, false))
+        {
+            CompleteWindowDrag(e.Pointer, releasePointerCapture: false);
+            return;
+        }
+
+        if (!_isNativeWindowDrag && !IsQuickPickActive)
+        {
+            _isPendingWindowDrag = false;
+            _windowDragPointer = null;
+            _windowDragScreen = null;
+            _windowDragStartedByMouse = false;
+        }
+    }
+
+    internal static bool ShouldCompleteWindowDragOnCaptureLost(
+        bool isMovingWindow,
+        bool isNativeWindowDrag,
+        bool pointerStillCapturedByWindow)
+    {
+        return isMovingWindow && !isNativeWindowDrag && !pointerStillCapturedByWindow;
     }
 
     /// <summary>
@@ -1405,20 +1454,27 @@ public partial class FloatingWindow : Window
     ///     以前那些路径只吞掉松手事件、不清理 <c>_isPendingWindowDrag</c>/<c>_isMovingWindow</c>，
     ///     结果松手后窗口还挂在拖动状态里，鼠标只是划过去它就一直跟着指针走。
     /// </remarks>
-    private void CompleteWindowDrag(IPointer pointer)
+    private void CompleteWindowDrag(IPointer pointer, bool releasePointerCapture = true)
     {
         _isPendingWindowDrag = false;
         _isNativeWindowDrag = false;
+        _windowDragPointer = null;
+        _windowDragStartedByMouse = false;
         var wasMoving = _isMovingWindow;
         _isMovingWindow = false;
-        pointer.Capture(null);
+        if (releasePointerCapture)
+            pointer.Capture(null);
 
         if (!wasMoving)
+        {
+            _windowDragScreen = null;
             return;
+        }
 
         if (_edgePinned)
         {
             Position = GetPinnedWindowPosition(Position.Y);
+            _windowDragScreen = null;
             SavePosition();
 
             // 保存后再同步一次，确保另一侧落到的位置与刚刚写回的锚点一致。
@@ -1428,6 +1484,7 @@ public partial class FloatingWindow : Window
             return;
         }
 
+        _windowDragScreen = null;
         if (EffectiveFloatingWindowSettings.StickToEdge)
             _ = SnapToNearestEdgeAsync();
         else

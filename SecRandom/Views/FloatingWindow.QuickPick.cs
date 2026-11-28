@@ -241,6 +241,7 @@ public partial class FloatingWindow
 
             _isPendingWindowDrag = true;
             _isMovingWindow = false;
+            _windowDragPointer = e.Pointer;
             _windowDragStartedByMouse = !_quickPickIsTouch;
             _windowDragStartScreenPoint = _quickPickPressScreenPoint;
             _windowDragStartPosition = Position;
@@ -509,6 +510,8 @@ public partial class FloatingWindow
         _isPendingWindowDrag = false;
         _isMovingWindow = false;
         _isNativeWindowDrag = false;
+        _windowDragPointer = null;
+        _windowDragScreen = null;
         _isMovingDockHandle = false;
         StopQuickPickTimer();
         _quickDrawRing.Progress = 1;
@@ -822,6 +825,8 @@ public partial class FloatingWindow
         _isPendingWindowDrag = false;
         _isMovingWindow = false;
         _isNativeWindowDrag = false;
+        _windowDragPointer = null;
+        _windowDragScreen = null;
         _isMovingDockHandle = false;
         _isDocked = _quickPickOriginWasDocked;
         _isDockedOnLeft = _quickPickOriginWasDockedOnLeft;

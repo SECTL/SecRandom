@@ -22,6 +22,25 @@ public class FloatingWindowDockHandleTests
         Assert.Equal(expected, FloatingWindow.HasExceededDockDragThreshold(deltaY, scaling, isTouchOrPen: true));
     }
 
+    [Theory]
+    [InlineData(true, false, false, true)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, true, false, false)]
+    public void ExpandedDragCaptureLossOnlyCompletesRealManualDrag(
+        bool isMovingWindow,
+        bool isNativeWindowDrag,
+        bool pointerStillCapturedByWindow,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            FloatingWindow.ShouldCompleteWindowDragOnCaptureLost(
+                isMovingWindow,
+                isNativeWindowDrag,
+                pointerStillCapturedByWindow));
+    }
+
     [Fact]
     public void ChineseUi_AllowsExactlyOneCharacter()
     {
