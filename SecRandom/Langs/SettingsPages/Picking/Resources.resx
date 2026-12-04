@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -28,13 +28,10 @@
   <data name="O_FairDrawModeUniform" xml:space="preserve"><value>均匀优先</value></data>
   <data name="O_FairDrawModeRandom" xml:space="preserve"><value>随机优先</value></data>
   <data name="S_LotteryDrawType" xml:space="preserve"><value>抽奖方式</value></data>
-  <data name="S_LotteryDrawType_D" xml:space="preserve"><value>设置按奖盘或按剩余数量抽奖</value></data>
   <data name="S_LotteryAlgorithm" xml:space="preserve"><value>抽奖算法</value></data>
   <data name="S_LotteryAlgorithm_D" xml:space="preserve"><value>选择奖品候选池的抽取方式，也可以选编排抽取按编排名单取奖</value></data>
   <data name="S_RollCallAlgorithm" xml:space="preserve"><value>点名算法</value></data>
-  <data name="S_RollCallAlgorithm_D" xml:space="preserve"><value>选择用于生成成员候选池的算法</value></data>
   <data name="S_QuickDrawAlgorithm" xml:space="preserve"><value>点名算法</value></data>
-  <data name="S_QuickDrawAlgorithm_D" xml:space="preserve"><value>选择闪抽使用的点名算法</value></data>
   <data name="O_AlgorithmFair" xml:space="preserve"><value>公平抽取</value></data>
   <data name="O_AlgorithmRandom" xml:space="preserve"><value>随机抽取</value></data>
   <data name="O_AlgorithmInventory" xml:space="preserve"><value>按剩余数量</value></data>
@@ -111,14 +108,10 @@
   <data name="O_Orchestrated" xml:space="preserve"><value>编排抽取</value></data>
   <data name="O_Restarted" xml:space="preserve"><value>重启后重置</value></data>
   <data name="O_Cleared" xml:space="preserve"><value>重启后保留</value></data>
-  <data name="O_Random" xml:space="preserve"><value>随机抽取</value></data>
   <data name="O_NoMusic" xml:space="preserve"><value>不开启音乐</value></data>
   <data name="O_RandomMusic" xml:space="preserve"><value>随机播放</value></data>
   <data name="O_MusicExternal" xml:space="preserve"><value>外部文件：{0}</value></data>
   <data name="O_MusicUnavailable" xml:space="preserve"><value>不可用：{0}</value></data>
-  <data name="O_Fair" xml:space="preserve"><value>公平抽取</value></data>
-  <data name="O_Pan" xml:space="preserve"><value>按奖盘</value></data>
-  <data name="O_Count" xml:space="preserve"><value>按剩余数量</value></data>
   <data name="O_FollowGlobal" xml:space="preserve"><value>跟随全局</value></data>
   <data name="O_Custom" xml:space="preserve"><value>自定义</value></data>
   <data name="O_Both" xml:space="preserve"><value>编号和名称</value></data>
@@ -143,11 +136,7 @@
   <data name="O_Bottom" xml:space="preserve"><value>下方</value></data>
   <data name="O_PrizeBreakGroupHyphenName" xml:space="preserve"><value>奖品/分组-名称</value></data>
   <data name="O_PrizeIdPrizeBreakGroupHyphenMember" xml:space="preserve"><value>序号 奖品/分组-名称</value></data>
-  <data name="O_PrizeBreakGroupBreakName" xml:space="preserve"><value>奖品/分组/名称</value></data>
-  <data name="O_PrizeHyphenGroupHyphenName" xml:space="preserve"><value>奖品-分组-名称</value></data>
-  <data name="O_PrizeBreakName" xml:space="preserve"><value>奖品/名称</value></data>
   <data name="O_PrizeHyphenName" xml:space="preserve"><value>奖品-名称</value></data>
-  <data name="O_PrizeBreakGroup" xml:space="preserve"><value>奖品/分组</value></data>
   <data name="O_PrizeHyphenGroup" xml:space="preserve"><value>奖品-分组</value></data>
   <data name="Section_Overridable" xml:space="preserve">
     <value>可覆盖设置</value>
@@ -181,14 +170,8 @@
   <data name="S_MusicVolume" xml:space="preserve">
     <value>音乐音量</value>
   </data>
-  <data name="S_MusicVolume_D" xml:space="preserve">
-    <value>依次设置动画音乐和结果音乐的音量</value>
-  </data>
   <data name="S_MusicFadeInOut" xml:space="preserve">
     <value>音乐淡入淡出</value>
-  </data>
-  <data name="S_MusicFadeInOut_D" xml:space="preserve">
-    <value>依次设置动画音乐淡入、动画音乐淡出、结果音乐淡入和结果音乐淡出时间（毫秒）</value>
   </data>
   <data name="S_AnimationMusicVolume" xml:space="preserve"><value>动画音乐音量</value></data>
   <data name="S_AnimationMusicVolume_D" xml:space="preserve"><value>设置抽取动画音乐的音量</value></data>
@@ -324,23 +307,11 @@
   <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve">
     <value>打开点名页时默认使用的数字范围</value>
   </data>
-  <data name="S_RandomNumber_RollCallCount" xml:space="preserve">
-    <value>点名默认个数</value>
-  </data>
-  <data name="S_RandomNumber_RollCallCount_D" xml:space="preserve">
-    <value>打开点名页时默认抽取的数字个数</value>
-  </data>
   <data name="S_RandomNumber_LotteryRange" xml:space="preserve">
     <value>抽奖默认范围</value>
   </data>
   <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve">
     <value>打开抽奖页时默认使用的数字范围</value>
-  </data>
-  <data name="S_RandomNumber_LotteryCount" xml:space="preserve">
-    <value>抽奖默认个数</value>
-  </data>
-  <data name="S_RandomNumber_LotteryCount_D" xml:space="preserve">
-    <value>打开抽奖页时默认抽取的数字个数</value>
   </data>
   <data name="C_RandomNumber_To" xml:space="preserve">
     <value>至</value>
@@ -357,33 +328,6 @@
   <data name="O_RandomNumber_ResetTemporaryAndStatistics" xml:space="preserve">
     <value>同时清除随机数统计</value>
   </data>
-  <data name="Section_RandomNumber_Rules" xml:space="preserve">
-    <value>抽取规则</value>
-  </data>
-  <data name="M_RandomNumber_Rules" xml:space="preserve">
-    <value>每个数字等概率抽取，重复规则沿用点名或抽奖页当前设置，范围跨度上限 200，名单历史不受随机数重置影响</value>
-  </data>
-  <data name="Section_RandomNumber_Statistics" xml:space="preserve">
-    <value>随机数统计</value>
-  </data>
-  <data name="S_RandomNumber_Statistics" xml:space="preserve">
-    <value>累计统计</value>
-  </data>
-  <data name="S_RandomNumber_Statistics_D" xml:space="preserve">
-    <value>只统计提交成功的数字抽取，最多保留最近 100 次记录</value>
-  </data>
-  <data name="M_RandomNumber_TotalRounds" xml:space="preserve">
-    <value>累计轮次</value>
-  </data>
-  <data name="M_RandomNumber_TotalDrawnCount" xml:space="preserve">
-    <value>累计数字</value>
-  </data>
-  <data name="C_RandomNumber_ClearStatistics" xml:space="preserve">
-    <value>清除统计</value>
-  </data>
-  <data name="M_RandomNumber_NoStatistics" xml:space="preserve">
-    <value>暂无统计</value>
-  </data>
   <data name="Page_Orchestration" xml:space="preserve">
     <value>编排抽取设置</value>
   </data>
@@ -395,9 +339,6 @@
   </data>
   <data name="C_Orchestration_Sync" xml:space="preserve">
     <value>同步名单</value>
-  </data>
-  <data name="C_Orchestration_Shuffle" xml:space="preserve">
-    <value>随机顺序</value>
   </data>
   <data name="C_Orchestration_Delete" xml:space="preserve">
     <value>删除</value>
@@ -426,27 +367,6 @@
   <data name="S_Orchestration_Round_D" xml:space="preserve">
     <value>一轮即全员各出场一次，重置也算一轮，最多 10 轮</value>
   </data>
-  <data name="C_Orchestration_Order" xml:space="preserve">
-    <value>顺序</value>
-  </data>
-  <data name="C_Orchestration_Name" xml:space="preserve">
-    <value>姓名 / 奖品</value>
-  </data>
-  <data name="C_Orchestration_Excluded" xml:space="preserve">
-    <value>排除</value>
-  </data>
-  <data name="C_Orchestration_Skipped" xml:space="preserve">
-    <value>本轮延后</value>
-  </data>
-  <data name="C_Orchestration_Position" xml:space="preserve">
-    <value>第几个抽中</value>
-  </data>
-  <data name="C_Orchestration_Weight" xml:space="preserve">
-    <value>权重</value>
-  </data>
-  <data name="C_Orchestration_Note" xml:space="preserve">
-    <value>说明</value>
-  </data>
   <data name="C_Orchestration_Empty" xml:space="preserve">
     <value>还没有编排名单</value>
   </data>
@@ -459,12 +379,6 @@
   <data name="C_Orchestration_Disable" xml:space="preserve">
     <value>停用</value>
   </data>
-  <data name="C_Orchestration_AddMember" xml:space="preserve">
-    <value>添加编排成员</value>
-  </data>
-  <data name="C_Orchestration_AddPrize" xml:space="preserve">
-    <value>添加编排奖品</value>
-  </data>
   <data name="O_Orchestration_TargetRollCall" xml:space="preserve">
     <value>点名</value>
   </data>
@@ -476,45 +390,6 @@
   </data>
   <data name="C_Orchestration_SourceMissing" xml:space="preserve">
     <value>已不在来源名单</value>
-  </data>
-  <data name="C_Orchestration_ClearOrder" xml:space="preserve">
-    <value>清除本轮顺序</value>
-  </data>
-  <data name="S_Orchestration_EditPrize" xml:space="preserve">
-    <value>编辑编排奖品</value>
-  </data>
-  <data name="S_Orchestration_EditMember" xml:space="preserve">
-    <value>编辑编排成员</value>
-  </data>
-  <data name="C_Orchestration_Skipped_D" xml:space="preserve">
-    <value>只跳过这一轮</value>
-  </data>
-  <data name="C_Orchestration_RandomFill" xml:space="preserve">
-    <value>随机填充</value>
-  </data>
-  <data name="C_Orchestration_Members" xml:space="preserve">
-    <value>成员表</value>
-  </data>
-  <data name="C_Orchestration_Arrange_D" xml:space="preserve">
-    <value>按住行上下拖动即可调整本轮出场顺序</value>
-  </data>
-  <data name="C_Orchestration_Weight_D" xml:space="preserve">
-    <value>定序前被抽到的相对机会</value>
-  </data>
-  <data name="C_Orchestration_Arrange" xml:space="preserve">
-    <value>顺序排布</value>
-  </data>
-  <data name="C_Orchestration_Edit" xml:space="preserve">
-    <value>编辑</value>
-  </data>
-  <data name="C_Orchestration_CopyOrder" xml:space="preserve">
-    <value>复制到其他轮</value>
-  </data>
-  <data name="C_Orchestration_Position_D" xml:space="preserve">
-    <value>如 3 表示本轮第 3 个抽中</value>
-  </data>
-  <data name="C_Orchestration_Excluded_D" xml:space="preserve">
-    <value>本名单全局不参与</value>
   </data>
 <data name="S_Orchestration_Lists" xml:space="preserve">
     <value>编排名单</value>
@@ -530,9 +405,6 @@
   </data>
   <data name="S_Orchestration_ProfileEdit" xml:space="preserve">
     <value>编辑编排名单</value>
-  </data>
-  <data name="S_Orchestration_Profile_D" xml:space="preserve">
-    <value>编排名单绑定一个抽取通道和一份来源名单，创建时带入全部成员</value>
   </data>
   <data name="S_Orchestration_Name_D" xml:space="preserve">
     <value>留空时按「来源名单 | 抽取通道」自动命名</value>
@@ -569,9 +441,6 @@
   </data>
   <data name="M_Orchestration_SourceRequired" xml:space="preserve">
     <value>请先选择来源名单</value>
-  </data>
-  <data name="S_Orchestration_Position_D" xml:space="preserve">
-    <value>如 3 表示本轮第 3 个抽中，离开输入框后生效</value>
   </data>
   <data name="S_Orchestration_Weight_D" xml:space="preserve">
     <value>定序前的权重乘数，离开输入框后生效</value>

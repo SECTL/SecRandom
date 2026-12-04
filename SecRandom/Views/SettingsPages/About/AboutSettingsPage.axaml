@@ -215,6 +215,16 @@
                                              CommandParameter="https://github.com/SECTL/SecRandom">
                                 <TextBlock Text="GitHub" />
                             </HyperlinkButton>
+
+                            <HyperlinkButton Click="PolicyLink_OnClick"
+                                             CommandParameter="privacy">
+                                <TextBlock Text="{x:Static lsa:Resources.C_PrivacyPolicyLink}" />
+                            </HyperlinkButton>
+
+                            <HyperlinkButton Click="PolicyLink_OnClick"
+                                             CommandParameter="gpl">
+                                <TextBlock Text="{x:Static lsa:Resources.C_GplNoticeLink}" />
+                            </HyperlinkButton>
                         </WrapPanel>
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
@@ -243,8 +253,7 @@
 
                 <fa:FASettingsExpanderItem x:Name="S_Author_Org"
                                             Content="{x:Static lsa:Resources.S_Author_Org}"
-                                            Description="{x:Static lsa:Resources.S_Author_Org_D}"
-                                            PointerPressed="OrganizationIcon_OnPointerPressed">
+                                            Description="{x:Static lsa:Resources.S_Author_Org_D}">
                     <fa:FASettingsExpanderItem.IconSource>
                         <fa:FAImageIconSource Source="/Assets/SECTLLogo.png" />
                     </fa:FASettingsExpanderItem.IconSource>
@@ -358,6 +367,20 @@
                                              TextWrapping="Wrap"
                                              TextAlignment="Right"
                                              Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+
+                <!-- 调试入口：本机信息卡最底部的普通设置行（左侧说明 + 右侧按钮）。
+                     调试页仍然是隐藏页，进入前必须先经过模态确认，因此这里的文案用 C_ 前缀，
+                     不会被 SettingsSearchService 当成可搜索的设置项。 -->
+                <fa:FASettingsExpanderItem x:Name="C_DebugEntry"
+                                           Content="{x:Static lsa:Resources.C_DebugEntry}"
+                                           Description="{x:Static lsa:Resources.C_DebugEntry_D}"
+                                           IsVisible="{Binding IsDebugEntryVisible}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <Button Content="{x:Static lsa:Resources.C_DebugEntry_Open}"
+                                Theme="{StaticResource TransparentButton}"
+                                Click="OpenDebugEntry_OnClick" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>

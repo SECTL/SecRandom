@@ -1,19 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns=""><xsd:element name="root" msdata:IsDataSet="true" /></xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title"><value>Text library</value></data>
-  <data name="S_TextLibrary"><value>Text library</value></data>
-  <data name="S_TextLibrary_D"><value>Manage fullscreen result templates and their usage records</value></data>
-  <data name="S_TextLibrary_Statistics"><value>Statistics</value></data>
-  <data name="S_TextLibrary_Statistics_D"><value>Totals, enabled count and rotation status</value></data>
   <data name="S_TextLibrary_Entries"><value>Templates</value></data>
   <data name="S_TextLibrary_Entries_D"><value>Edit, enable or delete individual templates</value></data>
-  <data name="C_TotalCount"><value>Total</value></data>
-  <data name="C_EnabledCount"><value>Enabled</value></data>
-  <data name="C_TotalUseCount"><value>Total uses</value></data>
-  <data name="C_AverageUseCount"><value>Average uses</value></data>
-  <data name="C_EligibleCount"><value>Eligible</value></data>
   <data name="C_Text"><value>Template</value></data>
   <data name="C_UseCount"><value>Uses</value></data>
   <data name="C_Share"><value>Share</value></data>
@@ -91,7 +82,6 @@
   <data name="M_CameraPermissionDenied"><value>Camera permission was denied</value></data>
   <data name="M_CameraStartFailed"><value>Could not start the camera: {0}</value></data>
   <data name="M_ReplaceConfirmTitle"><value>Replace the text library</value></data>
-  <data name="M_ReplaceConfirmContent"><value>This replaces the existing {0} templates and clears their usage records</value></data>
   <data name="C_Export" xml:space="preserve">
     <value>Export</value>
   </data>
@@ -132,7 +122,6 @@
   <data name="M_QuickQrReady"><value>QR code ready, scan it with the other device</value></data>
   <data name="M_SessionCodeReady"><value>Session code ready, enter it on the other device</value></data>
   <data name="M_OfflineQrExporting"><value>Playing the offline QR frames</value></data>
-  <data name="C_Libraries" xml:space="preserve"><value>Text library</value></data>
   <data name="C_NewLibrary" xml:space="preserve"><value>New library</value></data>
   <data name="C_CopyLibrary" xml:space="preserve"><value>Duplicate library</value></data>
   <data name="C_RenameLibrary" xml:space="preserve"><value>Rename library</value></data>

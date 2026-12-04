@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>授業連携設定</value>
@@ -177,7 +177,6 @@
   <data name="C_OpenCourseRoster" xml:space="preserve"><value>コース名簿を管理</value></data>
   <data name="S_IntegrationChannels"><value>サードパーティ連携</value></data>
   <data name="S_IntegrationChannels_D"><value>サードパーティ SDK アプリの結果送信とフローティングウィンドウ連携を管理します</value></data>
-  <data name="C_IntegrationOpen" xml:space="preserve"><value>管理</value></data>
   <data name="C_IntegrationScan"><value>今すぐスキャン</value></data>
   <data name="C_IntegrationRemove"><value>削除</value></data>
   <data name="C_IntegrationRename"><value>名前を変更</value></data>

@@ -23,7 +23,6 @@ public partial class Resources
     public static string S_DrawOperations_D => Text(nameof(S_DrawOperations_D));
     public static string C_ManageBindings => Text(nameof(C_ManageBindings));
     public static string C_SetPassword => Text(nameof(C_SetPassword));
-    public static string C_ManagePassword => Text(nameof(C_ManagePassword));
     public static string C_ChangePassword => Text(nameof(C_ChangePassword));
     public static string C_SetTotp => Text(nameof(C_SetTotp));
     public static string C_ResetTotp => Text(nameof(C_ResetTotp));
@@ -51,12 +50,9 @@ public partial class Resources
     public static string C_VerifyAndSave => Text(nameof(C_VerifyAndSave));
     public static string C_Bind => Text(nameof(C_Bind));
     public static string C_Unbind => Text(nameof(C_Unbind));
-    public static string C_UnbindSelected => Text(nameof(C_UnbindSelected));
-    public static string C_BoundDevices => Text(nameof(C_BoundDevices));
     public static string C_UsbDriveLetter => Text(nameof(C_UsbDriveLetter));
     public static string C_UsbDiskName => Text(nameof(C_UsbDiskName));
     public static string C_UsbDeviceId => Text(nameof(C_UsbDeviceId));
-    public static string C_UsbConnected => Text(nameof(C_UsbConnected));
     public static string C_UsbDisconnected => Text(nameof(C_UsbDisconnected));
     public static string C_Refresh => Text(nameof(C_Refresh));
     public static string C_PasswordPlaceholder => Text(nameof(C_PasswordPlaceholder));
@@ -64,9 +60,6 @@ public partial class Resources
     public static string C_NewPasswordPlaceholder => Text(nameof(C_NewPasswordPlaceholder));
     public static string C_ConfirmPasswordPlaceholder => Text(nameof(C_ConfirmPasswordPlaceholder));
     public static string C_TotpPlaceholder => Text(nameof(C_TotpPlaceholder));
-    public static string C_UsbPathPlaceholder => Text(nameof(C_UsbPathPlaceholder));
-    public static string C_SelectUsb => Text(nameof(C_SelectUsb));
-    public static string C_SelectedUsb => Text(nameof(C_SelectedUsb));
     public static string C_Copy => Text(nameof(C_Copy));
     public static string M_PasswordDialogTitle => Text(nameof(M_PasswordDialogTitle));
     public static string M_SetPasswordDialogTitle => Text(nameof(M_SetPasswordDialogTitle));
@@ -75,12 +68,9 @@ public partial class Resources
     public static string M_TotpManualKey => Text(nameof(M_TotpManualKey));
     public static string M_TotpCode => Text(nameof(M_TotpCode));
     public static string M_UsbDialogTitle => Text(nameof(M_UsbDialogTitle));
-    public static string M_UsbSetupDescription => Text(nameof(M_UsbSetupDescription));
     public static string M_UsbShortDescription => Text(nameof(M_UsbShortDescription));
     public static string M_NoBindableUsb => Text(nameof(M_NoBindableUsb));
     public static string M_NoBoundUsb => Text(nameof(M_NoBoundUsb));
-    public static string M_UsbPickerTitle => Text(nameof(M_UsbPickerTitle));
-    public static string M_SelectUsbFirst => Text(nameof(M_SelectUsbFirst));
     public static string M_VerificationDialogTitle => Text(nameof(M_VerificationDialogTitle));
     public static string M_VerificationAllFactors => Text(nameof(M_VerificationAllFactors));
     public static string M_VerificationAnyFactor => Text(nameof(M_VerificationAnyFactor));
@@ -113,7 +103,6 @@ public partial class Resources
     public static string C_SudoMode_SettingsScope => Text(nameof(C_SudoMode_SettingsScope));
     public static string C_SudoMode_CredentialScope => Text(nameof(C_SudoMode_CredentialScope));
     public static string Menu_ExitSudoMode => Text(nameof(Menu_ExitSudoMode));
-    public static string M_SudoModeExited => Text(nameof(M_SudoModeExited));
     public static string M_PasswordStrength => Text(nameof(M_PasswordStrength));
     public static string M_StrengthPlaceholder => Text(nameof(M_StrengthPlaceholder));
     public static string M_Strength_0 => Text(nameof(M_Strength_0));

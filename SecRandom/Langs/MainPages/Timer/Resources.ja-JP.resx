@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title"><value>タイマー</value></data>
   <data name="C_Countdown"><value>カウントダウン</value></data>
@@ -17,8 +17,6 @@
   <data name="C_CommonPresets"><value>よく使う</value></data>
   <data name="C_RecentPresets"><value>最近使用</value></data>
   <data name="M_Ready"><value>準備完了</value></data>
-  <data name="M_Running"><value>計時中</value></data>
-  <data name="M_TimeUp"><value>時間です</value></data>
   <data name="M_StopwatchDetails"><value>開始、一時停止、リセットで操作します</value></data>
   <data name="M_ClockDetails"><value>現在の現地時刻と日付を表示します</value></data>
   <data name="M_NoRecentPresets"><value>最近使用したプリセットはありません</value></data>

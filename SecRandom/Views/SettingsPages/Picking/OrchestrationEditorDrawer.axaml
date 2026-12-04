@@ -13,10 +13,6 @@
             <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
                        Text="{Binding Title}"
                        TextWrapping="Wrap" />
-
-            <TextBlock Classes="caption"
-                       Text="{x:Static lp:Resources.S_Orchestration_Profile_D}"
-                       TextWrapping="Wrap" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1">

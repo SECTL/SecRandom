@@ -201,13 +201,6 @@ namespace SecRandom.Langs.SettingsPages.General.Storage {
                 return ResourceManager.GetString("M_NoOtherRoots", resourceCulture);
             }
         }
-
-        public static string M_DesktopOnly {
-            get {
-                return ResourceManager.GetString("M_DesktopOnly", resourceCulture);
-            }
-        }
-
         public static string M_RestartTitle {
             get {
                 return ResourceManager.GetString("M_RestartTitle", resourceCulture);
@@ -279,19 +272,6 @@ namespace SecRandom.Langs.SettingsPages.General.Storage {
                 return ResourceManager.GetString("M_Err_Journal", resourceCulture);
             }
         }
-
-        public static string M_Err_Unknown {
-            get {
-                return ResourceManager.GetString("M_Err_Unknown", resourceCulture);
-            }
-        }
-
-        public static string M_RootUnavailable {
-            get {
-                return ResourceManager.GetString("M_RootUnavailable", resourceCulture);
-            }
-        }
-
         public static string Src_CommandLine {
             get {
                 return ResourceManager.GetString("Src_CommandLine", resourceCulture);

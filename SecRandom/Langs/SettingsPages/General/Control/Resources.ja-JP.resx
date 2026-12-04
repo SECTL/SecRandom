@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>遠隔管理</value>
@@ -11,18 +11,6 @@
   </data>
   <data name="S_RemoteControl_Enabled_D">
     <value>本機で集控コマンドを受け取る</value>
-  </data>
-  <data name="S_RemoteControl_GroupId">
-    <value>所属グループ ID</value>
-  </data>
-  <data name="S_RemoteControl_GroupId_D">
-    <value>コンソールでグループを作成すると発行されます。ノードは先にそのグループへ登録しないと接続が拒否されます</value>
-  </data>
-  <data name="S_RemoteControl_NodeId">
-    <value>ノード ID</value>
-  </data>
-  <data name="S_RemoteControl_NodeId_D">
-    <value>インストール時に生成され以後変わりません。コンソールへの登録に使います</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>表示名</value>
@@ -69,15 +57,6 @@
   <data name="M_Detail_NotConfigured">
     <value>所属グループ ID が未入力です</value>
   </data>
-  <data name="M_Detail_NotSignedIn">
-    <value>SECTL アカウントにログインしていません</value>
-  </data>
-  <data name="M_Detail_NodeNotFound">
-    <value>このグループに該当ノードがありません。先にコンソールで登録してください</value>
-  </data>
-  <data name="M_Detail_GroupNotFound">
-    <value>グループが存在しないか、このアカウントがメンバーではありません</value>
-  </data>
   <data name="M_Detail_InvalidRequest">
     <value>リクエスト形式が不正です。クライアント側の問題です</value>
   </data>
@@ -89,9 +68,6 @@
   </data>
   <data name="S_ControlPlatform">
     <value>集控プラットフォーム</value>
-  </data>
-  <data name="S_NodeInfo">
-    <value>ノード情報</value>
   </data>
   <data name="S_ConnectionStatus">
     <value>接続と状態</value>
@@ -120,12 +96,6 @@
   <data name="S_NodeEnrollment_D">
     <value>地点 ID とペアリングコードを入力</value>
   </data>
-  <data name="S_NodeEnrollment_Code">
-    <value>接続コード</value>
-  </data>
-  <data name="S_NodeEnrollment_Code_Ph">
-    <value>接続コード</value>
-  </data>
   <data name="C_Enroll">
     <value>接続</value>
   </data>
@@ -144,14 +114,8 @@
   <data name="M_Enroll_Active">
     <value>接続済み：{0}</value>
   </data>
-  <data name="M_Enroll_Expired">
-    <value>接続の有効期限が切れました</value>
-  </data>
   <data name="M_Enroll_Unreadable">
     <value>再接続が必要です</value>
-  </data>
-  <data name="M_Enroll_TokenHint">
-    <value>ノードトークンは本機の暗号化ストアに保存され、設定のエクスポート・クラウドバックアップ・診断パッケージには現れません</value>
   </data>
   <data name="M_Enroll_Detail">
     <value>接続に失敗しました：{0}</value>
@@ -321,23 +285,11 @@
   <data name="S_AccountEnrollment_D" xml:space="preserve">
     <value>ログイン後に拠点を選び、接続後にクラスを割り当て</value>
   </data>
-  <data name="S_AccountCurrent" xml:space="preserve">
-    <value>サインイン中</value>
-  </data>
   <data name="S_AccountNotSignedIn" xml:space="preserve">
     <value>SECTL アカウントにサインインしていません</value>
   </data>
   <data name="S_AccountSite" xml:space="preserve">
     <value>拠点</value>
-  </data>
-  <data name="S_AccountGrade" xml:space="preserve">
-    <value>学年</value>
-  </data>
-  <data name="S_AccountClass" xml:space="preserve">
-    <value>クラス</value>
-  </data>
-  <data name="S_AccountClass_Optional" xml:space="preserve">
-    <value>接続後に共通のクラスカードからクラスを割り当て</value>
   </data>
   <data name="S_Enrollment_Source" xml:space="preserve">
     <value>接続方法</value>

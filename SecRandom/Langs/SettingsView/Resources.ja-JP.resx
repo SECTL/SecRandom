@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>1.3</value></resheader>
@@ -96,7 +96,6 @@
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>オフライン QR 転送</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>セッションコード転送</value></data>
   <data name="C_TransferPortalHint" xml:space="preserve"><value>ほかの端末で QR を読み取るか、SecRandom Sync を開いて受信します</value></data>
-  <data name="C_TransferStatusFrames" xml:space="preserve"><value>フレーム {0} / {1}</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>転送を受信する準備ができました</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>転送を受信しています</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>カメラで QR コードを読み取るのを待っています</value></data>
@@ -104,8 +103,6 @@
   <data name="C_TransferStatusSending" xml:space="preserve"><value>ほかのデバイスに送信しています</value></data>
   <data name="C_TransferStatusCompleted" xml:space="preserve"><value>QR コードのデータを受信しました</value></data>
   <data name="C_TransferScanHint" xml:space="preserve"><value>ほかの端末に表示された QR コードをカメラで読み取ります</value></data>
-  <data name="C_TransferOpenCamera" xml:space="preserve"><value>カメラを開く</value></data>
-  <data name="C_TransferStopCamera" xml:space="preserve"><value>カメラを停止</value></data>
   <data name="M_TransferFailed" xml:space="preserve"><value>転送に失敗しました: {0}</value></data>
   <data name="M_TransferWrongContent" xml:space="preserve"><value>受信した転送の種類が現在の操作と一致しません</value></data>
   <data name="C_TransferCopyAddress" xml:space="preserve"><value>アドレスをコピー</value></data>
@@ -123,15 +120,12 @@
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>新規 / 重複 / 無効</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>経過時間</value></data>
   <data name="C_TransferExportHint" xml:space="preserve"><value>ほかの端末で表示中の QR コードを読み取り、転送を受信します</value></data>
-  <data name="C_TransferCameraOne" xml:space="preserve"><value>カメラ 1</value></data>
-  <data name="C_TransferCameraTwo" xml:space="preserve"><value>カメラ 2</value></data>
   <data name="Account_NotSignedIn" xml:space="preserve"><value>未ログイン</value></data>
   <data name="Account_SignedIn" xml:space="preserve"><value>ログイン済み</value></data>
   <data name="Account_InfoUnavailable" xml:space="preserve"><value>アカウント情報を取得できません</value></data>
   <data name="Account_SignIn" xml:space="preserve"><value>ログイン</value></data>
   <data name="Account_SignOut" xml:space="preserve"><value>ログアウト</value></data>
   <data name="Account_UserIdLabel" xml:space="preserve"><value>ユーザー ID</value></data>
-  <data name="Account_EmailLabel" xml:space="preserve"><value>メール</value></data>
   <data name="Account_CopyUserId" xml:space="preserve"><value>ユーザー ID をコピー</value></data>
   <data name="Account_CopyEmail" xml:space="preserve"><value>メールをコピー</value></data>
   <data name="Account_Copied" xml:space="preserve"><value>コピーしました</value></data>

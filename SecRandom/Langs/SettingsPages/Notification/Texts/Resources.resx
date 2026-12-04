@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -18,38 +18,11 @@
   <data name="Page_Title" xml:space="preserve">
     <value>文案库</value>
   </data>
-  <data name="S_TextLibrary" xml:space="preserve">
-    <value>文案库</value>
-  </data>
-  <data name="S_TextLibrary_D" xml:space="preserve">
-    <value>维护全屏结果页的文案模板与使用记录</value>
-  </data>
-  <data name="S_TextLibrary_Statistics" xml:space="preserve">
-    <value>统计</value>
-  </data>
-  <data name="S_TextLibrary_Statistics_D" xml:space="preserve">
-    <value>文案总数、启用数量与轮换情况</value>
-  </data>
   <data name="S_TextLibrary_Entries" xml:space="preserve">
     <value>文案列表</value>
   </data>
   <data name="S_TextLibrary_Entries_D" xml:space="preserve">
     <value>编辑、启用或删除单条文案</value>
-  </data>
-  <data name="C_TotalCount" xml:space="preserve">
-    <value>总条数</value>
-  </data>
-  <data name="C_EnabledCount" xml:space="preserve">
-    <value>启用条数</value>
-  </data>
-  <data name="C_TotalUseCount" xml:space="preserve">
-    <value>总使用次数</value>
-  </data>
-  <data name="C_AverageUseCount" xml:space="preserve">
-    <value>平均使用次数</value>
-  </data>
-  <data name="C_EligibleCount" xml:space="preserve">
-    <value>可轮换条数</value>
   </data>
   <data name="C_Text" xml:space="preserve">
     <value>文案</value>
@@ -282,9 +255,6 @@
   <data name="M_ReplaceConfirmTitle" xml:space="preserve">
     <value>替换文案库</value>
   </data>
-  <data name="M_ReplaceConfirmContent" xml:space="preserve">
-    <value>将替换现有 {0} 条文案并清空使用记录</value>
-  </data>
   <data name="C_Export" xml:space="preserve">
     <value>导出</value>
   </data>
@@ -387,19 +357,18 @@
   <data name="M_OfflineQrExporting" xml:space="preserve">
     <value>正在播放无网二维码</value>
   </data>
-  <data name="C_Libraries" xml:space="preserve"><value>文案库</value></data>
   <data name="C_NewLibrary" xml:space="preserve"><value>新建文案库</value></data>
   <data name="C_CopyLibrary" xml:space="preserve"><value>复制文案库</value></data>
   <data name="C_RenameLibrary" xml:space="preserve"><value>重命名文案库</value></data>
   <data name="C_DeleteLibrary" xml:space="preserve"><value>删除文案库</value></data>
   <data name="C_DefaultLibrary" xml:space="preserve"><value>使用默认文案库</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>文案库名称</value></data>
-  <data name="M_DeleteLibrary" xml:space="preserve"><value>删除“{0}”？使用该文案库的名单将改用默认文案库，恢复该库后绑定会自动恢复。</value></data>
+  <data name="M_DeleteLibrary" xml:space="preserve"><value>删除“{0}”？使用该文案库的名单将改用默认文案库，恢复该库后绑定会自动恢复</value></data>
   <data name="M_MissingLibrary" xml:space="preserve"><value>文案库已删除，当前使用默认文案库</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>追加导入</value></data>
-  <data name="M_ImportChoice" xml:space="preserve"><value>追加会保留现有文案及使用次数；替换会清空当前库的文案和使用记录。</value></data>
+  <data name="M_ImportChoice" xml:space="preserve"><value>追加会保留现有文案及使用次数；替换会清空当前库的文案和使用记录</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>关联名单</value></data>
   <data name="C_StudentRoster" xml:space="preserve"><value>点名名单</value></data>
   <data name="C_PrizeRoster" xml:space="preserve"><value>奖品池</value></data>
-  <data name="M_LibraryUnavailable" xml:space="preserve"><value>无法加载文案库，原文件已保留。请检查数据文件后重试。</value></data>
+  <data name="M_LibraryUnavailable" xml:space="preserve"><value>无法加载文案库，原文件已保留；请检查数据文件后重试。</value></data>
 </root>

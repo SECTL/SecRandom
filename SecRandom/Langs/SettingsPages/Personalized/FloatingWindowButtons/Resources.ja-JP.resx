@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -23,12 +23,6 @@
   </data>
   <data name="S_Buttons_D" xml:space="preserve">
     <value>名前・アイコン・動作を決めて、フローティングウィンドウに自分専用のショートカットを追加します</value>
-  </data>
-  <data name="S_Buttons_List" xml:space="preserve">
-    <value>ボタン一覧</value>
-  </data>
-  <data name="S_Buttons_List_D" xml:space="preserve">
-    <value>表の中でそのまま編集できます。並び順がフローティングウィンドウでの表示順になります</value>
   </data>
   <data name="C_Enabled" xml:space="preserve">
     <value>有効</value>
@@ -119,9 +113,6 @@
   </data>
   <data name="M_Empty" xml:space="preserve">
     <value>カスタムボタンはまだありません。「ボタンを追加」から始めてください</value>
-  </data>
-  <data name="M_Hint" xml:space="preserve">
-    <value>ボタンは最大 8 個、名前は最大 8 文字です。カスタムボタンは組み込みボタンの後、プラグインボタンの前に表示され、シンプルモードでは表示されません</value>
   </data>
   <data name="M_CountFormat" xml:space="preserve">
     <value>{0}/{1}</value>

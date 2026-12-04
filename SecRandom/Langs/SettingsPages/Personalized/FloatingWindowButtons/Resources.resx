@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -23,12 +23,6 @@
   </data>
   <data name="S_Buttons_D" xml:space="preserve">
     <value>给悬浮窗添加你自己的快捷按钮，可以命名、选图标、指定动作</value>
-  </data>
-  <data name="S_Buttons_List" xml:space="preserve">
-    <value>按钮列表</value>
-  </data>
-  <data name="S_Buttons_List_D" xml:space="preserve">
-    <value>表格内直接编辑，顺序就是悬浮窗上的显示顺序</value>
   </data>
   <data name="C_Enabled" xml:space="preserve">
     <value>启用</value>
@@ -119,9 +113,6 @@
   </data>
   <data name="M_Empty" xml:space="preserve">
     <value>还没有自定义按钮，点击“添加按钮”开始</value>
-  </data>
-  <data name="M_Hint" xml:space="preserve">
-    <value>最多 8 个按钮，名称最多 8 个字符；自定义按钮显示在内置按钮之后、插件按钮之前，简洁模式下不显示</value>
   </data>
   <data name="M_CountFormat" xml:space="preserve">
     <value>{0}/{1}</value>

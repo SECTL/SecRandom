@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -60,12 +60,6 @@
   <data name="S_RollCall_Enabled_D" xml:space="preserve">
     <value>点名完成后显示通知结果</value>
   </data>
-  <data name="S_RollCall_Animation" xml:space="preserve">
-    <value>点名通知动画</value>
-  </data>
-  <data name="S_RollCall_Animation_D" xml:space="preserve">
-    <value>显示通知时播放进入和退出动画</value>
-  </data>
   <data name="S_QuickDraw" xml:space="preserve">
     <value>闪抽通知</value>
   </data>
@@ -84,56 +78,14 @@
   <data name="S_Lottery_Enabled_D" xml:space="preserve">
     <value>抽奖完成后显示通知结果</value>
   </data>
-  <data name="S_RollCall_UseMainWindowWhenExceedThreshold_D" xml:space="preserve">
-    <value>抽取人数超过阈值时不显示浮窗通知，仅在主窗口显示结果</value>
-  </data>
-  <data name="S_Lottery_UseMainWindowWhenExceedThreshold_D" xml:space="preserve">
-    <value>抽取奖品数超过阈值时不显示浮窗通知，仅在主窗口显示结果</value>
-  </data>
-  <data name="S_QuickDraw_MainWindowDisplayThreshold_D" xml:space="preserve">
-    <value>超过此人数后使用主窗口显示结果</value>
-  </data>
-  <data name="S_Lottery_Animation_D" xml:space="preserve">
-    <value>显示抽奖通知时播放进入和退出动画</value>
-  </data>
-  <data name="S_Lottery_MainWindowDisplayThreshold" xml:space="preserve">
-    <value>抽奖通知阈值</value>
-  </data>
-  <data name="S_RollCall_MainWindowDisplayThreshold" xml:space="preserve">
-    <value>点名通知阈值</value>
-  </data>
   <data name="O_WindowPosition_Left" xml:space="preserve">
     <value>左侧</value>
-  </data>
-  <data name="S_QuickDraw_DisplayDuration_D" xml:space="preserve">
-    <value>设置通知服务显示闪抽结果的秒数</value>
-  </data>
-  <data name="S_Lottery_UseMainWindowWhenExceedThreshold" xml:space="preserve">
-    <value>超过阈值时使用主窗口</value>
   </data>
   <data name="O_WindowPosition_Right" xml:space="preserve">
     <value>右侧</value>
   </data>
-  <data name="S_QuickDraw_Animation" xml:space="preserve">
-    <value>闪抽通知动画</value>
-  </data>
   <data name="S_QuickDraw_DisplayDuration" xml:space="preserve">
     <value>闪抽通知显示时长</value>
-  </data>
-  <data name="S_RollCall_MainWindowDisplayThreshold_D" xml:space="preserve">
-    <value>超过此人数后使用主窗口显示结果</value>
-  </data>
-  <data name="S_QuickDraw_UseMainWindowWhenExceedThreshold_D" xml:space="preserve">
-    <value>抽取人数超过阈值时不显示浮窗通知，仅在主窗口显示结果</value>
-  </data>
-  <data name="S_Lottery_Animation" xml:space="preserve">
-    <value>抽奖通知动画</value>
-  </data>
-  <data name="S_RollCall_UseMainWindowWhenExceedThreshold" xml:space="preserve">
-    <value>超过阈值时使用主窗口</value>
-  </data>
-  <data name="S_Lottery_MainWindowDisplayThreshold_D" xml:space="preserve">
-    <value>超过此奖品数后使用主窗口显示结果</value>
   </data>
   <data name="O_WindowPosition_Top" xml:space="preserve">
     <value>顶部</value>
@@ -144,23 +96,8 @@
   <data name="S_Lottery_DisplayDuration" xml:space="preserve">
     <value>抽奖通知显示时长</value>
   </data>
-  <data name="S_QuickDraw_MainWindowDisplayThreshold" xml:space="preserve">
-    <value>闪抽通知阈值</value>
-  </data>
   <data name="O_WindowPosition_Bottom" xml:space="preserve">
     <value>底部</value>
-  </data>
-  <data name="S_QuickDraw_UseMainWindowWhenExceedThreshold" xml:space="preserve">
-    <value>超过阈值时使用主窗口</value>
-  </data>
-  <data name="S_QuickDraw_Animation_D" xml:space="preserve">
-    <value>显示闪抽通知时播放进入和退出动画</value>
-  </data>
-  <data name="S_RollCall_DisplayDuration_D" xml:space="preserve">
-    <value>设置通知服务显示点名结果的秒数</value>
-  </data>
-  <data name="S_Lottery_DisplayDuration_D" xml:space="preserve">
-    <value>设置通知服务显示抽奖结果的秒数</value>
   </data>
   <data name="S_RollCall_DisplayDuration" xml:space="preserve">
     <value>点名通知显示时长</value>
@@ -254,9 +191,6 @@
   </data>
   <data name="S_Fullscreen" xml:space="preserve">
     <value>全屏通知</value>
-  </data>
-  <data name="S_Fullscreen_D" xml:space="preserve">
-    <value>用整屏画面呈现抽取结果，包含背景、动画与自动关闭</value>
   </data>
   <data name="S_Fullscreen_Appearance" xml:space="preserve">
     <value>外观</value>
@@ -406,12 +340,6 @@
   <data name="C_Cancel" xml:space="preserve">
     <value>取消</value>
   </data>
-  <data name="Page_TextLibrary" xml:space="preserve">
-    <value>文案库</value>
-  </data>
-  <data name="M_FullscreenQuickDrawCompressionHint" xml:space="preserve">
-    <value>闪抽使用全屏通知会压缩动画，最长约 1.2 秒</value>
-  </data>
   <data name="S_Fullscreen_BackgroundMode" xml:space="preserve">
     <value>背景来源</value>
   </data>
@@ -422,9 +350,6 @@
   <data name="S_Fullscreen_ThemeBackgroundOpacity" xml:space="preserve"><value>主题背景不透明度</value></data>
   <data name="S_Fullscreen_ThemeBackgroundOpacity_D" xml:space="preserve"><value>调整主题底色的不透明度，0% 时完全露出桌面</value></data>
 
-  <data name="O_FullscreenBackground_Theme" xml:space="preserve">
-    <value>跟随主题</value>
-  </data>
   <data name="S_Fullscreen_BackgroundColor" xml:space="preserve">
     <value>纯色底</value>
   </data>
@@ -442,15 +367,6 @@
   </data>
   <data name="S_Fullscreen_BackgroundGradientAngle_D" xml:space="preserve">
     <value>0 度从左往右，数值增大顺时针旋转</value>
-  </data>
-  <data name="O_FullscreenBackground_Solid" xml:space="preserve">
-    <value>纯色</value>
-  </data>
-  <data name="O_FullscreenBackground_Gradient" xml:space="preserve">
-    <value>双色渐变</value>
-  </data>
-  <data name="O_FullscreenBackground_Image" xml:space="preserve">
-    <value>自定义图片</value>
   </data>
   <data name="O_FullscreenAccent_FollowTheme" xml:space="preserve">
     <value>跟随主题色</value>

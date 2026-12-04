@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>Remote Control</value>
@@ -11,18 +11,6 @@
   </data>
   <data name="S_RemoteControl_Enabled_D">
     <value>Allow this device to accept control commands</value>
-  </data>
-  <data name="S_RemoteControl_GroupId">
-    <value>Group ID</value>
-  </data>
-  <data name="S_RemoteControl_GroupId_D">
-    <value>Provided by the console once the group exists; a node must be registered in that group first or the connection is refused</value>
-  </data>
-  <data name="S_RemoteControl_NodeId">
-    <value>Node ID</value>
-  </data>
-  <data name="S_RemoteControl_NodeId_D">
-    <value>Generated at install time and kept stable; use it to register this node in the console</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>Display name</value>
@@ -69,15 +57,6 @@
   <data name="M_Detail_NotConfigured">
     <value>No group ID has been entered yet</value>
   </data>
-  <data name="M_Detail_NotSignedIn">
-    <value>Not signed in to a SECTL account</value>
-  </data>
-  <data name="M_Detail_NodeNotFound">
-    <value>This group has no such node; register it in the console first</value>
-  </data>
-  <data name="M_Detail_GroupNotFound">
-    <value>The group does not exist, or this account is not a member of it</value>
-  </data>
   <data name="M_Detail_InvalidRequest">
     <value>Malformed request, which is a client problem</value>
   </data>
@@ -89,9 +68,6 @@
   </data>
   <data name="S_ControlPlatform">
     <value>Control platform</value>
-  </data>
-  <data name="S_NodeInfo">
-    <value>Node info</value>
   </data>
   <data name="S_ConnectionStatus">
     <value>Connection and state</value>
@@ -120,12 +96,6 @@
   <data name="S_NodeEnrollment_D">
     <value>Enter a site ID and pairing code</value>
   </data>
-  <data name="S_NodeEnrollment_Code">
-    <value>Enrollment code</value>
-  </data>
-  <data name="S_NodeEnrollment_Code_Ph">
-    <value>Enrollment code</value>
-  </data>
   <data name="C_Enroll">
     <value>Enroll</value>
   </data>
@@ -144,14 +114,8 @@
   <data name="M_Enroll_Active">
     <value>Enrolled: {0}</value>
   </data>
-  <data name="M_Enroll_Expired">
-    <value>Enrollment expired</value>
-  </data>
   <data name="M_Enroll_Unreadable">
     <value>Re-enrollment required</value>
-  </data>
-  <data name="M_Enroll_TokenHint">
-    <value>The node token is kept in this device's encrypted store and never appears in settings export, cloud backup, or diagnostic bundles</value>
   </data>
   <data name="M_Enroll_Detail">
     <value>Enrollment failed: {0}</value>
@@ -321,23 +285,11 @@
   <data name="S_AccountEnrollment_D" xml:space="preserve">
     <value>Sign in and choose a site; bind a class after enrollment</value>
   </data>
-  <data name="S_AccountCurrent" xml:space="preserve">
-    <value>Signed in as</value>
-  </data>
   <data name="S_AccountNotSignedIn" xml:space="preserve">
     <value>Not signed in to a SECTL account</value>
   </data>
   <data name="S_AccountSite" xml:space="preserve">
     <value>Site</value>
-  </data>
-  <data name="S_AccountGrade" xml:space="preserve">
-    <value>Grade</value>
-  </data>
-  <data name="S_AccountClass" xml:space="preserve">
-    <value>Class</value>
-  </data>
-  <data name="S_AccountClass_Optional" xml:space="preserve">
-    <value>Bind a class from the shared class card after enrollment</value>
   </data>
   <data name="S_Enrollment_Source" xml:space="preserve">
     <value>Enrolled via</value>

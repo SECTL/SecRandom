@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -48,9 +48,6 @@
   <data name="O_UpdateChannel_Stable" xml:space="preserve">
     <value>稳定版</value>
   </data>
-  <data name="O_UpdateChannel_Preview" xml:space="preserve">
-    <value>预览版</value>
-  </data>
   <data name="O_UpdateChannel_Beta" xml:space="preserve">
     <value>测试版</value>
   </data>
@@ -62,9 +59,6 @@
   </data>
   <data name="S_Strategy_Source_D" xml:space="preserve">
     <value>自动选择会挑选延迟最低的更新源，手动选择失败时依次回退</value>
-  </data>
-  <data name="O_UpdateSource_OfficialMirror" xml:space="preserve">
-    <value>官方镜像</value>
   </data>
   <data name="O_UpdateSource_GitHub" xml:space="preserve">
     <value>GitHub</value>
@@ -99,12 +93,6 @@
   <data name="S_Check_D" xml:space="preserve">
     <value>仅检查已签名的完整发布清单；不会在后台下载更新</value>
   </data>
-  <data name="M_UpdateServicePlaceholder_Title" xml:space="preserve">
-    <value>更新服务尚未接入</value>
-  </data>
-  <data name="M_UpdateServicePlaceholder_Message" xml:space="preserve">
-    <value>此页面先保留 v2 的设置入口和配置项，后续可接入真实更新检查服务</value>
-  </data>
   <data name="S_Strategy_LastCheckTime" xml:space="preserve">
     <value>上次检查时间</value>
   </data>
@@ -122,12 +110,10 @@
   <data name="M_StatusPreparing" xml:space="preserve"><value>正在准备应用更新</value></data>
   <data name="M_StatusReadyToInstall" xml:space="preserve"><value>更新已下载，等待安装</value></data>
   <data name="M_StatusRestarting" xml:space="preserve"><value>正在重启以应用更新</value></data>
-  <data name="M_SectlReleaseOnly" xml:space="preserve"><value>思拓创联分发只提供稳定版更新</value></data>
   <data name="M_NoUpdateSourceAvailable" xml:space="preserve"><value>没有可用的更新来源</value></data>
   <data name="M_UpdateSourceUnavailable" xml:space="preserve"><value>更新源暂时不可用，请稍后重试</value></data>
   <data name="M_ReleaseManifestMissing" xml:space="preserve"><value>当前更新通道尚未发布可验证的更新包</value></data>
   <data name="M_NoCompatibleArtifact" xml:space="preserve"><value>该版本没有适用于当前系统、架构和安装形态的完整安装包</value></data>
-  <data name="M_SectlMissingTag" xml:space="preserve"><value>思拓创联未返回版本标签</value></data>
   <data name="M_MetadataEmpty" xml:space="preserve"><value>更新元数据为空</value></data>
   <data name="M_MetadataInvalid" xml:space="preserve"><value>更新元数据格式无效</value></data>
   <data name="M_MetadataChannelMissing" xml:space="preserve"><value>更新通道 {0} 没有版本标签</value></data>
@@ -136,11 +122,10 @@
   <data name="M_ManifestMismatch" xml:space="preserve"><value>更新清单与所选通道不匹配</value></data>
   <data name="M_PublicKeyInvalid" xml:space="preserve"><value>内置更新公钥无效</value></data>
   <data name="M_PortableLauncherMissing" xml:space="preserve"><value>当前便携版缺少稳定 Launcher，无法自动部署版本目录，请下载一次新的全量 ZIP</value></data>
-  <data name="M_DataRootInsidePayload" xml:space="preserve"><value>数据目录位于本次更新将要替换的版本目录内，更新会使其失效。请先在“设置 → 通用 → 存储位置”中把数据目录迁移到稳定位置，再重试更新</value></data>
+  <data name="M_DataRootInsidePayload" xml:space="preserve"><value>数据目录位于本次更新将要替换的版本目录内，更新会使其失效；请先在“设置 → 通用 → 存储位置”中把数据目录迁移到稳定位置，再重试更新</value></data>
   <data name="M_ZipAppDirectoryMissing" xml:space="preserve"><value>完整 ZIP 缺少版本目录</value></data>
   <data name="M_ZipMarkerMissing" xml:space="preserve"><value>完整 ZIP 缺少包形态标记</value></data>
   <data name="M_ZipMismatch" xml:space="preserve"><value>完整 ZIP 与当前运行环境不匹配</value></data>
-  <data name="M_TargetVersionExists" xml:space="preserve"><value>目标版本目录已存在，请重新检查更新</value></data>
   <data name="M_ZipLauncherMissing" xml:space="preserve"><value>完整 ZIP 缺少 Launcher</value></data>
   <data name="M_ArtifactLengthMismatch" xml:space="preserve"><value>安装包大小与更新清单不一致</value></data>
   <data name="M_ArtifactHashMismatch" xml:space="preserve"><value>安装包 SHA-512 校验失败</value></data>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>1.3</value></resheader>
@@ -8,7 +8,6 @@
   <data name="Tab_RollCall" xml:space="preserve"><value>Roll-call history</value></data>
   <data name="Tab_Lottery" xml:space="preserve"><value>Lottery history</value></data>
   <data name="C_SelectClass" xml:space="preserve"><value>Select list</value></data>
-  <data name="C_SelectPool" xml:space="preserve"><value>Select prize pool</value></data>
   <data name="C_SelectMode" xml:space="preserve"><value>View mode</value></data>
   <data name="C_SelectSubject" xml:space="preserve"><value>View course</value></data>
   <data name="C_AllSubjects" xml:space="preserve"><value>All courses</value></data>
@@ -17,7 +16,6 @@
   <data name="C_ModeRecords" xml:space="preserve"><value>View by time</value></data>
   <data name="C_MethodRandom" xml:space="preserve"><value>Random draw</value></data>
   <data name="C_MethodWeight" xml:space="preserve"><value>Fair draw</value></data>
-  <data name="C_NoData" xml:space="preserve"><value>No history records</value></data>
   <data name="H_Name" xml:space="preserve"><value>Name</value></data>
   <data name="H_PrizeName" xml:space="preserve"><value>Name</value></data>
   <data name="H_TotalCountRollCall" xml:space="preserve"><value>Roll-call count</value></data>

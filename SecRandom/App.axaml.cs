@@ -196,7 +196,6 @@ public partial class App : Application
     private static readonly TimeSpan NotificationFadeInStepDelay = TimeSpan.FromMilliseconds(15);
     private static MainWindow? _mainWindow;
     private static MainWindow? _settingsWindow;
-    private static FeatureConfigurationWindow? _featureConfigurationWindow;
     private static bool _timerSurfaceSuppressesMainWindow;
     private static readonly List<Window> _timerSurfaceSuppressedWindows = [];
     private static Task? _runtimeServicesStartupTask;
@@ -1139,6 +1138,45 @@ public partial class App : Application
     }
 
     /// <summary>
+    ///     调试页用：在应用运行期间重新播放首次启动引导（OOBE）。
+    ///     与启动流程不同，这里不接管 <c>desktop.MainWindow</c>，完成或关闭后也不会
+    ///     触发 <see cref="ContinueDesktopStartup" />；引导窗口关闭即回到原应用。
+    /// </summary>
+    public void ReplayFirstRunOobe()
+    {
+        if (_isOobeActive)
+            return;
+
+        _isOobeActive = true;
+        ShowReplayFirstRunOobe();
+    }
+
+    private void ShowReplayFirstRunOobe()
+    {
+        var oobe = CreateReplayFirstRunOobe();
+        oobe.ViewModel.PrepareForReplay();
+        oobe.Show();
+    }
+
+    private FirstRunOobeWindow CreateReplayFirstRunOobe()
+    {
+        var oobe = new FirstRunOobeWindow { IsReplay = true };
+        oobe.LanguageChanged += (_, _) =>
+        {
+            // 语言切换与启动流程一样只替换视觉树，但不会把应用带回启动路径。
+            var replacement = CreateReplayFirstRunOobe();
+            replacement.Show();
+            oobe.CloseForLanguageChange();
+        };
+        oobe.Closed += (_, _) =>
+        {
+            if (!oobe.IsReplacingForLanguageChange)
+                _isOobeActive = false;
+        };
+        return oobe;
+    }
+
+    /// <summary>
     ///     启动闸门共用的宿主窗口：全屏透明无边框，内容由闸门自己填充，
     ///     保证在 Host 启动前也能弹出一个不抢任务栏位置的遮罩窗口。
     /// </summary>
@@ -1483,7 +1521,9 @@ public partial class App : Application
                 services.AddSingleton<IVerificationKernel, ManagedVerificationKernel>();
                 services.AddHttpClient<IWitnessClient, WitnessClient>(client =>
                 {
-                    client.Timeout = TimeSpan.FromSeconds(3);
+                    // 证明服务的每次请求各自带超时（正式公证单次 10 秒、最多 3 次重试），共享 HttpClient 不能再压一个更短的
+                    // 全局超时：原来 3 秒会在一次慢 TLS 握手上就把正式公证打死，连重试机会都没有。
+                    client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
                     if (ApiEndpointKeys.Verify is { } apiKey)
                         client.DefaultRequestHeaders.TryAddWithoutValidation("X-SecRandom-Api-Key", apiKey);
                 });
@@ -1941,6 +1981,9 @@ public partial class App : Application
                     Langs.Common.Resources.Feat_History, "settings.history", FluentIcons.HistoryFilled));
                 services.AddSettingsPage<HistoryManagementSettingsPage>(Langs.Common.Resources
                     .Settings_HistoryManagement);
+                // 记录组管理的表格页：不出现在侧栏，只由历史记录管理页的记录组卡片跳转进入
+                services.AddSettingsPage<HistoryGroupSettingsPage>(
+                    Langs.SettingsPages.HistoryManagement.Resources.S_HistoryGroups_Manage);
                 services.AddSettingsPage<RollCallHistorySettingsPage>(Langs.Common.Resources.Feat_RollCallHistory);
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
                     services.AddSettingsPage<LotteryHistorySettingsPage>(Langs.Common.Resources.Feat_LotteryHistory);
@@ -3034,35 +3077,6 @@ public partial class App : Application
     }
 
     public static void ShowSettingsWindow() => ShowSettingsWindow(null);
-
-    public static void ShowFeatureConfigurationWindow(Window? owner = null)
-    {
-        if (!IsDesktop)
-            return;
-
-        if (_featureConfigurationWindow is { IsVisible: true } existing)
-        {
-            existing.Activate();
-            return;
-        }
-
-        var window = _featureConfigurationWindow = new FeatureConfigurationWindow
-        {
-            WindowStartupLocation = owner is { IsVisible: true }
-                ? WindowStartupLocation.CenterOwner
-                : WindowStartupLocation.CenterScreen
-        };
-        window.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_featureConfigurationWindow, window))
-                _featureConfigurationWindow = null;
-        };
-
-        if (owner is { IsVisible: true })
-            window.Show(owner);
-        else
-            window.Show();
-    }
 
     public static void ShowSettingsWindow(string? pageId)
     {

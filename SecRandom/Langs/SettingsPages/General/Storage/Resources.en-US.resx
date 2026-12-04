@@ -96,9 +96,6 @@
     <data name="M_NoOtherRoots" xml:space="preserve">
         <value>No other data directories were found.</value>
     </data>
-    <data name="M_DesktopOnly" xml:space="preserve">
-        <value>On mobile the data directory is fixed by the system and cannot be changed.</value>
-    </data>
     <data name="M_RestartTitle" xml:space="preserve">
         <value>Migrate and restart</value>
     </data>
@@ -134,12 +131,6 @@
     </data>
     <data name="M_Err_Journal" xml:space="preserve">
         <value>The migration journal could not be written; check permissions on the application data directory.</value>
-    </data>
-    <data name="M_Err_Unknown" xml:space="preserve">
-        <value>The migration cannot start: {0}</value>
-    </data>
-    <data name="M_RootUnavailable" xml:space="preserve">
-        <value>The current data directory is unavailable; fix the startup problem first.</value>
     </data>
     <data name="Src_CommandLine" xml:space="preserve">
         <value>Launch option</value>

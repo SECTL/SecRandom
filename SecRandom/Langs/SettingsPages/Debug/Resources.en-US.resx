@@ -1,8 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
-  <data name="S_DebugEntry" xml:space="preserve">
-    <value>Debug entry</value>
-  </data>
   <data name="C_HideDebugEntry" xml:space="preserve">
     <value>Hide debug entry</value>
   </data>
@@ -33,6 +30,15 @@
   <data name="C_OpenDrawer" xml:space="preserve">
     <value>Open drawer</value>
   </data>
+  <data name="C_ReplayOobe" xml:space="preserve">
+    <value>Replay setup guide</value>
+  </data>
+  <data name="C_ReplayOobe_D" xml:space="preserve">
+    <value>Reopen the first-run setup guide (OOBE) at runtime to preview and test its pages and flow</value>
+  </data>
+  <data name="C_ReplayOobeButton" xml:space="preserve">
+    <value>Replay</value>
+  </data>
   <data name="S_CrashRecovery" xml:space="preserve">
     <value>Crash recovery tests</value>
   </data>
@@ -44,24 +50,6 @@
   </data>
   <data name="C_RestartProgram" xml:space="preserve">
     <value>Restart application</value>
-  </data>
-  <data name="S_Plugins" xml:space="preserve">
-    <value>Plugin page</value>
-  </data>
-  <data name="C_ShowPluginSettings" xml:space="preserve">
-    <value>Show plugin management</value>
-  </data>
-  <data name="C_ShowPluginSettings_D" xml:space="preserve">
-    <value>Plugins are still under test; enabling it shows the navigation entry and it will be visible by default after release</value>
-  </data>
-  <data name="M_ShowPluginSettings_Title" xml:space="preserve">
-    <value>Show plugin management</value>
-  </data>
-  <data name="M_ShowPluginSettings" xml:space="preserve">
-    <value>Plugin features are still under test and may change. This switch only shows the plugin-management navigation entry for this session. It will be removed from Debug and visible by default after release</value>
-  </data>
-  <data name="C_Show" xml:space="preserve">
-    <value>Show</value>
   </data>
   <data name="C_Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -201,12 +189,6 @@
   <data name="C_BackupDirectory" xml:space="preserve">
     <value>Backup directory</value>
   </data>
-  <data name="C_PluginDirectory" xml:space="preserve">
-    <value>Plugin directory</value>
-  </data>
-  <data name="C_PluginConfigDirectory" xml:space="preserve">
-    <value>Plugin configuration</value>
-  </data>
   <data name="C_ProofDirectory" xml:space="preserve">
     <value>Proof directory</value>
   </data>
@@ -224,26 +206,5 @@
   </data>
   <data name="C_Missing" xml:space="preserve">
     <value>Missing</value>
-  </data>
-  <data name="M_ScheduleError_CsesMissing" xml:space="preserve">
-    <value>No valid CSES timetable has been imported</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandUnavailable" xml:space="preserve">
-    <value>Unable to connect to ClassIsland</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandTimerStopped" xml:space="preserve">
-    <value>The ClassIsland timer is not running</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandScheduleDisabled" xml:space="preserve">
-    <value>ClassIsland has not enabled its timetable</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandScheduleUnloaded" xml:space="preserve">
-    <value>ClassIsland has not loaded today's timetable</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandUnsupportedState" xml:space="preserve">
-    <value>ClassIsland returned an unsupported current state: {0}</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandReadFailed" xml:space="preserve">
-    <value>Unable to read the ClassIsland class state</value>
   </data>
 </root>

@@ -980,33 +980,58 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     /// <summary>Replays a stored proof in the existing quick-draw page without creating a draw record.</summary>
     public async Task PlayProofPlaybackAsync(
-        IReadOnlyList<string> candidates,
-        IReadOnlyList<string> results,
+        IReadOnlyList<ProofPlaybackCandidate> candidates,
+        IReadOnlyList<ProofPlaybackResult> results,
         CancellationToken cancellationToken)
     {
         IsDrawing = true;
         try
         {
-            var pool = candidates.Where(static value => !string.IsNullOrWhiteSpace(value)).ToArray();
+            var pool = candidates.Where(IsPlayableCandidate).Select(CreatePlaybackStudent).ToArray();
             var playbackCount = Math.Max(1, results.Count);
             for (var iteration = 0; iteration < 16; iteration++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var offset = pool.Length == 0 ? 0 : iteration % pool.Length;
                 var frame = pool.Length == 0
-                    ? results.Take(playbackCount).ToArray()
+                    ? results.Take(playbackCount).Select(CreatePlaybackStudent).ToArray()
                     : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount).ToArray();
-                ShowNotificationPreview(frame, preserveQuickDrawResult: false);
+                ShowNotificationPreview(frame.Select(FormatStudent).ToArray(), preserveQuickDrawResult: false);
                 await Task.Delay(90, cancellationToken).ConfigureAwait(true);
             }
 
-            ShowNotificationResult(results.Take(playbackCount).ToArray(), 0, animate: true, preserveQuickDrawResult: false);
+            ShowNotificationResult(
+                results.Take(playbackCount).Select(CreatePlaybackStudent).Select(FormatStudent).ToArray(),
+                0,
+                animate: true,
+                preserveQuickDrawResult: false);
         }
         finally
         {
             IsDrawing = false;
         }
     }
+
+    private static bool IsPlayableCandidate(ProofPlaybackCandidate candidate) =>
+        !string.IsNullOrWhiteSpace(candidate.Id) || !string.IsNullOrWhiteSpace(candidate.Name);
+
+    private static Student CreatePlaybackStudent(ProofPlaybackCandidate candidate) =>
+        CreatePlaybackStudent(candidate.RecordId, candidate.Id, candidate.Name);
+
+    private static Student CreatePlaybackStudent(ProofPlaybackResult result) =>
+        CreatePlaybackStudent(result.RecordId, result.Id, result.Name);
+
+    /// <summary>
+    ///     Rebuilds the played-back student from the proof's own fields so the notification text keeps the
+    ///     student number and the name in their own slots.
+    /// </summary>
+    private static Student CreatePlaybackStudent(Guid recordId, string id, string name) =>
+        new()
+        {
+            RecordId = recordId,
+            Id = id,
+            Name = name
+        };
 
     public bool NotificationAnimationEnabled { get; private set; }
 
@@ -1153,6 +1178,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     {
         var id = student.Id.Trim();
         var name = student.Name.Trim();
+        // 数字票的编号与名称就是同一个号码，套用「编号 + 名称」会打出「7 7」；点名页对同一形态有相同特判。
+        if (id.Length > 0 && string.Equals(id, name, StringComparison.Ordinal) && int.TryParse(name, out _))
+            return name;
         return DisplaySettings.DisplayFormat switch
         {
             DisplayFormatMode.Id => string.IsNullOrWhiteSpace(id) ? name : id,

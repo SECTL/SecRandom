@@ -5,22 +5,26 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Behaviors;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Models.SubConfigs.Personalized;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.ControlNode;
-using SecRandom.Services.ControlPlane;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.FirstRun;
 using SecRandom.Services.Voice;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.ViewModels.SettingsPages;
 using LR = SecRandom.Langs.FirstRunOobe.Resources;
 
 namespace SecRandom.ViewModels;
+
+/// <summary>
+///     顶部步骤条的一段：这段是否已经走过、是否是当前所在的步骤。
+/// </summary>
+public sealed record OobeStepMark(bool IsDone, bool IsCurrent);
 
 public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
 {
@@ -30,16 +34,11 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     private readonly DesktopIntegrationService _desktopIntegration;
     private readonly IProfileService _profileService;
     private readonly IProfileCatalogManager _catalogManager;
-    private readonly IControlNodeStateStore _controlNodeStateStore;
-    private readonly ControlNodeClientOptions _controlNodeOptions;
-    private readonly IControlPlaneEndpointStore _controlPlaneEndpointStore;
-    private readonly IExternalLauncher _externalLauncher;
     private AppearanceSettingsConfig? _appearanceSettings;
     private BasicSettingsConfig? _basicSettings;
     private PrivacySettingsConfig? _privacySettings;
     private FloatingWindowSettingsConfig? _floatingWindowSettings;
     private MoreSettingsConfig? _moreSettings;
-    private bool _suppressControlPersist;
 
     [ObservableProperty] private int _selectedStep;
     [ObservableProperty] private bool _acceptedVerificationNotice;
@@ -50,11 +49,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private bool _autostart;
     [ObservableProperty] private bool _externalIntegration;
     [ObservableProperty] private string _statusMessage = string.Empty;
-    [ObservableProperty] private bool _controlRemoteEnabled;
-    [ObservableProperty] private string _controlDisplayName = string.Empty;
-    [ObservableProperty] private string _controlGroupId = string.Empty;
-    [ObservableProperty] private string _controlNodeId = string.Empty;
-    [ObservableProperty] private string _openControlPlaneLabel = string.Empty;
 
     public FirstRunOobeViewModel(
         MainConfigHandler configHandler,
@@ -63,10 +57,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         DesktopIntegrationService desktopIntegration,
         IProfileService profileService,
         IProfileCatalogManager catalogManager,
-        IControlNodeStateStore controlNodeStateStore,
-        ControlNodeClientOptions controlNodeOptions,
-        IControlPlaneEndpointStore controlPlaneEndpointStore,
-        IExternalLauncher externalLauncher) : base(configHandler)
+        ControlSettingsPageViewModel control) : base(configHandler)
     {
         _configHandler = configHandler;
         _oobeService = oobeService;
@@ -74,12 +65,10 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         _desktopIntegration = desktopIntegration;
         _profileService = profileService;
         _catalogManager = catalogManager;
-        _controlNodeStateStore = controlNodeStateStore;
-        _controlNodeOptions = controlNodeOptions;
-        _controlPlaneEndpointStore = controlPlaneEndpointStore;
-        _externalLauncher = externalLauncher;
+        Control = control;
         RefreshFromConfig();
         SelectedStep = IsPrivacyPolicyOnly ? 1 : 0;
+        RefreshStepMarks();
     }
 
     public AppearanceSettingsConfig Appearance => _configHandler.Data.Appearance;
@@ -88,11 +77,11 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public FloatingWindowSettingsConfig FloatingWindow => _configHandler.Data.FloatingWindowSettings;
     public MoreSettingsConfig MoreSettings => _configHandler.Data.MoreSettings;
 
-    /// <summary>集控节点显示名留空时上报的回落值（主机名），同时作为输入框水印。</summary>
-    public string ControlHostName => _controlNodeOptions.HostName;
-
-    /// <summary>显示名输入框的上限，直接取协议上限，避免这里再写一个字面量。</summary>
-    public int ControlDisplayNameMaxLength => ControlNodeDisplayName.MaxLength;
+    /// <summary>
+    ///     v4.5 集控页的共享 ViewModel：开关、显示名、接入（地点码 / 账号）、班级绑定都在这里，
+    ///     OOBE 只负责把它渲染出来；旧的节点 ID / 所属组 ID 字段已删除。
+    /// </summary>
+    public ControlSettingsPageViewModel Control { get; }
 
     public ObservableCollection<string> StudentListNames { get; } = [];
     public ObservableCollection<string> PrizeListNames { get; } = [];
@@ -103,17 +92,32 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public bool IsVerificationNoticeRequired => !IsPrivacyPolicyOnly ||
                                                 Basic.AcceptedVerificationNoticeVersion < FirstRunOobeService.CurrentVerificationNoticeVersion;
     public bool IsWelcomeStep => !IsPrivacyPolicyOnly && SelectedStep == 0;
+
+    /// <summary>
+    ///     欢迎页的入场动画是纯装饰：低配模式（<see cref="IntroAnimationPolicy" />）关闭时
+    ///     直接让内容可见，不要像旧版 <c>animated-intro</c> 那样留下 <c>Opacity=0</c> 的残影。
+    /// </summary>
+    public bool IsMotionEnabled => IntroAnimationPolicy.IsEnabled;
     public bool HasPrevious => !IsPrivacyPolicyOnly && SelectedStep > 0;
     public bool IsStatusVisible => HasPrevious || IsPrivacyPolicyOnly;
     public bool IsCompletionActionVisible => HasPrevious || IsPrivacyPolicyOnly;
     public bool IsFinalStep => IsPrivacyPolicyOnly || SelectedStep == StepCount - 1;
     public string NextButtonText => IsWelcomeStep ? LR.C_Start : IsFinalStep ? LR.C_Finish : LR.C_Next;
+    /// <summary>
+    ///     正常流程里的步骤序号：欢迎页之外的第一步（名单页，索引 2）算第 1 步。
+    ///     索引 1 是只读的条款页，只在欢迎页点文字进去查看时出现，不占正常流程的步数，
+    ///     所以进度分母是 <c>StepCount - 2</c>。
+    /// </summary>
+    private int ConfigStepNumber => SelectedStep <= 1 ? 1 : SelectedStep - 1;
+
     public string StepProgress => IsPrivacyPolicyOnly
         ? LR.C_LegalTitle
-        : string.Format(LR.M_StepProgress, SelectedStep, StepCount - 1);
-    public bool CanContinue => !IsPrivacyPolicyStep ||
-                               (AcceptedPrivacyPolicy && AcceptedGpl &&
-                                (!IsVerificationNoticeRequired || AcceptedVerificationNotice));
+        : string.Format(LR.M_StepProgress, ConfigStepNumber, StepCount - 2);
+
+    /// <summary>
+    ///     条款不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意，所以除最终确认外没有阻断点。
+    /// </summary>
+    public bool CanContinue => true;
     public bool IsPrivacyPolicyStep => IsPrivacyPolicyOnly || SelectedStep == 1;
 
     /// <summary>
@@ -128,6 +132,22 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public int StepCount => 9;
     public string PageTitle => IsPrivacyPolicyOnly ? LR.C_LegalTitle : LR.C_Title;
     public string IntroText => IsPrivacyPolicyOnly ? LR.C_LegalDescription : LR.C_Intro;
+
+    /// <summary>
+    ///     顶部步骤条的段落集合：第 0 步是欢迎页（品牌页，没有顶部栏），
+    ///     所以段数取 <c>StepCount - 1</c>，与 <see cref="StepProgress" /> 的「步骤 x/8」分母一致。
+    /// </summary>
+    public IReadOnlyList<OobeStepMark> StepMarks { get; private set; } = [];
+
+    private void RefreshStepMarks()
+    {
+        var marks = new OobeStepMark[StepCount - 2];
+        for (var step = 1; step <= marks.Length; step++)
+            marks[step - 1] = new OobeStepMark(ConfigStepNumber > step, ConfigStepNumber == step);
+
+        StepMarks = marks;
+        OnPropertyChanged(nameof(StepMarks));
+    }
 
     public bool SetLanguage(LanguageMode language)
     {
@@ -155,7 +175,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public void RefreshLocalizedText()
     {
         StatusMessage = string.Empty;
-        RefreshOpenControlPlaneLabel();
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(IntroText));
         OnPropertyChanged(nameof(NextButtonText));
@@ -172,6 +191,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
         OnPropertyChanged(nameof(CanContinue));
+        RefreshStepMarks();
     }
 
     partial void OnAcceptedPrivacyPolicyChanged(bool value) => OnPropertyChanged(nameof(CanContinue));
@@ -219,85 +239,65 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SelectedPrizeListCount));
     }
 
-    /// <summary>
-    ///     集控开关与身份**只写本机状态文件**（<c>data/config/control/node-state.json</c>），不碰 settings。
-    /// </summary>
-    /// <remarks>
-    ///     这里是引导流程里唯一一处"改设置"却不经过 <see cref="MainConfigHandler" /> 的地方，而且是刻意的：
-    ///     "这台机器是否允许被远控"要是能被一次设置导入打开，这道闸门就等于不存在。
-    ///     节点此刻还没启连（HostedService 要等引导结束、Host 启动后才跑），所以这里只落盘、不唤醒客户端，
-    ///     连接状态由集控设置页在启动后显示。
-    /// </remarks>
-    partial void OnControlRemoteEnabledChanged(bool value)
-    {
-        if (_suppressControlPersist)
-            return;
-
-        _controlNodeStateStore.Update(state => state with { RemoteControlEnabled = value });
-    }
-
-    /// <summary>
-    ///     显示名保留用户输入的原样（含首尾空白），规范化只发生在落盘与上报两个边界。
-    /// </summary>
-    /// <remarks>每次按键都 Trim 会跟输入光标打架——想在词中间打空格都做不到。</remarks>
-    partial void OnControlDisplayNameChanged(string value)
-    {
-        if (_suppressControlPersist)
-            return;
-
-        _controlNodeStateStore.Update(state => state with { DisplayName = value });
-    }
-
-    /// <summary>组 ID 两端空白一律去掉：它在协议里是精确匹配的键，多一个空格就连不上。</summary>
-    partial void OnControlGroupIdChanged(string value)
-    {
-        if (_suppressControlPersist)
-            return;
-
-        _controlNodeStateStore.Update(state => state with { GroupId = value?.Trim() ?? string.Empty });
-    }
-
-    /// <summary>在浏览器里打开集控平台网页控制台（配了第三方地址就打开那一家）。</summary>
-    [RelayCommand]
-    private void OpenControlPlane()
-    {
-        // v4.1 起控制台是主站 SPA 的 /dashboard/control；直接打开基址会落到官网首页。
-        if (_externalLauncher.TryOpenUri(ControlPlaneDefaults.ConsoleUrl(_controlPlaneEndpointStore.Current)))
-            return;
-
-        StatusMessage = LR.M_ControlPlatformOpenFailed;
-    }
-
     public void Previous()
     {
-        if (HasPrevious)
-            SelectedStep--;
+        if (!HasPrevious)
+            return;
+
+        // 名单页（索引 2）的上一步回到欢迎页，而不是只读条款页。
+        SelectedStep = SelectedStep == 2 ? 0 : SelectedStep - 1;
+    }
+
+    /// <summary>
+    ///     欢迎页「开始」：视为已阅读并同意隐私政策与 GPLv3，直接进入名单页。
+    /// </summary>
+    public void StartFromWelcome()
+    {
+        AcceptedVerificationNotice = true;
+        AcceptedPrivacyPolicy = true;
+        AcceptedGpl = true;
+        StatusMessage = string.Empty;
+        SelectedStep = 2;
+    }
+
+    /// <summary>
+    ///     欢迎页「查看隐私政策与 GNU GPLv3」：切到只读条款页，看完可以直接返回欢迎页。
+    /// </summary>
+    public void ShowLegalPage()
+    {
+        StatusMessage = string.Empty;
+        SelectedStep = 1;
+    }
+
+    /// <summary>
+    ///     调试页重播 OOBE 前的状态复位：回到欢迎页（或仅法律声明页）并清空上一次的表态，
+    ///     让同一个单例 ViewModel 可以被反复完整地走一遍。
+    /// </summary>
+    public void PrepareForReplay()
+    {
+        RefreshFromConfig();
+        AcceptedVerificationNotice = false;
+        AcceptedPrivacyPolicy = false;
+        AcceptedGpl = false;
+        SelectedStep = IsPrivacyPolicyOnly ? 1 : 0;
+        StatusMessage = string.Empty;
     }
 
     public bool Next()
     {
-        if (!CanContinue)
-        {
-            StatusMessage = LR.M_AgreementRequired;
-            return false;
-        }
-
         StatusMessage = string.Empty;
-        if (!IsFinalStep)
-            SelectedStep++;
+        if (IsFinalStep)
+            return true;
+
+        // 欢迎页直接进入名单页：索引 1 的条款页是只读页，正常流程不经过它。
+        SelectedStep = SelectedStep == 0 ? 2 : SelectedStep + 1;
         return true;
     }
 
     public async Task<bool> FinishAsync()
     {
-        if (!AcceptedPrivacyPolicy || !AcceptedGpl || (IsVerificationNoticeRequired && !AcceptedVerificationNotice))
-        {
-            if (!IsPrivacyPolicyOnly)
-                SelectedStep = 1;
-            StatusMessage = LR.M_CompletionAgreementRequired;
-            return false;
-        }
-
+        // 不再逐条勾选：按下「完成」即视为已阅读并同意当前版本的隐私政策与 GPLv3，
+        // Complete() 会把三个已接受版本号一并落盘。
         if (!IsPrivacyPolicyOnly && !ApplyDesktopIntegration())
             StatusMessage = LR.M_DesktopIntegrationFailed;
 
@@ -342,7 +342,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         Autostart = _basicSettings.Autostart;
         ExternalIntegration = _basicSettings.UrlProtocol;
         RefreshListSelectors();
-        RefreshControlNodeState();
         if (IsPrivacyPolicyOnly)
             SelectedStep = 1;
         OnPropertyChanged(nameof(Basic));
@@ -370,38 +369,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     {
         _configHandler.Save();
     }
-
-    /// <summary>把本机集控状态投影到界面（写入过程要被抑制，否则会回环写一遍）。</summary>
-    private void RefreshControlNodeState()
-    {
-        var state = _controlNodeStateStore.Current;
-        _suppressControlPersist = true;
-        try
-        {
-            ControlRemoteEnabled = state.RemoteControlEnabled;
-            ControlDisplayName = state.DisplayName ?? string.Empty;
-            ControlGroupId = state.GroupId;
-            ControlNodeId = state.NodeId;
-        }
-        finally
-        {
-            _suppressControlPersist = false;
-        }
-
-        RefreshOpenControlPlaneLabel();
-    }
-
-    /// <summary>
-    ///     "打开集控平台"按钮文案：配了第三方地址就明说打开的是哪一家。
-    /// </summary>
-    /// <remarks>
-    ///     按钮写着官方却跳到别人的服务器，是页面上最容易被误点的一处；语言切换也要重算一次，
-    ///     因为它是一段在 ViewModel 里定格的本地化文案，不像 <c>x:Static</c> 会随新窗口重新求值。
-    /// </remarks>
-    private void RefreshOpenControlPlaneLabel() =>
-        OpenControlPlaneLabel = _controlPlaneEndpointStore.IsCustom
-            ? LR.C_OpenControlPlane_ThirdParty
-            : LR.C_OpenControlPlane_Official;
 
     public void RefreshListSelectors()
     {

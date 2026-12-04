@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -27,9 +27,6 @@
   <data name="C_SelectClass" xml:space="preserve">
     <value>选择名单</value>
   </data>
-  <data name="C_SelectPool" xml:space="preserve">
-    <value>选择奖池</value>
-  </data>
   <data name="C_SelectMode" xml:space="preserve">
     <value>查看模式</value>
   </data>
@@ -53,9 +50,6 @@
   </data>
   <data name="C_MethodWeight" xml:space="preserve">
     <value>公平抽取</value>
-  </data>
-  <data name="C_NoData" xml:space="preserve">
-    <value>暂无历史记录</value>
   </data>
   <data name="H_Name" xml:space="preserve">
     <value>名称</value>

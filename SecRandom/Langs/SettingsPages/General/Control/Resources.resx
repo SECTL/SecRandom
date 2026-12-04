@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -31,18 +31,6 @@
     </data>
   <data name="S_RemoteControl_Enabled_D" xml:space="preserve">
         <value>允许本机接收集控指令</value>
-    </data>
-  <data name="S_RemoteControl_GroupId" xml:space="preserve">
-        <value>所属组 ID</value>
-    </data>
-  <data name="S_RemoteControl_GroupId_D" xml:space="preserve">
-        <value>由控制台建组后提供；节点必须先在该组注册，否则连接会被拒绝</value>
-    </data>
-  <data name="S_RemoteControl_NodeId" xml:space="preserve">
-        <value>节点 ID</value>
-    </data>
-  <data name="S_RemoteControl_NodeId_D" xml:space="preserve">
-        <value>安装时生成并长期保持不变，注册节点时把它填进控制台</value>
     </data>
   <data name="S_RemoteControl_DisplayName" xml:space="preserve">
         <value>显示名称</value>
@@ -89,15 +77,6 @@
   <data name="M_Detail_NotConfigured" xml:space="preserve">
         <value>还没有接入集控</value>
     </data>
-  <data name="M_Detail_NotSignedIn" xml:space="preserve">
-        <value>尚未登录 SECTL 账号</value>
-    </data>
-  <data name="M_Detail_NodeNotFound" xml:space="preserve">
-        <value>该组下没有这个节点，请先在控制台注册</value>
-    </data>
-  <data name="M_Detail_GroupNotFound" xml:space="preserve">
-        <value>组不存在，或当前账号不是该组成员</value>
-    </data>
   <data name="M_Detail_InvalidRequest" xml:space="preserve">
         <value>请求格式错误，这是客户端问题</value>
     </data>
@@ -109,9 +88,6 @@
     </data>
   <data name="S_ControlPlatform" xml:space="preserve">
         <value>集控平台</value>
-    </data>
-  <data name="S_NodeInfo" xml:space="preserve">
-        <value>节点信息</value>
     </data>
   <data name="S_ConnectionStatus" xml:space="preserve">
         <value>连接与状态</value>
@@ -140,12 +116,6 @@
   <data name="S_NodeEnrollment_D" xml:space="preserve">
         <value>输入地点 ID 和配对码</value>
     </data>
-  <data name="S_NodeEnrollment_Code" xml:space="preserve">
-        <value>接入码</value>
-    </data>
-  <data name="S_NodeEnrollment_Code_Ph" xml:space="preserve">
-        <value>接入码</value>
-    </data>
   <data name="C_Enroll" xml:space="preserve">
         <value>接入</value>
     </data>
@@ -164,14 +134,8 @@
   <data name="M_Enroll_Active" xml:space="preserve">
         <value>已接入：{0}</value>
     </data>
-  <data name="M_Enroll_Expired" xml:space="preserve">
-        <value>接入已过期</value>
-    </data>
   <data name="M_Enroll_Unreadable" xml:space="preserve">
         <value>需要重新接入</value>
-    </data>
-  <data name="M_Enroll_TokenHint" xml:space="preserve">
-        <value>节点令牌加密保存在本机，不会进入设置导出、云备份或诊断包</value>
     </data>
   <data name="M_Enroll_Detail" xml:space="preserve">
         <value>接入失败：{0}</value>
@@ -341,23 +305,11 @@
   <data name="S_AccountEnrollment_D" xml:space="preserve">
     <value>登录后选择地点，接入后再绑定班级</value>
   </data>
-  <data name="S_AccountCurrent" xml:space="preserve">
-    <value>当前账号</value>
-  </data>
   <data name="S_AccountNotSignedIn" xml:space="preserve">
     <value>尚未登录 SECTL 账号</value>
   </data>
   <data name="S_AccountSite" xml:space="preserve">
     <value>地点</value>
-  </data>
-  <data name="S_AccountGrade" xml:space="preserve">
-    <value>年级</value>
-  </data>
-  <data name="S_AccountClass" xml:space="preserve">
-    <value>班级</value>
-  </data>
-  <data name="S_AccountClass_Optional" xml:space="preserve">
-    <value>接入后可在班级卡中绑定班级</value>
   </data>
   <data name="S_Enrollment_Source" xml:space="preserve">
     <value>接入方式</value>

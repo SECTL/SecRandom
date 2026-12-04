@@ -8,15 +8,7 @@
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
               x:Class="SecRandom.Views.SettingsPages.History.HistoryManagementSettingsPage"
-              x:DataType="local:HistoryManagementSettingsPage"
-              Loaded="OnLoaded">
-    <UserControl.Styles>
-        <!-- 行内两步删除：第一次点击后该行保持高亮，直到第二次点击确认。 -->
-        <Style Selector="Border.history-group-row.deleting">
-            <Setter Property="Background" Value="#22C42B1C" />
-        </Style>
-    </UserControl.Styles>
-
+              x:DataType="local:HistoryManagementSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
             <sr:IconText x:Name="S_HistoryGroups"
@@ -24,71 +16,15 @@
                          Glyph="{sr:Fi HistoryFilled}"
                          Margin="0 0 0 4" />
 
+            <!-- 记录组的增删改在独立页面里用表格完成，这里只留一个入口按钮 -->
             <fa:FASettingsExpander x:Name="S_HistoryGroups_Manage"
                                    Header="{x:Static lsp:Resources.S_HistoryGroups_Manage}"
                                    Description="{x:Static lsp:Resources.S_HistoryGroups_Manage_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi HistoryFilled}}">
-
-                <!-- 展开后第一行就是"添加"：先加，再往下看全部组 -->
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_HistoryGroups_Add}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBox x:Name="NewHistoryGroupNameBox" MinWidth="200"
-                                     PlaceholderText="{x:Static lsp:Resources.S_HistoryGroups_Add}" />
-                            <Button Content="{x:Static lsp:Resources.S_HistoryGroups_Add}"
-                                    Click="CreateHistoryGroup_OnClick" />
-                        </StackPanel>
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <!-- 全部记录组：只在这里列出、改名、两步确认删除 -->
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_HistoryGroups_Existing}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <StackPanel Spacing="8" MinWidth="380">
-                            <TextBlock x:Name="HistoryGroupEmptyHint"
-                                       Text="{x:Static lsp:Resources.S_HistoryGroups_Empty}"
-                                       Opacity="0.7" />
-                            <ItemsControl ItemsSource="{Binding HistoryGroupRows}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:HistoryGroupRow">
-                                        <Border Classes="history-group-row" Classes.deleting="{Binding IsDeleting}"
-                                                Padding="8 6" CornerRadius="4" Margin="0 0 0 4">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center"
-                                                            IsVisible="{Binding !IsRenaming}">
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding CountText}" Opacity="0.7" FontSize="12" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
-                                                            VerticalAlignment="Center" IsVisible="{Binding IsRenaming}">
-                                                    <TextBox Text="{Binding RenameText, Mode=TwoWay}" MinWidth="160" />
-                                                    <Button Content="{x:Static lsp:Resources.S_HistoryGroups_Save}"
-                                                            Click="SaveHistoryGroupRename_OnClick" />
-                                                    <Button Content="{x:Static lsp:Resources.S_HistoryGroups_Cancel}"
-                                                            Click="CancelHistoryGroupRename_OnClick" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                                            VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
-                                                    <Button Content="{x:Static lsp:Resources.S_HistoryGroups_Rename}"
-                                                            Click="RenameHistoryGroup_OnClick" />
-                                                    <Button Content="{x:Static lsp:Resources.S_HistoryGroups_Delete}"
-                                                            Click="DeleteHistoryGroup_OnClick"
-                                                            IsVisible="{Binding !IsDeleting}" />
-                                                    <Button Content="{x:Static lsp:Resources.S_HistoryGroups_ConfirmDelete}"
-                                                            Click="DeleteHistoryGroup_OnClick"
-                                                            IsVisible="{Binding IsDeleting}" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock x:Name="HistoryGroupMessageText" IsVisible="False" TextWrapping="Wrap"
-                                       Opacity="0.85" />
-                        </StackPanel>
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{x:Static lsp:Resources.C_HistoryGroups_Manage}"
+                            Click="ManageHistoryGroups_OnClick" />
+                </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
             <Separator Margin="0 12 0 4" />

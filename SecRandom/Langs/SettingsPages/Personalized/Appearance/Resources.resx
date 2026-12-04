@@ -95,9 +95,6 @@
         <value>极粗</value>
         <comment>FontWeight 900</comment>
     </data>
-    <data name="O_FontFamily_Default" xml:space="preserve">
-        <value>MiSans (默认)</value>
-    </data>
     <data name="S_Theme" xml:space="preserve">
         <value>主题</value>
     </data>

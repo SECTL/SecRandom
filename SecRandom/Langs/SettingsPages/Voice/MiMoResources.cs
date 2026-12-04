@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Resources;
 
 namespace SecRandom.Langs.SettingsPages.Voice;
@@ -12,7 +12,6 @@ public static class MiMoResources
     public static string S_MiMoVoiceDesign => GetString(nameof(S_MiMoVoiceDesign));
     public static string S_MiMoVoiceDesign_D => GetString(nameof(S_MiMoVoiceDesign_D));
     public static string S_MiMoVoiceDesignPrompt => GetString(nameof(S_MiMoVoiceDesignPrompt));
-    public static string S_MiMoVoiceDesignPrompt_D => GetString(nameof(S_MiMoVoiceDesignPrompt_D));
     public static string S_MiMoVoiceClone => GetString(nameof(S_MiMoVoiceClone));
     public static string S_MiMoVoiceClone_D => GetString(nameof(S_MiMoVoiceClone_D));
     public static string C_MiMoVoiceCloneSelect => GetString(nameof(C_MiMoVoiceCloneSelect));

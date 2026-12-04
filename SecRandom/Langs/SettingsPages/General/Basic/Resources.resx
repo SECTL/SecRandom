@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -26,9 +26,6 @@
     </resheader>
     <data name="M_DesktopIntegrationFailed" xml:space="preserve">
         <value>无法应用“{0}”设置：{1}</value>
-    </data>
-    <data name="S_Behavior" xml:space="preserve">
-        <value>行为</value>
     </data>
     <data name="S_General" xml:space="preserve"><value>常规</value></data>
     <data name="S_StartupAndWindow" xml:space="preserve"><value>启动与窗口</value></data>
@@ -128,9 +125,24 @@
         <value>关闭页面与弹窗动画、降低图片缩放质量，并停用主窗口与设置窗口的半透明背景；不影响抽取动画与悬浮窗，需重启生效</value>
     </data>
     <data name="S_SimpleMode_Enabled" xml:space="preserve">
-        <value>功能配置</value>
+        <value>功能方案</value>
     </data>
     <data name="S_SimpleMode_Enabled_D" xml:space="preserve">
-        <value>选择功能方案并管理可用功能，切换方案后需要重启</value>
+        <value>选择启动时使用的功能方案，切换后需要重启</value>
+    </data>
+    <data name="O_FeatureProfile_Full" xml:space="preserve">
+        <value>全功能</value>
+    </data>
+    <data name="O_FeatureProfile_Simple" xml:space="preserve">
+        <value>简洁</value>
+    </data>
+    <data name="M_FeatureProfile_ApplyConfirmation" xml:space="preserve">
+        <value>切换功能方案后需要重启应用，确定切换吗</value>
+    </data>
+    <data name="C_FeatureProfile_Confirm" xml:space="preserve">
+        <value>确定</value>
+    </data>
+    <data name="C_FeatureProfile_Cancel" xml:space="preserve">
+        <value>取消</value>
     </data>
 </root>

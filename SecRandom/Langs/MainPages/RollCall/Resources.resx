@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -32,12 +32,6 @@
   </data>
   <data name="C_Close" xml:space="preserve">
     <value>关闭</value>
-  </data>
-  <data name="C_ListSettings" xml:space="preserve">
-    <value>名单设置</value>
-  </data>
-  <data name="C_RollCallSettings" xml:space="preserve">
-    <value>点名设置</value>
   </data>
   <data name="O_AllGroups" xml:space="preserve">
     <value>抽取全部成员</value>

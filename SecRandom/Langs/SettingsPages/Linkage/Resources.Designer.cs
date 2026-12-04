@@ -62,497 +62,628 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
         /// <summary>
         ///   Looks up a localized string similar to 取消.
         /// </summary>
-        public static string C_Cancel {
-            get {
-                return ResourceManager.GetString("C_Cancel", resourceCulture);
-            }
-        }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 确认.
-        /// </summary>
-        public static string C_Confirm {
-            get {
-                return ResourceManager.GetString("C_Confirm", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 清除课程表.
-        /// </summary>
-        public static string C_CsesClear {
-            get {
-                return ResourceManager.GetString("C_CsesClear", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 导入课程表.
-        /// </summary>
-        public static string C_CsesImport {
-            get {
-                return ResourceManager.GetString("C_CsesImport", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 查看摘要.
-        /// </summary>
-        public static string C_CsesView {
-            get {
-                return ResourceManager.GetString("C_CsesView", resourceCulture);
-            }
-        }
-
-        public static string C_AddCourse {
-            get { return ResourceManager.GetString("C_AddCourse", resourceCulture); }
-        }
-
-        public static string C_Course {
-            get { return ResourceManager.GetString("C_Course", resourceCulture); }
-        }
-
-        public static string C_LotteryPool {
-            get { return ResourceManager.GetString("C_LotteryPool", resourceCulture); }
-        }
-
-        public static string C_QuickDrawList {
-            get { return ResourceManager.GetString("C_QuickDrawList", resourceCulture); }
-        }
-
-        public static string C_RefreshCourseRoster {
-            get { return ResourceManager.GetString("C_RefreshCourseRoster", resourceCulture); }
-        }
-
-        public static string C_RollCallList {
-            get { return ResourceManager.GetString("C_RollCallList", resourceCulture); }
-        }
-
-        public static string C_OpenCourseRoster {
-            get {
-                return ResourceManager.GetString("C_OpenCourseRoster", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 确定要清除当前导入的 CSES 课程表吗？.
-        /// </summary>
-        public static string M_CsesClearContent {
-            get {
-                return ResourceManager.GetString("M_CsesClearContent", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 已清除 CSES 课程表。.
-        /// </summary>
-        public static string M_CsesCleared {
-            get {
-                return ResourceManager.GetString("M_CsesCleared", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 清除课程表.
-        /// </summary>
-        public static string M_CsesClearTitle {
-            get {
-                return ResourceManager.GetString("M_CsesClearTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 已导入 CSES 课程表：{0}.
-        /// </summary>
-        public static string M_CsesImported {
-            get {
-                return ResourceManager.GetString("M_CsesImported", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 尚未导入有效的 CSES 课程表。.
-        /// </summary>
-        public static string M_CsesMissing {
-            get {
-                return ResourceManager.GetString("M_CsesMissing", resourceCulture);
-            }
-        }
-
-        public static string M_AddCoursePrompt {
-            get { return ResourceManager.GetString("M_AddCoursePrompt", resourceCulture); }
-        }
-
-        public static string M_CourseAlreadyExists {
-            get { return ResourceManager.GetString("M_CourseAlreadyExists", resourceCulture); }
-        }
-
-        public static string M_CourseCount {
-            get { return ResourceManager.GetString("M_CourseCount", resourceCulture); }
-        }
-
-        public static string M_CourseLoading {
-            get { return ResourceManager.GetString("M_CourseLoading", resourceCulture); }
-        }
-
-        public static string M_CourseNameRequired {
-            get { return ResourceManager.GetString("M_CourseNameRequired", resourceCulture); }
-        }
-
-        public static string M_CourseSearch {
-            get { return ResourceManager.GetString("M_CourseSearch", resourceCulture); }
-        }
-
-        public static string M_CourseSourceOff {
-            get { return ResourceManager.GetString("M_CourseSourceOff", resourceCulture); }
-        }
-
-        public static string M_CourseUnavailable {
-            get { return ResourceManager.GetString("M_CourseUnavailable", resourceCulture); }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课间.
-        /// </summary>
-        public static string O_BreakAssignment_Break {
-            get {
-                return ResourceManager.GetString("O_BreakAssignment_Break", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 下节课.
-        /// </summary>
-        public static string O_BreakAssignment_NextClass {
-            get {
-                return ResourceManager.GetString("O_BreakAssignment_NextClass", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 上节课.
-        /// </summary>
-        public static string O_BreakAssignment_PreviousClass {
-            get {
-                return ResourceManager.GetString("O_BreakAssignment_PreviousClass", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to ClassIsland.
-        /// </summary>
-        public static string O_DataSource_ClassIsland {
-            get {
-                return ResourceManager.GetString("O_DataSource_ClassIsland", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to CSES 课程表.
-        /// </summary>
-        public static string O_DataSource_Cses {
-            get {
-                return ResourceManager.GetString("O_DataSource_Cses", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 关闭.
-        /// </summary>
-        public static string O_DataSource_Off {
-            get {
-                return ResourceManager.GetString("O_DataSource_Off", resourceCulture);
-            }
-        }
-
-        public static string O_CourseRosterDefault {
-            get { return ResourceManager.GetString("O_CourseRosterDefault", resourceCulture); }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 联动设置.
-        /// </summary>
         public static string Page_Title {
             get {
                 return ResourceManager.GetString("Page_Title", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 课前课后.
-        /// </summary>
-        public static string S_ClassTime {
-            get {
-                return ResourceManager.GetString("S_ClassTime", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 下课隐藏悬浮窗.
-        /// </summary>
-        public static string S_ClassTime_HideFloatingWindow {
-            get {
-                return ResourceManager.GetString("S_ClassTime_HideFloatingWindow", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课程结束时自动隐藏悬浮窗。.
-        /// </summary>
-        public static string S_ClassTime_HideFloatingWindow_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_HideFloatingWindow_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 户外课程隐藏悬浮窗.
-        /// </summary>
-        public static string S_ClassTime_HideFloatingWindowOnOutdoorCourse {
-            get {
-                return ResourceManager.GetString("S_ClassTime_HideFloatingWindowOnOutdoorCourse", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 上课时段当前课程为户外课程时自动隐藏悬浮窗.
-        /// </summary>
-        public static string S_ClassTime_HideFloatingWindowOnOutdoorCourse_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_HideFloatingWindowOnOutdoorCourse_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课后禁用延迟.
-        /// </summary>
-        public static string S_ClassTime_PostClassDisableDelay {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PostClassDisableDelay", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课程结束后延迟多少秒禁用相关抽取入口。.
-        /// </summary>
-        public static string S_ClassTime_PostClassDisableDelay_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PostClassDisableDelay_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课前解禁时间.
-        /// </summary>
-        public static string S_ClassTime_PreClassEnableTime {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassEnableTime", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 上课前多少秒提前解除课间禁用。.
-        /// </summary>
-        public static string S_ClassTime_PreClassEnableTime_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassEnableTime_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课前重置.
-        /// </summary>
-        public static string S_ClassTime_PreClassReset {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassReset", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 上课前自动重置临时抽取记录。.
-        /// </summary>
-        public static string S_ClassTime_PreClassReset_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassReset_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课前重置时间.
-        /// </summary>
-        public static string S_ClassTime_PreClassResetTime {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassResetTime", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 距离上课多少秒内执行课前重置。.
-        /// </summary>
-        public static string S_ClassTime_PreClassResetTime_D {
-            get {
-                return ResourceManager.GetString("S_ClassTime_PreClassResetTime_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to CSES 课程表.
-        /// </summary>
-        public static string S_Cses {
-            get {
-                return ResourceManager.GetString("S_Cses", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课程联动.
-        /// </summary>
         public static string S_External {
             get {
                 return ResourceManager.GetString("S_External", resourceCulture);
             }
         }
-
-        public static string S_External_CourseRoster {
-            get { return ResourceManager.GetString("S_External_CourseRoster", resourceCulture); }
-        }
-
-        public static string S_External_CourseRoster_D {
-            get { return ResourceManager.GetString("S_External_CourseRoster_D", resourceCulture); }
-        }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 数据源.
-        /// </summary>
-        public static string S_External_DataSource {
-            get {
-                return ResourceManager.GetString("S_External_DataSource", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 选择课程或外部联动数据来源。.
-        /// </summary>
-        public static string S_External_DataSource_D {
-            get {
-                return ResourceManager.GetString("S_External_DataSource_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 限制非上课时段操作.
-        /// </summary>
-        public static string S_External_InstantDrawDisable {
-            get {
-                return ResourceManager.GetString("S_External_InstantDrawDisable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课程数据源明确显示处于课间或非上课时段时，限制抽取和重置。关闭后不作限制。.
-        /// </summary>
-        public static string S_External_InstantDrawDisable_D {
-            get {
-                return ResourceManager.GetString("S_External_InstantDrawDisable_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 户外课程上课时段禁用.
-        /// </summary>
-        public static string S_External_OutdoorCourse {
-            get {
-                return ResourceManager.GetString("S_External_OutdoorCourse", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 读取 ClassIsland 课表科目的户外课程标记，当前课程被标记为户外课程时，即使处于上课时段也限制抽取和重置.
-        /// </summary>
-        public static string S_External_OutdoorCourse_D {
-            get {
-                return ResourceManager.GetString("S_External_OutdoorCourse_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 数据源不可用时维持限制.
-        /// </summary>
-        public static string S_External_RestrictWhenUnavailable {
-            get {
-                return ResourceManager.GetString("S_External_RestrictWhenUnavailable", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 课程数据源未连接、课程表未导入或读取失败时，仍按非上课时段限制抽取和重置.
-        /// </summary>
-        public static string S_External_RestrictWhenUnavailable_D {
-            get {
-                return ResourceManager.GetString("S_External_RestrictWhenUnavailable_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 允许验证后继续.
-        /// </summary>
         public static string S_External_VerificationRequired {
             get {
                 return ResourceManager.GetString("S_External_VerificationRequired", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 仅在已启用非上课时段限制时生效。开启后，通过已配置的安全验证可以临时继续抽取或重置；关闭后将直接阻止。.
-        /// </summary>
         public static string S_External_VerificationRequired_D {
             get {
                 return ResourceManager.GetString("S_External_VerificationRequired_D", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 科目历史记录.
-        /// </summary>
-        public static string S_SubjectHistory {
+        public static string S_External_RestrictWhenUnavailable {
             get {
-                return ResourceManager.GetString("S_SubjectHistory", resourceCulture);
+                return ResourceManager.GetString("S_External_RestrictWhenUnavailable", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 课间归属.
-        /// </summary>
-        public static string S_SubjectHistory_BreakAssignment {
+        public static string S_External_RestrictWhenUnavailable_D {
             get {
-                return ResourceManager.GetString("S_SubjectHistory_BreakAssignment", resourceCulture);
+                return ResourceManager.GetString("S_External_RestrictWhenUnavailable_D", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 选择课间时段的历史记录归属方式。.
-        /// </summary>
+        public static string S_External_InstantDrawDisable {
+            get {
+                return ResourceManager.GetString("S_External_InstantDrawDisable", resourceCulture);
+            }
+        }
+        
+        public static string S_External_InstantDrawDisable_D {
+            get {
+                return ResourceManager.GetString("S_External_InstantDrawDisable_D", resourceCulture);
+            }
+        }
+        
+        public static string S_External_OutdoorCourse {
+            get {
+                return ResourceManager.GetString("S_External_OutdoorCourse", resourceCulture);
+            }
+        }
+        
+        public static string S_External_OutdoorCourse_D {
+            get {
+                return ResourceManager.GetString("S_External_OutdoorCourse_D", resourceCulture);
+            }
+        }
+        
+        public static string S_External_DataSource {
+            get {
+                return ResourceManager.GetString("S_External_DataSource", resourceCulture);
+            }
+        }
+        
+        public static string S_External_DataSource_D {
+            get {
+                return ResourceManager.GetString("S_External_DataSource_D", resourceCulture);
+            }
+        }
+        
+        public static string O_DataSource_Off {
+            get {
+                return ResourceManager.GetString("O_DataSource_Off", resourceCulture);
+            }
+        }
+        
+        public static string O_DataSource_ClassIsland {
+            get {
+                return ResourceManager.GetString("O_DataSource_ClassIsland", resourceCulture);
+            }
+        }
+        
+        public static string O_DataSource_Cses {
+            get {
+                return ResourceManager.GetString("O_DataSource_Cses", resourceCulture);
+            }
+        }
+        
+        public static string S_Cses {
+            get {
+                return ResourceManager.GetString("S_Cses", resourceCulture);
+            }
+        }
+        
+        public static string C_CsesImport {
+            get {
+                return ResourceManager.GetString("C_CsesImport", resourceCulture);
+            }
+        }
+        
+        public static string C_CsesView {
+            get {
+                return ResourceManager.GetString("C_CsesView", resourceCulture);
+            }
+        }
+        
+        public static string C_CsesClear {
+            get {
+                return ResourceManager.GetString("C_CsesClear", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesMissing {
+            get {
+                return ResourceManager.GetString("M_CsesMissing", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesImported {
+            get {
+                return ResourceManager.GetString("M_CsesImported", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesCleared {
+            get {
+                return ResourceManager.GetString("M_CsesCleared", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesClearTitle {
+            get {
+                return ResourceManager.GetString("M_CsesClearTitle", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesClearContent {
+            get {
+                return ResourceManager.GetString("M_CsesClearContent", resourceCulture);
+            }
+        }
+        
+        public static string C_Confirm {
+            get {
+                return ResourceManager.GetString("C_Confirm", resourceCulture);
+            }
+        }
+        
+        public static string C_Cancel {
+            get {
+                return ResourceManager.GetString("C_Cancel", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime {
+            get {
+                return ResourceManager.GetString("S_ClassTime", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_HideFloatingWindow {
+            get {
+                return ResourceManager.GetString("S_ClassTime_HideFloatingWindow", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_HideFloatingWindow_D {
+            get {
+                return ResourceManager.GetString("S_ClassTime_HideFloatingWindow_D", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_HideFloatingWindowOnOutdoorCourse {
+            get {
+                return ResourceManager.GetString("S_ClassTime_HideFloatingWindowOnOutdoorCourse", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_HideFloatingWindowOnOutdoorCourse_D {
+            get {
+                return ResourceManager.GetString("S_ClassTime_HideFloatingWindowOnOutdoorCourse_D", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PreClassReset {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PreClassReset", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PreClassReset_D {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PreClassReset_D", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PreClassResetTime {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PreClassResetTime", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PreClassResetTime_D {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PreClassResetTime_D", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PostClassDisableDelay {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PostClassDisableDelay", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PostClassDisableDelay_D {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PostClassDisableDelay_D", resourceCulture);
+            }
+        }
+        
         public static string S_SubjectHistory_BreakAssignment_D {
             get {
                 return ResourceManager.GetString("S_SubjectHistory_BreakAssignment_D", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 科目历史记录过滤.
-        /// </summary>
+        public static string O_BreakAssignment_Break {
+            get {
+                return ResourceManager.GetString("O_BreakAssignment_Break", resourceCulture);
+            }
+        }
+        
+        public static string S_SubjectHistory {
+            get {
+                return ResourceManager.GetString("S_SubjectHistory", resourceCulture);
+            }
+        }
+        
+        public static string S_SubjectHistory_BreakAssignment {
+            get {
+                return ResourceManager.GetString("S_SubjectHistory_BreakAssignment", resourceCulture);
+            }
+        }
+        
+        public static string O_BreakAssignment_NextClass {
+            get {
+                return ResourceManager.GetString("O_BreakAssignment_NextClass", resourceCulture);
+            }
+        }
+        
+        public static string O_BreakAssignment_PreviousClass {
+            get {
+                return ResourceManager.GetString("O_BreakAssignment_PreviousClass", resourceCulture);
+            }
+        }
+        
+        public static string S_ClassTime_PreClassEnableTime {
+            get {
+                return ResourceManager.GetString("S_ClassTime_PreClassEnableTime", resourceCulture);
+            }
+        }
+        
+        public static string S_SubjectHistory_Filter_D {
+            get {
+                return ResourceManager.GetString("S_SubjectHistory_Filter_D", resourceCulture);
+            }
+        }
+        
         public static string S_SubjectHistory_Filter {
             get {
                 return ResourceManager.GetString("S_SubjectHistory_Filter", resourceCulture);
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 计算权重时只使用当前科目的历史记录。.
-        /// </summary>
-        public static string S_SubjectHistory_Filter_D {
+        public static string S_ClassTime_PreClassEnableTime_D {
             get {
-                return ResourceManager.GetString("S_SubjectHistory_Filter_D", resourceCulture);
+                return ResourceManager.GetString("S_ClassTime_PreClassEnableTime_D", resourceCulture);
+            }
+        }
+        
+        public static string M_ClassTimeDrawBlocked {
+            get {
+                return ResourceManager.GetString("M_ClassTimeDrawBlocked", resourceCulture);
+            }
+        }
+        
+        public static string M_ClassTimeDrawBlockedGeneric {
+            get {
+                return ResourceManager.GetString("M_ClassTimeDrawBlockedGeneric", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesSummary {
+            get {
+                return ResourceManager.GetString("M_CsesSummary", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorEmpty {
+            get {
+                return ResourceManager.GetString("M_CsesErrorEmpty", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorRoot {
+            get {
+                return ResourceManager.GetString("M_CsesErrorRoot", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorNoItems {
+            get {
+                return ResourceManager.GetString("M_CsesErrorNoItems", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorInvalidItem {
+            get {
+                return ResourceManager.GetString("M_CsesErrorInvalidItem", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorInvalidTime {
+            get {
+                return ResourceManager.GetString("M_CsesErrorInvalidTime", resourceCulture);
+            }
+        }
+        
+        public static string M_CsesErrorOverlap {
+            get {
+                return ResourceManager.GetString("M_CsesErrorOverlap", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_CsesMissing {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_CsesMissing", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandUnavailable {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandUnavailable", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandTimerStopped {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandTimerStopped", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandScheduleDisabled {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandScheduleDisabled", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandScheduleUnloaded {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandScheduleUnloaded", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandUnsupportedState {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandUnsupportedState", resourceCulture);
+            }
+        }
+        
+        public static string M_ScheduleError_ClassIslandReadFailed {
+            get {
+                return ResourceManager.GetString("M_ScheduleError_ClassIslandReadFailed", resourceCulture);
+            }
+        }
+        
+        public static string C_AddCourse {
+            get {
+                return ResourceManager.GetString("C_AddCourse", resourceCulture);
+            }
+        }
+        
+        public static string C_RefreshCourseRoster {
+            get {
+                return ResourceManager.GetString("C_RefreshCourseRoster", resourceCulture);
+            }
+        }
+        
+        public static string C_Course {
+            get {
+                return ResourceManager.GetString("C_Course", resourceCulture);
+            }
+        }
+        
+        public static string C_RollCallList {
+            get {
+                return ResourceManager.GetString("C_RollCallList", resourceCulture);
+            }
+        }
+        
+        public static string C_QuickDrawList {
+            get {
+                return ResourceManager.GetString("C_QuickDrawList", resourceCulture);
+            }
+        }
+        
+        public static string C_LotteryPool {
+            get {
+                return ResourceManager.GetString("C_LotteryPool", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseSearch {
+            get {
+                return ResourceManager.GetString("M_CourseSearch", resourceCulture);
+            }
+        }
+        
+        public static string M_AddCoursePrompt {
+            get {
+                return ResourceManager.GetString("M_AddCoursePrompt", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseNameRequired {
+            get {
+                return ResourceManager.GetString("M_CourseNameRequired", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseAlreadyExists {
+            get {
+                return ResourceManager.GetString("M_CourseAlreadyExists", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseSourceOff {
+            get {
+                return ResourceManager.GetString("M_CourseSourceOff", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseLoading {
+            get {
+                return ResourceManager.GetString("M_CourseLoading", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseUnavailable {
+            get {
+                return ResourceManager.GetString("M_CourseUnavailable", resourceCulture);
+            }
+        }
+        
+        public static string M_CourseCount {
+            get {
+                return ResourceManager.GetString("M_CourseCount", resourceCulture);
+            }
+        }
+        
+        public static string O_CourseRosterDefault {
+            get {
+                return ResourceManager.GetString("O_CourseRosterDefault", resourceCulture);
+            }
+        }
+        
+        public static string S_External_CourseRoster {
+            get {
+                return ResourceManager.GetString("S_External_CourseRoster", resourceCulture);
+            }
+        }
+        
+        public static string S_External_CourseRoster_D {
+            get {
+                return ResourceManager.GetString("S_External_CourseRoster_D", resourceCulture);
+            }
+        }
+        
+        public static string C_OpenCourseRoster {
+            get {
+                return ResourceManager.GetString("C_OpenCourseRoster", resourceCulture);
+            }
+        }
+        
+        public static string S_IntegrationChannels {
+            get {
+                return ResourceManager.GetString("S_IntegrationChannels", resourceCulture);
+            }
+        }
+        
+        public static string S_IntegrationChannels_D {
+            get {
+                return ResourceManager.GetString("S_IntegrationChannels_D", resourceCulture);
+            }
+        }
+        
+        public static string C_IntegrationScan {
+            get {
+                return ResourceManager.GetString("C_IntegrationScan", resourceCulture);
+            }
+        }
+        
+        public static string C_IntegrationRemove {
+            get {
+                return ResourceManager.GetString("C_IntegrationRemove", resourceCulture);
+            }
+        }
+        
+        public static string C_IntegrationRename {
+            get {
+                return ResourceManager.GetString("C_IntegrationRename", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationApprovalTitle {
+            get {
+                return ResourceManager.GetString("M_IntegrationApprovalTitle", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationApprovalContent {
+            get {
+                return ResourceManager.GetString("M_IntegrationApprovalContent", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationNoChannels {
+            get {
+                return ResourceManager.GetString("M_IntegrationNoChannels", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationOnline {
+            get {
+                return ResourceManager.GetString("M_IntegrationOnline", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationOffline {
+            get {
+                return ResourceManager.GetString("M_IntegrationOffline", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationDelivery {
+            get {
+                return ResourceManager.GetString("M_IntegrationDelivery", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationLinkage {
+            get {
+                return ResourceManager.GetString("M_IntegrationLinkage", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationEnabled {
+            get {
+                return ResourceManager.GetString("M_IntegrationEnabled", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationDisabled {
+            get {
+                return ResourceManager.GetString("M_IntegrationDisabled", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationLinkageEnabled {
+            get {
+                return ResourceManager.GetString("M_IntegrationLinkageEnabled", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationLinkageDisabled {
+            get {
+                return ResourceManager.GetString("M_IntegrationLinkageDisabled", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationScanned {
+            get {
+                return ResourceManager.GetString("M_IntegrationScanned", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRenameTitle {
+            get {
+                return ResourceManager.GetString("M_IntegrationRenameTitle", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRenamePlaceholder {
+            get {
+                return ResourceManager.GetString("M_IntegrationRenamePlaceholder", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRenamed {
+            get {
+                return ResourceManager.GetString("M_IntegrationRenamed", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRemoveTitle {
+            get {
+                return ResourceManager.GetString("M_IntegrationRemoveTitle", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRemoveContent {
+            get {
+                return ResourceManager.GetString("M_IntegrationRemoveContent", resourceCulture);
+            }
+        }
+        
+        public static string M_IntegrationRemoved {
+            get {
+                return ResourceManager.GetString("M_IntegrationRemoved", resourceCulture);
             }
         }
     }

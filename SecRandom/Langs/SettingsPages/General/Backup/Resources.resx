@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -68,30 +68,6 @@
     </data>
     <data name="S_Includes_D" xml:space="preserve">
         <value>选择需要包含在备份文件中的数据</value>
-    </data>
-    <data name="S_Includes_Config_D" xml:space="preserve">
-        <value>软件设置与配置文件（config）</value>
-    </data>
-    <data name="S_Includes_Audio_D" xml:space="preserve">
-        <value>音频资源文件（audio）</value>
-    </data>
-    <data name="S_Includes_Cses_D" xml:space="preserve">
-        <value>CSES 相关联动数据（CSES）</value>
-    </data>
-    <data name="S_Includes_History_D" xml:space="preserve">
-        <value>抽取历史记录数据（history）</value>
-    </data>
-    <data name="S_Includes_Proofs_D" xml:space="preserve">
-        <value>可复现和核验抽取结果的证明文件（proofs）</value>
-    </data>
-    <data name="S_Includes_Images_D" xml:space="preserve">
-        <value>成员/奖品图片资源（images）</value>
-    </data>
-    <data name="S_Includes_List_D" xml:space="preserve">
-        <value>点名/抽奖名单等数据（list）</value>
-    </data>
-    <data name="S_Includes_Logs_D" xml:space="preserve">
-        <value>程序运行日志，可能包含敏感信息（logs）</value>
     </data>
     <data name="S_AutoBackup_D" xml:space="preserve">
         <value>是否启用自动备份</value>
@@ -170,12 +146,6 @@
     </data>
     <data name="M_DeleteTitle" xml:space="preserve">
         <value>删除备份</value>
-    </data>
-    <data name="M_InvalidBackupFile" xml:space="preserve">
-        <value>备份文件包含非法路径，已取消恢复</value>
-    </data>
-    <data name="M_NoBackupContentSelected" xml:space="preserve">
-        <value>请至少选择一项备份内容</value>
     </data>
     <data name="M_RestoreContent" xml:space="preserve">
         <value>恢复“{0}”会覆盖当前对应数据；恢复前会自动创建一份当前数据快照，恢复完成后需要重启应用</value>

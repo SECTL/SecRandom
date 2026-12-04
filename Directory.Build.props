@@ -4,4 +4,25 @@
         <!-- Keep verification and publish outputs out of SDK default Compile items. -->
         <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;publish/**</DefaultItemExcludes>
     </PropertyGroup>
+
+    <!--
+        Release packages must not ship debug symbols. The single largest offender is the pair of
+        native PDBs copied out of NuGet alongside SkiaSharp/HarfBuzz: libSkiaSharp.pdb (~80 MB) and
+        libHarfBuzzSharp.pdb (~20 MB). `DebugType=none` on the CI command line only suppresses the
+        app's own managed PDB, not these referenced native ones, so they used to ride in every
+        released archive. `AllowedReferenceRelatedFileExtensions=.none` stops the copy at the source;
+        the post-publish sweep below is a guarantee that no *.pdb survives into the publish folder.
+    -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+        <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
+    </PropertyGroup>
+
+    <Target Name="StripSymbolsFromReleasePublish" AfterTargets="Publish"
+            Condition="'$(Configuration)' == 'Release' and '$(PublishDir)' != ''">
+        <ItemGroup>
+            <_PublishSymbols Include="$(PublishDir)**\*.pdb" />
+        </ItemGroup>
+        <Delete Files="@(_PublishSymbols)" />
+    </Target>
 </Project>

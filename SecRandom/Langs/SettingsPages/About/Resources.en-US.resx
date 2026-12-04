@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -87,9 +87,6 @@
     <data name="S_UserInformation" xml:space="preserve">
         <value>User Information</value>
     </data>
-    <data name="C_CopyUserInformation" xml:space="preserve">
-        <value>Copy User Information</value>
-    </data>
     <data name="S_Author" xml:space="preserve">
         <value>Program Author</value>
     </data>
@@ -153,4 +150,26 @@
     <data name="S_DrawModes_Engine" xml:space="preserve">
         <value>Algorithm engine {0}</value>
     </data>
+    <data name="C_DebugEntry" xml:space="preserve">
+        <value>Debug Page</value>
+    </data>
+    <data name="C_DebugEntry_D" xml:space="preserve">
+        <value>Hidden advanced diagnostics and UI test entry, use only when troubleshooting</value>
+    </data>
+    <data name="C_DebugEntry_Open" xml:space="preserve">
+        <value>Enter Debug Page</value>
+    </data>
+    <data name="C_Cancel" xml:space="preserve">
+        <value>Cancel</value>
+    </data>
+    <data name="M_DebugEntry_Title" xml:space="preserve">
+        <value>Enter Debug Page</value>
+    </data>
+    <data name="M_DebugEntry_Content" xml:space="preserve">
+        <value>The debug page is a hidden advanced diagnostics and UI test entry where you can inspect runtime information such as updates, linkage, platform, and data paths
+Some actions there change application state directly (for example raising an interface-thread exception, restarting the app, or hiding the debug entry) and may cause abnormal data or an interruption
+Do not open this page unless you are troubleshooting</value>
+    </data>
+  <data name="C_PrivacyPolicyLink" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="C_GplNoticeLink" xml:space="preserve"><value>GPLv3 licence notice</value></data>
 </root>

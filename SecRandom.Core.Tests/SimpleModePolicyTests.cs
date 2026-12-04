@@ -1,3 +1,4 @@
+﻿using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.SimpleMode;
 
 namespace SecRandom.Core.Tests;
@@ -114,7 +115,7 @@ public sealed class SimpleModePolicyTests
 
         Assert.False(SimpleModeRuntime.IsEnabled(config));
 
-        config.General.SimpleMode.Enabled = true;
+        config.General.SimpleMode.SelectedProfileId = StartupFeatureCatalog.SimpleProfile;
 
         Assert.True(SimpleModeRuntime.IsEnabled(config));
     }
@@ -140,7 +141,7 @@ public sealed class SimpleModePolicyTests
     public void EffectiveSettings_ReadDefaultsWhileSimpleModeKeepsThePersistedValuesUntouched()
     {
         var config = new SecRandom.Core.Models.MainConfigModel();
-        config.General.SimpleMode.Enabled = true;
+        config.General.SimpleMode.SelectedProfileId = StartupFeatureCatalog.SimpleProfile;
         config.MoreSettings.EnableShortcut = true;
         config.MoreSettings.RollCallResetButton = false;
         config.RollCallSettings.DrawMode = SecRandom.Core.Enums.Configs.DrawMode.Repeat;
@@ -161,7 +162,7 @@ public sealed class SimpleModePolicyTests
         Assert.Equal(SecRandom.Core.Enums.Configs.DrawMode.Repeat, config.RollCallSettings.DrawMode);
         Assert.False(config.FloatingWindowSettings.StartupDisplayFloatingWindow);
 
-        config.General.SimpleMode.Enabled = false;
+        config.General.SimpleMode.SelectedProfileId = StartupFeatureCatalog.FullProfile;
 
         Assert.True(config.EffectiveMoreSettings.EnableShortcut);
         Assert.Equal(SecRandom.Core.Enums.Configs.DrawMode.Repeat, config.EffectiveRollCallSettings.DrawMode);

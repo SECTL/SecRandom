@@ -2,7 +2,7 @@ using SecRandom.Core.Models.SubConfigs.General;
 
 namespace SecRandom.Core.Services.FeatureConfiguration;
 
-/// <summary>Capabilities represented by the desktop startup feature profile editor.</summary>
+/// <summary>Startup capability sets offered by the feature profile selector.</summary>
 public static class StartupFeatureCatalog
 {
     public const string Plugins = "plugins";
@@ -30,58 +30,43 @@ public static class StartupFeatureCatalog
     public const string SimpleProfile = "builtin.simple";
 
     public static FeatureGraph Graph { get; } = new([
-        // Core capabilities stay visible in the profile editor but cannot be disabled.
-        new(RollCall, [], Required: true, NameKey: "RollCall", DescriptionKey: "RollCallDescription", CategoryKey: "Core"),
-        new(RandomNumber, [], Required: true, NameKey: "RandomNumber", DescriptionKey: "RandomNumberDescription", CategoryKey: "Core"),
-        new(Orchestration, [], Required: true, NameKey: "Orchestration", DescriptionKey: "OrchestrationDescription", CategoryKey: "Core"),
-        new(History, [], Required: true, NameKey: "History", DescriptionKey: "HistoryDescription", CategoryKey: "Data"),
-        new(RosterManagement, [], Required: true, NameKey: "RosterManagement", DescriptionKey: "RosterManagementDescription", CategoryKey: "Data"),
-        new(Verification, [], Required: true, NameKey: "Verification", DescriptionKey: "VerificationDescription", CategoryKey: "Data"),
-        new(FloatingWindow, [], Required: true, NameKey: "FloatingWindow", DescriptionKey: "FloatingWindowDescription", CategoryKey: "Window"),
-        new(DataArchive, [], Required: true, NameKey: "DataArchive", DescriptionKey: "DataArchiveDescription", CategoryKey: "Data"),
-        new(Plugins, [], NameKey: "Plugins", DescriptionKey: "PluginsDescription", CategoryKey: "Extension"),
-        new(CourseLinkage, [], NameKey: "CourseLinkage", DescriptionKey: "CourseLinkageDescription", CategoryKey: "Extension"),
-        new(ControlNode, [], NameKey: "ControlNode", DescriptionKey: "ControlNodeDescription", CategoryKey: "Extension"),
-        new(Integrations, [], NameKey: "Integrations", DescriptionKey: "IntegrationsDescription", CategoryKey: "Extension"),
-        new(AutomaticBackup, [], NameKey: "AutomaticBackup", DescriptionKey: "AutomaticBackupDescription", CategoryKey: "System"),
-        new(AutomaticUpdates, [], NameKey: "AutomaticUpdates", DescriptionKey: "AutomaticUpdatesDescription", CategoryKey: "System"),
-        new(Lottery, [], NameKey: "Lottery", DescriptionKey: "LotteryDescription", CategoryKey: "Draw"),
-        new(Voice, [], NameKey: "Voice", DescriptionKey: "VoiceDescription", CategoryKey: "Sound"),
-        new(Notifications, [], NameKey: "Notifications", DescriptionKey: "NotificationsDescription", CategoryKey: "Sound"),
-        new(FullscreenNotifications, [Notifications], NameKey: "Fullscreen", DescriptionKey: "FullscreenDescription", CategoryKey: "Sound"),
-        new(Timer, [], NameKey: "Timer", DescriptionKey: "TimerDescription", CategoryKey: "Window"),
-        new(Music, [], NameKey: "Music", DescriptionKey: "MusicDescription", CategoryKey: "Sound"),
-        new(QuickDraw, [], NameKey: "QuickDraw", DescriptionKey: "QuickDrawDescription", CategoryKey: "Draw")
+        // Core capabilities can never be disabled by a startup profile.
+        new(RollCall, [], Required: true),
+        new(RandomNumber, [], Required: true),
+        new(Orchestration, [], Required: true),
+        new(History, [], Required: true),
+        new(RosterManagement, [], Required: true),
+        new(Verification, [], Required: true),
+        new(FloatingWindow, [], Required: true),
+        new(DataArchive, [], Required: true),
+        new(Plugins, []),
+        new(CourseLinkage, []),
+        new(ControlNode, []),
+        new(Integrations, []),
+        new(AutomaticBackup, []),
+        new(AutomaticUpdates, []),
+        new(Lottery, []),
+        new(Voice, []),
+        new(Notifications, []),
+        new(FullscreenNotifications, [Notifications]),
+        new(Timer, []),
+        new(Music, []),
+        new(QuickDraw, [])
     ]);
 
     public static IReadOnlySet<string> ResolveLegacyMode(bool simpleMode) =>
         Graph.Resolve(simpleMode ? [QuickDraw, ControlNode, Integrations, AutomaticBackup, AutomaticUpdates] : Graph.Features.Select(feature => feature.Id));
 
+    /// <summary>Selected profile ID, always one of the two built-in profiles.</summary>
     public static string ResolveSelectedProfileId(SimpleModeSettingsConfig settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var selected = settings.SelectedProfileId;
-        if (selected is FullProfile or SimpleProfile ||
-            (selected is not null && settings.Profiles?.Any(profile => profile?.Id == selected) == true))
-            return selected;
-        return settings.Enabled ? SimpleProfile : FullProfile;
+        return settings.SelectedProfileId == SimpleProfile ? SimpleProfile : FullProfile;
     }
 
     public static IReadOnlySet<string> Resolve(SimpleModeSettingsConfig settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (settings.SelectedProfileId is null)
-            return ResolveLegacyMode(settings.Enabled);
-        if (settings.SelectedProfileId == FullProfile)
-            return ResolveLegacyMode(false);
-        if (settings.SelectedProfileId == SimpleProfile)
-            return ResolveLegacyMode(true);
-
-        var profile = settings.Profiles?.FirstOrDefault(item => item?.Id == settings.SelectedProfileId);
-        if (profile is null)
-            return ResolveLegacyMode(settings.Enabled);
-
-        var registered = Graph.Features.Select(feature => feature.Id).ToHashSet(StringComparer.Ordinal);
-        return Graph.Resolve((profile.EnabledFeatures ?? []).Where(registered.Contains));
+        return ResolveLegacyMode(ResolveSelectedProfileId(settings) == SimpleProfile);
     }
 }

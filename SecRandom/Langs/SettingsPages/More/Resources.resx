@@ -1,4 +1,4 @@
-<root>
+﻿<root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
   </xsd:schema>
@@ -163,18 +163,6 @@
   </data>
   <data name="C_ShortcutConflict" xml:space="preserve">
     <value>冲突</value>
-  </data>
-  <data name="M_ShortcutDuplicated" xml:space="preserve">
-    <value>该快捷键已分配给其他操作</value>
-  </data>
-  <data name="C_ShortcutExampleRollCall" xml:space="preserve">
-    <value>例如 Ctrl+Alt+R</value>
-  </data>
-  <data name="C_ShortcutExampleQuickDraw" xml:space="preserve">
-    <value>例如 Ctrl+Alt+Q</value>
-  </data>
-  <data name="C_ShortcutExampleLottery" xml:space="preserve">
-    <value>例如 Ctrl+Alt+L</value>
   </data>
   <data name="C_RollCallHistoryGroupSelector" xml:space="preserve">
     <value>历史记录组</value>

@@ -9,9 +9,12 @@ public sealed class FeatureProfileTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LegacySettingsKeepEveryRequiredCapability(bool simple)
+    public void StartupProfilesKeepEveryRequiredCapability(bool simple)
     {
-        var settings = new SimpleModeSettingsConfig { Enabled = simple };
+        var settings = new SimpleModeSettingsConfig
+        {
+            SelectedProfileId = simple ? StartupFeatureCatalog.SimpleProfile : StartupFeatureCatalog.FullProfile
+        };
         var selected = StartupFeatureCatalog.Resolve(settings);
         Assert.All(StartupFeatureCatalog.Graph.Features.Where(feature => feature.Required),
             feature => Assert.Contains(feature.Id, selected));
@@ -20,43 +23,51 @@ public sealed class FeatureProfileTests
     }
 
     [Fact]
-    public void ProfileRoundTripsAndIgnoresUnknownFeaturesWithoutDeletingThem()
+    public void FullProfileIsTheDefaultAndEnablesEveryCapability()
     {
-        var settings = new SimpleModeSettingsConfig
-        {
-            SelectedProfileId = "user.one",
-            Profiles = [new FeatureProfile { Id = "user.one", Name = "Example", EnabledFeatures = ["plugins", "future"] }]
-        };
-        var loaded = JsonSerializer.Deserialize<SimpleModeSettingsConfig>(JsonSerializer.Serialize(settings))!;
-        var selected = StartupFeatureCatalog.Resolve(loaded);
-        Assert.Contains(StartupFeatureCatalog.Plugins, selected);
-        Assert.All(StartupFeatureCatalog.Graph.Features.Where(feature => feature.Required),
-            feature => Assert.Contains(feature.Id, selected));
-        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count(feature => feature.Required) + 1, selected.Count);
-        Assert.Contains("future", loaded.Profiles[0].EnabledFeatures);
+        var settings = new SimpleModeSettingsConfig();
+        Assert.Equal(StartupFeatureCatalog.FullProfile, StartupFeatureCatalog.ResolveSelectedProfileId(settings));
+        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count, StartupFeatureCatalog.Resolve(settings).Count);
+        Assert.False(settings.Enabled);
     }
 
     [Fact]
-    public void MissingProfileFallsBackToLegacyMode()
+    public void SimpleProfileIsTheOnlyWayToReduceTheStartupSet()
     {
-        var settings = new SimpleModeSettingsConfig { Enabled = true, SelectedProfileId = "missing" };
-        var selected = StartupFeatureCatalog.Resolve(settings);
-        Assert.Contains(StartupFeatureCatalog.QuickDraw, selected);
-        Assert.All(StartupFeatureCatalog.Graph.Features.Where(feature => feature.Required),
-            feature => Assert.Contains(feature.Id, selected));
-        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count(feature => feature.Required) + 5, selected.Count);
-        Assert.Equal(StartupFeatureCatalog.SimpleProfile, StartupFeatureCatalog.ResolveSelectedProfileId(settings));
-        Assert.Equal("missing", settings.SelectedProfileId);
-    }
-
-    [Fact]
-    public void PendingSelectionChangesLegacyModeOnlyOnNextLoad()
-    {
-        var settings = new SimpleModeSettingsConfig { Enabled = true };
-        settings.SelectedProfileId = StartupFeatureCatalog.FullProfile;
+        var settings = new SimpleModeSettingsConfig { SelectedProfileId = StartupFeatureCatalog.SimpleProfile };
         Assert.True(settings.Enabled);
+        Assert.Contains(StartupFeatureCatalog.QuickDraw, StartupFeatureCatalog.Resolve(settings));
+        Assert.DoesNotContain(StartupFeatureCatalog.Lottery, StartupFeatureCatalog.Resolve(settings));
+        Assert.DoesNotContain(StartupFeatureCatalog.Plugins, StartupFeatureCatalog.Resolve(settings));
+    }
+
+    [Fact]
+    public void UnknownProfileIdFallsBackToTheFullProfileWithoutRetainingIt()
+    {
+        var settings = new SimpleModeSettingsConfig { SelectedProfileId = "user.removed" };
+        Assert.Equal(StartupFeatureCatalog.FullProfile, StartupFeatureCatalog.ResolveSelectedProfileId(settings));
+        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count, StartupFeatureCatalog.Resolve(settings).Count);
+    }
+
+    [Fact]
+    public void SelectedProfileRoundTripsThroughJsonAndDrivesTheEnabledFlag()
+    {
+        var settings = new SimpleModeSettingsConfig { SelectedProfileId = StartupFeatureCatalog.SimpleProfile };
         var loaded = JsonSerializer.Deserialize<SimpleModeSettingsConfig>(JsonSerializer.Serialize(settings))!;
-        Assert.False(loaded.Enabled);
-        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count, StartupFeatureCatalog.Resolve(loaded).Count);
+        Assert.Equal(StartupFeatureCatalog.SimpleProfile, loaded.SelectedProfileId);
+        Assert.True(loaded.Enabled);
+        Assert.Equal(StartupFeatureCatalog.Graph.Features.Count(feature => feature.Required) + 5,
+            StartupFeatureCatalog.Resolve(loaded).Count);
+    }
+
+    [Fact]
+    public void EnabledFlagFollowsTheSelectedProfile()
+    {
+        var settings = new SimpleModeSettingsConfig();
+        Assert.False(settings.Enabled);
+        settings.SelectedProfileId = StartupFeatureCatalog.SimpleProfile;
+        Assert.True(settings.Enabled);
+        settings.SelectedProfileId = StartupFeatureCatalog.FullProfile;
+        Assert.False(settings.Enabled);
     }
 }

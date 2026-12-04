@@ -58,16 +58,6 @@ namespace SecRandom.Langs.SettingsPages.About {
                 resourceCulture = value;
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 复制用户信息.
-        /// </summary>
-        public static string C_CopyUserInformation {
-            get {
-                return ResourceManager.GetString("C_CopyUserInformation", resourceCulture);
-            }
-        }
-
         public static string C_Close {
             get {
                 return ResourceManager.GetString("C_Close", resourceCulture);
@@ -98,6 +88,24 @@ namespace SecRandom.Langs.SettingsPages.About {
         public static string C_ProjectHome {
             get {
                 return ResourceManager.GetString("C_ProjectHome", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 隐私政策.
+        /// </summary>
+        public static string C_PrivacyPolicyLink {
+            get {
+                return ResourceManager.GetString("C_PrivacyPolicyLink", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to GPLv3 许可说明.
+        /// </summary>
+        public static string C_GplNoticeLink {
+            get {
+                return ResourceManager.GetString("C_GplNoticeLink", resourceCulture);
             }
         }
 
@@ -440,6 +448,60 @@ namespace SecRandom.Langs.SettingsPages.About {
         public static string S_DrawModes_Engine {
             get {
                 return ResourceManager.GetString("S_DrawModes_Engine", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 取消.
+        /// </summary>
+        public static string C_Cancel {
+            get {
+                return ResourceManager.GetString("C_Cancel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 调试页面.
+        /// </summary>
+        public static string C_DebugEntry {
+            get {
+                return ResourceManager.GetString("C_DebugEntry", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 隐藏的高级诊断与界面测试入口，仅在排查问题时使用.
+        /// </summary>
+        public static string C_DebugEntry_D {
+            get {
+                return ResourceManager.GetString("C_DebugEntry_D", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 进入调试页面.
+        /// </summary>
+        public static string C_DebugEntry_Open {
+            get {
+                return ResourceManager.GetString("C_DebugEntry_Open", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 调试页面是隐藏的高级诊断与界面测试入口，可以查看更新、联动、平台与数据路径等运行时信息.
+        /// </summary>
+        public static string M_DebugEntry_Content {
+            get {
+                return ResourceManager.GetString("M_DebugEntry_Content", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 进入调试页面.
+        /// </summary>
+        public static string M_DebugEntry_Title {
+            get {
+                return ResourceManager.GetString("M_DebugEntry_Title", resourceCulture);
             }
         }
     }

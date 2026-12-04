@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -16,20 +16,11 @@
   <data name="S_Verification_Password" xml:space="preserve">
     <value>启用密码验证</value>
   </data>
-  <data name="S_Verification_Password_D" xml:space="preserve">
-    <value>使用本地密码保护敏感操作</value>
-  </data>
   <data name="S_Verification_Totp" xml:space="preserve">
     <value>启用 TOTP 验证</value>
   </data>
-  <data name="S_Verification_Totp_D" xml:space="preserve">
-    <value>使用一次性验证码保护敏感操作</value>
-  </data>
   <data name="S_Verification_UsbBinding" xml:space="preserve">
     <value>启用 USB 绑定</value>
-  </data>
-  <data name="S_Verification_UsbBinding_D" xml:space="preserve">
-    <value>仅在绑定设备存在时允许通过验证</value>
   </data>
   <data name="S_Protection" xml:space="preserve">
     <value>保护范围</value>
@@ -37,14 +28,8 @@
   <data name="S_Protection_SensitiveOperations" xml:space="preserve">
     <value>敏感操作前验证</value>
   </data>
-  <data name="S_Protection_SensitiveOperations_D" xml:space="preserve">
-    <value>修改安全、联动、名单等关键设置前要求验证</value>
-  </data>
   <data name="S_Protection_LinkageOperations" xml:space="preserve">
     <value>联动操作前验证</value>
-  </data>
-  <data name="S_Protection_LinkageOperations_D" xml:space="preserve">
-    <value>外部联动触发抽取或页面切换前要求验证</value>
   </data>
   <data name="S_Credentials" xml:space="preserve"><value>安全状态与凭据</value></data>
   <data name="S_Enabled" xml:space="preserve"><value>启用安全保护</value></data>
@@ -65,7 +50,6 @@
   <data name="S_DrawOperations_D" xml:space="preserve"><value>分别保护每一种抽取的开始和重置操作</value></data>
   <data name="C_ManageBindings" xml:space="preserve"><value>管理绑定</value></data>
   <data name="C_SetPassword" xml:space="preserve"><value>设置密码</value></data>
-  <data name="C_ManagePassword" xml:space="preserve"><value>修改或移除密码</value></data>
   <data name="C_ChangePassword" xml:space="preserve"><value>修改密码</value></data>
   <data name="C_SetTotp" xml:space="preserve"><value>设置 TOTP</value></data>
   <data name="C_ResetTotp" xml:space="preserve"><value>重置 TOTP</value></data>
@@ -93,12 +77,9 @@
   <data name="C_VerifyAndSave" xml:space="preserve"><value>验证并保存</value></data>
   <data name="C_Bind" xml:space="preserve"><value>绑定</value></data>
   <data name="C_Unbind" xml:space="preserve"><value>解绑</value></data>
-  <data name="C_UnbindSelected" xml:space="preserve"><value>解绑所选</value></data>
-  <data name="C_BoundDevices" xml:space="preserve"><value>已绑定设备</value></data>
   <data name="C_UsbDriveLetter" xml:space="preserve"><value>盘符</value></data>
   <data name="C_UsbDiskName" xml:space="preserve"><value>磁盘名称</value></data>
   <data name="C_UsbDeviceId" xml:space="preserve"><value>设备标识符</value></data>
-  <data name="C_UsbConnected" xml:space="preserve"><value>已连接</value></data>
   <data name="C_UsbDisconnected" xml:space="preserve"><value>未连接</value></data>
   <data name="C_Refresh" xml:space="preserve"><value>刷新</value></data>
   <data name="C_PasswordPlaceholder" xml:space="preserve"><value>输入密码</value></data>
@@ -106,13 +87,11 @@
   <data name="C_NewPasswordPlaceholder" xml:space="preserve"><value>输入新密码</value></data>
   <data name="C_ConfirmPasswordPlaceholder" xml:space="preserve"><value>再次输入新密码</value></data>
   <data name="C_TotpPlaceholder" xml:space="preserve"><value>输入 6 位验证码</value></data>
-  <data name="C_UsbPathPlaceholder" xml:space="preserve"><value>例如 E:\ 或 /media/user/drive</value></data>
   <data name="M_PasswordDialogTitle" xml:space="preserve"><value>管理安全密码</value></data>
   <data name="M_SetPasswordDialogTitle" xml:space="preserve"><value>设置安全密码</value></data>
   <data name="M_TotpDialogTitle" xml:space="preserve"><value>设置 TOTP 动态口令</value></data>
   <data name="M_TotpSetupDescription" xml:space="preserve"><value>请在认证器应用中添加以下密钥，然后输入当前 6 位验证码确认</value></data>
   <data name="M_UsbDialogTitle" xml:space="preserve"><value>管理 U 盘绑定</value></data>
-  <data name="M_UsbSetupDescription" xml:space="preserve"><value>从可移动设备列表中选择 U 盘，绑定时会在其中创建 SecRandom.safety.key</value></data>
   <data name="M_VerificationDialogTitle" xml:space="preserve"><value>安全验证</value></data>
   <data name="M_VerificationAllFactors" xml:space="preserve"><value>请完成全部已选验证方式</value></data>
   <data name="M_VerificationAnyFactor" xml:space="preserve"><value>完成任一已选验证方式即可继续</value></data>
@@ -133,10 +112,6 @@
   <data name="M_TotpRemoveFailed" xml:space="preserve"><value>无法移除 TOTP；请确认当前密码后重试</value></data>
   <data name="M_UsbUpdated" xml:space="preserve"><value>U 盘绑定已更新</value></data>
   <data name="M_UsbUpdateFailed" xml:space="preserve"><value>无法更新 U 盘绑定；请确认设备已连接且可写入</value></data>
-  <data name="C_SelectUsb" xml:space="preserve"><value>选择 U 盘</value></data>
-  <data name="C_SelectedUsb" xml:space="preserve"><value>已选位置</value></data>
-  <data name="M_SelectUsbFirst" xml:space="preserve"><value>请先选择 U 盘</value></data>
-  <data name="M_UsbPickerTitle" xml:space="preserve"><value>选择用于安全验证的 U 盘</value></data>
   <data name="M_UsbShortDescription" xml:space="preserve"><value>选择要用于验证的 U 盘</value></data>
   <data name="M_NoBindableUsb" xml:space="preserve"><value>没有可绑定的 U 盘</value></data>
   <data name="M_NoBoundUsb" xml:space="preserve"><value>暂无已绑定的 U 盘</value></data>
@@ -155,7 +130,6 @@
   <data name="C_SudoMode_SettingsScope" xml:space="preserve"><value>设置窗口范围：打开设置验证后，本窗口内的设置改动同样免验证，但关闭窗口会立即失效；关闭安全保护、取消验证方式或延长本时长等放宽防护的改动，始终需要重新输入安全密码</value></data>
   <data name="C_SudoMode_CredentialScope" xml:space="preserve"><value>不受影响的操作：配置或移除 TOTP、修改或移除密码、绑定 USB 设备始终需要重新验证</value></data>
   <data name="Menu_ExitSudoMode" xml:space="preserve"><value>退出 Sudo 模式</value></data>
-  <data name="M_SudoModeExited" xml:space="preserve"><value>已退出 Sudo 模式</value></data>
   <data name="M_PasswordStrength" xml:space="preserve"><value>安全程度</value></data>
   <data name="M_StrengthPlaceholder" xml:space="preserve"><value>输入新密码后显示估算</value></data>
   <data name="M_Strength_0" xml:space="preserve"><value>非常弱</value></data>

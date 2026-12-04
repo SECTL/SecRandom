@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -70,20 +70,11 @@
   <data name="S_Buttons_RollCall" xml:space="preserve">
     <value>点名</value>
   </data>
-  <data name="S_Buttons_RollCall_D" xml:space="preserve">
-    <value>在悬浮窗中显示点名入口</value>
-  </data>
   <data name="S_Buttons_QuickDraw" xml:space="preserve">
     <value>闪抽</value>
   </data>
-  <data name="S_Buttons_QuickDraw_D" xml:space="preserve">
-    <value>在悬浮窗中显示闪抽入口</value>
-  </data>
   <data name="S_Buttons_Lottery" xml:space="preserve">
     <value>抽奖</value>
-  </data>
-  <data name="S_Buttons_Lottery_D" xml:space="preserve">
-    <value>在悬浮窗中显示抽奖入口</value>
   </data>
   <data name="S_Buttons_Timer" xml:space="preserve">
     <value>计时器</value>
@@ -109,9 +100,6 @@
   <data name="S_Interaction_DoNotStealFocus_D" xml:space="preserve">
     <value>点击悬浮窗时尽量不抢占当前窗口焦点</value>
   </data>
-  <data name="S_Interaction_HideOnForegroundProcessNames_D" xml:space="preserve">
-    <value>使用英文分号 ; 分隔，命中进程名时隐藏悬浮窗，例如 WeChat.exe</value>
-  </data>
   <data name="S_Interaction_QuickDrawLongPress" xml:space="preserve">
     <value>长按闪抽快速选人</value>
   </data>
@@ -124,9 +112,6 @@
   <data name="S_Interaction_HideOnForegroundProcessNames" xml:space="preserve">
     <value>前台进程名</value>
   </data>
-  <data name="S_Interaction_HideOnForeground_D" xml:space="preserve">
-    <value>当前前台窗口标题或进程名命中规则时自动隐藏悬浮窗</value>
-  </data>
   <data name="S_Interaction_StickToEdgeRecoverSeconds" xml:space="preserve">
     <value>自动收纳延迟</value>
   </data>
@@ -138,9 +123,6 @@
   </data>
   <data name="S_Interaction_StickToEdgeRecoverSeconds_D" xml:space="preserve">
     <value>贴边后等待指定秒数再收纳；设为 0 时保持展开</value>
-  </data>
-  <data name="S_Interaction_HideOnForegroundWindowTitles_D" xml:space="preserve">
-    <value>使用英文分号 ; 分隔，标题包含匹配文本时隐藏悬浮窗</value>
   </data>
   <data name="S_Interaction_HideOnForegroundWindowTitles" xml:space="preserve">
     <value>前台窗口标题</value>
@@ -202,27 +184,6 @@
   <data name="S_Buttons_Size_D" xml:space="preserve">
     <value>调整每个正方形控件的边长，图标和文字会同步缩放</value>
   </data>
-  <data name="O_Size_XXS" xml:space="preserve">
-    <value>极小</value>
-  </data>
-  <data name="O_Size_XS" xml:space="preserve">
-    <value>很小</value>
-  </data>
-  <data name="O_Size_S" xml:space="preserve">
-    <value>小</value>
-  </data>
-  <data name="O_Size_M" xml:space="preserve">
-    <value>中</value>
-  </data>
-  <data name="O_Size_L" xml:space="preserve">
-    <value>大</value>
-  </data>
-  <data name="O_Size_XL" xml:space="preserve">
-    <value>很大</value>
-  </data>
-  <data name="O_Size_XXL" xml:space="preserve">
-    <value>极大</value>
-  </data>
   <data name="S_Interaction_StickToEdgeDisplayStyle" xml:space="preserve">
     <value>收纳手柄样式</value>
   </data>
@@ -270,9 +231,6 @@
   </data>
   <data name="M_DockImageType" xml:space="preserve">
     <value>图片</value>
-  </data>
-  <data name="M_DockIconImportFailed" xml:space="preserve">
-    <value>无法使用这张图片</value>
   </data>
 
 </root>

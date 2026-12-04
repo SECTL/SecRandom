@@ -45,24 +45,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string PrivacyPolicy {
-            get {
-                return ResourceManager.GetString("PrivacyPolicy", resourceCulture);
-            }
-        }
-        
-        public static string GplNotice {
-            get {
-                return ResourceManager.GetString("GplNotice", resourceCulture);
-            }
-        }
-        
-        public static string VerificationNotice {
-            get {
-                return ResourceManager.GetString("VerificationNotice", resourceCulture);
-            }
-        }
-        
         public static string C_Title {
             get {
                 return ResourceManager.GetString("C_Title", resourceCulture);
@@ -72,6 +54,18 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string C_Intro {
             get {
                 return ResourceManager.GetString("C_Intro", resourceCulture);
+            }
+        }
+        
+        public static string C_WelcomeGreeting {
+            get {
+                return ResourceManager.GetString("C_WelcomeGreeting", resourceCulture);
+            }
+        }
+        
+        public static string C_WelcomeLegalLink {
+            get {
+                return ResourceManager.GetString("C_WelcomeLegalLink", resourceCulture);
             }
         }
         
@@ -138,6 +132,24 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string C_VerificationNoticeAccept {
             get {
                 return ResourceManager.GetString("C_VerificationNoticeAccept", resourceCulture);
+            }
+        }
+        
+        public static string C_ViewPolicyOnline {
+            get {
+                return ResourceManager.GetString("C_ViewPolicyOnline", resourceCulture);
+            }
+        }
+        
+        public static string C_PolicyOnlineHint {
+            get {
+                return ResourceManager.GetString("C_PolicyOnlineHint", resourceCulture);
+            }
+        }
+        
+        public static string M_OpenPolicyFailed {
+            get {
+                return ResourceManager.GetString("M_OpenPolicyFailed", resourceCulture);
             }
         }
         
@@ -459,30 +471,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_ControlNodeId {
-            get {
-                return ResourceManager.GetString("C_ControlNodeId", resourceCulture);
-            }
-        }
-        
-        public static string C_ControlNodeIdDescription {
-            get {
-                return ResourceManager.GetString("C_ControlNodeIdDescription", resourceCulture);
-            }
-        }
-        
-        public static string C_ControlGroupId {
-            get {
-                return ResourceManager.GetString("C_ControlGroupId", resourceCulture);
-            }
-        }
-        
-        public static string C_ControlGroupIdDescription {
-            get {
-                return ResourceManager.GetString("C_ControlGroupIdDescription", resourceCulture);
-            }
-        }
-        
         public static string C_ControlPlatform {
             get {
                 return ResourceManager.GetString("C_ControlPlatform", resourceCulture);
@@ -510,12 +498,6 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string M_ControlConnectAfterSetup {
             get {
                 return ResourceManager.GetString("M_ControlConnectAfterSetup", resourceCulture);
-            }
-        }
-        
-        public static string M_ControlPlatformOpenFailed {
-            get {
-                return ResourceManager.GetString("M_ControlPlatformOpenFailed", resourceCulture);
             }
         }
         

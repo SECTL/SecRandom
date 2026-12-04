@@ -143,6 +143,8 @@ public partial class FloatingWindow
     ///     而是触控长按在 Windows 上真正的到达形式——系统先把按住攒够，再把这次长按当成一次
     ///     鼠标右键按下重新投递，原来的触控指针同时被收走（<c>TouchCancel</c>）。
     ///     只认主指针时，那一下右键会被当成"不相干的按下"丢掉，用户看到的就是"触控长按没反应"。
+    ///     右键按下与左键走同一段配置时长；触控长按被转成右键时沿用最初那次触控按下的时间戳，
+    ///     因此总按住时长仍然等于设置值，不会因为到达方式不同而忽快忽慢。
     /// </remarks>
     /// <summary>这次按下是不是鼠标右键：Windows 把触控"长按"转成的就是它。</summary>
     private bool IsSecondaryButtonPress(PointerPressedEventArgs e)
@@ -316,7 +318,7 @@ public partial class FloatingWindow
             // "按下中"的视觉状态收回去，否则下一次看到它还是按下去的样子。
             e.Pointer.Capture(null);
 
-            // 右键只是触控长按的替身：按一下就走完整个长按，没等满确认时长说明用户并不想快选，
+            // 右键是 Windows 触控长按的替身：没等满配置的长按时长就松手说明用户并不想快选，
             // 这时不能像左键那样"点一下抽 1 人"，否则一次普通右键点击会凭空抽一次。
             if (wasSecondaryButton)
                 return true;
@@ -488,8 +490,7 @@ public partial class FloatingWindow
         }
 
         var duration = QuickDrawLongPressGesture.ResolveHoldDuration(
-            EffectiveFloatingWindowSettings.LongPressDuration,
-            _quickPickIsSecondaryButton);
+            EffectiveFloatingWindowSettings.LongPressDuration);
         var progress = QuickDrawLongPressGesture.ResolveProgress(
             Environment.TickCount64 - _quickPickPressTimestamp,
             duration);

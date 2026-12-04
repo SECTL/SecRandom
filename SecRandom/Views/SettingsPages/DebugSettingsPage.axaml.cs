@@ -87,6 +87,12 @@ public partial class DebugSettingsPage : UserControl, INotifyPropertyChanged
         SettingsView.Current?.OpenDrawer(content);
     }
 
+    private void ReplayOobe_OnClick(object? sender, RoutedEventArgs e)
+    {
+        // 在运行中的应用上重新播放首次启动引导：只打开引导窗口，不改动当前启动流程。
+        App.Current.ReplayFirstRunOobe();
+    }
+
     private void ShowCrashRecoveryWindow_OnClick(object? sender, RoutedEventArgs e)
     {
         string reportPath = CrashRecoveryRuntime.TryWriteCrashReport(

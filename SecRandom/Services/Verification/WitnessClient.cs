@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -26,6 +27,13 @@ public sealed class WitnessClient(
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower) }
     };
 
+    // 正式公证是抽取链路上唯一一次同步等待服务端签名的调用：服务端本身只需几十毫秒，但公网 TLS 握手偶尔要 6-8 秒，
+    // 所以单次请求给 10 秒，并对“连接/超时/5xx/429”这类可重试失败整体最多试 3 次。锁定请求按 proofId 幂等，
+    // 重试只会拿回同一份已锁定的证明，不会重复占用名额。
+    private static readonly TimeSpan NotarizationAttemptTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan AttestationAttemptTimeout = TimeSpan.FromSeconds(20);
+    private const int NotarizationAttempts = 3;
+
     public async Task<WitnessAttestationResult> AttestAsync(
         DrawProof proof,
         CancellationToken cancellationToken)
@@ -35,7 +43,9 @@ public sealed class WitnessClient(
             Content = JsonContent.Create(proof, options: JsonOptions)
         };
         AddClientId(request);
-        using var response = await httpClient.SendAsync(request, cancellationToken)
+        using var attemptTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        attemptTimeout.CancelAfter(AttestationAttemptTimeout);
+        using var response = await httpClient.SendAsync(request, attemptTimeout.Token)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
@@ -77,20 +87,7 @@ public sealed class WitnessClient(
                 lockedRequest.Length);
         }
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(WitnessServiceUrl), "v1/notarizations"))
-        {
-            Content = JsonContent.Create(request, options: JsonOptions)
-        };
-        AddClientId(httpRequest);
-        using var response = await httpClient.SendAsync(httpRequest, cancellationToken)
-            .ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            throw new HttpRequestException($"Formal notarization failed with {(int)response.StatusCode}: {error}", null, response.StatusCode);
-        }
-        var envelope = await response.Content.ReadFromJsonAsync<FormalNotarizationResponse>(JsonOptions, cancellationToken)
-            .ConfigureAwait(false) ?? throw new InvalidDataException("Witness service returned an empty notarization response.");
+        var envelope = await SendNotarizationAsync(request, cancellationToken).ConfigureAwait(false);
         var proof = envelope.Proof;
         var receipt = VerifyToken<WitnessReceipt>(proof.Witness?.Receipt
             ?? throw new InvalidDataException("Formal notarization did not include a receipt."));
@@ -145,6 +142,78 @@ public sealed class WitnessClient(
 
         return proof;
     }
+
+    /// <summary>
+    /// 发送正式公证请求，只对“连接失败 / 单次超时 / 5xx / 429”这类可重试失败重试。锁定请求按 proofId 幂等，
+    /// 所以响应在网络上丢失后重发不会重复占号；服务端明确的 4xx 拒绝属于真实业务错误，立即抛出、不重试。
+    /// </summary>
+    private async Task<FormalNotarizationResponse> SendNotarizationAsync(
+        FormalNotarizationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var uri = new Uri(new Uri(WitnessServiceUrl), "v1/notarizations");
+        for (var attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            HttpResponseMessage response;
+            try
+            {
+                using var attemptTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                attemptTimeout.CancelAfter(NotarizationAttemptTimeout);
+                using var httpRequest = new HttpRequestMessage(HttpMethod.Post, uri)
+                {
+                    Content = JsonContent.Create(request, options: JsonOptions)
+                };
+                AddClientId(httpRequest);
+                // 默认的 ResponseContentRead 会在 SendAsync 返回前读完响应体，因此单次超时也覆盖了读包体。
+                response = await httpClient.SendAsync(httpRequest, attemptTimeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && attempt < NotarizationAttempts)
+            {
+                logger.LogWarning(
+                    "正式公证请求在 {Timeout} 秒内未完成，准备重试（第 {Attempt}/{TotalAttempts} 次）。",
+                    NotarizationAttemptTimeout.TotalSeconds, attempt, NotarizationAttempts);
+                await DelayBeforeNotarizationRetryAsync(attempt, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+            catch (HttpRequestException exception) when (attempt < NotarizationAttempts)
+            {
+                logger.LogWarning(
+                    exception, "正式公证请求连接失败，准备重试（第 {Attempt}/{TotalAttempts} 次）。",
+                    attempt, NotarizationAttempts);
+                await DelayBeforeNotarizationRetryAsync(attempt, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            using (response)
+            {
+                if (IsRetriableStatus(response.StatusCode) && attempt < NotarizationAttempts)
+                {
+                    logger.LogWarning(
+                        "正式公证服务暂时不可用（HTTP {StatusCode}），准备重试（第 {Attempt}/{TotalAttempts} 次）。",
+                        (int)response.StatusCode, attempt, NotarizationAttempts);
+                    await DelayBeforeNotarizationRetryAsync(attempt, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var error = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    throw new HttpRequestException(
+                        $"Formal notarization failed with {(int)response.StatusCode}: {error}", null, response.StatusCode);
+                }
+
+                return await response.Content.ReadFromJsonAsync<FormalNotarizationResponse>(JsonOptions, cancellationToken)
+                    .ConfigureAwait(false) ?? throw new InvalidDataException("Witness service returned an empty notarization response.");
+            }
+        }
+    }
+
+    private static bool IsRetriableStatus(HttpStatusCode statusCode) =>
+        (int)statusCode >= 500 || statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests;
+
+    private static Task DelayBeforeNotarizationRetryAsync(int attempt, CancellationToken cancellationToken) =>
+        Task.Delay(TimeSpan.FromMilliseconds(400 * attempt * attempt), cancellationToken);
 
     internal static byte[] DeriveFormalSeed(DrawProof proof)
     {

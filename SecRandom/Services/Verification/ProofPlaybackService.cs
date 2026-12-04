@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
@@ -5,15 +6,24 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Models.Verification;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Verification;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.Shared.Models.Verification;
 
 namespace SecRandom.Services.Verification;
 
-public sealed record ProofPlaybackCandidate(Guid RecordId, string Text);
+/// <summary>
+///     One played-back candidate: the proof's record id plus the two visible fields the draw pages render.
+/// </summary>
+/// <remarks>
+///     The number and the name stay separate because a proof carries no user text — they are restored from the
+///     roster afterwards. Collapsing both into a single string is what made a playback print the name in the
+///     student-number slot of the "number + name" display format.
+/// </remarks>
+public sealed record ProofPlaybackCandidate(Guid RecordId, string Id, string Name);
 
-public sealed record ProofPlaybackResult(Guid RecordId, string Text, uint OccurrenceIndex);
+public sealed record ProofPlaybackResult(Guid RecordId, string Id, string Name, uint OccurrenceIndex);
 
 public sealed class ProofPlaybackDocument
 {
@@ -107,9 +117,9 @@ public sealed class ProofPlaybackService(
                 || proof.CandidatePoolCommitment == VerificationWireCodec.ComputeCandidatePoolCommitment(decoded.Input);
             var signed = ValidateWitnessBinding(proof, payload, auditPayload);
             var verified = payloadMatches && proofMatches && inputHashMatches && poolMatches && signed;
-            var (displayNames, rosterName) = verified
-                ? LoadDisplayData(decoded.Input.Kind, decoded.Input.Candidates)
-                : (new Dictionary<Guid, string>(), null);
+            var (identities, rosterName) = verified
+                ? LoadDisplayData(decoded.Input.Kind, decoded.Input.Candidates, decoded.Input.AuditPayload)
+                : (new Dictionary<Guid, ProofPlaybackIdentity>(), null);
 
             return new ProofPlaybackDocument
             {
@@ -125,19 +135,10 @@ public sealed class ProofPlaybackService(
                 AlgorithmId = proof.AlgorithmId,
                 RequestedCount = proof.Result.WinnerRecordIds.Count,
                 Candidates = decoded.Input.Candidates
-                    .Select(candidate => new ProofPlaybackCandidate(
-                        candidate.RecordId,
-                        displayNames.TryGetValue(candidate.RecordId, out var text)
-                            ? text
-                            : candidate.RecordId.ToString("N")))
+                    .Select(candidate => CreateCandidate(candidate.RecordId, identities))
                     .ToArray(),
                 Results = replay.Winners
-                    .Select(winner => new ProofPlaybackResult(
-                        winner.RecordId,
-                        displayNames.TryGetValue(winner.RecordId, out var text)
-                            ? text
-                            : winner.RecordId.ToString("N"),
-                        winner.OccurrenceIndex))
+                    .Select(winner => CreateResult(winner, identities))
                     .ToArray(),
                 IsLocallyVerified = verified,
                 VerificationError = verified
@@ -194,13 +195,49 @@ public sealed class ProofPlaybackService(
         }
     }
 
-    private (Dictionary<Guid, string> DisplayNames, string? RosterName) LoadDisplayData(
-        VerificationDrawKind kind,
-        IReadOnlyList<VerificationCandidate> candidates)
+    private static ProofPlaybackCandidate CreateCandidate(
+        Guid recordId,
+        IReadOnlyDictionary<Guid, ProofPlaybackIdentity> identities)
     {
-        var displayNames = new Dictionary<Guid, string>();
+        var identity = ResolveIdentity(recordId, identities);
+        return new ProofPlaybackCandidate(recordId, identity.Id, identity.Name);
+    }
+
+    private static ProofPlaybackResult CreateResult(
+        VerificationWinner winner,
+        IReadOnlyDictionary<Guid, ProofPlaybackIdentity> identities)
+    {
+        var identity = ResolveIdentity(winner.RecordId, identities);
+        return new ProofPlaybackResult(winner.RecordId, identity.Id, identity.Name, winner.OccurrenceIndex);
+    }
+
+    /// <summary>
+    ///     The record id only ever fills the number slot: the proof stores no user text, so a candidate whose
+    ///     roster is gone has no name left, and repeating the id in both slots would print it twice.
+    /// </summary>
+    private static ProofPlaybackIdentity ResolveIdentity(
+        Guid recordId,
+        IReadOnlyDictionary<Guid, ProofPlaybackIdentity> identities) =>
+        identities.TryGetValue(recordId, out var identity)
+            ? identity
+            : new ProofPlaybackIdentity(recordId.ToString("N"), string.Empty);
+
+    private (Dictionary<Guid, ProofPlaybackIdentity> Identities, string? RosterName) LoadDisplayData(
+        VerificationDrawKind kind,
+        IReadOnlyList<VerificationCandidate> candidates,
+        byte[] auditPayload)
+    {
+        var identities = new Dictionary<Guid, ProofPlaybackIdentity>();
         var candidateIds = candidates.Select(candidate => candidate.RecordId).ToHashSet();
         string? rosterName = null;
+
+        if (kind == VerificationDrawKind.Number)
+        {
+            // A number ticket is not stored in any roster: its visible text is the integer the record id was
+            // derived from, so the proof's own range is the only place it can be recovered.
+            LoadNumberIdentities(candidateIds, auditPayload, identities);
+            return (identities, null);
+        }
 
         if (kind == VerificationDrawKind.Student)
         {
@@ -211,7 +248,8 @@ public sealed class ProofPlaybackService(
                     continue;
 
                 foreach (var student in list.Students)
-                    displayNames.TryAdd(student.RecordId, string.IsNullOrWhiteSpace(student.Name) ? student.Id : student.Name);
+                    identities.TryAdd(student.RecordId,
+                        new ProofPlaybackIdentity(student.Id.Trim(), student.Name.Trim()));
 
                 if (rosterName is null && candidateIds.All(id => list.Students.Any(student => student.RecordId == id)))
                     rosterName = name;
@@ -226,14 +264,55 @@ public sealed class ProofPlaybackService(
                     continue;
 
                 foreach (var prize in list.Prizes)
-                    displayNames.TryAdd(prize.RecordId, string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name);
+                    identities.TryAdd(prize.RecordId,
+                        new ProofPlaybackIdentity(prize.Id.Trim(), prize.Name.Trim()));
 
                 if (rosterName is null && candidateIds.All(id => list.Prizes.Any(prize => prize.RecordId == id)))
                     rosterName = name;
             }
         }
 
-        return (displayNames, rosterName);
+        return (identities, rosterName);
     }
+
+    private void LoadNumberIdentities(
+        IReadOnlySet<Guid> candidateIds,
+        byte[] auditPayload,
+        Dictionary<Guid, ProofPlaybackIdentity> identities)
+    {
+        if (auditPayload.Length == 0)
+            return;
+
+        try
+        {
+            using var audit = JsonDocument.Parse(auditPayload);
+            if (!audit.RootElement.TryGetProperty("numberRange", out var range)
+                || !range.TryGetProperty("start", out var startElement)
+                || !range.TryGetProperty("end", out var endElement)
+                || !startElement.TryGetInt32(out var rangeStart)
+                || !endElement.TryGetInt32(out var rangeEnd)
+                || !NumberTickets.IsValidRange(rangeStart, rangeEnd))
+                return;
+
+            for (var number = rangeStart; number <= rangeEnd; number++)
+            {
+                var recordId = NumberTickets.CreateRecordId(rangeStart, rangeEnd, number);
+                if (!candidateIds.Contains(recordId))
+                    continue;
+
+                // A number ticket's number and name are the same integer, so the draw pages print it once
+                // instead of "7 7" — the same shape a live number draw produces.
+                var text = number.ToString(CultureInfo.InvariantCulture);
+                identities[recordId] = new ProofPlaybackIdentity(text, text);
+            }
+        }
+        catch (JsonException exception)
+        {
+            logger.LogDebug(exception, "证明审计载荷中的数字范围不可读，数字票只能按记录标识显示。");
+        }
+    }
+
+    /// <summary>The two visible fields a draw page renders, restored from the roster the proof was drawn from.</summary>
+    private readonly record struct ProofPlaybackIdentity(string Id, string Name);
 
 }

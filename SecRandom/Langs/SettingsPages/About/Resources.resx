@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -90,9 +90,6 @@
     <data name="S_UserInformation" xml:space="preserve">
         <value>用户信息</value>
     </data>
-    <data name="C_CopyUserInformation" xml:space="preserve">
-        <value>复制用户信息</value>
-    </data>
     <data name="S_Author" xml:space="preserve">
         <value>应用作者</value>
     </data>
@@ -153,4 +150,26 @@
     <data name="S_DrawModes_Engine" xml:space="preserve">
         <value>算法引擎 {0}</value>
     </data>
+    <data name="C_DebugEntry" xml:space="preserve">
+        <value>调试页面</value>
+    </data>
+    <data name="C_DebugEntry_D" xml:space="preserve">
+        <value>隐藏的高级诊断与界面测试入口，仅在排查问题时使用</value>
+    </data>
+    <data name="C_DebugEntry_Open" xml:space="preserve">
+        <value>进入调试页面</value>
+    </data>
+    <data name="C_Cancel" xml:space="preserve">
+        <value>取消</value>
+    </data>
+    <data name="M_DebugEntry_Title" xml:space="preserve">
+        <value>进入调试页面</value>
+    </data>
+    <data name="M_DebugEntry_Content" xml:space="preserve">
+        <value>调试页面是隐藏的高级诊断与界面测试入口，可以查看更新、联动、平台与数据路径等运行时信息
+其中部分操作会直接改变应用状态（例如引发界面线程异常、重启应用、隐藏调试入口），可能造成数据异常或应用中断
+如果不是在排查问题，请不要打开此页面</value>
+    </data>
+  <data name="C_PrivacyPolicyLink" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="C_GplNoticeLink" xml:space="preserve"><value>GPLv3 许可说明</value></data>
 </root>

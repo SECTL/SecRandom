@@ -160,8 +160,8 @@ public partial class ProofPlaybackSettingsPage : UserControl, INotifyPropertyCha
                         document.Candidates.Count,
                         document.Results.Count);
                     await lotteryPage.ViewModel.PlayProofPlaybackAsync(
-                        document.Candidates.Select(candidate => candidate.Text).ToArray(),
-                        document.Results.Select(result => result.Text).ToArray(),
+                        document.Candidates,
+                        document.Results,
                         cancellation.Token);
                 }
                 else if (MainView.Current?.ActivePage is RollCallPage rollCallPage)
@@ -172,8 +172,8 @@ public partial class ProofPlaybackSettingsPage : UserControl, INotifyPropertyCha
                         document.Results.Count,
                         document.RosterEntryCount);
                     await rollCallPage.ViewModel.PlayProofPlaybackAsync(
-                        document.Candidates.Select(candidate => candidate.Text).ToArray(),
-                        document.Results.Select(result => result.Text).ToArray(),
+                        document.Candidates,
+                        document.Results,
                         cancellation.Token);
                 }
 

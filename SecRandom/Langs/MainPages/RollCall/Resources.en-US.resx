@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -50,12 +50,6 @@
   </data>
   <data name="M_NoCandidates" xml:space="preserve">
      <value>No members are available to draw</value>
-  </data>
-  <data name="C_ListSettings" xml:space="preserve">
-     <value>List settings</value>
-  </data>
-  <data name="C_RollCallSettings" xml:space="preserve">
-     <value>Roll-call settings</value>
   </data>
   <data name="O_AllGenders" xml:space="preserve">
      <value>Draw from all genders</value>

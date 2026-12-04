@@ -1578,37 +1578,30 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     /// <summary>Replays a stored proof directly in the lottery page without consuming inventory or writing history.</summary>
     public async Task PlayProofPlaybackAsync(
-        IReadOnlyList<string> candidates,
-        IReadOnlyList<string> results,
+        IReadOnlyList<ProofPlaybackCandidate> candidates,
+        IReadOnlyList<ProofPlaybackResult> results,
         CancellationToken cancellationToken)
     {
         IsDrawing = true;
         try
         {
-            var pool = candidates.Where(static value => !string.IsNullOrWhiteSpace(value)).ToArray();
+            var pool = candidates.Where(IsPlayableCandidate).ToArray();
             var playbackCount = Math.Max(1, results.Count);
             for (var iteration = 0; iteration < 16; iteration++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var offset = pool.Length == 0 ? 0 : iteration % pool.Length;
                 var frame = pool.Length == 0
-                    ? results.Take(playbackCount).ToArray()
-                    : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount).ToArray();
-                ReplaceResults(frame.Select(static text =>
-                    {
-                        var prize = new Prize { Name = text, Id = text };
-                        return new LotteryDisplayPrize(prize, text, string.Empty);
-                    }).ToArray());
+                    ? results.Take(playbackCount).Select(CreatePlaybackPrize).ToArray()
+                    : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount)
+                        .Select(CreatePlaybackPrize).ToArray();
+                ReplaceResults(frame);
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
                 await Task.Delay(90, cancellationToken).ConfigureAwait(true);
             }
 
-            ReplaceResults(results.Take(playbackCount).Select(static text =>
-            {
-                var prize = new Prize { Name = text, Id = text };
-                return new LotteryDisplayPrize(prize, text, string.Empty);
-            }).ToArray());
+            ReplaceResults(results.Take(playbackCount).Select(CreatePlaybackPrize).ToArray());
             IsResultVisible = true;
             RemainingCount = Math.Max(0, pool.Length - results.Count);
             OnPropertyChanged(nameof(RemainingCount));
@@ -1619,6 +1612,26 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         {
             IsDrawing = false;
         }
+    }
+
+    private static bool IsPlayableCandidate(ProofPlaybackCandidate candidate) =>
+        !string.IsNullOrWhiteSpace(candidate.Id) || !string.IsNullOrWhiteSpace(candidate.Name);
+
+    private static LotteryDisplayPrize CreatePlaybackPrize(ProofPlaybackCandidate candidate) =>
+        CreatePlaybackPrize(candidate.RecordId, candidate.Id, candidate.Name);
+
+    private static LotteryDisplayPrize CreatePlaybackPrize(ProofPlaybackResult result) =>
+        CreatePlaybackPrize(result.RecordId, result.Id, result.Name);
+
+    /// <summary>
+    ///     Rebuilds the played-back prize from the proof's own fields. The displayed text stays the prize name
+    ///     (falling back to its number) because a lottery result is a prize list, not the "number + name" format
+    ///     of the point-call page, and the leading sequence number belongs to the current pool, not to the proof.
+    /// </summary>
+    private static LotteryDisplayPrize CreatePlaybackPrize(Guid recordId, string id, string name)
+    {
+        var prize = new Prize { RecordId = recordId, Id = id, Name = name };
+        return new LotteryDisplayPrize(prize, string.IsNullOrWhiteSpace(name) ? id : name, string.Empty);
     }
 
     private void ReplaceResults(IReadOnlyList<LotteryDisplayPrize> prizes)

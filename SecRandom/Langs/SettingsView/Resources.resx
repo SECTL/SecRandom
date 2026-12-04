@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -276,7 +276,6 @@
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>无网二维码传输</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>会话码传输</value></data>
   <data name="C_TransferPortalHint" xml:space="preserve"><value>在其它设备中扫码，或打开 SecRandom Sync 接收传输</value></data>
-  <data name="C_TransferStatusFrames" xml:space="preserve"><value>第 {0} / {1} 帧</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>准备接收传输</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>正在接收传输</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>等待摄像头扫描二维码</value></data>
@@ -284,8 +283,6 @@
   <data name="C_TransferStatusSending" xml:space="preserve"><value>正在向其它设备发送</value></data>
   <data name="C_TransferStatusCompleted" xml:space="preserve"><value>二维码数据接收完成</value></data>
   <data name="C_TransferScanHint" xml:space="preserve"><value>使用相机扫描其它设备显示的二维码</value></data>
-  <data name="C_TransferOpenCamera" xml:space="preserve"><value>打开相机</value></data>
-  <data name="C_TransferStopCamera" xml:space="preserve"><value>停止相机</value></data>
   <data name="M_TransferFailed" xml:space="preserve"><value>传输失败：{0}</value></data>
   <data name="M_TransferWrongContent" xml:space="preserve"><value>收到的传输类型与当前操作不匹配</value></data>
   <data name="C_TransferCopyAddress" xml:space="preserve"><value>复制地址</value></data>
@@ -303,8 +300,6 @@
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>新帧/重复/无效</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>已用时间</value></data>
   <data name="C_TransferExportHint" xml:space="preserve"><value>在另一台设备上扫描显示的二维码以接收传输</value></data>
-  <data name="C_TransferCameraOne" xml:space="preserve"><value>摄像头 1</value></data>
-  <data name="C_TransferCameraTwo" xml:space="preserve"><value>摄像头 2</value></data>
     <data name="Account_NotSignedIn" xml:space="preserve">
         <value>未登录</value>
     </data>
@@ -322,9 +317,6 @@
     </data>
     <data name="Account_UserIdLabel" xml:space="preserve">
         <value>用户 ID</value>
-    </data>
-    <data name="Account_EmailLabel" xml:space="preserve">
-        <value>邮箱</value>
     </data>
     <data name="Account_CopyUserId" xml:space="preserve">
         <value>复制用户 ID</value>

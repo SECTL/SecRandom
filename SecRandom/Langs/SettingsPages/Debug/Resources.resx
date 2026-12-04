@@ -1,11 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title" xml:space="preserve"><value>调试</value></data>
-  <data name="S_DebugEntry" xml:space="preserve"><value>调试入口</value></data>
   <data name="C_DrawerTest" xml:space="preserve"><value>抽屉测试内容</value></data>
   <data name="C_HideDebugEntry" xml:space="preserve"><value>隐藏调试入口</value></data>
   <data name="C_HideDebugEntry_D" xml:space="preserve"><value>从设置导航中隐藏此页面</value></data>
@@ -13,13 +12,13 @@
   <data name="S_UiTests" xml:space="preserve"><value>界面测试</value></data>
   <data name="C_SendToast" xml:space="preserve"><value>发送测试通知</value></data>
   <data name="C_OpenDrawer" xml:space="preserve"><value>打开测试抽屉</value></data>
+  <data name="C_ReplayOobe" xml:space="preserve"><value>重新播放初始引导</value></data>
+  <data name="C_ReplayOobe_D" xml:space="preserve"><value>在运行中重新打开首次启动引导（OOBE），用于预览和测试引导界面与流程</value></data>
+  <data name="C_ReplayOobeButton" xml:space="preserve"><value>重播</value></data>
   <data name="S_CrashRecovery" xml:space="preserve"><value>崩溃恢复</value></data>
   <data name="C_ShowCrashRecovery" xml:space="preserve"><value>显示崩溃恢复窗口</value></data>
   <data name="C_ThrowDispatcherException" xml:space="preserve"><value>引发界面线程异常</value></data>
   <data name="C_RestartProgram" xml:space="preserve"><value>重启应用</value></data>
-  <data name="S_Plugins" xml:space="preserve"><value>插件</value></data>
-  <data name="C_ShowPluginSettings" xml:space="preserve"><value>显示插件设置</value></data>
-  <data name="C_ShowPluginSettings_D" xml:space="preserve"><value>临时显示插件设置入口</value></data>
   <data name="S_UpdateDiagnostics" xml:space="preserve"><value>更新诊断</value></data>
   <data name="C_RefreshUpdate" xml:space="preserve"><value>刷新更新诊断</value></data>
   <data name="C_RefreshUpdate_D" xml:space="preserve"><value>刷新运行时更新信息</value></data>
@@ -34,9 +33,6 @@
   <data name="C_RefreshPaths_D" xml:space="preserve"><value>刷新应用数据路径信息</value></data>
   <data name="M_TestToast" xml:space="preserve"><value>测试通知</value></data>
   <data name="M_DebugShown" xml:space="preserve"><value>已显示调试入口</value></data>
-  <data name="M_ShowPluginSettings_Title" xml:space="preserve"><value>显示插件设置</value></data>
-  <data name="M_ShowPluginSettings" xml:space="preserve"><value>这会临时显示插件设置导航入口</value></data>
-  <data name="C_Show" xml:space="preserve"><value>显示</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="C_CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="C_UpdateChannel" xml:space="preserve"><value>更新通道</value></data>
@@ -71,8 +67,6 @@
   <data name="C_SettingsFile" xml:space="preserve"><value>设置文件</value></data>
   <data name="C_LogDirectory" xml:space="preserve"><value>日志目录</value></data>
   <data name="C_BackupDirectory" xml:space="preserve"><value>备份目录</value></data>
-  <data name="C_PluginDirectory" xml:space="preserve"><value>插件目录</value></data>
-  <data name="C_PluginConfigDirectory" xml:space="preserve"><value>插件配置目录</value></data>
   <data name="C_ProofDirectory" xml:space="preserve"><value>证明目录</value></data>
   <data name="C_UpdateDownloadDirectory" xml:space="preserve"><value>更新下载目录</value></data>
   <data name="C_CourseLinkageDirectory" xml:space="preserve"><value>课程联动目录</value></data>

@@ -1,4 +1,4 @@
-<root>
+﻿<root>
     <resheader name="resmimetype">
         <value>text/microsoft-resx</value>
     </resheader>
@@ -185,7 +185,6 @@
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>Offline QR transfer</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>Session-code transfer</value></data>
   <data name="C_TransferPortalHint" xml:space="preserve"><value>Scan on another device or open SecRandom Sync to receive the transfer</value></data>
-  <data name="C_TransferStatusFrames" xml:space="preserve"><value>Frame {0} / {1}</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>Ready to receive a transfer</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>Receiving transfer</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>Waiting for camera to scan QR code</value></data>
@@ -193,8 +192,6 @@
   <data name="C_TransferStatusSending" xml:space="preserve"><value>Sending to other devices</value></data>
   <data name="C_TransferStatusCompleted" xml:space="preserve"><value>QR code data received</value></data>
   <data name="C_TransferScanHint" xml:space="preserve"><value>Use the camera to scan the QR code shown on the other device</value></data>
-  <data name="C_TransferOpenCamera" xml:space="preserve"><value>Open camera</value></data>
-  <data name="C_TransferStopCamera" xml:space="preserve"><value>Stop camera</value></data>
   <data name="M_TransferFailed" xml:space="preserve"><value>Transfer failed: {0}</value></data>
   <data name="M_TransferWrongContent" xml:space="preserve"><value>The received transfer does not match this operation</value></data>
   <data name="C_TransferCopyAddress" xml:space="preserve"><value>Copy address</value></data>
@@ -212,8 +209,6 @@
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>New / duplicate / invalid</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>Elapsed</value></data>
   <data name="C_TransferExportHint" xml:space="preserve"><value>Scan the displayed QR code on another device to receive the transfer</value></data>
-  <data name="C_TransferCameraOne" xml:space="preserve"><value>Camera 1</value></data>
-  <data name="C_TransferCameraTwo" xml:space="preserve"><value>Camera 2</value></data>
     <data name="Account_NotSignedIn" xml:space="preserve">
         <value>Not signed in</value>
     </data>
@@ -230,7 +225,6 @@
     <value>Sign out</value>
   </data>
   <data name="Account_UserIdLabel" xml:space="preserve"><value>User ID</value></data>
-  <data name="Account_EmailLabel" xml:space="preserve"><value>Email</value></data>
   <data name="Account_CopyUserId" xml:space="preserve"><value>Copy user ID</value></data>
   <data name="Account_CopyEmail" xml:space="preserve"><value>Copy email</value></data>
   <data name="Account_Copied" xml:space="preserve"><value>Copied</value></data>

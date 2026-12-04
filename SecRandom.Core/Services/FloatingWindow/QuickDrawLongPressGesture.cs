@@ -51,15 +51,6 @@ public static class QuickDrawLongPressGesture
     /// <summary>配置缺字段或非法时的长按时长回退值。</summary>
     public const int DefaultHoldDurationMilliseconds = 800;
 
-    /// <summary>鼠标右键按下时用的长按时长（只做一次确认，不再等满整个配置时长）。</summary>
-    /// <remarks>
-    ///     Windows 会把触控"长按"先攒在自己的按住时间里，攒够之后才以一次<em>鼠标右键按下</em>的形式
-    ///     重新投递（松手时补一次右键抬起）。也就是说用户真正的按住时长已经用掉了，这里再等一整个
-    ///     <see cref="DefaultHoldDurationMilliseconds" /> 等于让人再等完整的配置时长；但也不能一按下就弹面板，
-    ///     否则一次快速的右键点击也会把人送进快选。取一个只够区分"按下即松"和"继续按住"的时长。
-    /// </remarks>
-    public const int SecondaryButtonHoldDurationMilliseconds = 160;
-
     /// <summary>球的最小直径（DIP），再小就看不清、也点不准。</summary>
     public const double MinOrbSize = 44;
 
@@ -87,13 +78,13 @@ public static class QuickDrawLongPressGesture
         return Math.Clamp(milliseconds, MinHoldDurationMilliseconds, MaxHoldDurationMilliseconds);
     }
 
-    /// <summary>这次按住要走多长的进度：右键（触控长按在 Windows 上的替身）只走一段确认时长。</summary>
-    public static int ResolveHoldDuration(int holdDurationMilliseconds, bool isSecondaryButton)
+    /// <summary>
+    ///     这次按住要走多长的进度：左键、右键，以及 Windows 由触控长按转成的右键，一律使用配置里的
+    ///     同一段 <c>LongPressDuration</c>，同一手势不会因为按下方式不同而时间不一致。
+    /// </summary>
+    public static int ResolveHoldDuration(int holdDurationMilliseconds)
     {
-        var duration = NormalizeHoldDuration(holdDurationMilliseconds);
-        return isSecondaryButton
-            ? Math.Min(duration, SecondaryButtonHoldDurationMilliseconds)
-            : duration;
+        return NormalizeHoldDuration(holdDurationMilliseconds);
     }
 
     /// <summary>按住已经过了多少比例：0 刚到 1 完成，超出时长后保持 1。</summary>

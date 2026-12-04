@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -27,12 +27,6 @@
 
     <data name="Feat_Settings" xml:space="preserve">
         <value>设置</value>
-    </data>
-    <data name="Menu_ToggleMainWindow" xml:space="preserve">
-        <value>显隐主窗口</value>
-    </data>
-    <data name="Menu_ToggleFloatingWindow" xml:space="preserve">
-        <value>显隐浮窗</value>
     </data>
     <data name="Menu_ShowMainWindow" xml:space="preserve">
         <value>显示主窗口</value>
@@ -118,9 +112,6 @@
     <data name="Menu_OpenSettings" xml:space="preserve">
         <value>打开设置</value>
     </data>
-    <data name="Menu_OpenMainWindow" xml:space="preserve">
-        <value>打开主窗口</value>
-    </data>
     <data name="Menu_ExitProgram" xml:space="preserve">
         <value>退出程序</value>
     </data>
@@ -129,9 +120,6 @@
     </data>
     <data name="App_License" xml:space="preserve">
         <value>本项目基于 GNU General Public License v3.0 获得许可</value>
-    </data>
-    <data name="C_ToBeWritten" xml:space="preserve">
-        <value>(等待编写)</value>
     </data>
     <data name="C_Close" xml:space="preserve">
         <value>关闭</value>
@@ -179,57 +167,6 @@
     <data name="Settings_Appearance" xml:space="preserve">
         <value>外观</value>
     </data>
-    <data name="Settings_FairPick" xml:space="preserve">
-        <value>公平抽取设置</value>
-    </data>
-    <data name="Settings_VoiceMusic" xml:space="preserve">
-        <value>语音与音乐</value>
-    </data>
-    <data name="Settings_DefaultNotification" xml:space="preserve">
-        <value>默认提醒设置</value>
-    </data>
-    <data name="Settings_Plugin" xml:space="preserve">
-        <value>插件</value>
-    </data>
-    <data name="Settings_EnableShortcut" xml:space="preserve">
-        <value>启用快捷键</value>
-    </data>
-    <data name="Settings_EnableShortcut_D" xml:space="preserve">
-        <value>允许通过键盘快捷键打开页面或执行抽取</value>
-    </data>
-    <data name="Settings_OpenRollCallPageShortcut" xml:space="preserve">
-        <value>打开点名页面</value>
-    </data>
-    <data name="Settings_OpenRollCallPageShortcut_D" xml:space="preserve">
-        <value>设置打开点名页面的快捷键</value>
-    </data>
-    <data name="Settings_QuickDrawShortcut" xml:space="preserve">
-        <value>执行闪抽</value>
-    </data>
-    <data name="Settings_QuickDrawShortcut_D" xml:space="preserve">
-        <value>设置执行闪抽的快捷键</value>
-    </data>
-    <data name="Settings_OpenLotteryPageShortcut" xml:space="preserve">
-        <value>打开抽奖页面</value>
-    </data>
-    <data name="Settings_OpenLotteryPageShortcut_D" xml:space="preserve">
-        <value>设置打开抽奖页面的快捷键</value>
-    </data>
-    <data name="Settings_ShortcutExampleRollCall" xml:space="preserve">
-        <value>Ctrl+Alt+R</value>
-    </data>
-    <data name="Settings_ShortcutExampleQuickDraw" xml:space="preserve">
-        <value>Ctrl+Alt+Q</value>
-    </data>
-    <data name="Settings_ShortcutExampleLottery" xml:space="preserve">
-        <value>Ctrl+Alt+L</value>
-    </data>
-    <data name="Settings_FairPick_ByTotal" xml:space="preserve">
-        <value>按总抽取次数公平抽取</value>
-    </data>
-    <data name="Settings_FairPick_ByTotal_D" xml:space="preserve">
-        <value>根据历史抽取次数调整候选权重</value>
-    </data>
     <data name="Settings_FairPick_ByGroup" xml:space="preserve">
         <value>按分组公平抽取</value>
     </data>
@@ -238,21 +175,6 @@
     </data>
     <data name="Settings_FairPick_ByTime" xml:space="preserve">
         <value>按时间公平抽取</value>
-    </data>
-    <data name="Settings_FairPick_Weights" xml:space="preserve">
-        <value>高级权重设置</value>
-    </data>
-    <data name="Settings_FairPick_Protection" xml:space="preserve">
-        <value>抽取保护设置</value>
-    </data>
-    <data name="Settings_FairPick_GapProtection" xml:space="preserve">
-        <value>平均间隔保护</value>
-    </data>
-    <data name="Settings_FairPick_GapThreshold" xml:space="preserve">
-        <value>差值阈值</value>
-    </data>
-    <data name="Settings_FairPick_GapThreshold_D" xml:space="preserve">
-        <value>允许的最大抽取次数差距</value>
     </data>
     <data name="Settings_FairPick_Shield" xml:space="preserve">
         <value>抽取后屏蔽</value>

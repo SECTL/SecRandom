@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title"><value>Floating Window</value></data>
   <data name="S_Display"><value>Window Display</value></data>
@@ -17,11 +17,8 @@
   <data name="O_TopmostMode_UIAccess"><value>UIAccess topmost</value></data>
   <data name="S_Buttons"><value>Floating Window Controls</value></data>
   <data name="S_Buttons_RollCall"><value>Roll Call</value></data>
-  <data name="S_Buttons_RollCall_D"><value>Show the roll-call entry in the floating window</value></data>
   <data name="S_Buttons_QuickDraw"><value>Quick Draw</value></data>
-  <data name="S_Buttons_QuickDraw_D"><value>Show the quick-draw entry in the floating window</value></data>
   <data name="S_Buttons_Lottery"><value>Lottery</value></data>
-   <data name="S_Buttons_Lottery_D"><value>Show the lottery entry in the floating window</value></data>
    <data name="S_Buttons_Timer"><value>Timer</value></data>
   <data name="S_Interaction"><value>Movement and Docking</value></data>
   <data name="S_Interaction_StickToEdge"><value>Edge docking</value></data>
@@ -30,17 +27,14 @@
   <data name="S_Interaction_Draggable_D"><value>When disabled, neither the main floating window nor its handle can be dragged</value></data>
   <data name="S_Interaction_DoNotStealFocus"><value>Focus-free mode</value></data>
   <data name="S_Interaction_DoNotStealFocus_D"><value>Try not to take focus from the current window when the floating window is clicked</value></data>
-  <data name="S_Interaction_HideOnForegroundProcessNames_D"><value>Separate names with semicolons ; and hide the floating window when a process matches, such as WeChat.exe</value></data>
   <data name="S_Interaction_QuickDrawLongPress"><value>Long-press quick draw picker</value></data>
   <data name="S_Interaction_QuickDrawLongPress_D"><value>Hold the quick draw button to choose how many students to draw; a short click still draws 1</value></data>
   <data name="S_Interaction_LongPressDuration"><value>Long-press duration</value></data>
   <data name="S_Interaction_HideOnForegroundProcessNames"><value>Foreground process names</value></data>
-  <data name="S_Interaction_HideOnForeground_D"><value>Automatically hide the floating window when the foreground window title or process matches</value></data>
   <data name="S_Interaction_StickToEdgeRecoverSeconds"><value>Auto-collapse delay</value></data>
   <data name="S_Interaction_LongPressDuration_D"><value>Milliseconds required to trigger a long-press action</value></data>
   <data name="S_Interaction_HideOnForeground"><value>Hide on foreground window</value></data>
   <data name="S_Interaction_StickToEdgeRecoverSeconds_D"><value>Wait this many seconds after docking before collapsing; set to 0 to keep expanded</value></data>
-  <data name="S_Interaction_HideOnForegroundWindowTitles_D"><value>Separate with semicolons ; and hide when the title contains matching text</value></data>
   <data name="S_Interaction_HideOnForegroundWindowTitles"><value>Foreground window titles</value></data>
   <data name="S_Buttons_EnabledItems"><value>Floating Window Controls</value></data>
   <data name="S_Buttons_EnabledItems_D"><value>Choose the feature entries shown in the main floating window</value></data>
@@ -57,11 +51,9 @@
   <data name="O_DisplayStyle_IconText"><value>Icon and text</value></data><data name="O_DisplayStyle_Icon"><value>Icon only</value></data><data name="O_DisplayStyle_Text"><value>Text only</value></data>
   <data name="S_Buttons_Size"><value>Control size</value></data>
   <data name="S_Buttons_Size_D"><value>Adjust the side length of each square control; the icon and text scale with it</value></data>
-  <data name="O_Size_XXS"><value>Tiny</value></data><data name="O_Size_XS"><value>Very small</value></data><data name="O_Size_S"><value>Small</value></data><data name="O_Size_M"><value>Medium</value></data><data name="O_Size_L"><value>Large</value></data><data name="O_Size_XL"><value>Very large</value></data><data name="O_Size_XXL"><value>Huge</value></data>
-  <data name="S_Interaction_StickToEdgeDisplayStyle"><value>Collapsed handle style</value></data>
+<data name="S_Interaction_StickToEdgeDisplayStyle"><value>Collapsed handle style</value></data>
   <data name="S_Interaction_StickToEdgeDisplayStyle_D"><value>Choose an icon, text, or direction arrow for the edge handle; the icon and text are customizable</value></data>
   <data name="S_Dock"><value>Edge Collapse</value></data><data name="S_Dock_Size"><value>Handle size</value></data><data name="S_Dock_Size_D"><value>Adjust the square side length of the edge handle</value></data>
   <data name="O_StickDisplay_Icon"><value>Icon</value></data><data name="O_StickDisplay_Text"><value>Text</value></data><data name="O_StickDisplay_Arrow"><value>Arrow</value></data>
-<data name="S_Dock_Text"><value>Handle text</value></data><data name="S_Dock_Text_D"><value>Text shown on the collapsed handle; Chinese allows a single character and other languages up to four</value></data><data name="S_Dock_Icon"><value>Handle icon</value></data><data name="S_Dock_Icon_D"><value>Icon shown on the collapsed handle; pick a built-in icon or import an image</value></data><data name="C_DockPickIcon"><value>Choose icon</value></data><data name="C_DockImportImage"><value>Import image</value></data><data name="C_DockResetIcon"><value>Reset</value></data><data name="M_DockImageType"><value>Images</value></data><data name="M_DockIconImportFailed"><value>That image could not be used</value></data>
-
+<data name="S_Dock_Text"><value>Handle text</value></data><data name="S_Dock_Text_D"><value>Text shown on the collapsed handle; Chinese allows a single character and other languages up to four</value></data><data name="S_Dock_Icon"><value>Handle icon</value></data><data name="S_Dock_Icon_D"><value>Icon shown on the collapsed handle; pick a built-in icon or import an image</value></data><data name="C_DockPickIcon"><value>Choose icon</value></data><data name="C_DockImportImage"><value>Import image</value></data><data name="C_DockResetIcon"><value>Reset</value></data><data name="M_DockImageType"><value>Images</value></data>
 </root>

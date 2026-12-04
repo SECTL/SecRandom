@@ -1400,32 +1400,33 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     /// <summary>Replays a stored proof directly in the point-call page without writing history.</summary>
     public async Task PlayProofPlaybackAsync(
-        IReadOnlyList<string> candidates,
-        IReadOnlyList<string> results,
+        IReadOnlyList<ProofPlaybackCandidate> candidates,
+        IReadOnlyList<ProofPlaybackResult> results,
         CancellationToken cancellationToken)
     {
         IsDrawing = true;
+        var previousIdPadWidth = _studentIdPadWidth;
         try
         {
-            var pool = candidates.Where(static value => !string.IsNullOrWhiteSpace(value)).ToArray();
+            // 学号补零宽度要按证明自己的候选池算：播放期间下拉框虽然显示证明的名单，但档案并没有切换，
+            // 沿用当前名单的宽度会把「037」这类学号补成别的位数。
+            _studentIdPadWidth = CalculateNumericPadWidth(candidates.Select(candidate => candidate.Id));
+            var pool = candidates.Where(IsPlayableCandidate).ToArray();
             var playbackCount = Math.Max(1, results.Count);
+            var finalFrame = results.Take(playbackCount)
+                .Select(CreatePlaybackStudent)
+                .ToList();
             for (var iteration = 0; iteration < 16; iteration++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var offset = pool.Length == 0 ? 0 : iteration % pool.Length;
-                var frame = pool.Length == 0
-                    ? results.Take(playbackCount).ToArray()
-                    : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount).ToArray();
-                _lastResultStudents = frame.Select(static text => new Student { Name = text, Id = text }).ToList();
+                _lastResultStudents = BuildPlaybackFrame(pool, playbackCount, iteration, finalFrame);
                 RefreshResultItems();
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
                 await Task.Delay(90, cancellationToken).ConfigureAwait(true);
             }
 
-            _lastResultStudents = results.Take(playbackCount)
-                .Select(static text => new Student { Name = text, Id = text })
-                .ToList();
+            _lastResultStudents = finalFrame;
             RefreshResultItems();
             ResultText = string.Join(SR.M_ResultSeparator, ResultItems.Select(item => item.DisplayText));
             IsResultVisible = true;
@@ -1437,9 +1438,48 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
         finally
         {
+            _studentIdPadWidth = previousIdPadWidth;
             IsDrawing = false;
         }
     }
+
+    private static bool IsPlayableCandidate(ProofPlaybackCandidate candidate) =>
+        !string.IsNullOrWhiteSpace(candidate.Id) || !string.IsNullOrWhiteSpace(candidate.Name);
+
+    private static List<Student> BuildPlaybackFrame(
+        IReadOnlyList<ProofPlaybackCandidate> pool,
+        int playbackCount,
+        int iteration,
+        IReadOnlyList<Student> finalFrame)
+    {
+        if (pool.Count == 0)
+            return finalFrame.ToList();
+
+        var offset = iteration % pool.Count;
+        return pool.Skip(offset)
+            .Concat(pool.Take(offset))
+            .Take(playbackCount)
+            .Select(CreatePlaybackStudent)
+            .ToList();
+    }
+
+    private static Student CreatePlaybackStudent(ProofPlaybackCandidate candidate) =>
+        CreatePlaybackStudent(candidate.RecordId, candidate.Id, candidate.Name);
+
+    private static Student CreatePlaybackStudent(ProofPlaybackResult result) =>
+        CreatePlaybackStudent(result.RecordId, result.Id, result.Name);
+
+    /// <summary>
+    ///     Rebuilds the played-back student from the proof's own fields so the display format can print the
+    ///     student number and the name in their own slots.
+    /// </summary>
+    private static Student CreatePlaybackStudent(Guid recordId, string id, string name) =>
+        new()
+        {
+            RecordId = recordId,
+            Id = id,
+            Name = name
+        };
 
     private void RefreshFilterOptions()
     {

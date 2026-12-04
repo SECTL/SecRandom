@@ -1,41 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <data name="PrivacyPolicy" xml:space="preserve"><value>SecRandom Privacy Policy (Version 1)
-
-1. Scope and acceptance. SecRandom is a random selection tool for activities and organizations. By continuing to use the software, you acknowledge and accept this privacy policy; it does not remove rights granted by applicable law.
-
-2. Local data. Rosters, prizes, history, and settings are stored locally by default. Only import data that is lawful, accurate, authorized, and necessary.
-
-3. Sentry telemetry. When enabled, the app may upload crash, log, trace, and performance data to diagnose issues and improve stability. This does not control online-status reporting.
-
-4. Online-status reporting. Standard reporting counts online users and includes approximate location derived from public IP. Anonymous reporting only counts online users and sends no IP or location. Off sends no online-status report.
-
-5. Choices and changes. These privacy options are enabled by default and can be changed here or later in Settings > General > Privacy.
-
-6. Network requests. The app makes the corresponding telemetry or online-status requests only when the related option is enabled. Future requests stop after the option is disabled.
-
-7. Updates and termination. Material changes to this privacy policy increase its version and require renewed acknowledgement. You may stop using the software at any time.
-
-8. GPLv3. This policy does not replace or restrict GNU GPLv3 rights for source code, modifications, and distribution</value></data>
-  <data name="GplNotice" xml:space="preserve"><value>GNU General Public License v3.0 (GPLv3) notice
-
-SecRandom is released under GNU GPLv3. GPLv3 permits you to run, study, modify, and redistribute the software. Distribution of modified versions must comply with its copyleft terms, including providing corresponding source code under GPLv3.
-
-The official GNU GPLv3 text controls. This acknowledgement does not require you to waive any GPLv3 rights</value></data>
-  <data name="VerificationNotice" xml:space="preserve"><value>About verifiable draws
-
-1. Ordinary mode records the candidate pool, weights, rules, random material, and result. It can complete draws offline and save a locally reproducible proof; new draws are submitted to fair.sectl.cn for independent replay and signing when online. Offline or failed historical proofs are never automatically resent, but can be uploaded manually to the verification site after connectivity is restored. The signature reveals later proof-file tampering.
-
-2. Formal notarization mode first locks the anonymous candidate pool, weights, and rules at fair.sectl.cn. The server then generates random material, calculates the result, and stores an immutable official proof. Network disruption, outage, service unavailability, device failure, or other force majeure before final server evidence is returned never substitutes a local result or automatically changes mode. Once the server confirms the lock, the pool, rules, random material, and result cannot be replaced, supplemented, or recalculated during that draw.
-
-3. Formal notarization protects the locked flow from replacement of local draw code, random material, or result files. It cannot prove that the real-world roster is complete or authentic, nor that the pool was not manipulated before submission</value></data>
   <data name="C_Title" xml:space="preserve"><value>Set up SecRandom</value></data>
   <data name="C_Intro" xml:space="preserve"><value>Read the verifiable-draw notice and complete the required privacy-policy and GPLv3 acknowledgement first. Everything else can be changed later</value></data>
+  <data name="C_WelcomeGreeting" xml:space="preserve"><value>Hello</value></data>
+  <data name="C_WelcomeLegalLink" xml:space="preserve"><value>View the privacy policy and GNU GPLv3</value></data>
   <data name="C_WelcomeTitle" xml:space="preserve"><value>Welcome to SecRandom</value></data>
   <data name="C_WelcomeDescription" xml:space="preserve"><value>Complete the first-run setup in a few steps. The verifiable-draw notice, privacy-policy, and GPLv3 acknowledgements are required; you can adjust everything else later in Settings</value></data>
   <data name="C_Language" xml:space="preserve"><value>Language</value></data>
   <data name="C_LegalTitle" xml:space="preserve"><value>Privacy policy and open-source licence</value></data>
-  <data name="C_LegalDescription" xml:space="preserve"><value>Read the verifiable-draw notice, then acknowledge the privacy policy and GNU GPLv3 before continuing. Privacy options are enabled by default and can be adjusted below</value></data>
+  <data name="C_LegalDescription" xml:space="preserve"><value>Read the verifiable-draw notice, then acknowledge the privacy policy and GNU GPLv3 before continuing. The full texts are published on the official website. Privacy options are enabled by default and can be adjusted below</value></data>
   <data name="C_PrivacyPolicyTitle" xml:space="preserve"><value>SecRandom privacy policy</value></data>
   <data name="C_PrivacyPolicyAccept" xml:space="preserve"><value>I have read and agree to the SecRandom privacy policy</value></data>
   <data name="C_GplTitle" xml:space="preserve"><value>GNU GPLv3</value></data>
@@ -95,16 +68,11 @@ The official GNU GPLv3 text controls. This acknowledgement does not require you 
   <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>This switch belongs to this device alone; while it is off no command from the control platform is executed</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>Display name</value></data>
   <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>The name shown for this device in the control platform device list; leave it empty to report the host name</value></data>
-  <data name="C_ControlNodeId" xml:space="preserve"><value>Node ID</value></data>
-  <data name="C_ControlNodeIdDescription" xml:space="preserve"><value>Generated at install time and kept stable; use it to register this device on the control platform</value></data>
-  <data name="C_ControlGroupId" xml:space="preserve"><value>Group ID</value></data>
-  <data name="C_ControlGroupIdDescription" xml:space="preserve"><value>Provided by the control platform once the group exists; the node must be registered in that group first or the connection is refused</value></data>
   <data name="C_ControlPlatform" xml:space="preserve"><value>Control platform</value></data>
   <data name="C_ControlPlatformDescription" xml:space="preserve"><value>Opens the control platform web console in your browser to manage the devices in this group</value></data>
   <data name="C_OpenControlPlane_Official" xml:space="preserve"><value>Open SecRandom control platform</value></data>
   <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>Open third-party hosted control platform</value></data>
   <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>This device connects to the control platform after setup is completed and SecRandom starts; the connection status is then available in Settings > General > Remote control</value></data>
-  <data name="M_ControlPlatformOpenFailed" xml:space="preserve"><value>Could not open the control platform; retry from Settings</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>Privacy</value></data>
   <data name="C_PrivacyDescription" xml:space="preserve"><value>Choose the diagnostic and online-status information that SecRandom may send after startup. You can change these options later in Settings</value></data>
   <data name="C_PrivacyEncouragement" xml:space="preserve"><value>Please enable them~ It would be a great help for our future updates</value></data>
@@ -116,12 +84,12 @@ The official GNU GPLv3 text controls. This acknowledgement does not require you 
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>Anonymous reporting</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>Do not report</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>Setup complete</value></data>
-  <data name="C_CompleteDescription" xml:space="preserve"><value>Click Finish to enter SecRandom after reading the verifiable-draw notice and acknowledging the privacy policy and GPLv3. You can change lists, lottery, appearance, desktop integration, remote control, and privacy later</value></data>
+  <data name="C_CompleteDescription" xml:space="preserve"><value>Click Finish to enter SecRandom; the terms were accepted when you pressed Start on the welcome page, and lists, lottery, appearance, desktop integration, remote control, and privacy can all be changed later</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>Configured items</value></data>
   <data name="C_CompletedClass" xml:space="preserve"><value>Manage member lists and prize pools from List Management</value></data>
   <data name="C_CompletedAppearance" xml:space="preserve"><value>Change draw entry points, theme, and floating-window appearance in Settings</value></data>
   <data name="C_CompletedIntegration" xml:space="preserve"><value>External-link settings do not disable the app's internal single-instance communication</value></data>
-  <data name="C_CompletedControl" xml:space="preserve"><value>The remote-control switch, display name, and group ID can be changed in Remote control settings</value></data>
+  <data name="C_CompletedControl" xml:space="preserve"><value>The remote-control switch, display name, and enrollment can be changed in Remote control settings</value></data>
   <data name="C_CompletedPrivacy" xml:space="preserve"><value>Telemetry and online-status reporting can be changed in Privacy Settings</value></data>
   <data name="C_OverwriteTitle" xml:space="preserve"><value>Confirm list overwrite</value></data>
   <data name="C_Overwrite" xml:space="preserve"><value>Overwrite</value></data>
@@ -172,4 +140,7 @@ No data was changed</value></data>
     <data name="M_SelectListFirst" xml:space="preserve">
         <value>Select a list first</value>
     </data>
+  <data name="C_ViewPolicyOnline" xml:space="preserve"><value>Read the full text on the website</value></data>
+  <data name="C_PolicyOnlineHint" xml:space="preserve"><value>The full privacy policy, GPLv3 notice, and verifiable-draw notice are published on the official website; open them from the links below</value></data>
+  <data name="M_OpenPolicyFailed" xml:space="preserve"><value>Could not open a browser. Please visit this address manually</value></data>
 </root>

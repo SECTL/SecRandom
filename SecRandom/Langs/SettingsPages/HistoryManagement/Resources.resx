@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -16,20 +16,11 @@
   <data name="S_History_ShowRollCall" xml:space="preserve">
     <value>显示点名历史</value>
   </data>
-  <data name="S_History_ShowRollCall_D" xml:space="preserve">
-    <value>在历史页中显示点名记录</value>
-  </data>
   <data name="S_History_ShowLottery" xml:space="preserve">
     <value>显示抽奖历史</value>
   </data>
-  <data name="S_History_ShowLottery_D" xml:space="preserve">
-    <value>在历史页中显示抽奖记录</value>
-  </data>
   <data name="S_History_SelectWeight" xml:space="preserve">
     <value>显示权重信息</value>
-  </data>
-  <data name="S_History_SelectWeight_D" xml:space="preserve">
-    <value>查看历史记录时显示参与抽取的权重信息</value>
   </data>
   <data name="S_Filter" xml:space="preserve">
     <value>筛选</value>
@@ -37,14 +28,8 @@
   <data name="S_Filter_SelectedClassName" xml:space="preserve">
     <value>默认名单筛选</value>
   </data>
-  <data name="S_Filter_SelectedClassName_D" xml:space="preserve">
-    <value>进入历史页时默认选择的名单</value>
-  </data>
   <data name="S_Filter_SelectedPoolName" xml:space="preserve">
     <value>默认奖池筛选</value>
-  </data>
-  <data name="S_Filter_SelectedPoolName_D" xml:space="preserve">
-    <value>进入历史页时默认选择的奖池</value>
   </data>
   <data name="S_ClearHistory" xml:space="preserve">
     <value>清除历史记录</value>
@@ -108,15 +93,6 @@
   </data>
   <data name="C_ExportLotteryName" xml:space="preserve">
     <value>抽奖历史</value>
-  </data>
-  <data name="O_AllLists" xml:space="preserve">
-    <value>全部名单</value>
-  </data>
-  <data name="O_AllPools" xml:space="preserve">
-    <value>全部奖池</value>
-  </data>
-  <data name="M_SelectExportFirst" xml:space="preserve">
-    <value>请先选择要导出的项目</value>
   </data>
   <data name="M_ExportSuccess" xml:space="preserve">
     <value>已导出 {0} 条记录（{1} 个项目）</value>
@@ -263,7 +239,7 @@
     <value>点名历史记录组</value>
   </data>
   <data name="S_HistoryGroups_Manage_D" xml:space="preserve">
-    <value>展开后可以新建记录组，也可以改名或删除已有的组</value>
+    <value>在这里打开记录组管理，新建、改名或删除记录组</value>
   </data>
   <data name="S_HistoryGroups_Existing" xml:space="preserve">
     <value>已有记录组</value>
@@ -321,5 +297,50 @@
   </data>
   <data name="S_HistoryGroups_Error_SaveFailed" xml:space="preserve">
     <value>保存失败，请重试</value>
+  </data>
+  <data name="C_HistoryGroups_Manage" xml:space="preserve">
+    <value>管理记录组</value>
+  </data>
+  <data name="C_HistoryGroups_New" xml:space="preserve">
+    <value>新建</value>
+  </data>
+  <data name="C_HistoryGroups_Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="C_HistoryGroups_Create" xml:space="preserve">
+    <value>创建</value>
+  </data>
+  <data name="C_HistoryGroups_Name" xml:space="preserve">
+    <value>组名</value>
+  </data>
+  <data name="E_HistoryGroups_Name" xml:space="preserve">
+    <value>记录组</value>
+  </data>
+  <data name="E_HistoryGroups_Count" xml:space="preserve">
+    <value>记录数</value>
+  </data>
+  <data name="E_HistoryGroups_Operations" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="M_HistoryGroups_Count" xml:space="preserve">
+    <value>共 {0} 个记录组</value>
+  </data>
+  <data name="M_HistoryGroups_Empty_D" xml:space="preserve">
+    <value>新建记录组后可以在这里改名或删除</value>
+  </data>
+  <data name="M_HistoryGroups_Created" xml:space="preserve">
+    <value>已创建记录组“{0}”</value>
+  </data>
+  <data name="M_HistoryGroups_Renamed" xml:space="preserve">
+    <value>已重命名记录组“{0}”</value>
+  </data>
+  <data name="M_HistoryGroups_Deleted" xml:space="preserve">
+    <value>已删除记录组“{0}”</value>
+  </data>
+  <data name="M_HistoryGroups_DeleteTitle" xml:space="preserve">
+    <value>删除记录组</value>
+  </data>
+  <data name="M_HistoryGroups_DeleteContent" xml:space="preserve">
+    <value>删除“{0}”后，该组记录会移回默认组，不会被删除</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="S_Theme_Theme">
     <value>テーマモード</value>
@@ -62,9 +62,6 @@
   </data>
   <data name="O_FontWeight_Black">
     <value>極太</value>
-  </data>
-  <data name="O_FontFamily_Default">
-    <value>MiSans（既定）</value>
   </data>
   <data name="S_Theme">
     <value>テーマ</value>

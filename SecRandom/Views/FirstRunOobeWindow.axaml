@@ -8,6 +8,9 @@
                          xmlns:vm="clr-namespace:SecRandom.ViewModels"
                          xmlns:imports="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
                          xmlns:langs="clr-namespace:SecRandom.Langs.FirstRunOobe"
+                         xmlns:lc="clr-namespace:SecRandom.Langs.SettingsPages.General.Control"
+                         xmlns:cn="clr-namespace:SecRandom.Core.Services.ControlNode;assembly=SecRandom.Core"
+                         xmlns:cc="clr-namespace:SecRandom.Shared.Models.ControlCenter;assembly=SecRandom.Shared"
                          xmlns:enums="clr-namespace:SecRandom.Core.Enums.Configs;assembly=SecRandom.Core"
                          xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
                          x:Class="SecRandom.Views.FirstRunOobeWindow"
@@ -18,77 +21,199 @@
                          WindowStartupLocation="CenterScreen"
                          Closing="Window_OnClosing">
     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+        <!--
+            欢迎页是整窗唯一的品牌页：底色只用「窗口底色 + 强调色薄罩」两层推导，
+            所以浅色/深色主题和自定义主题色下都自动成立，不需要为它维护第二套配色。
+            其余页面保持原来的 Mica 透底（这两层只在欢迎页显示）。
+        -->
+        <Border Grid.RowSpan="5"
+                IsHitTestVisible="False"
+                IsVisible="{Binding ViewModel.IsWelcomeStep}"
+                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+        <Border Grid.RowSpan="5"
+                IsHitTestVisible="False"
+                IsVisible="{Binding ViewModel.IsWelcomeStep}"
+                Opacity="0.055"
+                Background="{DynamicResource AccentFillColorDefaultBrush}" />
+
+        <!--
+            顶部拖拽区只负责窗口移动和系统标题，不再铺一层底色：
+            旧版这里和下面的 header 各铺一层 LayerOnMica，叠起来就是一条一百多像素的灰带，
+            和欢迎页那种整窗品牌底色严重割裂。现在两层都保持透明，交给 Mica / 页面底色。
+        -->
         <StackPanel Grid.Row="0" Height="32"
                     Orientation="Horizontal"
                     IsVisible="{Binding IsHostWindows}"
-                    Classes.UseBackground="{Binding ViewModel.IsStatusVisible}"
+                    Background="Transparent"
                     WindowDecorationProperties.ElementRole="TitleBar">
-            <StackPanel.Styles>
-                <Style Selector="StackPanel">
-                    <Setter Property="Background" Value="Transparent" />
-                </Style>
-                <Style Selector="StackPanel.UseBackground">
-                    <Setter Property="Background" Value="{DynamicResource LayerOnMicaBaseAltFillColorDefaultBrush}" />
-                </Style>
-            </StackPanel.Styles>
-            
             <Image Width="16" Height="16" Margin="8 0 0 0"
                    Source="/Assets/AppLogo.png" />
 
             <TextBlock Text="{Binding ViewModel.PageTitle}"
                        Margin="12 0 0 0"
                        FontSize="12"
-                       VerticalAlignment="Center" />
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
-        
-        <Border Grid.Row="1" Padding="32 24 32 20"
-                Background="{DynamicResource LayerOnMicaBaseAltFillColorDefaultBrush}"
-                IsVisible="{Binding ViewModel.IsStatusVisible}">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Image Source="/Assets/AppLogo.png" Width="32" Height="32" />
-                    <TextBlock Text="{Binding ViewModel.PageTitle}"
-                               VerticalAlignment="Center"
-                               FontSize="20"
-                               FontWeight="SemiBold" />
-                </StackPanel>
-                <TextBlock Grid.Column="1"
-                           Text="{Binding ViewModel.StepProgress}"
+
+        <!--
+            步骤栏只放进度：窗口标题栏已经写了应用名并带图标，页面里再重复一遍品牌名和 logo
+            就是同一句话出现两次（截图里最扎眼的那条）。所以这里左侧留空，右侧只有
+            步骤胶囊 + 「步骤 x/7」（已完成 / 当前 / 未到达），一眼看出还差几步；
+            纯「仅隐私政策」流程没有整轮步骤，只留步骤文字。
+        -->
+        <Grid Grid.Row="1" Margin="32 16 32 8" ColumnDefinitions="*,Auto"
+              IsVisible="{Binding ViewModel.IsStatusVisible}">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
+                        VerticalAlignment="Center">
+                <ItemsControl ItemsSource="{Binding ViewModel.StepMarks}"
+                              IsVisible="{Binding ViewModel.IsFullSetup}"
+                              VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.Styles>
+                        <Style Selector="Border.step">
+                            <Setter Property="Width" Value="16" />
+                            <Setter Property="Height" Value="4" />
+                            <Setter Property="CornerRadius" Value="2" />
+                            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter Property="Opacity" Value="0.16" />
+                        </Style>
+                        <Style Selector="Border.step.done">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Style>
+                        <Style Selector="Border.step.current">
+                            <Setter Property="Width" Value="24" />
+                            <Setter Property="Opacity" Value="1" />
+                        </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OobeStepMark">
+                            <Border Classes="step"
+                                    Classes.done="{Binding IsDone}"
+                                    Classes.current="{Binding IsCurrent}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding ViewModel.StepProgress}"
                            VerticalAlignment="Center"
+                           FontSize="12"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Grid>
-        </Border>
+            </StackPanel>
+        </Grid>
 
         <sr:DrawerHost x:Name="ImportDrawerHost" Grid.Row="2" DrawerPlacement="Right">
             <Carousel Classes="animated" SelectedIndex="{Binding ViewModel.SelectedStep}">
-                <Grid Margin="32" IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Spacing="14"
+                <!--
+                    欢迎页：同心圆 + 大字号问候语的品牌页。
+                    圆的描边与中心光晕都取强调色（不写死蓝色），所以换主题色时这里会一起变；
+                    中心光晕用「强调色填充 + 径向白色到透明的 OpacityMask」做出软边，不额外引入位图资源。
+                -->
+                <Grid IsVisible="{Binding ViewModel.IsFullSetup}"
+                      ClipToBounds="True"
+                      Classes.animate="{Binding ViewModel.IsMotionEnabled}">
+                    <Grid.Styles>
+                        <Style Selector="TextBlock.hero-text">
+                            <Setter Property="Opacity" Value="1" />
+                            <Setter Property="RenderTransform">
+                                <Setter.Value>
+                                    <TranslateTransform Y="0" />
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                        <Style Selector="Grid.animate TextBlock#OobeGreeting">
+                            <Style.Animations>
+                                <Animation Duration="0:0:0.55" Delay="0:0:0.08"
+                                           FillMode="Both" Easing="0.16, 1, 0.3, 1">
+                                    <KeyFrame Cue="0%">
+                                        <Setter Property="Opacity" Value="0" />
+                                        <Setter Property="TranslateTransform.Y" Value="22" />
+                                    </KeyFrame>
+                                    <KeyFrame Cue="100%">
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Setter Property="TranslateTransform.Y" Value="0" />
+                                    </KeyFrame>
+                                </Animation>
+                            </Style.Animations>
+                        </Style>
+                        <Style Selector="Grid.animate TextBlock#OobeWelcomeTitle">
+                            <Style.Animations>
+                                <Animation Duration="0:0:0.55" Delay="0:0:0.18"
+                                           FillMode="Both" Easing="0.16, 1, 0.3, 1">
+                                    <KeyFrame Cue="0%">
+                                        <Setter Property="Opacity" Value="0" />
+                                        <Setter Property="TranslateTransform.Y" Value="18" />
+                                    </KeyFrame>
+                                    <KeyFrame Cue="100%">
+                                        <Setter Property="Opacity" Value="1" />
+                                        <Setter Property="TranslateTransform.Y" Value="0" />
+                                    </KeyFrame>
+                                </Animation>
+                            </Style.Animations>
+                        </Style>
+                        <Style Selector="Grid.animate Grid#OobeRings">
+                            <Style.Animations>
+                                <Animation Duration="0:0:1.15" FillMode="Both" Easing="0, 0, 0.2, 1">
+                                    <KeyFrame Cue="0%">
+                                        <Setter Property="Opacity" Value="0" />
+                                    </KeyFrame>
+                                    <KeyFrame Cue="100%">
+                                        <Setter Property="Opacity" Value="1" />
+                                    </KeyFrame>
+                                </Animation>
+                            </Style.Animations>
+                        </Style>
+                    </Grid.Styles>
+
+                    <Grid x:Name="OobeRings"
+                          Margin="0 -48 0 0"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          IsHitTestVisible="False">
+                        <Ellipse Width="860" Height="860" Opacity="0.1"
+                                 Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="1" />
+                        <Ellipse Width="700" Height="700" Opacity="0.14"
+                                 Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="1" />
+                        <Ellipse Width="545" Height="545" Opacity="0.18"
+                                 Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="1" />
+                        <Ellipse Width="410" Height="410" Opacity="0.23"
+                                 Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="1" />
+                        <Ellipse Width="300" Height="300" Opacity="0.3"
+                                 Stroke="{DynamicResource AccentFillColorDefaultBrush}" StrokeThickness="1" />
+                        <Ellipse Width="250" Height="250" Opacity="0.42"
+                                 Fill="{DynamicResource AccentFillColorDefaultBrush}">
+                            <Ellipse.OpacityMask>
+                                <RadialGradientBrush Center="50%, 50%">
+                                    <GradientStop Offset="0.0" Color="#ffffffff" />
+                                    <GradientStop Offset="0.55" Color="#b3ffffff" />
+                                    <GradientStop Offset="1.0" Color="#00ffffff" />
+                                </RadialGradientBrush>
+                            </Ellipse.OpacityMask>
+                        </Ellipse>
+                    </Grid>
+
+                    <StackPanel Margin="32,0"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                MaxWidth="520">
-                        <Image Source="/Assets/AppLogo.png"
-                               Width="88"
-                               Height="88"
-                               HorizontalAlignment="Center"
-                               Stretch="Uniform" />
-                        <TextBlock Text="{x:Static langs:Resources.C_WelcomeTitle}"
+                                Spacing="6">
+                        <TextBlock x:Name="OobeGreeting"
+                                   Classes="hero-text"
+                                   Text="{x:Static langs:Resources.C_WelcomeGreeting}"
                                    HorizontalAlignment="Center"
-                                   TextAlignment="Center"
-                                   Theme="{StaticResource TitleTextBlockStyle}" />
-                        <TextBlock Text="{x:Static langs:Resources.C_WelcomeDescription}"
+                                   FontSize="86"
+                                   FontWeight="ExtraBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="OobeWelcomeTitle"
+                                   Classes="hero-text"
+                                   Text="{x:Static langs:Resources.C_WelcomeTitle}"
                                    HorizontalAlignment="Center"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap"
+                                   Margin="0 4 0 0"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <Button Classes="accent"
-                                Content="{Binding ViewModel.NextButtonText}"
-                                IsEnabled="{Binding ViewModel.CanContinue}"
-                                HorizontalAlignment="Center"
-                                MinWidth="132"
-                                MinHeight="44"
-                                FontSize="16"
-                                Margin="0 14 0 0"
-                                Click="Next_OnClick" />
                     </StackPanel>
                 </Grid>
 
@@ -99,35 +224,42 @@
                         <TextBlock Text="{x:Static langs:Resources.C_LegalDescription}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         
-                        <Expander Header="{x:Static langs:Resources.C_VerificationNoticeTitle}"
-                                  IsExpanded="False"
-                                  IsVisible="{Binding ViewModel.IsVerificationNoticeRequired}">
-                            <ScrollViewer MinHeight="150" MaxHeight="240">
-                                <SelectableTextBlock Text="{x:Static langs:Resources.VerificationNotice}"
-                                                     TextWrapping="Wrap" />
-                            </ScrollViewer>
-                        </Expander>
-                        <CheckBox IsChecked="{Binding ViewModel.AcceptedVerificationNotice}"
-                                  Content="{x:Static langs:Resources.C_VerificationNoticeAccept}"
-                                  IsVisible="{Binding ViewModel.IsVerificationNoticeRequired}" />
-                        
-                        <Expander Header="{x:Static langs:Resources.C_PrivacyPolicyTitle}" IsExpanded="False">
-                            <ScrollViewer MinHeight="150" MaxHeight="240">
-                                <SelectableTextBlock Text="{x:Static langs:Resources.PrivacyPolicy}"
-                                                     TextWrapping="Wrap" />
-                            </ScrollViewer>
-                        </Expander>
-                        <CheckBox IsChecked="{Binding ViewModel.AcceptedPrivacyPolicy}"
-                                  Content="{x:Static langs:Resources.C_PrivacyPolicyAccept}" />
-                        
-                        <Expander Header="{x:Static langs:Resources.C_GplTitle}" IsExpanded="False">
-                            <ScrollViewer MinHeight="150" MaxHeight="240">
-                                <SelectableTextBlock Text="{x:Static langs:Resources.GplNotice}"
-                                                     TextWrapping="Wrap" />
-                            </ScrollViewer>
-                        </Expander>
-                        <CheckBox IsChecked="{Binding ViewModel.AcceptedGpl}"
-                                  Content="{x:Static langs:Resources.C_GplAccept}" />
+                        <TextBlock Text="{x:Static langs:Resources.C_PolicyOnlineHint}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="16"
+                                IsVisible="{Binding ViewModel.IsVerificationNoticeRequired}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Static langs:Resources.C_VerificationNoticeTitle}"
+                                           FontWeight="SemiBold" />
+                                <HyperlinkButton Content="{x:Static langs:Resources.C_ViewPolicyOnline}"
+                                                 CommandParameter="verification"
+                                                 Click="OpenPolicyLink_OnClick" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="16">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Static langs:Resources.C_PrivacyPolicyTitle}"
+                                           FontWeight="SemiBold" />
+                                <HyperlinkButton Content="{x:Static langs:Resources.C_ViewPolicyOnline}"
+                                                 CommandParameter="privacy"
+                                                 Click="OpenPolicyLink_OnClick" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="16">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Static langs:Resources.C_GplTitle}"
+                                           FontWeight="SemiBold" />
+                                <HyperlinkButton Content="{x:Static langs:Resources.C_ViewPolicyOnline}"
+                                                 CommandParameter="gpl"
+                                                 Click="OpenPolicyLink_OnClick" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -295,7 +427,9 @@
 
                 <!-- 集控：插在「桌面集成」与「隐私」之间。它和桌面集成同属"这台机器怎么接入"的本机设置
                      （都以本机状态/系统状态为准，都不写 settings.json），而隐私是"本机往外发什么"，
-                     必须留在完成页之前作为最后一项需要用户表态的内容。 -->
+                     必须留在完成页之前作为最后一项需要用户表态的内容。
+                     v4.5 起接入改走「地点ID + 配对码」或「SECTL 账号」，直接复用集控设置页的
+                     ControlSettingsPageViewModel；旧的节点 ID / 所属组 ID 已废弃，不再出现。 -->
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
                     <StackPanel Margin="32" Spacing="8">
                         <TextBlock Text="{x:Static langs:Resources.C_ControlTitle}"
@@ -304,13 +438,13 @@
                                    Margin="0 0 0 8"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <!-- 身份三项（显示名称 / 节点 ID / 所属组 ID）与集控设置页同样**永远可见**：
-                             地址那一组才是"自建部署才需要动"的高级项，引导流程里不出现。 -->
+
+                        <!-- 本机开关：集控开关与显示名称仍是本机设置，永远可见 -->
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlRemoteEnabled}"
                                                Description="{x:Static langs:Resources.C_ControlRemoteEnabledDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi PlugConnectedFilled}}">
                             <fa:FASettingsExpander.Footer>
-                                <ToggleSwitch IsChecked="{Binding ViewModel.ControlRemoteEnabled}" />
+                                <ToggleSwitch IsChecked="{Binding ViewModel.Control.RemoteControlEnabled}" />
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlDisplayName}"
@@ -318,37 +452,214 @@
                                                IconSource="{sr:FluentIconSource {sr:Fi TextFontFilled}}">
                             <fa:FASettingsExpander.Footer>
                                 <!-- 留空则上报主机名：把回落值直接做成水印，用户一眼能看见"不填会显示成什么"。 -->
-                                <TextBox Text="{Binding ViewModel.ControlDisplayName}"
+                                <TextBox Text="{Binding ViewModel.Control.DisplayName}"
                                          MinWidth="260"
-                                         MaxLength="{Binding ViewModel.ControlDisplayNameMaxLength}"
-                                         PlaceholderText="{Binding ViewModel.ControlHostName}" />
+                                         MaxLength="{Binding ViewModel.Control.DisplayNameMaxLength}"
+                                         PlaceholderText="{Binding ViewModel.Control.HostName}" />
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlNodeId}"
-                                               Description="{x:Static langs:Resources.C_ControlNodeIdDescription}"
-                                               IconSource="{sr:FluentIconSource {sr:Fi TagFilled}}">
+
+                        <!-- 接入：未接入时显示，账号 / 地点码二选一，逻辑全在 ControlSettingsPageViewModel -->
+                        <fa:FASettingsExpander Header="{x:Static lc:Resources.S_Enrollment}"
+                                               Description="{Binding ViewModel.Control.EnrollmentModeDescription}"
+                                               IsVisible="{Binding !ViewModel.Control.IsEnrolled}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi ShieldCheckmarkFilled}}">
                             <fa:FASettingsExpander.Footer>
-                                <SelectableTextBlock Text="{Binding ViewModel.ControlNodeId}" FontFamily="Consolas,monospace" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Source}"
+                                               Opacity="0.7"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ViewModel.Control.EnrollmentModeLabel}"
+                                               VerticalAlignment="Center" />
+                                    <Button Content="{Binding ViewModel.Control.SwitchEnrollmentModeLabel}"
+                                            Command="{Binding ViewModel.Control.SwitchEnrollmentModeCommand}"
+                                            IsEnabled="{Binding ViewModel.Control.CanSwitchEnrollmentMode}" />
+                                </StackPanel>
                             </fa:FASettingsExpander.Footer>
+
+                            <fa:FASettingsExpanderItem Content="{x:Static lc:Resources.S_AccountSite}"
+                                                       IsVisible="{Binding ViewModel.Control.IsAccountEnrollmentMode}">
+                                <fa:FASettingsExpanderItem.Footer>
+                                    <StackPanel Spacing="8">
+                                        <ComboBox ItemsSource="{Binding ViewModel.Control.AccountSites}"
+                                                  SelectedItem="{Binding ViewModel.Control.SelectedAccountSite}"
+                                                  MinWidth="220"
+                                                  IsEnabled="{Binding ViewModel.Control.HasAccountSites}"
+                                                  PlaceholderText="{x:Static lc:Resources.S_AccountSite}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="cc:ControlCenterSite">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" />
+                                                        <TextBlock Text="{Binding PublicId}"
+                                                                   FontSize="11"
+                                                                   Opacity="0.6" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <StackPanel Orientation="Horizontal" Spacing="8"
+                                                    IsVisible="{Binding !ViewModel.Control.IsAccountSignedIn}">
+                                            <Button Content="{x:Static lc:Resources.C_SignInAccount}"
+                                                    Command="{Binding ViewModel.Control.SignInAccountCommand}"
+                                                    IsEnabled="{Binding ViewModel.Control.CanSignInAccount}" />
+                                            <TextBlock Text="{x:Static lc:Resources.S_AccountNotSignedIn}"
+                                                       Opacity="0.7"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8"
+                                                    IsVisible="{Binding ViewModel.Control.IsAccountSignedIn}">
+                                            <SelectableTextBlock Text="{Binding ViewModel.Control.AccountName}"
+                                                                 VerticalAlignment="Center" />
+                                            <Button Content="{x:Static lc:Resources.C_RefreshAccount}"
+                                                    Command="{Binding ViewModel.Control.RefreshAccountCommand}"
+                                                    IsEnabled="{Binding !ViewModel.Control.IsAccountBusy}" />
+                                            <Button Content="{x:Static lc:Resources.C_EnrollAccount}"
+                                                    Command="{Binding ViewModel.Control.EnrollWithAccountCommand}"
+                                                    IsEnabled="{Binding ViewModel.Control.CanEnrollWithAccount}" />
+                                        </StackPanel>
+                                        <ProgressBar IsIndeterminate="True"
+                                                     Height="4"
+                                                     IsVisible="{Binding ViewModel.Control.IsAccountBusy}" />
+                                    </StackPanel>
+                                </fa:FASettingsExpanderItem.Footer>
+                            </fa:FASettingsExpanderItem>
+
+                            <fa:FASettingsExpanderItem Content="{x:Static lc:Resources.S_NodeEnrollment}"
+                                                       IsVisible="{Binding !ViewModel.Control.IsAccountEnrollmentMode}">
+                                <fa:FASettingsExpanderItem.Footer>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBox Text="{Binding ViewModel.Control.SiteIdInput}"
+                                                 Width="130"
+                                                 MaxLength="{Binding ViewModel.Control.SiteIdMaxLength}"
+                                                 PlaceholderText="{x:Static lc:Resources.S_Enrollment_SiteId_Ph}"
+                                                 ToolTip.Tip="{x:Static lc:Resources.S_Enrollment_SiteId_D}" />
+                                        <TextBox Text="{Binding ViewModel.Control.PairingCodeInput}"
+                                                 Width="150"
+                                                 MaxLength="{Binding ViewModel.Control.PairingCodeMaxLength}"
+                                                 PlaceholderText="{x:Static lc:Resources.S_Enrollment_PairingCode_Ph}"
+                                                 ToolTip.Tip="{x:Static lc:Resources.S_Enrollment_PairingCode_D}" />
+                                        <Button Content="{x:Static lc:Resources.C_Enroll}"
+                                                Command="{Binding ViewModel.Control.EnrollCommand}"
+                                                IsEnabled="{Binding ViewModel.Control.CanEnroll}" />
+                                    </StackPanel>
+                                </fa:FASettingsExpanderItem.Footer>
+                            </fa:FASettingsExpanderItem>
                         </fa:FASettingsExpander>
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlGroupId}"
-                                               Description="{x:Static langs:Resources.C_ControlGroupIdDescription}"
+
+                        <!-- 已接入：接入详情与解除接入 -->
+                        <fa:FASettingsExpander Header="{x:Static lc:Resources.S_Enrolled}"
+                                               Description="{Binding ViewModel.Control.EnrollmentStatusText}"
+                                               IsVisible="{Binding ViewModel.Control.ShowEnrollmentStatus}"
                                                IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
                             <fa:FASettingsExpander.Footer>
-                                <TextBox Text="{Binding ViewModel.ControlGroupId}" MinWidth="260" />
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Site}"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                        <SelectableTextBlock Text="{Binding ViewModel.Control.EnrolledSiteText}"
+                                                             FontFamily="Consolas,monospace" />
+                                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Device}"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center"
+                                                   Margin="12 0 0 0" />
+                                        <SelectableTextBlock Text="{Binding ViewModel.Control.EnrolledDeviceText}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Source}"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                        <SelectableTextBlock Text="{Binding ViewModel.Control.EnrollmentSourceText}" />
+                                    </StackPanel>
+                                    <Button Content="{x:Static lc:Resources.C_ClearEnrollment}"
+                                            Command="{Binding ViewModel.Control.ClearEnrollmentCommand}"
+                                            IsEnabled="{Binding ViewModel.Control.CanClearEnrollment}" />
+                                </StackPanel>
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
+
+                        <!-- 班级绑定：先解除再重绑，年级和班级都选中才能保存 -->
+                        <fa:FASettingsExpander Header="{x:Static lc:Resources.S_Enrollment_Class}"
+                                               Description="{x:Static lc:Resources.S_Enrollment_Class_D}"
+                                               IsVisible="{Binding ViewModel.Control.IsEnrolled}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
+                            <fa:FASettingsExpander.Footer>
+                                <StackPanel Spacing="8">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_CurrentClass}"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                        <SelectableTextBlock Text="{Binding ViewModel.Control.EnrolledClassText}"
+                                                             VerticalAlignment="Center" />
+                                        <Button Content="{x:Static lc:Resources.C_ClearClass}"
+                                                Command="{Binding ViewModel.Control.ClearClassCommand}"
+                                                IsEnabled="{Binding ViewModel.Control.CanClearClass}"
+                                                IsVisible="{Binding ViewModel.Control.HasBoundClass}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Class_ClearFirst}"
+                                               IsVisible="{Binding ViewModel.Control.HasBoundClass}"
+                                               TextWrapping="Wrap"
+                                               Opacity="0.7" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8"
+                                                IsEnabled="{Binding ViewModel.Control.CanPickClass}">
+                                        <ComboBox ItemsSource="{Binding ViewModel.Control.GradeOptions}"
+                                                  SelectedItem="{Binding ViewModel.Control.SelectedGrade}"
+                                                  MinWidth="150"
+                                                  PlaceholderText="{x:Static lc:Resources.S_Enrollment_Grade}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="cn:ControlGradeNode">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <ComboBox ItemsSource="{Binding ViewModel.Control.ClassOptions}"
+                                                  SelectedItem="{Binding ViewModel.Control.SelectedClass}"
+                                                  MinWidth="150"
+                                                  PlaceholderText="{x:Static lc:Resources.S_Enrollment_Class_Ph}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="cn:ControlClassNode">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Content="{x:Static lc:Resources.C_SaveClass}"
+                                                Command="{Binding ViewModel.Control.SaveClassCommand}"
+                                                IsEnabled="{Binding ViewModel.Control.CanSaveClass}" />
+                                    </StackPanel>
+                                    <ProgressBar IsIndeterminate="True"
+                                                 Height="4"
+                                                 IsVisible="{Binding ViewModel.Control.IsTreeLoading}" />
+                                </StackPanel>
+                            </fa:FASettingsExpander.Footer>
+                        </fa:FASettingsExpander>
+
+                        <!-- 集控平台入口 -->
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlPlatform}"
                                                Description="{x:Static langs:Resources.C_ControlPlatformDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}">
                             <fa:FASettingsExpander.Footer>
                                 <!-- 文案随控制面地址在"官方/第三方"之间切换，绝不让按钮写着官方却跳到第三方。 -->
-                                <Button Content="{Binding ViewModel.OpenControlPlaneLabel}"
-                                        Command="{Binding ViewModel.OpenControlPlaneCommand}" />
+                                <Button Content="{Binding ViewModel.Control.OpenControlPlaneLabel}"
+                                        Command="{Binding ViewModel.Control.OpenControlPlaneCommand}" />
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
+
+                        <!-- 接入 / 班级 / 账号操作的即时反馈：OOBE 没有 MainView Toast，这里内联显示 -->
+                        <TextBlock Text="{Binding ViewModel.Control.EnrollmentMessage}"
+                                   IsVisible="{Binding ViewModel.Control.ShowEnrollmentMessage}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding ViewModel.Control.ClassSaveMessage}"
+                                   IsVisible="{Binding ViewModel.Control.ClassSaveMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{Binding ViewModel.Control.AccountMessage}"
+                                   IsVisible="{Binding ViewModel.Control.ShowAccountMessage}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
                         <!-- 节点此时还没启连（HostedService 要等引导结束、Host 启动后才跑）：
-                             这里必须说清"什么时候连、去哪里看状态"，否则开关像是没生效。 -->
+                              这里必须说清"什么时候连、去哪里看状态"，否则开关像是没生效。 -->
                         <TextBlock Text="{x:Static langs:Resources.M_ControlConnectAfterSetup}"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -441,8 +752,9 @@
             </Carousel>
         </sr:DrawerHost>
 
-        <Separator Grid.Row="3" />
-        
+        <!-- 欢迎页是整窗品牌页，底栏与页面连成一片，不需要分隔线。 -->
+        <Separator Grid.Row="3" IsVisible="{Binding !ViewModel.IsWelcomeStep}" />
+
         <Grid Grid.Row="4" Margin="24 16"  ColumnDefinitions="Auto,*,Auto">
             <Grid>
                 <TextBlock Text="{Binding ViewModel.StatusMessage}"
@@ -472,9 +784,36 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
                         IsVisible="{Binding ViewModel.IsCompletionActionVisible}">
                 <Button Content="{x:Static langs:Resources.C_Previous}" IsVisible="{Binding ViewModel.HasPrevious}"
+                        MinWidth="96" MinHeight="36" CornerRadius="8"
                         Click="Previous_OnClick" />
                 <Button Classes="accent" Content="{Binding ViewModel.NextButtonText}"
+                        MinWidth="110" MinHeight="36" CornerRadius="8"
                         IsEnabled="{Binding ViewModel.CanContinue}" Click="Next_OnClick" />
+            </StackPanel>
+
+            <!--
+                欢迎页的主操作放在底栏右下角：左边是可点击的条款入口（点进去看全文），右边是「开始」。
+                这里不再要求逐条勾选同意——按下「开始」即视为已阅读并同意隐私政策与 GPLv3，
+                具体条款在「开始」旁边的文字里随时可以点开查看。
+            -->
+            <StackPanel Grid.ColumnSpan="3"
+                        Orientation="Horizontal"
+                        Spacing="14"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ViewModel.IsWelcomeStep}">
+                <HyperlinkButton Content="{x:Static langs:Resources.C_WelcomeLegalLink}"
+                                 VerticalAlignment="Center"
+                                 FontSize="13"
+                                 Click="ShowLegal_OnClick" />
+                <Button Classes="accent"
+                        Content="{Binding ViewModel.NextButtonText}"
+                        MinWidth="150"
+                        MinHeight="40"
+                        Padding="36,0"
+                        FontSize="15"
+                        CornerRadius="10"
+                        Click="Start_OnClick" />
             </StackPanel>
         </Grid>
     </Grid>

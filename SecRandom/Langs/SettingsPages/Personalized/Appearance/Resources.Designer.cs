@@ -82,15 +82,6 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Appearance {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to MiSans (默认).
-        /// </summary>
-        public static string O_FontFamily_Default {
-            get {
-                return ResourceManager.GetString("O_FontFamily_Default", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 极粗.
         /// </summary>
         public static string O_FontWeight_Black {

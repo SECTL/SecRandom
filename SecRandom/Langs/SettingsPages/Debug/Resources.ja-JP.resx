@@ -1,8 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
-  <data name="S_DebugEntry" xml:space="preserve">
-    <value>デバッグ入口</value>
-  </data>
   <data name="C_HideDebugEntry" xml:space="preserve">
     <value>デバッグ入口を非表示</value>
   </data>
@@ -33,6 +30,15 @@
   <data name="C_OpenDrawer" xml:space="preserve">
     <value>Drawer を開く</value>
   </data>
+  <data name="C_ReplayOobe" xml:space="preserve">
+    <value>初期セットアップを再生</value>
+  </data>
+  <data name="C_ReplayOobe_D" xml:space="preserve">
+    <value>実行中に初回セットアップガイド（OOBE）を再度開き、画面と流れを確認・テストします</value>
+  </data>
+  <data name="C_ReplayOobeButton" xml:space="preserve">
+    <value>再生</value>
+  </data>
   <data name="S_CrashRecovery" xml:space="preserve">
     <value>クラッシュ復旧テスト</value>
   </data>
@@ -44,24 +50,6 @@
   </data>
   <data name="C_RestartProgram" xml:space="preserve">
     <value>アプリを再起動</value>
-  </data>
-  <data name="S_Plugins" xml:space="preserve">
-    <value>プラグインページ</value>
-  </data>
-  <data name="C_ShowPluginSettings" xml:space="preserve">
-    <value>プラグイン管理を表示</value>
-  </data>
-  <data name="C_ShowPluginSettings_D" xml:space="preserve">
-    <value>プラグイン機能はテスト中で、有効にするとサイドバー項目を表示します</value>
-  </data>
-  <data name="M_ShowPluginSettings_Title" xml:space="preserve">
-    <value>プラグイン管理を表示しますか</value>
-  </data>
-  <data name="M_ShowPluginSettings" xml:space="preserve">
-    <value>プラグイン機能はテスト中で、動作や画面が変更される場合があります。このスイッチは今回の実行中だけプラグイン管理のサイドバー項目を表示します。正式公開後はデバッグページから削除され、既定で表示されます</value>
-  </data>
-  <data name="C_Show" xml:space="preserve">
-    <value>表示</value>
   </data>
   <data name="C_Cancel" xml:space="preserve">
     <value>キャンセル</value>
@@ -201,12 +189,6 @@
   <data name="C_BackupDirectory" xml:space="preserve">
     <value>バックアップディレクトリ</value>
   </data>
-  <data name="C_PluginDirectory" xml:space="preserve">
-    <value>プラグインディレクトリ</value>
-  </data>
-  <data name="C_PluginConfigDirectory" xml:space="preserve">
-    <value>プラグイン設定</value>
-  </data>
   <data name="C_ProofDirectory" xml:space="preserve">
     <value>証明ディレクトリ</value>
   </data>
@@ -224,26 +206,5 @@
   </data>
   <data name="C_Missing" xml:space="preserve">
     <value>存在しない</value>
-  </data>
-  <data name="M_ScheduleError_CsesMissing" xml:space="preserve">
-    <value>有効な CSES 時間割はまだインポートされていません</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandUnavailable" xml:space="preserve">
-    <value>ClassIsland に接続できません</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandTimerStopped" xml:space="preserve">
-    <value>ClassIsland のタイマーが動作していません</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandScheduleDisabled" xml:space="preserve">
-    <value>ClassIsland で時間割が有効になっていません</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandScheduleUnloaded" xml:space="preserve">
-    <value>ClassIsland が当日の時間割を読み込んでいません</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandUnsupportedState" xml:space="preserve">
-    <value>ClassIsland から未対応の現在状態が返されました: {0}</value>
-  </data>
-  <data name="M_ScheduleError_ClassIslandReadFailed" xml:space="preserve">
-    <value>ClassIsland の授業状態を読み取れません</value>
   </data>
 </root>

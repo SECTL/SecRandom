@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.History"
+             xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.HistoryManagement"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="640"
+             x:Class="SecRandom.Views.SettingsPages.History.HistoryGroupSettingsPage"
+             x:Name="Root"
+             x:DataType="local:HistoryGroupSettingsPage"
+             AttachedToVisualTree="OnAttachedToVisualTree">
+    <!-- 工具栏复用名单管理页的同一套组件（FACommandBar + 卡片背景 + DataGrid 边框），
+         这样记录组页和名单页的操作位置、图标和选中态完全一致。 -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="8" Classes="page-container animated-intro">
+        <Border Grid.Row="0"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <fa:FACommandBar DefaultLabelPosition="Right">
+                    <fa:FACommandBar.PrimaryCommands>
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi AddFilled}}"
+                                               Label="{x:Static lsp:Resources.C_HistoryGroups_New}"
+                                               Click="NewButton_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowClockwiseFilled}}"
+                                               Label="{x:Static lsp:Resources.C_HistoryGroups_Refresh}"
+                                               Click="RefreshButton_OnClick" />
+
+                        <fa:FACommandBarSeparator />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi EditFilled}}"
+                                               Label="{x:Static lsp:Resources.S_HistoryGroups_Rename}"
+                                               IsEnabled="{Binding HasSelection}"
+                                               Click="RenameButton_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi DeleteFilled}}"
+                                               Label="{x:Static lsp:Resources.S_HistoryGroups_Delete}"
+                                               IsEnabled="{Binding HasSelection}"
+                                               Click="DeleteButton_OnClick" />
+                    </fa:FACommandBar.PrimaryCommands>
+                </fa:FACommandBar>
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding CountText}"
+                           Classes="caption"
+                           VerticalAlignment="Center"
+                           Margin="0 0 12 0" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1"
+                BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4 4 0 0"
+                ClipToBounds="True">
+            <Grid>
+                <DataGrid x:Name="RowsGrid"
+                          MinHeight="320"
+                          AutoGenerateColumns="False"
+                          CanUserSortColumns="True"
+                          CanUserResizeColumns="True"
+                          GridLinesVisibility="Horizontal"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          ItemsSource="{Binding Rows}"
+                          SelectionChanged="RowsGrid_OnSelectionChanged"
+                          DoubleTapped="RowsGrid_OnDoubleTapped">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="*"
+                                            MinWidth="200"
+                                            Header="{x:Static lsp:Resources.E_HistoryGroups_Name}"
+                                            Binding="{Binding Name}" />
+
+                        <DataGridTextColumn Width="160"
+                                            Header="{x:Static lsp:Resources.E_HistoryGroups_Count}"
+                                            Binding="{Binding Count}" />
+
+                        <DataGridTemplateColumn MinWidth="120"
+                                                Header="{x:Static lsp:Resources.E_HistoryGroups_Operations}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="local:HistoryGroupRow">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="2"
+                                                VerticalAlignment="Center">
+                                        <Button Width="32"
+                                                Height="32"
+                                                Padding="0"
+                                                Theme="{StaticResource TransparentButton}"
+                                                ToolTip.Tip="{x:Static lsp:Resources.S_HistoryGroups_Rename}"
+                                                AutomationProperties.Name="{x:Static lsp:Resources.S_HistoryGroups_Rename}"
+                                                Click="RenameRow_OnClick">
+                                            <sr:FluentIcon Glyph="{sr:Fi EditFilled}" FontSize="14" />
+                                        </Button>
+                                        <Button Width="32"
+                                                Height="32"
+                                                Padding="0"
+                                                Theme="{StaticResource TransparentButton}"
+                                                ToolTip.Tip="{x:Static lsp:Resources.S_HistoryGroups_Delete}"
+                                                AutomationProperties.Name="{x:Static lsp:Resources.S_HistoryGroups_Delete}"
+                                                Click="DeleteRow_OnClick">
+                                            <sr:FluentIcon Glyph="{sr:Fi DeleteFilled}" FontSize="14" />
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel IsVisible="{Binding IsEmpty}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="6"
+                            Margin="24">
+                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
+                               HorizontalAlignment="Center"
+                               Text="{x:Static lsp:Resources.S_HistoryGroups_Empty}" />
+                    <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               MaxWidth="360"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{x:Static lsp:Resources.M_HistoryGroups_Empty_D}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

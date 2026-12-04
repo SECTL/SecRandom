@@ -54,6 +54,12 @@ public partial class FirstRunOobeWindow : FAAppWindow
     public FirstRunOobeViewModel ViewModel { get; } = IAppHost.GetService<FirstRunOobeViewModel>();
     public bool IsCompleted { get; private set; }
     public bool IsReplacingForLanguageChange { get; private set; }
+
+    /// <summary>
+    ///     是否为调试页发起的"重播"实例。重播时窗口只是叠在已运行的应用上，
+    ///     关闭窗口只关掉引导自身，既不弹退出确认，也绝不能调用 <c>App.Stop()</c>。
+    /// </summary>
+    public bool IsReplay { get; init; }
     public event EventHandler? Completed;
     public event EventHandler? LanguageChanged;
     private IImportExportService ImportExportService { get; } = IAppHost.GetService<IImportExportService>();
@@ -88,6 +94,16 @@ public partial class FirstRunOobeWindow : FAAppWindow
     private void Previous_OnClick(object? sender, RoutedEventArgs e)
     {
         ViewModel.Previous();
+    }
+
+    private void Start_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.StartFromWelcome();
+    }
+
+    private void ShowLegal_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.ShowLegalPage();
     }
 
     private async void Next_OnClick(object? sender, RoutedEventArgs e)
@@ -148,6 +164,26 @@ public partial class FirstRunOobeWindow : FAAppWindow
             return;
 
         IAppHost.GetService<Services.Desktop.IExternalLauncher>().TryOpenUri(url);
+    }
+
+    private void OpenPolicyLink_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string document })
+            return;
+
+        var kind = document switch
+        {
+            "privacy" => PolicyDocument.PrivacyPolicy,
+            "gpl" => PolicyDocument.GplNotice,
+            "verification" => PolicyDocument.VerificationNotice,
+            _ => PolicyDocument.PrivacyPolicy
+        };
+
+        var url = PolicyLinks.Resolve(kind);
+        if (IAppHost.GetService<Services.Desktop.IExternalLauncher>().TryOpenUri(url))
+            return;
+
+        _ = ShowDialogAsync(LR.M_OpenPolicyFailed, url);
     }
 
     private void ImportRoster_OnClick(object? sender, RoutedEventArgs e)
@@ -468,6 +504,10 @@ public partial class FirstRunOobeWindow : FAAppWindow
 
     private void Window_OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        // 重播模式下关闭引导就只是关闭这个窗口：应用已经在运行，不能被引导退出逻辑带走。
+        if (IsReplay)
+            return;
+
         if (_canClose || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
             return;
 

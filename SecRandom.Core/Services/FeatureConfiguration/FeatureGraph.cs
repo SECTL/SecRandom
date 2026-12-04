@@ -4,10 +4,7 @@ namespace SecRandom.Core.Services.FeatureConfiguration;
 public sealed record FeatureDefinition(
     string Id,
     IReadOnlyList<string> Dependencies,
-    bool Required = false,
-    string NameKey = "",
-    string DescriptionKey = "",
-    string CategoryKey = "");
+    bool Required = false);
 
 /// <summary>Validates feature definitions and computes complete enable/disable operations.</summary>
 public sealed class FeatureGraph

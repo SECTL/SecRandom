@@ -20,6 +20,9 @@ public class DebugStrings
     public string S_UiTests => Get(nameof(S_UiTests));
     public string C_SendToast => Get(nameof(C_SendToast));
     public string C_OpenDrawer => Get(nameof(C_OpenDrawer));
+    public string C_ReplayOobe => Get(nameof(C_ReplayOobe));
+    public string C_ReplayOobe_D => Get(nameof(C_ReplayOobe_D));
+    public string C_ReplayOobeButton => Get(nameof(C_ReplayOobeButton));
     public string S_CrashRecovery => Get(nameof(S_CrashRecovery));
     public string C_ShowCrashRecovery => Get(nameof(C_ShowCrashRecovery));
     public string C_ThrowDispatcherException => Get(nameof(C_ThrowDispatcherException));

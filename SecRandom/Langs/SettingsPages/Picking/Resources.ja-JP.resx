@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -83,9 +83,6 @@
   </data>
   <data name="S_LotteryDrawType" xml:space="preserve">
     <value>くじ引き方法</value>
-  </data>
-  <data name="S_LotteryDrawType_D" xml:space="preserve">
-    <value>くじ盤または残り個数による抽選を選択します</value>
   </data>
   <data name="S_DefaultClass" xml:space="preserve">
     <value>既定のメンバーリスト</value>
@@ -258,9 +255,6 @@
   <data name="O_Cleared" xml:space="preserve">
     <value>再起動後も保持</value>
   </data>
-  <data name="O_Random" xml:space="preserve">
-    <value>ランダム抽選</value>
-  </data>
   <data name="O_NoMusic" xml:space="preserve">
     <value>音楽なし</value>
   </data>
@@ -272,15 +266,6 @@
   </data>
   <data name="O_MusicUnavailable" xml:space="preserve">
     <value>利用不可: {0}</value>
-  </data>
-  <data name="O_Fair" xml:space="preserve">
-    <value>公平な抽選</value>
-  </data>
-  <data name="O_Pan" xml:space="preserve">
-    <value>くじ盤による</value>
-  </data>
-  <data name="O_Count" xml:space="preserve">
-    <value>残り個数による</value>
   </data>
   <data name="O_FollowGlobal" xml:space="preserve">
     <value>全体設定に従う</value>
@@ -345,20 +330,8 @@
   <data name="O_PrizeBreakGroupHyphenName" xml:space="preserve">
     <value>景品/分組-名称</value>
   </data>
-  <data name="O_PrizeBreakGroupBreakName" xml:space="preserve">
-    <value>景品/分組/名称</value>
-  </data>
-  <data name="O_PrizeHyphenGroupHyphenName" xml:space="preserve">
-    <value>景品-分組-名称</value>
-  </data>
-  <data name="O_PrizeBreakName" xml:space="preserve">
-    <value>景品/名称</value>
-  </data>
   <data name="O_PrizeHyphenName" xml:space="preserve">
     <value>景品-名称</value>
-  </data>
-  <data name="O_PrizeBreakGroup" xml:space="preserve">
-    <value>景品/分組</value>
   </data>
   <data name="O_PrizeHyphenGroup" xml:space="preserve">
     <value>景品-分組</value>
@@ -399,14 +372,8 @@
   <data name="S_MusicVolume" xml:space="preserve">
     <value>音楽の音量</value>
   </data>
-  <data name="S_MusicVolume_D" xml:space="preserve">
-    <value>アニメーション音楽と結果音楽の音量</value>
-  </data>
   <data name="S_MusicFadeInOut" xml:space="preserve">
     <value>音楽のフェード</value>
-  </data>
-  <data name="S_MusicFadeInOut_D" xml:space="preserve">
-    <value>アニメーションのフェードイン、フェードアウト、結果音楽のフェードイン、フェードアウト時間（ミリ秒）</value>
   </data>
   <data name="S_AnimationMusicVolume" xml:space="preserve">
     <value>アニメーション音楽の音量</value>
@@ -562,23 +529,11 @@
   <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve">
     <value>点呼ページを開くときの既定の数値範囲</value>
   </data>
-  <data name="S_RandomNumber_RollCallCount" xml:space="preserve">
-    <value>点呼の既定個数</value>
-  </data>
-  <data name="S_RandomNumber_RollCallCount_D" xml:space="preserve">
-    <value>点呼ページを開くときに既定で抽選する数値の個数</value>
-  </data>
   <data name="S_RandomNumber_LotteryRange" xml:space="preserve">
     <value>抽選の既定範囲</value>
   </data>
   <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve">
     <value>抽選ページを開くときの既定の数値範囲</value>
-  </data>
-  <data name="S_RandomNumber_LotteryCount" xml:space="preserve">
-    <value>抽選の既定個数</value>
-  </data>
-  <data name="S_RandomNumber_LotteryCount_D" xml:space="preserve">
-    <value>抽選ページを開くときに既定で抽選する数値の個数</value>
   </data>
   <data name="C_RandomNumber_To" xml:space="preserve">
     <value>から</value>
@@ -595,33 +550,6 @@
   <data name="O_RandomNumber_ResetTemporaryAndStatistics" xml:space="preserve">
     <value>抽選済みの数字と乱数統計</value>
   </data>
-  <data name="Section_RandomNumber_Rules" xml:space="preserve">
-    <value>抽選ルール</value>
-  </data>
-  <data name="M_RandomNumber_Rules" xml:space="preserve">
-    <value>各数値は等確率で抽選され、重複ルールは現在の点呼または抽選ページの設定に従い、範囲の幅の上限は 200 です、名簿履歴は乱数抽選のリセットでは変更されません</value>
-  </data>
-  <data name="Section_RandomNumber_Statistics" xml:space="preserve">
-    <value>乱数の統計</value>
-  </data>
-  <data name="S_RandomNumber_Statistics" xml:space="preserve">
-    <value>累計統計</value>
-  </data>
-  <data name="S_RandomNumber_Statistics_D" xml:space="preserve">
-    <value>コミットされた数値抽選だけを集計し、直近 100 件まで保持します</value>
-  </data>
-  <data name="M_RandomNumber_TotalRounds" xml:space="preserve">
-    <value>累計回数</value>
-  </data>
-  <data name="M_RandomNumber_TotalDrawnCount" xml:space="preserve">
-    <value>累計数値</value>
-  </data>
-  <data name="C_RandomNumber_ClearStatistics" xml:space="preserve">
-    <value>統計を消去</value>
-  </data>
-  <data name="M_RandomNumber_NoStatistics" xml:space="preserve">
-    <value>統計はまだありません</value>
-  </data>
   <data name="Page_Orchestration" xml:space="preserve">
     <value>編成抽選設定</value>
   </data>
@@ -633,9 +561,6 @@
   </data>
   <data name="C_Orchestration_Sync" xml:space="preserve">
     <value>名簿を同期</value>
-  </data>
-  <data name="C_Orchestration_Shuffle" xml:space="preserve">
-    <value>順序をシャッフル</value>
   </data>
   <data name="C_Orchestration_Delete" xml:space="preserve">
     <value>削除</value>
@@ -664,27 +589,6 @@
   <data name="S_Orchestration_Round_D" xml:space="preserve">
     <value>1ラウンド=全員が1回ずつ出場、途中リセットも1ラウンドと数え、最大10ラウンド</value>
   </data>
-  <data name="C_Orchestration_Order" xml:space="preserve">
-    <value>順序</value>
-  </data>
-  <data name="C_Orchestration_Name" xml:space="preserve">
-    <value>名前</value>
-  </data>
-  <data name="C_Orchestration_Excluded" xml:space="preserve">
-    <value>除外</value>
-  </data>
-  <data name="C_Orchestration_Skipped" xml:space="preserve">
-    <value>今回延期</value>
-  </data>
-  <data name="C_Orchestration_Position" xml:space="preserve">
-    <value>何番目</value>
-  </data>
-  <data name="C_Orchestration_Weight" xml:space="preserve">
-    <value>重み</value>
-  </data>
-  <data name="C_Orchestration_Note" xml:space="preserve">
-    <value>備考</value>
-  </data>
   <data name="C_Orchestration_Empty" xml:space="preserve">
     <value>編成名簿はまだありません</value>
   </data>
@@ -697,12 +601,6 @@
   <data name="C_Orchestration_Disable" xml:space="preserve">
     <value>無効化</value>
   </data>
-  <data name="C_Orchestration_AddMember" xml:space="preserve">
-    <value>編成メンバーを追加</value>
-  </data>
-  <data name="C_Orchestration_AddPrize" xml:space="preserve">
-    <value>編成景品を追加</value>
-  </data>
   <data name="O_Orchestration_TargetRollCall" xml:space="preserve">
     <value>点名</value>
   </data>
@@ -714,45 +612,6 @@
   </data>
   <data name="C_Orchestration_SourceMissing" xml:space="preserve">
     <value>参照名簿に存在しません</value>
-  </data>
-  <data name="C_Orchestration_ClearOrder" xml:space="preserve">
-    <value>この回の順序を消去</value>
-  </data>
-  <data name="S_Orchestration_EditPrize" xml:space="preserve">
-    <value>編成賞品を編集</value>
-  </data>
-  <data name="S_Orchestration_EditMember" xml:space="preserve">
-    <value>編成メンバーを編集</value>
-  </data>
-  <data name="C_Orchestration_Skipped_D" xml:space="preserve">
-    <value>この回だけ後回し</value>
-  </data>
-  <data name="C_Orchestration_RandomFill" xml:space="preserve">
-    <value>ランダム補充</value>
-  </data>
-  <data name="C_Orchestration_Members" xml:space="preserve">
-    <value>メンバー表</value>
-  </data>
-  <data name="C_Orchestration_Arrange_D" xml:space="preserve">
-    <value>行を上下にドラッグするとこの回の出場順を調整できます</value>
-  </data>
-  <data name="C_Orchestration_Weight_D" xml:space="preserve">
-    <value>順位が未定のときの当たりやすさ</value>
-  </data>
-  <data name="C_Orchestration_Arrange" xml:space="preserve">
-    <value>順序配置</value>
-  </data>
-  <data name="C_Orchestration_Edit" xml:space="preserve">
-    <value>編集</value>
-  </data>
-  <data name="C_Orchestration_CopyOrder" xml:space="preserve">
-    <value>他の回へコピー</value>
-  </data>
-  <data name="C_Orchestration_Position_D" xml:space="preserve">
-    <value>例: 3 ならこの回の 3 番目</value>
-  </data>
-  <data name="C_Orchestration_Excluded_D" xml:space="preserve">
-    <value>この名簿では常に除外</value>
   </data>
 <data name="S_Orchestration_Lists" xml:space="preserve">
     <value>編成名簿</value>
@@ -768,9 +627,6 @@
   </data>
   <data name="S_Orchestration_ProfileEdit" xml:space="preserve">
     <value>編成名簿を編集</value>
-  </data>
-  <data name="S_Orchestration_Profile_D" xml:space="preserve">
-    <value>編成名簿は1つの抽選チャンネルと1つの参照名簿に紐づき、作成時に全メンバーを取り込みます</value>
   </data>
   <data name="S_Orchestration_Name_D" xml:space="preserve">
     <value>空欄の場合は「参照名簿・抽選チャンネル」で自動命名</value>
@@ -807,9 +663,6 @@
   </data>
   <data name="M_Orchestration_SourceRequired" xml:space="preserve">
     <value>先に参照名簿を選択してください</value>
-  </data>
-  <data name="S_Orchestration_Position_D" xml:space="preserve">
-    <value>例：3 ならこのラウンドで3番目、入力欄から離れると反映されます</value>
   </data>
   <data name="S_Orchestration_Weight_D" xml:space="preserve">
     <value>順位が未定のときの重みの倍率、入力欄から離れると反映されます</value>
@@ -1055,4 +908,28 @@
   <data name="O_GroupMemberDash" xml:space="preserve"><value>グループ - メンバー</value></data>
   <data name="S_LotteryGroupMember" xml:space="preserve"><value>グループのメンバーを表示</value></data>
   <data name="S_LotteryGroupMember_D" xml:space="preserve"><value>抽選されたグループのメンバーをランダムに表示</value></data>
+    <data name="C_LotteryShowRandomFormatDirectSeparators"><value>改行以外の区切り記号は直接入力できます</value></data>
+    <data name="C_LotteryShowRandomFormatFormat"><value>書式</value></data>
+    <data name="C_LotteryShowRandomFormatGroup"><value>メンバーのグループ</value></data>
+    <data name="C_LotteryShowRandomFormatId"><value>番号</value></data>
+    <data name="C_LotteryShowRandomFormatIntro"><value>次の書式変数に対応しています。変数をタップすると挿入できます:</value></data>
+    <data name="C_LotteryShowRandomFormatLineBreak"><value>改行</value></data>
+    <data name="C_LotteryShowRandomFormatMember"><value>メンバー</value></data>
+    <data name="C_LotteryShowRandomFormatMemberId"><value>メンバー ID</value></data>
+    <data name="C_LotteryShowRandomFormatMemberName"><value>メンバー名</value></data>
+    <data name="C_LotteryShowRandomFormatPrize"><value>賞</value></data>
+    <data name="C_LotteryShowRandomFormatPrizeId"><value>賞 ID</value></data>
+    <data name="C_LotteryShowRandomFormatPrizeName"><value>賞の名前</value></data>
+    <data name="C_LotteryShowRandomFormatTokens"><value>書式変数を挿入</value></data>
+    <data name="O_AlgorithmFair"><value>公平抽選</value></data>
+    <data name="O_AlgorithmInventory"><value>残り数で抽選</value></data>
+    <data name="O_AlgorithmRandom"><value>ランダム抽選</value></data>
+    <data name="O_AlgorithmWeighted"><value>重み付き抽選</value></data>
+    <data name="O_PrizeIdPrizeBreakGroupHyphenMember"><value>番号 賞品/グループ-名前</value></data>
+    <data name="S_LotteryAlgorithm"><value>抽選アルゴリズム</value></data>
+    <data name="S_LotteryAlgorithm_D"><value>賞品候補プールの抽選方法を選びます。編成抽選を選ぶと編成名簿の順に賞品を取ります</value></data>
+    <data name="S_LotteryShowRandomFormat"><value>表示書式をカスタマイズ</value></data>
+    <data name="S_LotteryShowRandomFormat_D"><value>抽選過程の表示書式をカスタマイズします</value></data>
+    <data name="S_QuickDrawAlgorithm"><value>クイック抽選アルゴリズム</value></data>
+    <data name="S_RollCallAlgorithm"><value>点名アルゴリズム</value></data>
 </root>

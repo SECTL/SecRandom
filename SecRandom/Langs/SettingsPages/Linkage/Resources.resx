@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -192,12 +192,11 @@
   <data name="C_OpenCourseRoster" xml:space="preserve"><value>管理课程名单</value></data>
   <data name="S_IntegrationChannels" xml:space="preserve"><value>第三方联动</value></data>
   <data name="S_IntegrationChannels_D" xml:space="preserve"><value>管理第三方 SDK 应用的结果发送和浮窗联动</value></data>
-  <data name="C_IntegrationOpen" xml:space="preserve"><value>管理</value></data>
   <data name="C_IntegrationScan" xml:space="preserve"><value>立即扫描</value></data>
   <data name="C_IntegrationRemove" xml:space="preserve"><value>删除</value></data>
   <data name="C_IntegrationRename" xml:space="preserve"><value>重命名</value></data>
   <data name="M_IntegrationApprovalTitle" xml:space="preserve"><value>保存通知渠道</value></data>
-  <data name="M_IntegrationApprovalContent" xml:space="preserve"><value>发现官方 SecRandom 集成 SDK 应用“{0}”（{1}）。保存后可以接收抽取结果，并可按下方设置请求隐藏本体浮窗</value></data>
+  <data name="M_IntegrationApprovalContent" xml:space="preserve"><value>发现官方 SecRandom 集成 SDK 应用“{0}”（{1}）；保存后可以接收抽取结果，并可按下方设置请求隐藏本体浮窗</value></data>
   <data name="M_IntegrationNoChannels" xml:space="preserve"><value>暂无已保存的 SDK 通知渠道</value></data>
   <data name="M_IntegrationOnline" xml:space="preserve"><value>在线</value></data>
   <data name="M_IntegrationOffline" xml:space="preserve"><value>离线</value></data>

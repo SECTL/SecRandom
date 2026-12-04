@@ -35,10 +35,11 @@ public class SettingsSearchService
                 "S_History", "S_History_ShowRollCall", "S_History_ShowLottery", "S_History_SelectWeight",
                 "S_Filter", "S_Filter_SelectedClassName", "S_Filter_SelectedPoolName",
                 // 历史记录组的按钮文案、占位与格式串不是可跳转的设置行，只有 S_HistoryGroups
-                // 及其 _Enabled/_Manage 行由页面 x:Name 承载。
-                "S_HistoryGroups_Add", "S_HistoryGroups_Rename", "S_HistoryGroups_Delete",
-                "S_HistoryGroups_ConfirmDelete", "S_HistoryGroups_DeleteHint", "S_HistoryGroups_Save",
-                "S_HistoryGroups_Cancel", "S_HistoryGroups_Empty", "S_HistoryGroups_RecordCount"
+                // 及其 _Manage 行由页面 x:Name 承载；记录组表格本身在独立的隐藏页里。
+                "S_HistoryGroups_Existing", "S_HistoryGroups_Add", "S_HistoryGroups_Rename",
+                "S_HistoryGroups_Delete", "S_HistoryGroups_ConfirmDelete", "S_HistoryGroups_DeleteHint",
+                "S_HistoryGroups_Save", "S_HistoryGroups_Cancel", "S_HistoryGroups_Empty",
+                "S_HistoryGroups_RecordCount"
             },
             ["General.Backup"] = new HashSet<string>
             {

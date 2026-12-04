@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>音声設定</value>
@@ -87,17 +87,11 @@
   <data name="S_Content_AnnounceName_D">
     <value>結果に名前を含める</value>
   </data>
-  <data name="S_SystemVolume_Control_D">
-    <value>読み上げ前にシステム音量を自動調整</value>
-  </data>
   <data name="S_SystemVolume_Control">
     <value>システム音量制御を有効化</value>
   </data>
   <data name="S_SystemVolume_Size">
     <value>システム音量</value>
-  </data>
-  <data name="S_SystemVolume_Size_D">
-    <value>音声読み上げ時に使用するシステム音量を設定</value>
   </data>
   <data name="S_Playback_WaitComplete_D">
     <value>現在の読み上げが完了するまで次の抽選を許可しない</value>
@@ -180,12 +174,6 @@
   <data name="S_OmniTts_BatchGenerate_D">
     <value>現在のモデルと音声で読み上げ音声を事前生成、抽選時にオフライン再生可能</value>
   </data>
-  <data name="C_OmniTtsBatchTextHint">
-    <value>1 行に 1 テキストを入力するか、一覧からの生成を選択</value>
-  </data>
-  <data name="O_OmniTtsBatchSource_Text">
-    <value>複数行テキスト</value>
-  </data>
   <data name="O_OmniTtsBatchSource_Students">
     <value>点名リスト</value>
   </data>
@@ -240,13 +228,7 @@
   <data name="M_OmniTtsVoicesRefreshFailed">
     <value>音声一覧の取得に失敗しました</value>
   </data>
-  <data name="M_OmniTtsBatchStarted">
-    <value>音声キャッシュを生成中</value>
-  </data>
   <data name="M_OmniTtsBatchProgress"><value>{0}/{1}</value></data>
-  <data name="M_OmniTtsBatchCompleted">
-    <value>一括生成完了：新規 {0}、スキップ {1}、失敗 {2}</value>
-  </data>
   <data name="M_OmniTtsBatchCompletedToast">
     <value>一括生成が完了しました</value>
   </data>

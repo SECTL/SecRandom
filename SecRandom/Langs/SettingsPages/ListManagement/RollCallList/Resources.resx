@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -44,9 +44,6 @@
     </data>
     <data name="C_ImportList" xml:space="preserve">
         <value>导入名单</value>
-    </data>
-    <data name="C_ExportList" xml:space="preserve">
-        <value>导出名单</value>
     </data>
     <data name="C_AddMember" xml:space="preserve">
         <value>添加成员</value>
@@ -320,10 +317,7 @@
     <data name="C_TransferSession" xml:space="preserve"><value>会话</value></data>
     <data name="C_TransferStatus" xml:space="preserve"><value>状态</value></data>
     <data name="C_ImportSource" xml:space="preserve"><value>导入方式</value></data>
-    <data name="C_ImportFromFile" xml:space="preserve"><value>从 Excel/CSV 文件导入</value></data>
-    <data name="C_ImportFromQr" xml:space="preserve"><value>从二维码导入</value></data>
     <data name="C_QrImport" xml:space="preserve"><value>二维码导入</value></data>
-    <data name="C_ScanQrCode" xml:space="preserve"><value>扫描二维码</value></data>
     <data name="C_QrImportReady" xml:space="preserve"><value>等待扫描二维码</value></data>
     <data name="C_QrImporting" xml:space="preserve"><value>正在接收二维码数据</value></data>
     <data name="C_TransferProgress" xml:space="preserve"><value>传输进度</value></data>

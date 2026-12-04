@@ -39,9 +39,6 @@ public partial class BasicSettingsPage : UserControl
     public CrashRecoverySettingsConfig CrashRecoverySettings => ViewModel.Config.General.CrashRecovery;
     public PerformanceSettingsConfig PerformanceSettings => ViewModel.Config.General.PerformanceSettings;
     public SimpleModeSettingsConfig SimpleMode => ViewModel.Config.General.SimpleMode;
-    public string FeatureConfigureLabel => FeatureConfigurationText.Get("Configure");
-    public string FeatureTitle => FeatureConfigurationText.Get("Title");
-    public string FeatureDescription => FeatureConfigurationText.Get("EntryDescription");
     public bool IsUiAccessSupported => OperatingSystem.IsWindows();
     public string MainWindowTopmostModeDescription => IsUiAccessSupported
         ? LR.S_Behavior_MainWindowTopmostMode_D
@@ -158,11 +155,9 @@ public partial class BasicSettingsPage : UserControl
             var selectedId = StartupFeatureCatalog.ResolveSelectedProfileId(SimpleMode);
             var items = new List<ComboBoxItem>
             {
-                new() { Content = FeatureConfigurationText.Get("Full"), Tag = StartupFeatureCatalog.FullProfile },
-                new() { Content = FeatureConfigurationText.Get("Simple"), Tag = StartupFeatureCatalog.SimpleProfile }
+                new() { Content = LR.O_FeatureProfile_Full, Tag = StartupFeatureCatalog.FullProfile },
+                new() { Content = LR.O_FeatureProfile_Simple, Tag = StartupFeatureCatalog.SimpleProfile }
             };
-            foreach (var profile in SimpleMode.Profiles ?? [])
-                items.Add(new ComboBoxItem { Content = profile.Name, Tag = profile.Id });
 
             FeatureProfileSelector.SelectedItem = null;
             FeatureProfileSelector.ItemsSource = items;
@@ -183,10 +178,10 @@ public partial class BasicSettingsPage : UserControl
         _updatingFeatureProfiles = true;
         var result = await new FAContentDialog
         {
-            Title = FeatureConfigurationText.Get("Title"),
-            Content = FeatureConfigurationText.Get("ApplyConfirmation"),
-            PrimaryButtonText = FeatureConfigurationText.Get("Confirm"),
-            CloseButtonText = FeatureConfigurationText.Get("Cancel")
+            Title = LR.S_SimpleMode_Enabled,
+            Content = LR.M_FeatureProfile_ApplyConfirmation,
+            PrimaryButtonText = LR.C_FeatureProfile_Confirm,
+            CloseButtonText = LR.C_FeatureProfile_Cancel
         }.ShowAsync(TopLevel.GetTopLevel(this));
         _updatingFeatureProfiles = false;
         if (result != FAContentDialogResult.Primary)
@@ -199,11 +194,6 @@ public partial class BasicSettingsPage : UserControl
         _isApplyingProgrammaticChange = false;
         ConfigHandler.Save();
         SettingsView.Current?.RequestRestartApp();
-    }
-
-    private void ConfigureFeatures_OnClick(object? sender, RoutedEventArgs e)
-    {
-        App.ShowFeatureConfigurationWindow(TopLevel.GetTopLevel(this) as Window);
     }
 
 }

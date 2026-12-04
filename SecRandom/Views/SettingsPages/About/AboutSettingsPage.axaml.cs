@@ -11,9 +11,9 @@ using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FluentAvalonia.UI.Controls;
@@ -25,13 +25,14 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Verification;
+using SecRandom.Helpers;
 using SecRandom.Services;
 using SecRandom.Services.Desktop;
 using SecRandom.Shared;
 using SecRandom.Views;
 using LR = SecRandom.Langs.SettingsPages.About.Resources;
-using DebugResources = SecRandom.Langs.SettingsPages.Debug.DebugStrings;
 
 namespace SecRandom.Views.SettingsPages.About;
 
@@ -39,11 +40,13 @@ namespace SecRandom.Views.SettingsPages.About;
 public partial class AboutSettingsPage : UserControl, INotifyPropertyChanged
 {
     private const string ContributorsEndpoint = "https://api.github.com/repos/SECTL/SecRandom/contributors?per_page=30";
-    private const int DebugPageActivationClickCount = 20;
-    private static readonly TimeSpan DebugPageActivationClickInterval = TimeSpan.FromMilliseconds(200);
+
+    // 简洁模式的白名单里没有 settings.debug，导航也会把它过滤掉，
+    // 所以调试入口在简洁模式下必须整行隐藏，不能留一个点不动的按钮。
+    private readonly bool _isSimpleMode =
+        IAppHost.TryGetService<MainConfigHandler>()?.Data.General.SimpleMode.Enabled == true;
+
     private bool _isRefreshingContributors;
-    private int _bannerClickCount;
-    private DateTimeOffset _lastBannerClickAt;
 
     private OnlineStatusService OnlineStatusService { get; } = IAppHost.Host!.Services
         .GetServices<IHostedService>().OfType<OnlineStatusService>().First();
@@ -70,6 +73,9 @@ public partial class AboutSettingsPage : UserControl, INotifyPropertyChanged
 
     public string EngineVersionText => string.Format(
         LR.S_DrawModes_Engine, VerificationWireCodec.AlgorithmEngineVersion);
+
+    /// <summary>调试入口只在非简洁模式下出现（简洁模式无法进入调试页）。</summary>
+    public bool IsDebugEntryVisible => !_isSimpleMode;
 
     public bool IsRefreshingContributors
     {
@@ -113,25 +119,31 @@ public partial class AboutSettingsPage : UserControl, INotifyPropertyChanged
         return new Bitmap(AssetLoader.Open(new Uri($"avares://SecRandom/Assets/Banners/{fileName}")));
     }
 
-    private void OrganizationIcon_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    /// <summary>
+    ///     调试入口：先说明这个隐藏页面是什么、会做什么，用户确认后才显示导航入口并跳转。
+    ///     每次点击都要确认，调试页不会因为一次进入就永久出现在导航里。
+    /// </summary>
+    private async void OpenDebugEntry_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Control control || e.GetPosition(control).X > 48)
+        var content = new TextBlock
+        {
+            Text = LR.M_DebugEntry_Content,
+            TextWrapping = TextWrapping.Wrap
+        };
+        var result = await new FAContentDialog
+        {
+            Title = LR.M_DebugEntry_Title,
+            Content = content,
+            PrimaryButtonText = LR.C_DebugEntry_Open,
+            CloseButtonText = LR.C_Cancel,
+            DefaultButton = FAContentDialogButton.Close
+        }.ShowAsync(TopLevel.GetTopLevel(this));
+
+        if (result != FAContentDialogResult.Primary)
             return;
 
-        e.Handled = true;
-        var now = DateTimeOffset.UtcNow;
-        _bannerClickCount = now - _lastBannerClickAt <= DebugPageActivationClickInterval
-            ? _bannerClickCount + 1
-            : 1;
-        _lastBannerClickAt = now;
-
-        if (_bannerClickCount < DebugPageActivationClickCount)
-            return;
-
-        _bannerClickCount = 0;
-        _lastBannerClickAt = default;
         SettingsView.Current?.ShowDebugNavigationItem();
-        this.ShowToast(DebugResources.Get("M_DebugShown"));
+        SettingsView.Current?.NavigateToPage("settings.debug");
     }
 
     private void OpenLink(string url)
@@ -149,6 +161,20 @@ public partial class AboutSettingsPage : UserControl, INotifyPropertyChanged
         };
 
         if (url != null) OpenLink(url);
+    }
+
+    private void PolicyLink_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string document })
+            return;
+
+        var kind = document switch
+        {
+            "gpl" => PolicyDocument.GplNotice,
+            _ => PolicyDocument.PrivacyPolicy
+        };
+
+        OpenLink(PolicyLinks.Resolve(kind));
     }
 
     private async void CopyMachineInfo_OnClick(object? sender, RoutedEventArgs e)
