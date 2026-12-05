@@ -126,10 +126,11 @@
   <data name="C_DefaultLibrary" xml:space="preserve"><value>Use default library</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>Library name</value></data>
   <data name="M_DeleteLibrary" xml:space="preserve"><value>Delete “{0}”? Linked lists will use the default library until this library is restored.</value></data>
-  <data name="M_MissingLibrary" xml:space="preserve"><value>Library deleted; using the default library</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>Append</value></data>
   <data name="M_ImportChoice" xml:space="preserve"><value>Appending preserves existing texts and counts; replacing clears the current library and its counts.</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>Linked lists</value></data>
+  <data name="M_LinkRostersHint" xml:space="preserve"><value>Pick the library each roll-call list or prize pool uses; lists without their own pick fall back to the default library</value></data>
+  <data name="M_LinkRostersCount" xml:space="preserve"><value>{0} lists can be linked</value></data>
   <data name="C_StudentRoster" xml:space="preserve"><value>Roll-call list</value></data>
   <data name="C_PrizeRoster" xml:space="preserve"><value>Prize pool</value></data>
   <data name="M_LibraryUnavailable" xml:space="preserve"><value>The text library could not be loaded. The original file has been preserved. Check the data file and retry.</value></data>

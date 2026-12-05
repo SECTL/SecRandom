@@ -10,23 +10,28 @@
              x:Class="SecRandom.Views.SettingsPages.Notification.TextLibrarySettingsPage"
              x:DataType="notification:TextLibrarySettingsPage"
              x:Name="Root">
-    <Grid RowDefinitions="Auto Auto *" RowSpacing="8" Classes="page-container animated-intro">
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" IsEnabled="{Binding !IsUnavailable}">
-            <ComboBox Grid.Column="0" MinWidth="220" ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="notification:TextLibraryOption">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </Grid>
-        <Border Grid.Row="1" IsEnabled="{Binding !IsUnavailable}"
+    <Grid RowDefinitions="Auto *" RowSpacing="8" Classes="page-container animated-intro">
+        <Border Grid.Row="0" IsEnabled="{Binding !IsUnavailable}"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <Grid ColumnDefinitions="*,Auto">
-                <fa:FACommandBar Grid.Column="0" DefaultLabelPosition="Right">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <ComboBox Grid.Column="0"
+                          MinWidth="200"
+                          MaxWidth="320"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0"
+                          ItemsSource="{Binding Libraries}"
+                          SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="notification:TextLibraryOption">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <fa:FACommandBar Grid.Column="1" DefaultLabelPosition="Right">
                     <fa:FACommandBar.PrimaryCommands>
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowImportFilled}}"
                                                Label="{x:Static lm:Resources.C_Import}"
@@ -75,7 +80,7 @@
                     </fa:FACommandBar.PrimaryCommands>
                 </fa:FACommandBar>
 
-                <TextBox Grid.Column="1"
+                <TextBox Grid.Column="2"
                          Width="200"
                          VerticalAlignment="Center"
                          Margin="0 0 12 0"
@@ -84,7 +89,7 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="2"
+        <Border Grid.Row="1"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
@@ -164,7 +169,7 @@
             </DataGrid>
         </Border>
 
-        <TextBlock Grid.Row="2"
+        <TextBlock Grid.Row="1"
                    Text="{x:Static lm:Resources.M_NoMatch}"
                    IsVisible="{Binding HasNoMatches}"
                    HorizontalAlignment="Center"
@@ -172,7 +177,7 @@
                    Margin="0 24"
                    Opacity="0.7" />
 
-        <StackPanel Grid.Row="2"
+        <StackPanel Grid.Row="1"
                     IsVisible="{Binding IsEmpty}"
                     Spacing="12"
                     Margin="0 48"
@@ -188,7 +193,7 @@
                 <sr:IconText Text="{x:Static lm:Resources.C_Import}" Glyph="{sr:Fi ArrowImportFilled}" />
             </Button>
         </StackPanel>
-        <StackPanel Grid.Row="2" IsVisible="{Binding IsUnavailable}" Spacing="12" Margin="16,32">
+        <StackPanel Grid.Row="1" IsVisible="{Binding IsUnavailable}" Spacing="12" Margin="16,32">
             <TextBlock Text="{Binding UnavailableText}" TextWrapping="Wrap" />
             <Button Content="{x:Static lm:Resources.C_Refresh}" HorizontalAlignment="Left" Click="Refresh_OnClick" />
         </StackPanel>

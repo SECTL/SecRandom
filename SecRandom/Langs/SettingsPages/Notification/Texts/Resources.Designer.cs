@@ -783,12 +783,6 @@ namespace SecRandom.Langs.SettingsPages.Notification.Texts {
             }
         }
         
-        public static string M_MissingLibrary {
-            get {
-                return ResourceManager.GetString("M_MissingLibrary", resourceCulture);
-            }
-        }
-        
         public static string C_AppendImport {
             get {
                 return ResourceManager.GetString("C_AppendImport", resourceCulture);
@@ -806,7 +800,19 @@ namespace SecRandom.Langs.SettingsPages.Notification.Texts {
                 return ResourceManager.GetString("C_LinkRosters", resourceCulture);
             }
         }
-        
+
+        public static string M_LinkRostersHint {
+            get {
+                return ResourceManager.GetString("M_LinkRostersHint", resourceCulture);
+            }
+        }
+
+        public static string M_LinkRostersCount {
+            get {
+                return ResourceManager.GetString("M_LinkRostersCount", resourceCulture);
+            }
+        }
+
         public static string C_StudentRoster {
             get {
                 return ResourceManager.GetString("C_StudentRoster", resourceCulture);

@@ -185,53 +185,12 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
     private async void NewLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(false, false);
     private async void CopyLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(true, false);
     private async void RenameLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(false, true);
-    private async void LinkRosters_OnClick(object? sender, RoutedEventArgs e)
+    private void LinkRosters_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (_textLibraryService is null || _selectedLibrary is null || TopLevel.GetTopLevel(this) is not { } top) return;
+        if (_textLibraryService is null) return;
         var catalog = IAppHost.TryGetService<IProfileCatalogManager>();
         if (catalog is null) return;
-        var libraryId = _selectedLibrary.Id;
-        var isDefault = _selectedLibrary.IsDefault;
-        var items = new System.Collections.Generic.List<(string Name, bool Student, CheckBox Check)>();
-        var content = new StackPanel { Spacing = 6 };
-        foreach (var (name, student) in catalog.GetStudentListNames().Select(name => (name, true)).Concat(catalog.GetPrizeListNames().Select(name => (name, false))))
-        {
-            var roster = student ? (SecRandom.Shared.Interfaces.IAttachableSettingsObject?)catalog.LoadStudentList(name) : catalog.LoadPrizeList(name);
-            if (roster is null) continue;
-            var binding = TextLibraryBinding.Get(roster);
-            var usesDefault = string.IsNullOrEmpty(binding) || binding == _textLibraryService.DefaultLibraryId;
-            var boundName = usesDefault ? Text("C_DefaultLibrary") : _textLibraryService.Libraries.FirstOrDefault(l => l.Id == binding)?.Name ?? Text("M_MissingLibrary");
-            var check = new CheckBox { Content = $"{Text(student ? "C_StudentRoster" : "C_PrizeRoster")}: {name} ({boundName})", IsChecked = isDefault ? usesDefault : binding == libraryId, IsEnabled = !isDefault || !usesDefault };
-            content.Children.Add(check);
-            items.Add((name, student, check));
-        }
-        var result = await new FAContentDialog
-        {
-            Title = LinkRostersText,
-            Content = new ScrollViewer { Content = content, MaxHeight = 360 },
-            PrimaryButtonText = Text("C_Save"), CloseButtonText = Text("C_Cancel")
-        }.ShowAsync(top);
-        if (result != FAContentDialogResult.Primary) return;
-        try
-        {
-            foreach (var (name, student, check) in items)
-            {
-                var roster = student ? (SecRandom.Shared.Interfaces.IAttachableSettingsObject?)catalog.LoadStudentList(name) : catalog.LoadPrizeList(name);
-                if (roster is null) continue;
-                var binding = TextLibraryBinding.Get(roster);
-                if (check.IsChecked == true)
-                {
-                    if (isDefault ? string.IsNullOrEmpty(binding) || binding == libraryId : binding == libraryId) continue;
-                    TextLibraryBinding.Set(roster, isDefault ? null : libraryId);
-                }
-                else if (!isDefault && binding == libraryId)
-                    TextLibraryBinding.Set(roster, null);
-                else continue;
-                var saved = student ? catalog.SaveStudentList((SecRandom.Shared.Models.Profile.StudentList)roster) : catalog.SavePrizeList((SecRandom.Shared.Models.Profile.PrizeList)roster);
-                if (!saved) throw new InvalidOperationException(name);
-            }
-        }
-        catch (Exception exception) { this.ShowErrorToast(Text("M_OperationFailed"), exception); }
+        SettingsView.Current?.OpenDrawer(new TextLibraryLinkRostersDrawer(_textLibraryService, catalog));
     }
     private async void DeleteLibrary_OnClick(object? sender, RoutedEventArgs e)
     {

@@ -31,7 +31,7 @@ SecRandom/Views/SettingsPages/
 
 ## WHERE TO LOOK
 
-Fullscreen text-library management and roster/pool association are in `Notification/TextLibrarySettingsPage`. Imports append or replace only the selected library. The page is a library picker plus one `FACommandBar`: the picker (top row) only switches the active library, and every operation lives in the command bar, ordered 导入 / 导出 | 新建·复制·重命名·删除文案库 | 关联名单 / 恢复默认 / 清空统计 / 刷新, so the toolbar carries no separate statistics summary line (per-entry 使用次数/占比/启用 stay in the grid).
+Fullscreen text-library management and roster/pool association are in `Notification/TextLibrarySettingsPage`. Imports append or replace only the selected library. The page is a single command bar plus the grid: the bar holds the library picker (a `ComboBox` on its left, switching the active library) and every operation, ordered 导入 / 导出 | 新建·复制·重命名·删除文案库 | 关联名单 / 恢复默认 / 清空统计 / 刷新, so the toolbar carries no separate statistics summary line (per-entry 使用次数/占比/启用 stay in the grid). 关联名单 opens the `TextLibraryLinkRostersDrawer` side drawer — never a modal dialog — where every roll-call list and prize pool picks the library it uses through its own combo; the default library stores no binding, so unbound rosters fall back to it.
 
 | Task | Location | Notes |
 |------|----------|-------|

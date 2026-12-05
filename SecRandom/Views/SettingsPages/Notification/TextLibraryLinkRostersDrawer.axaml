@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Notification"
+             xmlns:lm="clr-namespace:SecRandom.Langs.SettingsPages.Notification.Texts"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="600"
+             x:Class="SecRandom.Views.SettingsPages.Notification.TextLibraryLinkRostersDrawer"
+             x:DataType="local:TextLibraryLinkRostersDrawer">
+    <Grid Width="420" RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0">
+            <StackPanel Margin="16,16,16,8" Spacing="8">
+                <TextBlock Text="{x:Static lm:Resources.C_LinkRosters}"
+                           Theme="{StaticResource TitleTextBlockStyle}" />
+
+                <TextBlock Text="{x:Static lm:Resources.M_LinkRostersHint}"
+                           TextWrapping="Wrap"
+                           Opacity="0.7" />
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:TextLibraryRosterBindingRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,4">
+                                <Border Grid.Column="0"
+                                        Padding="6,2"
+                                        CornerRadius="4"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                                        BorderThickness="1">
+                                    <TextBlock FontSize="12" Text="{Binding TypeText}" />
+                                </Border>
+
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding Name}"
+                                           Text="{Binding Name}" />
+
+                                <ComboBox Grid.Column="2"
+                                          MinWidth="150"
+                                          VerticalAlignment="Center"
+                                          ItemsSource="{Binding LibraryOptions}"
+                                          SelectedItem="{Binding SelectedLibraryOption, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="local:TextLibraryLinkOption">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="1" Margin="16,8,16,16" ColumnDefinitions="* Auto">
+            <TextBlock Grid.Column="0"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                       Text="{Binding StatusText}" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                <Button Content="{x:Static lm:Resources.C_Cancel}" Click="CancelButton_OnClick" />
+                <Button Classes="accent" Content="{x:Static lm:Resources.C_Save}" Click="SaveButton_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

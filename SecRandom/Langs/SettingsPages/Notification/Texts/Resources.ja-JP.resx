@@ -126,10 +126,11 @@
   <data name="C_DefaultLibrary" xml:space="preserve"><value>既定のライブラリを使用</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>ライブラリ名</value></data>
   <data name="M_DeleteLibrary" xml:space="preserve"><value>「{0}」を削除しますか？関連する名簿は、このライブラリが復元されるまで既定のライブラリを使用します。</value></data>
-  <data name="M_MissingLibrary" xml:space="preserve"><value>ライブラリが削除されたため、既定のライブラリを使用中</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>追加してインポート</value></data>
   <data name="M_ImportChoice" xml:space="preserve"><value>追加は既存の文案と使用回数を保持します。置換は現在のライブラリと使用回数を消去します。</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>関連する名簿</value></data>
+  <data name="M_LinkRostersHint" xml:space="preserve"><value>点呼名簿や賞品リストごとに使用するライブラリを選択します。個別に指定していない名簿は既定のライブラリを使用します</value></data>
+  <data name="M_LinkRostersCount" xml:space="preserve"><value>関連付けできる名簿は {0} 件です</value></data>
   <data name="C_StudentRoster" xml:space="preserve"><value>点呼名簿</value></data>
   <data name="C_PrizeRoster" xml:space="preserve"><value>賞品リスト</value></data>
   <data name="M_LibraryUnavailable" xml:space="preserve"><value>文案ライブラリを読み込めません。元のファイルは保持されています。データファイルを確認して再試行してください。</value></data>
