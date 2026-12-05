@@ -26,7 +26,7 @@ public static class PolicyLinks
         culture ??= CultureInfo.CurrentUICulture;
         var path = culture.TwoLetterISOLanguageName switch
         {
-            "ja" => "/policy/ja",
+            "ja" => "/ja/policy",
             "en" => "/en/policy",
             _ => "/policy"
         };
