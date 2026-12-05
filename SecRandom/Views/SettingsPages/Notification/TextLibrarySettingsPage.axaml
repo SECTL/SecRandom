@@ -11,18 +11,14 @@
              x:DataType="notification:TextLibrarySettingsPage"
              x:Name="Root">
     <Grid RowDefinitions="Auto Auto *" RowSpacing="8" Classes="page-container animated-intro">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" IsEnabled="{Binding !IsUnavailable}">
-            <ComboBox Grid.Column="0" MinWidth="0" ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" IsEnabled="{Binding !IsUnavailable}">
+            <ComboBox Grid.Column="0" MinWidth="220" ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="notification:TextLibraryOption">
                         <TextBlock Text="{Binding Name}" />
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button Grid.Column="1" Click="NewLibrary_OnClick" ToolTip.Tip="{Binding NewLibraryText}" AutomationProperties.Name="{Binding NewLibraryText}"><sr:FluentIcon Glyph="{sr:Fi AddFilled}" /></Button>
-            <Button Grid.Column="2" Click="CopyLibrary_OnClick" ToolTip.Tip="{Binding CopyLibraryText}" AutomationProperties.Name="{Binding CopyLibraryText}"><sr:FluentIcon Glyph="{sr:Fi CopyFilled}" /></Button>
-            <Button Grid.Column="3" Click="RenameLibrary_OnClick" ToolTip.Tip="{Binding RenameLibraryText}" AutomationProperties.Name="{Binding RenameLibraryText}"><sr:FluentIcon Glyph="{sr:Fi EditFilled}" /></Button>
-            <Button Grid.Column="4" Click="DeleteLibrary_OnClick" IsEnabled="{Binding CanDeleteLibrary}" ToolTip.Tip="{Binding DeleteLibraryText}" AutomationProperties.Name="{Binding DeleteLibraryText}"><sr:FluentIcon Glyph="{sr:Fi DeleteFilled}" /></Button>
         </Grid>
         <Border Grid.Row="1" IsEnabled="{Binding !IsUnavailable}"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -39,6 +35,25 @@
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}"
                                                Label="{x:Static lm:Resources.C_Export}"
                                                Click="OpenExportDrawer_OnClick" />
+
+                        <fa:FACommandBarSeparator />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi AddFilled}}"
+                                               Label="{Binding NewLibraryText}"
+                                               Click="NewLibrary_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi CopyFilled}}"
+                                               Label="{Binding CopyLibraryText}"
+                                               Click="CopyLibrary_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi EditFilled}}"
+                                               Label="{Binding RenameLibraryText}"
+                                               Click="RenameLibrary_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi DeleteFilled}}"
+                                               Label="{Binding DeleteLibraryText}"
+                                               IsEnabled="{Binding CanDeleteLibrary}"
+                                               Click="DeleteLibrary_OnClick" />
 
                         <fa:FACommandBarSeparator />
 
@@ -60,19 +75,12 @@
                     </fa:FACommandBar.PrimaryCommands>
                 </fa:FACommandBar>
 
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            VerticalAlignment="Center"
-                            Margin="0 0 12 0">
-                    <TextBlock Text="{Binding StatisticsText}"
-                               VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-
-                    <TextBox Width="200"
-                             Text="{Binding SearchText, Mode=TwoWay}"
-                             PlaceholderText="{x:Static lm:Resources.M_SearchPlaceholder}" />
-                </StackPanel>
+                <TextBox Grid.Column="1"
+                         Width="200"
+                         VerticalAlignment="Center"
+                         Margin="0 0 12 0"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         PlaceholderText="{x:Static lm:Resources.M_SearchPlaceholder}" />
             </Grid>
         </Border>
 

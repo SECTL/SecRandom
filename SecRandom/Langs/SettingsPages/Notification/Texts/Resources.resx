@@ -258,9 +258,6 @@
   <data name="C_Export" xml:space="preserve">
     <value>导出</value>
   </data>
-  <data name="M_StatisticsFormat" xml:space="preserve">
-    <value>共 {0} 条 · 启用 {1} · 已用 {2} 次 · 平均 {3} · 可轮换 {4}</value>
-  </data>
   <data name="C_Refresh" xml:space="preserve">
     <value>刷新</value>
   </data>

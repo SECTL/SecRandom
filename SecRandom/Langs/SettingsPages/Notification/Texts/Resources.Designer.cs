@@ -549,12 +549,6 @@ namespace SecRandom.Langs.SettingsPages.Notification.Texts {
             }
         }
         
-        public static string M_StatisticsFormat {
-            get {
-                return ResourceManager.GetString("M_StatisticsFormat", resourceCulture);
-            }
-        }
-        
         public static string C_Refresh {
             get {
                 return ResourceManager.GetString("C_Refresh", resourceCulture);

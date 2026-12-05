@@ -85,9 +85,6 @@
   <data name="C_Export" xml:space="preserve">
     <value>エクスポート</value>
   </data>
-  <data name="M_StatisticsFormat" xml:space="preserve">
-    <value>全 {0} 件 · 有効 {1} · 使用 {2} 回 · 平均 {3} · ローテーション可 {4}</value>
-  </data>
   <data name="C_Refresh" xml:space="preserve">
     <value>更新</value>
   </data>

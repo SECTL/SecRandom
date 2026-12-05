@@ -23,7 +23,7 @@ using LR = SecRandom.Langs.SettingsPages.Notification.Texts.Resources;
 namespace SecRandom.Views.SettingsPages.Notification;
 
 /// <summary>
-/// Edits the fullscreen result text library: statistics, per-entry usage/enablement, editing and bulk import.
+/// Edits the fullscreen result text library: per-entry usage/enablement, editing and bulk import.
 /// </summary>
 [PageInfo("settings.notification.texts", FluentIcons.TextFontFilled, "settings.notification", isHide: true)]
 public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChanged
@@ -95,16 +95,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
 
     public int TotalCount { get; private set; }
 
-    public int EnabledCount { get; private set; }
-
     public int TotalUseCount { get; private set; }
-
-    public int EligibleCount { get; private set; }
-
-    public string AverageUseCountText { get; private set; } = "0.0";
-
-    /// <summary>One-line summary shown in the toolbar: total, enabled, used, average and rotatable counts.</summary>
-    public string StatisticsText { get; private set; } = string.Empty;
 
     public bool IsUnavailable => _textLibraryService?.LoadError is not null;
     public string UnavailableText => Text("M_LibraryUnavailable");
@@ -142,13 +133,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
             }
             var entries = _textLibraryService?.Entries ?? [];
             TotalCount = entries.Count;
-            EnabledCount = entries.Count(entry => entry.Enabled);
             TotalUseCount = _textLibraryService?.TotalUseCount ?? 0;
-            EligibleCount = _textLibraryService?.EligibleCount ?? 0;
-            AverageUseCountText = (_textLibraryService?.AverageUseCount ?? 0)
-                .ToString("0.0", CultureInfo.CurrentCulture);
-            StatisticsText = string.Format(CultureInfo.CurrentCulture, Text("M_StatisticsFormat"),
-                TotalCount, EnabledCount, TotalUseCount, AverageUseCountText, EligibleCount);
 
             var query = _searchText.Trim();
             Rows.Clear();
@@ -164,11 +149,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
             }
 
             OnPropertyChanged(nameof(TotalCount));
-            OnPropertyChanged(nameof(EnabledCount));
             OnPropertyChanged(nameof(TotalUseCount));
-            OnPropertyChanged(nameof(EligibleCount));
-            OnPropertyChanged(nameof(AverageUseCountText));
-            OnPropertyChanged(nameof(StatisticsText));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(IsUnavailable));
             OnPropertyChanged(nameof(HasRows));

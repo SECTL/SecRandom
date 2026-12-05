@@ -85,9 +85,6 @@
   <data name="C_Export" xml:space="preserve">
     <value>Export</value>
   </data>
-  <data name="M_StatisticsFormat" xml:space="preserve">
-    <value>{0} total · {1} enabled · used {2} times · average {3} · rotatable {4}</value>
-  </data>
   <data name="C_Refresh" xml:space="preserve">
     <value>Refresh</value>
   </data>
