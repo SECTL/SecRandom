@@ -9,6 +9,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Services.Config;
+using SecRandom.Helpers;
 using SecRandom.Models;
 using SecRandom.ViewModels;
 using SecRandom.Shared.Models.Profile;
@@ -22,10 +23,29 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
 {
     private readonly IHistoryQueryService _historyQueryService = IAppHost.GetService<IHistoryQueryService>();
     private readonly IProfileCatalogManager _catalogManager = IAppHost.GetService<IProfileCatalogManager>();
-    private readonly IHistoryGroupCatalog _historyGroupCatalog = IAppHost.GetService<IHistoryGroupCatalog>();
+
+    /// <summary>下拉里固定存在的两项：全部记录组（<c>null</c>）与默认记录组（空串）。</summary>
+    private readonly HistoryGroupOption _allGroupsOption =
+        new() { Value = null, DisplayName = GroupSR.S_HistoryGroup_All };
+
+    private readonly HistoryGroupOption _defaultGroupOption =
+        new() { Value = string.Empty, DisplayName = GroupSR.S_HistoryGroup_Default };
+
+    /// <summary>重建组下拉时置位：控件回写 SelectedItem 不算用户切换。</summary>
+    private bool _isRebuildingGroupOptions;
+
+    /// <summary>当前快照里是否存在带记录组标记的记录；「记录组」列的显隐看这个，而不是看过滤后的行。</summary>
+    private bool _hasHistoryGroups;
 
     /// <summary>「移到另一组」作用的目标记录标识（RecordId），由表格选中项同步过来。</summary>
     private readonly HashSet<string> _selectedRecordIds = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///     逐条记录选区：成员历史键 → 选中的记录序号（该成员 Histories 列表里的下标）。
+    ///     同一成员的所有记录共用 RecordId，序号是唯一能区分「这一条」的东西；
+    ///     总览行的选中没有序号，成员级整段移动的语义保持不变。
+    /// </summary>
+    private readonly Dictionary<string, HashSet<int>> _selectedRecordOrdinals = new(StringComparer.Ordinal);
 
     private PrizeHistory? _history;
     private PrizeList? _prizeList;
@@ -44,6 +64,12 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
     {
         RefreshCommand = new RelayCommand(Refresh);
         MoveSelectedHistoryGroupCommand = new RelayCommand(MoveSelectedHistoryGroup);
+
+        // 固定项先落位，之后每次重建只同步具名组，选中项因此不会在刷新时被清空。
+        HistoryGroupOptions.Add(_allGroupsOption);
+        HistoryGroupOptions.Add(_defaultGroupOption);
+        MoveTargetOptions.Add(_defaultGroupOption);
+
         RefreshPoolNames();
         SelectedPoolName = ResolveInitial(PoolNames, Config.HistoryManagementSettings.SelectedPoolName);
     }
@@ -56,8 +82,8 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
     public HistoryPagination Pagination { get; } = new();
     public ObservableCollection<HistoryDisplayRow> Rows => Pagination.Rows;
 
-    /// <summary>当前行里是否有记录带记录组标记；没有任何组时「记录组」列不必占用宽度。</summary>
-    public bool HasHistoryGroupRows => _allRows.Any(row => !string.IsNullOrWhiteSpace(row.HistoryGroup));
+    /// <summary>看整份快照，而不是看过滤后的行：否则切到「默认记录组」时这一列会整列消失。</summary>
+    public bool HasHistoryGroupRows => _hasHistoryGroups;
 
     /// <summary>
     ///     「记录组」列只在确实有记录带组时才有意义。总览模式的行是按奖品汇总出来的，
@@ -89,21 +115,29 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         Load(selectedMode);
     }
 
-    private void RefreshPoolNames()
-    {
-        PoolNames.Clear();
-        foreach (var name in _catalogManager.GetPrizeListNames()
-                     .Concat(_historyQueryService.GetPrizeHistoryNames())
-                     .Distinct()
-                     .OrderBy(name => name, StringComparer.Ordinal))
-            PoolNames.Add(name);
-    }
+    /// <summary>
+    ///     就地同步名字列表：只增删差异，绝不清空重填。清空会让绑定的 ComboBox 把 SelectedItem 顶成 null，
+    ///     一次刷新就额外触发一次「没有奖池」的 Load，组下拉因此被重建成只剩固定两项。
+    /// </summary>
+    private void RefreshPoolNames() => ObservableCollectionSync.Sync(
+        PoolNames,
+        _catalogManager.GetPrizeListNames()
+            .Concat(_historyQueryService.GetPrizeHistoryNames())
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal));
 
     partial void OnSelectedPoolNameChanged(string? value) => Load();
     partial void OnSelectedModeChanged(string value) => BuildRows();
 
     /// <summary>切换记录组筛选只重新过滤已加载的快照，不重新读文件。</summary>
-    partial void OnSelectedHistoryGroupFilterChanged(HistoryGroupOption? value) => BuildRows();
+    partial void OnSelectedHistoryGroupFilterChanged(HistoryGroupOption? value)
+    {
+        // 重建下拉时控件回写 SelectedItem 不算用户切换，不重建表格也不清选中。
+        if (_isRebuildingGroupOptions)
+            return;
+
+        BuildRows();
+    }
 
     partial void OnMoveStatusChanged(string value) => OnPropertyChanged(nameof(HasMoveStatus));
 
@@ -117,6 +151,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         _prizeInfoByKey = [];
         _uniqueLegacyKeys = [];
         _prizeIdPadWidth = 0;
+        _hasHistoryGroups = false;
 
         if (string.IsNullOrWhiteSpace(SelectedPoolName))
         {
@@ -128,6 +163,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         // 只读快照：缺失的历史按空历史处理（保留既有“无历史文件仍显示名单行”的行为），
         // 缺失的奖池按空奖池处理；读取失败由查询/目录服务内部记录警告。
         _history = _historyQueryService.LoadPrizeHistory(SelectedPoolName) ?? new PrizeHistory(SelectedPoolName);
+        _hasHistoryGroups = ComputeHasHistoryGroups(_history);
 
         _prizeList = _catalogManager.LoadPrizeList(SelectedPoolName);
         if (_prizeList is not null)
@@ -169,9 +205,10 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
     /// <summary>
     ///     重建「记录组」筛选与「移到另一组」目标组的下拉项。
     ///     筛选项第一项是「全部记录组」（值为 <c>null</c>，即不过滤），第二项是「默认组」（值为空串），
-    ///     其余是现有组名；目标组没有「全部」，只有「默认组」+ 现有组 + 页面上可输入的新组名。
-    ///     组名来源是 <see cref="IHistoryGroupCatalog" /> 的已注册列表与当前快照里记录实际携带的值的并集，
-    ///     因此即使注册信息丢失，只要记录上还有该组名，它依旧出现在下拉里。
+    ///     其余是现有组名；目标组没有「全部」，只有「默认组」+ 现有组。
+    ///     组名来源**只有本次加载的那份快照**：历史页可以浏览任意奖池，若去问 <c>IHistoryGroupCatalog</c>，
+    ///     拿到的是「活动档案」的组，别的奖池的组名会混进下拉且点进去必然 0 行。
+    ///     重建是增量的：刷新时选中项不会被顶掉，选项也不会被清空。
     /// </summary>
     private void RebuildHistoryGroupOptions()
     {
@@ -179,59 +216,81 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         var currentTarget = SelectedMoveTargetGroup?.Value;
         var names = CollectHistoryGroupNames().ToList();
 
-        HistoryGroupOptions.Clear();
-        HistoryGroupOptions.Add(new HistoryGroupOption { Value = null, DisplayName = GroupSR.S_HistoryGroup_All });
-        HistoryGroupOptions.Add(new HistoryGroupOption { Value = string.Empty, DisplayName = GroupSR.S_HistoryGroup_Default });
-        foreach (var name in names)
-            HistoryGroupOptions.Add(new HistoryGroupOption { Value = name, DisplayName = name });
+        _isRebuildingGroupOptions = true;
+        try
+        {
+            ObservableCollectionSync.SyncTail(HistoryGroupOptions, names, fixedCount: 2,
+                option => option.Value ?? string.Empty,
+                name => new HistoryGroupOption { Value = name, DisplayName = name });
+            SelectedHistoryGroupFilter = FindGroupOption(HistoryGroupOptions, currentFilter) ?? _allGroupsOption;
 
-        SelectedHistoryGroupFilter = HistoryGroupOptions
-                                         .FirstOrDefault(option => string.Equals(option.Value, currentFilter, StringComparison.Ordinal))
-                                     ?? HistoryGroupOptions[0];
-
-        MoveTargetOptions.Clear();
-        MoveTargetOptions.Add(new HistoryGroupOption { Value = string.Empty, DisplayName = GroupSR.S_HistoryGroup_Default });
-        foreach (var name in names)
-            MoveTargetOptions.Add(new HistoryGroupOption { Value = name, DisplayName = name });
-
-        SelectedMoveTargetGroup = MoveTargetOptions
-                                      .FirstOrDefault(option => string.Equals(option.Value, currentTarget, StringComparison.Ordinal))
-                                  ?? MoveTargetOptions[0];
+            ObservableCollectionSync.SyncTail(MoveTargetOptions, names, fixedCount: 1,
+                option => option.Value ?? string.Empty,
+                name => new HistoryGroupOption { Value = name, DisplayName = name });
+            SelectedMoveTargetGroup = FindGroupOption(MoveTargetOptions, currentTarget) ?? _defaultGroupOption;
+        }
+        finally
+        {
+            _isRebuildingGroupOptions = false;
+        }
     }
 
-    /// <summary>当前档案下已存在的记录组名（Ordinal 排序，不含默认组）。</summary>
+    /// <summary>当前所选奖池的已存在记录组名（Ordinal 排序，不含默认组）。</summary>
     private IEnumerable<string> CollectHistoryGroupNames()
     {
         HashSet<string> names = new(StringComparer.Ordinal);
+        if (_history is null)
+            return names;
 
-        foreach (var name in _historyGroupCatalog.GetGroupNames(HistoryGroupKind.Lottery))
+        foreach (var name in _history.HistoryGroups.Keys)
             if (!string.IsNullOrWhiteSpace(name))
                 names.Add(name.Trim());
 
-        if (_history is not null)
-        {
-            foreach (var name in _history.HistoryGroups.Keys)
-                if (!string.IsNullOrWhiteSpace(name))
-                    names.Add(name.Trim());
-
-            foreach (var item in _history.Prizes.Values.SelectMany(history => history.Histories))
-                if (!string.IsNullOrWhiteSpace(item.HistoryGroup))
-                    names.Add(item.HistoryGroup.Trim());
-        }
+        foreach (var item in _history.Prizes.Values.SelectMany(history => history.Histories))
+            if (!string.IsNullOrWhiteSpace(item.HistoryGroup))
+                names.Add(item.HistoryGroup.Trim());
 
         return names.OrderBy(name => name, StringComparer.Ordinal);
     }
 
+    /// <summary>就地同步具名组，理由同点名页：SelectedItem 绑在实例上，换实例等于把选中项清空。</summary>
+    private static HistoryGroupOption? FindGroupOption(IEnumerable<HistoryGroupOption> options, string? value) =>
+        options.FirstOrDefault(option => string.Equals(option.Value, value, StringComparison.Ordinal));
+
+    private static bool ComputeHasHistoryGroups(PrizeHistory? history)
+    {
+        if (history is null)
+            return false;
+
+        if (history.HistoryGroups.Keys.Any(key => !string.IsNullOrWhiteSpace(key)))
+            return true;
+
+        return history.Prizes.Values
+            .SelectMany(record => record.Histories)
+            .Any(item => !string.IsNullOrWhiteSpace(item.HistoryGroup));
+    }
+
     /// <summary>
-    ///     表格选中项变化时调用。逐条记录的行带该条记录的 <see cref="HistoryDisplayRow.RecordId" />，
-    ///     总览行带的是这个奖品的历史键，因此总览里选中一个奖品也能整段移动。
+    ///     表格选中项变化时调用。逐条记录的行带该条记录的 <see cref="HistoryDisplayRow.RecordId" /> 与
+    ///     <see cref="HistoryDisplayRow.RecordOrdinal" />（精确到这一条），总览行只带成员键（整段移动）。
     /// </summary>
     public void SetSelectedRows(IEnumerable<HistoryDisplayRow> rows)
     {
         _selectedRecordIds.Clear();
+        _selectedRecordOrdinals.Clear();
         foreach (var row in rows)
-            if (!string.IsNullOrWhiteSpace(row.RecordId))
-                _selectedRecordIds.Add(row.RecordId);
+        {
+            if (string.IsNullOrWhiteSpace(row.RecordId))
+                continue;
+
+            _selectedRecordIds.Add(row.RecordId);
+            if (row.RecordOrdinal < 0)
+                continue;
+
+            if (!_selectedRecordOrdinals.TryGetValue(row.RecordId, out var ordinals))
+                _selectedRecordOrdinals[row.RecordId] = ordinals = [];
+            ordinals.Add(row.RecordOrdinal);
+        }
 
         OnPropertyChanged(nameof(CanMoveSelectedRecords));
     }
@@ -256,7 +315,9 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
                 SelectedPoolName,
                 _selectedRecordIds.ToArray(),
                 targetGroup,
-                GetSelectedHistoryGroupFilter());
+                GetSelectedHistoryGroupFilter(),
+                _selectedRecordOrdinals.ToDictionary(
+                    pair => pair.Key, pair => (IReadOnlySet<int>)pair.Value));
             MoveStatus = moved == 0
                 ? GroupSR.S_HistoryGroup_MoveNothing
                 : string.Format(CultureInfo.CurrentCulture, GroupSR.S_HistoryGroup_MoveDone, moved);
@@ -274,26 +335,46 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         }
     }
 
-    /// <summary>记录组筛选只过滤已加载的快照，不重新读文件。</summary>
+    /// <summary>记录组筛选只过滤已加载的快照，不重新读文件；组名两侧统一 Trim 后再比较。</summary>
     private IEnumerable<HistoryItem> GetFilteredHistoryItems(ProfileHistory history)
     {
         var group = GetSelectedHistoryGroupFilter();
         return group is null
             ? history.Histories
-            : history.Histories.Where(item => string.Equals(item.HistoryGroup ?? string.Empty, group, StringComparison.Ordinal));
+            : history.Histories.Where(item => GroupMatches(item.HistoryGroup, group));
     }
 
+    private static bool GroupMatches(string? value, string group) =>
+        string.Equals((value ?? string.Empty).Trim(), group.Trim(), StringComparison.Ordinal);
+
+    /// <summary>
+    ///     「中奖次数」一律数记录条数，不用 <see cref="ProfileHistory.TotalCount" /> 那个终身计数器：
+    ///     按组过滤时只能数条数，若「全部」走计数器，两边口径就不同，各组之和永远对不上「全部」。
+    /// </summary>
     private int GetFilteredHistoryCount(ProfileHistory? history)
     {
         if (history is null)
             return 0;
 
         return GetSelectedHistoryGroupFilter() is null
-            ? history.TotalCount
+            ? history.Histories.Count
             : GetFilteredHistoryItems(history).Count();
     }
 
     private string? GetSelectedHistoryGroupFilter() => SelectedHistoryGroupFilter?.Value;
+
+    /// <summary>
+    ///     与 <see cref="GetFilteredHistoryItems" /> 相同的过滤口径，但额外带出每条记录在成员
+    ///     <c>Histories</c> 列表里的原始序号——移动选区靠它精确到「这一条」。
+    /// </summary>
+    private IEnumerable<(HistoryItem Item, int Ordinal)> GetFilteredHistoryItemsWithOrdinal(ProfileHistory history)
+    {
+        var group = GetSelectedHistoryGroupFilter();
+        var items = history.Histories.Select((item, ordinal) => (item, ordinal));
+        return group is null
+            ? items
+            : items.Where(pair => GroupMatches(pair.item.HistoryGroup, group));
+    }
 
     private void BuildRows()
     {
@@ -332,15 +413,15 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
                 return;
 
             var info = PrizeInfo.From(prize);
-            foreach (var item in GetFilteredHistoryItems(history))
-                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth));
+            foreach (var (item, ordinal) in GetFilteredHistoryItemsWithOrdinal(history))
+                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth, ordinal));
             SortByTimeDesc(_allRows);
         }
         else if (_history.Prizes.TryGetValue(mode, out var target))
         {
             var info = ResolvePrizeInfo(mode);
-            foreach (var item in GetFilteredHistoryItems(target))
-                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth));
+            foreach (var (item, ordinal) in GetFilteredHistoryItemsWithOrdinal(target))
+                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth, ordinal));
             SortByTimeDesc(_allRows);
         }
     }
@@ -370,8 +451,8 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
             return;
 
         var info = PrizeInfo.From(prize);
-        foreach (var item in GetFilteredHistoryItems(history))
-            _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth));
+        foreach (var (item, ordinal) in GetFilteredHistoryItemsWithOrdinal(history))
+            _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth, ordinal));
     }
 
     private ProfileHistory? ResolveHistory(Prize prize)
@@ -411,8 +492,8 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         foreach (var (key, history) in _history.Prizes.Where(pair => !knownKeys.Contains(pair.Key)))
         {
             var info = ResolvePrizeInfo(key);
-            foreach (var item in GetFilteredHistoryItems(history))
-                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth));
+            foreach (var (item, ordinal) in GetFilteredHistoryItemsWithOrdinal(history))
+                _allRows.Add(BuildEventRow(info, item, _prizeIdPadWidth, ordinal));
         }
     }
 
@@ -465,10 +546,12 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         return result;
     }
 
-    private static HistoryDisplayRow BuildEventRow(PrizeInfo info, HistoryItem item, int idPadWidth) =>
+    private static HistoryDisplayRow BuildEventRow(PrizeInfo info, HistoryItem item, int idPadWidth,
+        int recordOrdinal = -1) =>
         new()
         {
             RecordId = item.RecordId,
+            RecordOrdinal = recordOrdinal,
             Id = FormatNumericId(string.IsNullOrWhiteSpace(item.RecordNumber) ? info.Id : item.RecordNumber, idPadWidth),
             Name = string.IsNullOrWhiteSpace(item.RecordName) ? info.Name : item.RecordName,
             DrawTime = item.DrawTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture),

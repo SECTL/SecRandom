@@ -291,6 +291,73 @@ public sealed class HistoryGroupMoveTests : IDisposable
         Assert.Equal(["课堂", "抽奖组"], reloaded!.Prizes[key].Histories.Select(item => item.HistoryGroup));
     }
 
+    [Fact]
+    public void MoveStudentHistoryGroup_WithRecordOrdinalsMovesOnlyTheSelectedRecords()
+    {
+        using var provider = CreateProvider();
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+        var (alice, _) = SeedRollCallProfile(provider, manager, profile);
+
+        var history = profile.CurrentStudentHistory!;
+        var profileName = profile.StudentHistoryConfig!.Name;
+        var key = ProfileRecordIdentity.EnsureRecordId(alice);
+        profile.RecordStudentHistory([alice], new DateTime(2026, 8, 31, 9, 0, 0), 1, historyGroup: "课堂");
+        Assert.Equal(2, history.Students[key].Histories.Count);
+
+        // 「全部记录组」（sourceGroup=null）+ 逐条选区（序号 0 = 默认组那条）：只动选中的那一条。
+        // 旧实现按成员整段移动，会把用户没选中的「课堂」记录一起拖走。
+        var moved = manager.MoveStudentHistoryGroup(
+            profileName, [key], "抽奖", sourceGroup: null,
+            recordOrdinals: new Dictionary<string, IReadOnlySet<int>> { [key] = new HashSet<int> { 0 } });
+
+        Assert.Equal(1, moved);
+        Assert.Equal(["抽奖", "课堂"], history.Students[key].Histories.Select(item => item.HistoryGroup));
+
+        // 序号选区与组作用域取交集：选中的序号 1（课堂）不在默认组作用域里，一条都不动。
+        var path = Utils.GetFilePath("history", "roll_call_history", $"{profileName}{Utils.HistoryDatabaseExtension}");
+        var bytesBefore = File.ReadAllBytes(path);
+        Assert.Equal(0, manager.MoveStudentHistoryGroup(
+            profileName, [key], "抽奖", sourceGroup: string.Empty,
+            recordOrdinals: new Dictionary<string, IReadOnlySet<int>> { [key] = new HashSet<int> { 1 } }));
+        Assert.Equal(bytesBefore, File.ReadAllBytes(path));
+        Assert.Equal(["抽奖", "课堂"], history.Students[key].Histories.Select(item => item.HistoryGroup));
+
+        // 没有序号选区的成员保持整段移动语义：默认组那条还在「抽奖」，跟着一起改；「课堂」那条已在目标组跳过。
+        Assert.Equal(1, manager.MoveStudentHistoryGroup(profileName, [key], "课堂"));
+        Assert.Equal(["课堂", "课堂"], history.Students[key].Histories.Select(item => item.HistoryGroup));
+    }
+
+    [Fact]
+    public void MovePrizeHistoryGroup_WithRecordOrdinalsMovesOnlyTheSelectedRecords()
+    {
+        using var provider = CreateProvider();
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+        Assert.True(manager.CreatePrizeList("pool-ordinal"));
+        profile.LoadPrizeProfile("pool-ordinal");
+
+        var book = new Prize { Name = "Book", Id = "A1", Count = 2, RecordId = Guid.NewGuid() };
+        profile.CurrentPrizeList!.Prizes.Add(book);
+        profile.SaveProfile();
+        profile.RecordPrizeHistory([book], new DateTime(2026, 8, 30, 8, 0, 0), 1);
+        profile.RecordPrizeHistory([book], new DateTime(2026, 8, 30, 9, 0, 0), 1, historyGroup: "抽奖组");
+
+        var history = profile.CurrentPrizeHistory!;
+        var key = ProfileRecordIdentity.EnsureRecordId(book);
+
+        var moved = manager.MovePrizeHistoryGroup(
+            "pool-ordinal", [key], "课堂", sourceGroup: null,
+            recordOrdinals: new Dictionary<string, IReadOnlySet<int>> { [key] = new HashSet<int> { 1 } });
+
+        Assert.Equal(1, moved);
+        Assert.Equal([string.Empty, "课堂"], history.Prizes[key].Histories.Select(item => item.HistoryGroup));
+
+        var reloaded = provider.GetRequiredService<IHistoryQueryService>().LoadPrizeHistory("pool-ordinal");
+        Assert.NotNull(reloaded);
+        Assert.Equal([string.Empty, "课堂"], reloaded!.Prizes[key].Histories.Select(item => item.HistoryGroup));
+    }
+
     public void Dispose()
     {
         ResetDataRootForTests();

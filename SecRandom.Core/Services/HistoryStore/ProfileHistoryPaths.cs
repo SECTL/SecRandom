@@ -28,6 +28,33 @@ internal static class ProfileHistoryPaths
     internal static string LegacyBackupPath(string profileName, HistoryGroupKind kind) =>
         Utils.GetFilePath("history", DirectoryName(kind), $"{profileName}{Utils.HistoryLegacyBackupExtension}");
 
+    /// <summary>
+    ///     枚举一份历史目录里还没迁移的旧 JSON 档案名（<c>.json.migrated</c> 备份不算）。
+    ///     启动扫描用它逐个调 <see cref="ProfileHistoryDatabase.MigrateLegacyJsonIfPresent" />：
+    ///     数据库已存在的（已经是 SQL）在那里被短路，一个字节都不会动。
+    /// </summary>
+    internal static IReadOnlyList<string> EnumerateLegacyJsonNames(HistoryGroupKind kind)
+    {
+        var directory = Utils.GetDirectoryPath("history", DirectoryName(kind));
+        if (!Directory.Exists(directory))
+            return [];
+
+        var names = new List<string>();
+        foreach (var path in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly))
+        {
+            var fileName = Path.GetFileName(path);
+            if (fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                && !fileName.EndsWith(Utils.HistoryLegacyBackupExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                var name = Path.GetFileNameWithoutExtension(fileName);
+                if (!string.IsNullOrWhiteSpace(name))
+                    names.Add(name);
+            }
+        }
+
+        return names.OrderBy(name => name, StringComparer.Ordinal).ToArray();
+    }
+
     /// <summary>数据库存在，或磁盘上还留着未迁移的 JSON（迁移会在首次加载时发生）。</summary>
     internal static bool Exists(string profileName, HistoryGroupKind kind) =>
         File.Exists(DatabasePath(profileName, kind)) || File.Exists(LegacyJsonPath(profileName, kind));

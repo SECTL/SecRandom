@@ -4,6 +4,7 @@ using System.Text;
 using MiniExcelLibs;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.HistoryQuery;
@@ -254,6 +255,18 @@ internal sealed class HistoryExportService(
             if (claimedKeys.Contains(key))
                 continue;
 
+            // 小组整组抽取落在 group:<hash> 键上：它不是人，导出必须还原人类可读的组名，
+            // 绝不把内部哈希键写进表格。组名从最新一条记录的标记里找回（与查看页口径一致）。
+            if (GroupDrawCandidates.IsHistoryKey(key))
+            {
+                var group = record.Histories.Count > 0
+                    ? FirstNonBlank(record.Histories[^1].RecordGroup, record.Histories[^1].DrawGroup)
+                    : string.Empty;
+                views.Add(new ProfileRecordView(
+                    key, false, string.Empty, group, string.Empty, group, record.Histories));
+                continue;
+            }
+
             views.Add(new ProfileRecordView(key, false, string.Empty, string.Empty, string.Empty, string.Empty, record.Histories));
         }
     }
@@ -322,7 +335,8 @@ internal sealed class HistoryExportService(
         var latest = items.Count > 0 ? items.MaxBy(item => item.DrawTime) : null;
         return (
             FirstNonBlank(latest?.RecordNumber),
-            FirstNonBlank(latest?.RecordName, latest?.RecordNumber, view.Key),
+            // 孤儿视图可能已从记录里还原出显示名（小组整组抽取）：排在快照字段之后、内部键之前。
+            FirstNonBlank(latest?.RecordName, view.Name, latest?.RecordNumber, view.Key),
             FirstNonBlank(latest?.RecordGender),
             FirstNonBlank(latest?.RecordGroup));
     }

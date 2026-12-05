@@ -2,9 +2,11 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Services;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
 using SecRandom.Shared.Models.Profile;
@@ -30,7 +32,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
 
         Assert.True(catalog.TryCreate(HistoryGroupKind.RollCall, "课堂", out var error), error);
         Assert.Equal(string.Empty, error);
@@ -51,7 +53,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     public void TryCreate_NormalizesNamesAndRejectsInvalidOnes()
     {
         using var provider = CreateProvider();
-        var catalog = CreateCatalog(provider.GetRequiredService<IProfileService>());
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
 
         Assert.True(catalog.TryCreate(kind, "  课堂  ", out _));
@@ -81,7 +83,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
 
         Assert.True(catalog.TryCreate(kind, "beta", out _));
@@ -102,7 +104,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
         var first = new Student { Name = "Ada", RecordId = Guid.NewGuid() };
         var second = new Student { Name = "Bob", RecordId = Guid.NewGuid() };
@@ -125,7 +127,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     public void TryRename_RejectsUnchangedUnknownAndDuplicateTargets()
     {
         using var provider = CreateProvider();
-        var catalog = CreateCatalog(provider.GetRequiredService<IProfileService>());
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
         Assert.True(catalog.TryCreate(kind, "课堂", out _));
         Assert.True(catalog.TryCreate(kind, "抽奖", out _));
@@ -145,7 +147,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
         var first = new Student { Name = "Ada", RecordId = Guid.NewGuid() };
         var second = new Student { Name = "Bob", RecordId = Guid.NewGuid() };
@@ -167,7 +169,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
         var first = new Student { Name = "Ada", RecordId = Guid.NewGuid() };
         var second = new Student { Name = "Bob", RecordId = Guid.NewGuid() };
@@ -190,7 +192,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         const HistoryGroupKind kind = HistoryGroupKind.RollCall;
         profile.RecordStudentHistory([new Student { Name = "Lin", RecordId = Guid.NewGuid() }], DateTime.Now, 1,
             historyGroup: "自发");
@@ -210,7 +212,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         var prize = new Prize { Name = "Cup", RecordId = Guid.NewGuid() };
         profile.RecordPrizeHistory([prize], DateTime.Now, 1, historyGroup: "旧");
 
@@ -229,7 +231,7 @@ public sealed class HistoryGroupCatalogTests : IDisposable
     {
         using var provider = CreateProvider();
         var profile = provider.GetRequiredService<IProfileService>();
-        var catalog = CreateCatalog(profile);
+        var catalog = CreateCatalog(provider);
         var student = new Student { Name = "Lin", RecordId = Guid.NewGuid() };
         Assert.True(catalog.TryCreate(HistoryGroupKind.RollCall, "课堂", out _));
         profile.RecordStudentHistory([student], DateTime.Now, 1, historyGroup: "课堂");
@@ -242,6 +244,54 @@ public sealed class HistoryGroupCatalogTests : IDisposable
         Assert.Equal("课堂", reloaded.Students.Values.SelectMany(history => history.Histories).Single().HistoryGroup);
     }
 
+    // 查看器按班级读历史，那个班级未必是活跃档案：按名成员必须只回答被问的那个档案，
+    // 且绝不能为了回答而切换活跃档案（否则正在进行的抽取会看到另一份历史）。
+    [Fact]
+    public void NamedMembers_AnswerForThatProfileWithoutSwitchingTheActiveOne()
+    {
+        using var provider = CreateProvider();
+        var profile = provider.GetRequiredService<IProfileService>();
+        var catalog = CreateCatalog(provider);
+        const HistoryGroupKind kind = HistoryGroupKind.RollCall;
+        var activeName = profile.StudentHistoryConfig!.Name;
+        Assert.True(catalog.TryCreate(kind, "active", out _));
+        SeedNamedRollCallHistory(provider, "其他班", ("beta", 2), ("alpha", 1));
+
+        var summaries = catalog.GetGroupSummaries(kind, "其他班");
+
+        // 一次读取同时给出名字与计数，顺序与 GetGroupNames 的 Ordinal 排序一致。
+        Assert.Equal([("alpha", 1), ("beta", 2)],
+            summaries.Select(summary => (summary.Name, summary.Count)));
+        // 活跃档案既没被切换，也没有多出别的班级的组。
+        Assert.Equal(activeName, profile.StudentHistoryConfig!.Name);
+        Assert.Equal(["active"], catalog.GetGroupNames(kind));
+        // 不可用的档案名只会读不到东西，不会抛到查看器里。
+        Assert.Empty(catalog.GetGroupSummaries(kind, "bad/name"));
+    }
+
+    [Fact]
+    public void NamedMutations_TargetOnlyThatProfile()
+    {
+        using var provider = CreateProvider();
+        var profile = provider.GetRequiredService<IProfileService>();
+        var catalog = CreateCatalog(provider);
+        const HistoryGroupKind kind = HistoryGroupKind.RollCall;
+        const string other = "其他班";
+
+        // 这个班只有名单、还没有历史文件：「先建组、后抽取」必须成立，所以按名路径不套 Exists 门禁。
+        Assert.True(catalog.TryCreate(kind, other, "课前", out var createError), createError);
+        Assert.Equal([("课前", 0)], catalog.GetGroupSummaries(kind, other).Select(s => (s.Name, s.Count)));
+        Assert.Empty(profile.CurrentStudentHistory!.HistoryGroups);
+
+        SeedNamedRollCallHistory(provider, other, ("课前", 2));
+        Assert.True(catalog.TryRename(kind, other, "课前", "课后", out var renameError), renameError);
+        Assert.Equal([("课后", 2)], catalog.GetGroupSummaries(kind, other).Select(s => (s.Name, s.Count)));
+
+        catalog.Delete(kind, other, "课后");
+        Assert.Empty(catalog.GetGroupSummaries(kind, other));
+        Assert.Empty(profile.CurrentStudentHistory.HistoryGroups);
+    }
+
     public void Dispose()
     {
         ResetDataRootForTests();
@@ -249,15 +299,65 @@ public sealed class HistoryGroupCatalogTests : IDisposable
             Directory.Delete(_dataRoot, recursive: true);
     }
 
-    private static IHistoryGroupCatalog CreateCatalog(IProfileService profile) =>
-        new HistoryGroupCatalog(NullLogger<HistoryGroupCatalog>.Instance, profile);
+    private static IHistoryGroupCatalog CreateCatalog(IServiceProvider provider) =>
+        new HistoryGroupCatalog(
+            NullLogger<HistoryGroupCatalog>.Instance,
+            provider.GetRequiredService<IProfileService>(),
+            provider.GetRequiredService<ConfigServiceBase>());
+
+    /// <summary>
+    ///     零名单语义下，全新数据目录不会有任何活动档案。这组测试的断言都建立在
+    ///     「存在活动档案」的前提上，所以先建一份名单/奖池并显式挂载——与真实应用首次建名单后的状态一致。
+    /// </summary>
+    private static void AttachActiveProfiles(IServiceProvider provider)
+    {
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+        manager.CreateStudentList("active");
+        profile.LoadStudentProfile("active", saveCurrent: false);
+        manager.CreatePrizeList("active");
+        profile.LoadPrizeProfile("active", saveCurrent: false);
+    }
+
+    /// <summary>
+    ///     Writes a named profile's roll-call history directly through its own config handler, bypassing the
+    ///     active-profile path: the named-view tests need a file that exists on disk but is not the active profile.
+    /// </summary>
+    private static void SeedNamedRollCallHistory(
+        IServiceProvider provider,
+        string profileName,
+        params (string Group, int Count)[] groups)
+    {
+        var logger = provider.GetRequiredService<ILogger<StudentHistoryConfig>>();
+        var config = provider.GetRequiredService<ConfigServiceBase>();
+        var handler = new StudentHistoryConfig(profileName, logger, config);
+
+        for (var index = 0; index < groups.Length; index++)
+        {
+            var (group, count) = groups[index];
+            handler.Data.HistoryGroups[group] = new HistoryGroupInfo();
+            handler.Data.Students[index.ToString("D", System.Globalization.CultureInfo.InvariantCulture)] =
+                new History
+                {
+                    Histories = [.. Enumerable.Range(0, count).Select(_ => new HistoryItem
+                    {
+                        RecordId = Guid.NewGuid().ToString("N"),
+                        HistoryGroup = group
+                    })]
+                };
+        }
+
+        handler.Save();
+    }
 
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.None));
         services.AddCoreRuntimeServices();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        AttachActiveProfiles(provider);
+        return provider;
     }
 
     private static void ConfigureDataRootForTests(string dataRoot)

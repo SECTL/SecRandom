@@ -5,6 +5,7 @@ using SecRandom.Core.Services.Archive;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.HistoryQuery;
+using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Core.Services.Orchestration;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Services.Stats;
@@ -36,6 +37,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         services.AddTransient<OrchestrationScheduler>();
         services.AddSingleton<IHistoryQueryService, HistoryQueryService>();
         services.AddSingleton<IHistoryExportService, HistoryExportService>();
+        // 启动扫描：未迁移的旧 JSON 历史一次性迁到 SQLite；已经是 SQL 的档案一个字节都不动。
+        services.AddHostedService<LegacyHistoryMigrationService>();
         services.AddSingleton<IRollCallAlgorithmRegistry, RollCallAlgorithmRegistry>();
         services.AddSingleton<ILotteryAlgorithmRegistry, LotteryAlgorithmRegistry>();
         services.AddTransient<DrawEngine>();

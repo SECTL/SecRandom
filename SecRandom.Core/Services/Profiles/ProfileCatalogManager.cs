@@ -296,15 +296,17 @@ internal sealed class ProfileCatalogManager(
         string profileName,
         IReadOnlyCollection<string> recordIds,
         string targetGroup,
-        string? sourceGroup = null) =>
-        MoveHistoryGroup(HistoryGroupKind.RollCall, profileName, recordIds, targetGroup, sourceGroup);
+        string? sourceGroup = null,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null) =>
+        MoveHistoryGroup(HistoryGroupKind.RollCall, profileName, recordIds, targetGroup, sourceGroup, recordOrdinals);
 
     public int MovePrizeHistoryGroup(
         string profileName,
         IReadOnlyCollection<string> recordIds,
         string targetGroup,
-        string? sourceGroup = null) =>
-        MoveHistoryGroup(HistoryGroupKind.Lottery, profileName, recordIds, targetGroup, sourceGroup);
+        string? sourceGroup = null,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null) =>
+        MoveHistoryGroup(HistoryGroupKind.Lottery, profileName, recordIds, targetGroup, sourceGroup, recordOrdinals);
 
     /// <summary>
     ///     Re-marks the given records of one profile's history file as belonging to <paramref name="targetGroup" />.
@@ -345,7 +347,8 @@ internal sealed class ProfileCatalogManager(
         string profileName,
         IReadOnlyCollection<string> recordIds,
         string targetGroup,
-        string? sourceGroup)
+        string? sourceGroup,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals)
     {
         ArgumentNullException.ThrowIfNull(recordIds);
         // 档案名会参与拼路径：非法名字在这里就以 ArgumentException 拒绝，绝不落到不安全的路径拼接上。
@@ -373,7 +376,7 @@ internal sealed class ProfileCatalogManager(
         if (view is null)
             throw new InvalidOperationException(HistoryGroupName.ErrorProfileUnavailable);
 
-        var moved = MoveIntoGroup(view.Records, ids, target, sourceGroup);
+        var moved = MoveIntoGroup(view.Records, ids, target, sourceGroup, recordOrdinals);
         if (moved == 0)
             return 0;
 
@@ -477,7 +480,8 @@ internal sealed class ProfileCatalogManager(
         ObservableDictionary<string, History> records,
         HashSet<string> recordIds,
         string target,
-        string? sourceGroup)
+        string? sourceGroup,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals)
     {
         var moved = 0;
         foreach (var pair in records)
@@ -485,13 +489,29 @@ internal sealed class ProfileCatalogManager(
             if (!recordIds.Contains(pair.Key))
                 continue;
 
-            foreach (var item in pair.Value.Histories)
+            // 记录模式的选中是逐条的：序号直接钉死该动哪几条（同一成员的所有记录共用 RecordId，
+            // 只有序号能区分出「这一条」）。序号选区同时仍在当前组作用域里再筛一道——用户选中之后
+            // 又换了组筛选的旧选区，宁可一条不动，也不能把看不见的记录拖走。
+            // 没有序号选区的成员（总览行选中）保持整段移动的旧语义。
+            var ordinals = recordOrdinals?.GetValueOrDefault(pair.Key);
+            for (var index = 0; index < pair.Value.Histories.Count; index++)
             {
-                // 视图按某个组过滤时，移动只能改这个组里的记录；否则用户没看见的其它组的记录
-                // 会一起被拖走，选中行与实际改动就对不上了。
-                if (sourceGroup is not null
-                    && !string.Equals(item.HistoryGroup ?? string.Empty, sourceGroup, StringComparison.Ordinal))
+                var item = pair.Value.Histories[index];
+                if (ordinals is { Count: > 0 })
+                {
+                    if (!ordinals.Contains(index))
+                        continue;
+                    if (sourceGroup is not null
+                        && !string.Equals(item.HistoryGroup ?? string.Empty, sourceGroup, StringComparison.Ordinal))
+                        continue;
+                }
+                else if (sourceGroup is not null
+                         && !string.Equals(item.HistoryGroup ?? string.Empty, sourceGroup, StringComparison.Ordinal))
+                {
+                    // 视图按某个组过滤时，整段移动只能改这个组里的记录；否则用户没看见的其它组的记录
+                    // 会一起被拖走，选中行与实际改动就对不上了。
                     continue;
+                }
 
                 if (string.Equals(item.HistoryGroup ?? string.Empty, target, StringComparison.Ordinal))
                     continue;

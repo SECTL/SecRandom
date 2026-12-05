@@ -44,4 +44,10 @@
   <data name="M_HistoryGroups_DeleteContent" xml:space="preserve">
     <value>Deleting “{0}” moves its records back to the default group; no record is deleted</value>
   </data>
+  <data name="C_HistoryGroups_Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="S_HistoryGroups_Scope" xml:space="preserve">
+    <value>Applies to class: {0}</value>
+  </data>
 </root>

@@ -13,6 +13,13 @@ public static class HistoryMode
 {
     public const string Overview = "overview"; // 总览：按人/奖品汇总被抽次数
     public const string Records = "records";    // 抽取记录：逐条抽取事件
+    public const string Groups = "groups";      // 小组总览：按小组汇总被抽次数（小组不是人，单独一栏看）
+
+    /// <summary>记录对象筛选：只看学生的记录。</summary>
+    public const string ObjectStudent = "student";
+
+    /// <summary>记录对象筛选：只看「按小组抽取」的记录。</summary>
+    public const string ObjectGroup = "group";
 }
 
 /// <summary>
@@ -28,6 +35,12 @@ public sealed class HistoryDisplayRow
     /// </summary>
     public string RecordId { get; init; } = string.Empty;
 
+    /// <summary>
+    ///     该行对应的记录在成员 <c>Histories</c> 列表里的序号；逐条记录行才有值，总览/小组汇总行是 -1。
+    ///     同一成员的所有 HistoryItem 的 RecordId 都相同，光靠它区分不出「这一条」，精确移动必须靠序号。
+    /// </summary>
+    public int RecordOrdinal { get; init; } = -1;
+
     public string Id { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string Gender { get; init; } = string.Empty;
@@ -41,6 +54,13 @@ public sealed class HistoryDisplayRow
     public string HistoryGroup { get; init; } = string.Empty;
 
     public int TotalCount { get; init; }
+
+    /// <summary>这一行代表的对象：学生或小组（空串=未标注）。小组抽取不是名单成员，必须靠这列区分，
+    /// 否则它在表格里长得和一个人一模一样。</summary>
+    public string ObjectType { get; init; } = string.Empty;
+
+    /// <summary>小组总览行的小组人数；非小组行为 0。</summary>
+    public int MemberCount { get; init; }
     public string DrawTime { get; init; } = string.Empty;
     public string DrawMethod { get; init; } = string.Empty;
     public int DrawNumbers { get; init; }

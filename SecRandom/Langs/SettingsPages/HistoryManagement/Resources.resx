@@ -343,4 +343,10 @@
   <data name="M_HistoryGroups_DeleteContent" xml:space="preserve">
     <value>删除“{0}”后，该组记录会移回默认组，不会被删除</value>
   </data>
+  <data name="C_HistoryGroups_Class" xml:space="preserve">
+    <value>班级</value>
+  </data>
+  <data name="S_HistoryGroups_Scope" xml:space="preserve">
+    <value>作用于班级：{0}</value>
+  </data>
 </root>

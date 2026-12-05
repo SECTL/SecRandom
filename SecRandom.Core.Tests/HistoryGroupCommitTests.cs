@@ -258,13 +258,30 @@ public sealed class HistoryGroupCommitTests : IDisposable
             Directory.Delete(_dataRoot, recursive: true);
     }
 
+    /// <summary>
+    ///     零名单语义下，全新数据目录不会有任何活动档案；本组测试都建立在「存在活动档案」的前提上，
+    ///     所以先建名单/奖池并显式挂载——与真实应用首次建名单后的状态一致。
+    /// </summary>
+    private static void AttachActiveProfiles(IServiceProvider provider)
+    {
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+        manager.CreateStudentList("active");
+        profile.LoadStudentProfile("active", saveCurrent: false);
+        manager.CreatePrizeList("active");
+        profile.LoadPrizeProfile("active", saveCurrent: false);
+    }
+
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.None));
         services.AddCoreRuntimeServices();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        AttachActiveProfiles(provider);
+        return provider;
     }
+
 
     private static void ConfigureDataRootForTests(string dataRoot)
     {

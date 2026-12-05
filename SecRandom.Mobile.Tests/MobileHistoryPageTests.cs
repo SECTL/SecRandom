@@ -351,7 +351,7 @@ public sealed class MobileHistoryPageTests
 
     /// <summary>
     ///     Empty history-group catalog for the minimal mobile host: no registered groups, nothing to move.
-    ///     The history pages only need <see cref="GetGroupNames" /> here; the rest answers "nothing happened".
+    ///     The history pages only need the read-only members here; the rest answers "nothing happened".
     /// </summary>
     private sealed class TestHistoryGroupCatalog : IHistoryGroupCatalog
     {
@@ -374,6 +374,23 @@ public sealed class MobileHistoryPageTests
         public void Touch(HistoryGroupKind kind, string name) { }
 
         public int CountRecords(HistoryGroupKind kind, string name) => 0;
+
+        // Per-profile members: the mobile host has no profiles of its own, so they mirror the empty answers above.
+        public IReadOnlyList<HistoryGroupSummary> GetGroupSummaries(HistoryGroupKind kind, string profileName) => [];
+
+        public bool TryCreate(HistoryGroupKind kind, string profileName, string name, out string error)
+        {
+            error = string.Empty;
+            return false;
+        }
+
+        public bool TryRename(HistoryGroupKind kind, string profileName, string from, string to, out string error)
+        {
+            error = string.Empty;
+            return false;
+        }
+
+        public void Delete(HistoryGroupKind kind, string profileName, string name) { }
     }
 
     private sealed class TestProfileCatalogManager(StudentList? studentList = null, PrizeList? prizeList = null)

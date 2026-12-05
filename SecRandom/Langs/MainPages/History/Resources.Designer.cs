@@ -334,5 +334,59 @@ namespace SecRandom.Langs.MainPages.History {
                 return ResourceManager.GetString("Tab_RollCall", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 小组总览.
+        /// </summary>
+        public static string C_ModeGroups {
+            get {
+                return ResourceManager.GetString("C_ModeGroups", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 对象.
+        /// </summary>
+        public static string H_ObjectType {
+            get {
+                return ResourceManager.GetString("H_ObjectType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 组内人数.
+        /// </summary>
+        public static string H_MemberCount {
+            get {
+                return ResourceManager.GetString("H_MemberCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 全部.
+        /// </summary>
+        public static string O_ObjectAll {
+            get {
+                return ResourceManager.GetString("O_ObjectAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 学生.
+        /// </summary>
+        public static string O_ObjectStudent {
+            get {
+                return ResourceManager.GetString("O_ObjectStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 小组.
+        /// </summary>
+        public static string O_ObjectGroup {
+            get {
+                return ResourceManager.GetString("O_ObjectGroup", resourceCulture);
+            }
+        }
     }
 }

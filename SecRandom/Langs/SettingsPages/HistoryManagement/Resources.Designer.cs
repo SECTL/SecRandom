@@ -733,5 +733,17 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
                 return ResourceManager.GetString("M_HistoryGroups_DeleteContent", resourceCulture);
             }
         }
+
+        public static string S_HistoryGroups_Scope {
+            get {
+                return ResourceManager.GetString("S_HistoryGroups_Scope", resourceCulture);
+            }
+        }
+
+        public static string C_HistoryGroups_Class {
+            get {
+                return ResourceManager.GetString("C_HistoryGroups_Class", resourceCulture);
+            }
+        }
     }
 }

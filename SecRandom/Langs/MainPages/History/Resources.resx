@@ -108,4 +108,10 @@
   <data name="C_PreviousPage" xml:space="preserve"><value>上一页</value></data>
   <data name="C_NextPage" xml:space="preserve"><value>下一页</value></data>
   <data name="C_PageStatus" xml:space="preserve"><value>第 {0} / {1} 页 · 共 {2} 条</value></data>
+  <data name="C_ModeGroups" xml:space="preserve"><value>小组总览</value></data>
+  <data name="H_ObjectType" xml:space="preserve"><value>对象</value></data>
+  <data name="H_MemberCount" xml:space="preserve"><value>组内人数</value></data>
+  <data name="O_ObjectAll" xml:space="preserve"><value>全部</value></data>
+  <data name="O_ObjectStudent" xml:space="preserve"><value>学生</value></data>
+  <data name="O_ObjectGroup" xml:space="preserve"><value>小组</value></data>
 </root>

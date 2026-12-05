@@ -68,16 +68,24 @@ public interface IProfileCatalogManager
     /// filtered to one group shows. Returns how many records were moved; throws when the history file
     /// is missing or the save fails.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="recordOrdinals" /> carries a per-record selection ("逐条记录"模式): member key →
+    /// the ordinals (indexes into that member's Histories list) the user actually selected. When a member
+    /// has ordinals, only those records are candidates (further narrowed by <paramref name="sourceGroup" />);
+    /// members without an entry — e.g. overview rows — keep the whole-member move semantics.
+    /// </remarks>
     int MoveStudentHistoryGroup(
         string profileName,
         IReadOnlyCollection<string> recordIds,
         string targetGroup,
-        string? sourceGroup = null);
+        string? sourceGroup = null,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null);
 
     /// <inheritdoc cref="MoveStudentHistoryGroup" />
     int MovePrizeHistoryGroup(
         string profileName,
         IReadOnlyCollection<string> recordIds,
         string targetGroup,
-        string? sourceGroup = null);
+        string? sourceGroup = null,
+        IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null);
 }

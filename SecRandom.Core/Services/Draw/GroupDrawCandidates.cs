@@ -1,3 +1,4 @@
+using System;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Interfaces;
 using SecRandom.Shared.Models.Profile;
@@ -10,8 +11,38 @@ namespace SecRandom.Core.Services.Draw;
 /// </summary>
 public static class GroupDrawCandidates
 {
-    public static string HistoryKey(string group) => "group:" + Convert.ToHexString(
+    /// <summary>
+    ///     小组记录在历史字典里的键前缀。小组不是名单成员（没有 RecordId），所以它的抽取次数单独记账，
+    ///     任何按成员遍历历史的地方都必须能把这个前缀认出来，否则小组会被当成一个人。
+    /// </summary>
+    public const string HistoryKeyPrefix = "group:";
+
+    public static string HistoryKey(string group) => HistoryKeyPrefix + Convert.ToHexString(
         System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(group)));
+
+    /// <summary>这个历史键是不是「按小组抽取」写下的（而不是某个学生/奖品的记录）。</summary>
+    public static bool IsHistoryKey(string? key) =>
+        !string.IsNullOrEmpty(key) && key.StartsWith(HistoryKeyPrefix, StringComparison.Ordinal);
+
+    /// <summary>
+    ///     从一个小组历史里取回可读的小组名：键是哈希，名字只存在记录上。
+    ///     取最后一条非空值，因此组改名后旧记录仍能显示当时的组名。
+    /// </summary>
+    public static string ResolveGroupName(History history)
+    {
+        for (var index = history.Histories.Count - 1; index >= 0; index--)
+        {
+            var item = history.Histories[index];
+            var name = !string.IsNullOrWhiteSpace(item.RecordGroup)
+                ? item.RecordGroup
+                : !string.IsNullOrWhiteSpace(item.DrawGroup) ? item.DrawGroup : item.RecordName;
+            if (!string.IsNullOrWhiteSpace(name))
+                return name.Trim();
+        }
+
+        return string.Empty;
+    }
+
     public sealed record Group(string Name, IReadOnlyList<Student> Members);
 
     public static IReadOnlyList<Group> Build(IEnumerable<Student> students, string gender = "") =>

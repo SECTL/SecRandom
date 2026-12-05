@@ -111,31 +111,35 @@ public partial class RollCallHistorySettingsPage : UserControl
 
     /// <summary>
     ///     列可见性按索引设置，所以列的增删必须同步改索引：
-    ///     原来 0..11（点名时间/学号/姓名/学生性别/学生小组/点名次数/点名模式/点名人数/选择性别/选择小组/科目/权重），
-    ///     现在 0..12，其中 11 是新增的「记录组」，权重后移到 12。
+    ///     0..12 是「点名时间/学号/姓名/学生性别/学生小组/点名次数/点名模式/点名人数/选择性别/选择小组/科目/记录组/权重」，
+    ///     13 是「对象」（学生/小组），14 是「组内人数」（小组总览专用）。
+    ///     小组不是名单成员，所以它在总览里没有位置，只在「小组总览」里占一行、在逐条记录里靠「对象」列区分。
     /// </summary>
     private void UpdateColumns()
     {
         var cols = HistoryGrid.Columns;
-        if (cols.Count < 13) return;
+        if (cols.Count < 15) return;
 
         var mode       = ViewModel.SelectedMode;
         var isOverview = mode == HistoryMode.Overview;
         var isRecords  = mode == HistoryMode.Records;
-        var isPersonal = !isOverview && !isRecords;
+        var isGroups   = mode == HistoryMode.Groups;
+        var isPersonal = !isOverview && !isRecords && !isGroups;
 
-        cols[0].IsVisible = isRecords || isPersonal;  // 点名时间
-        cols[1].IsVisible = isOverview || isRecords;  // 学号
-        cols[2].IsVisible = isOverview || isRecords;  // 姓名
-        cols[3].IsVisible = true;                     // 学生性别
-        cols[4].IsVisible = true;                     // 学生小组
-        cols[5].IsVisible = isOverview;               // 点名次数
-        cols[6].IsVisible = isPersonal;               // 点名模式
-        cols[7].IsVisible = isPersonal;               // 点名人数
-        cols[8].IsVisible = isPersonal;               // 选择性别
-        cols[9].IsVisible = isPersonal;               // 选择小组
-        cols[10].IsVisible = ViewModel.ShouldShowSubjectColumn; // 科目
+        cols[0].IsVisible = isRecords || isPersonal || isGroups; // 点名时间（小组总览=最近一次）
+        cols[1].IsVisible = isOverview || isRecords;             // 学号
+        cols[2].IsVisible = isOverview || isRecords || isPersonal; // 姓名（小组总览用「小组」列）
+        cols[3].IsVisible = isOverview || isRecords || isPersonal; // 学生性别
+        cols[4].IsVisible = true;                                // 学生小组（小组总览=小组名）
+        cols[5].IsVisible = isOverview || isGroups;              // 点名次数
+        cols[6].IsVisible = isPersonal;                          // 点名模式
+        cols[7].IsVisible = isPersonal;                          // 点名人数
+        cols[8].IsVisible = isPersonal;                          // 选择性别
+        cols[9].IsVisible = isPersonal;                          // 选择小组
+        cols[10].IsVisible = ViewModel.ShouldShowSubjectColumn;  // 科目
         cols[11].IsVisible = ViewModel.ShouldShowHistoryGroupColumn; // 记录组
-        cols[12].IsVisible = ViewModel.HasWeightRows; // 权重
+        cols[12].IsVisible = ViewModel.HasWeightRows;            // 权重
+        cols[13].IsVisible = isRecords;                          // 对象（学生/小组）
+        cols[14].IsVisible = isGroups;                           // 组内人数
     }
 }

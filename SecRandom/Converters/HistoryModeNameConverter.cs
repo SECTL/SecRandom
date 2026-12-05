@@ -20,6 +20,7 @@ public sealed class HistoryModeNameConverter : IValueConverter
         {
             HistoryMode.Overview => SR.C_ModeOverview,
             HistoryMode.Records => SR.C_ModeRecords,
+            HistoryMode.Groups => SR.C_ModeGroups,
             var other => other ?? string.Empty
         };
     }

@@ -67,4 +67,34 @@ public interface IHistoryGroupCatalog
     ///     here, not "every record".
     /// </summary>
     int CountRecords(HistoryGroupKind kind, string name);
+
+    /// <summary>
+    ///     Every group of one <b>named</b> profile's history file with its derived record count, read in a single pass.
+    /// </summary>
+    /// <remarks>
+    ///     The active-profile members above are what a draw uses, because a draw reads and writes the active profile. A
+    ///     history <i>viewer</i> is different: it shows one class at a time, and that class need not be the active one.
+    ///     Asking the active-profile members for a viewer's group list is what used to put another class's group names
+    ///     into the dropdown (selecting them showed no records) and made the group-management page register groups in a
+    ///     file the user was not looking at. These members answer for exactly the profile that was asked for: the live
+    ///     instance when it is the active one (so observable collections update in place), otherwise a detached handler
+    ///     that never switches the active profile.
+    /// </remarks>
+    IReadOnlyList<HistoryGroupSummary> GetGroupSummaries(HistoryGroupKind kind, string profileName);
+
+    /// <summary>Registers a new (possibly still empty) group in the named profile's history file.</summary>
+    bool TryCreate(HistoryGroupKind kind, string profileName, string name, out string error);
+
+    /// <summary>Renames a group of the named profile and rewrites the group field of every record in it.</summary>
+    bool TryRename(HistoryGroupKind kind, string profileName, string from, string to, out string error);
+
+    /// <summary>Unregisters a group of the named profile and moves its records back to the default group.</summary>
+    void Delete(HistoryGroupKind kind, string profileName, string name);
 }
+
+/// <summary>
+///     One record group of a history file with its record count, as returned by
+///     <see cref="IHistoryGroupCatalog.GetGroupSummaries" />. The name is the group's identity; the count is derived
+///     from the records on every call and never stored.
+/// </summary>
+public sealed record HistoryGroupSummary(string Name, int Count);

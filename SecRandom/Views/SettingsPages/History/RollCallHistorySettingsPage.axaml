@@ -16,7 +16,7 @@
     </UserControl.Resources>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" Classes="page-container">
-        <Grid Grid.Row="0" ColumnDefinitions="* * Auto Auto Auto Auto" ColumnSpacing="4">
+        <Grid Grid.Row="0" ColumnDefinitions="* * Auto Auto Auto Auto Auto" ColumnSpacing="4">
             <ComboBox Grid.Column="0"
                       HorizontalAlignment="Stretch"
                       PlaceholderText="{x:Static langs:Resources.C_SelectClass}"
@@ -66,12 +66,29 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <Button Grid.Column="4"
+            <!-- 对象筛选：小组不是人，逐条记录里得先能区分「学生」和「小组」，否则它们混在一条时间线上 -->
+            <ComboBox Grid.Column="4"
+                      x:Name="S_Filter_Object"
+                      Width="120"
+                      HorizontalAlignment="Stretch"
+                      IsVisible="{Binding IsObjectFilterVisible}"
+                      PlaceholderText="{x:Static langs:Resources.H_ObjectType}"
+                      ItemsSource="{Binding ObjectOptions}"
+                      SelectedValue="{Binding SelectedObjectKind, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Key}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DisplayName}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <Button Grid.Column="5"
                     Content="{x:Static langs:Resources.C_Refresh}"
                     Command="{Binding RefreshCommand}" />
 
             <!-- 移到另一组：Flyout 而不是对话框，与本页交互风格一致 -->
-            <Button Grid.Column="5"
+            <Button Grid.Column="6"
                     x:Name="MoveHistoryGroupButton"
                     Content="{x:Static hsr:Resources.S_HistoryGroup_Move}">
                 <Button.Flyout>
@@ -192,6 +209,18 @@
                                         Header="{x:Static langs:Resources.H_Weight}"
                                         SortMemberPath="WeightSortValue"
                                         Binding="{Binding Weight}" />
+
+                    <!-- 小组抽取不是名单成员：这一列说明该行代表学生还是小组 -->
+                    <DataGridTextColumn Width="0.8*" MinWidth="80" IsVisible="False"
+                                        Header="{x:Static langs:Resources.H_ObjectType}"
+                                        SortMemberPath="ObjectType"
+                                        Binding="{Binding ObjectType}" />
+
+                    <!-- 小组总览专用：这个小组有多少人 -->
+                    <DataGridTextColumn Width="0.8*" MinWidth="80" IsVisible="False"
+                                        Header="{x:Static langs:Resources.H_MemberCount}"
+                                        SortMemberPath="MemberCount"
+                                        Binding="{Binding MemberCount}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

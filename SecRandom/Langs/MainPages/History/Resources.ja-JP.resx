@@ -105,4 +105,10 @@
   <data name="C_PreviousPage" xml:space="preserve"><value>前へ</value></data>
   <data name="C_NextPage" xml:space="preserve"><value>次へ</value></data>
   <data name="C_PageStatus" xml:space="preserve"><value>{0} / {1} ページ · 全 {2} 件</value></data>
+  <data name="C_ModeGroups" xml:space="preserve"><value>グループ概要</value></data>
+  <data name="H_ObjectType" xml:space="preserve"><value>対象</value></data>
+  <data name="H_MemberCount" xml:space="preserve"><value>人数</value></data>
+  <data name="O_ObjectAll" xml:space="preserve"><value>すべて</value></data>
+  <data name="O_ObjectStudent" xml:space="preserve"><value>生徒</value></data>
+  <data name="O_ObjectGroup" xml:space="preserve"><value>グループ</value></data>
 </root>

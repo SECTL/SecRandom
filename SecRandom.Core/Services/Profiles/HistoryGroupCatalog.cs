@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Logging;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
+using SecRandom.Core.Services.Config;
+using SecRandom.Shared.Abstraction;
 using SecRandom.Shared.ComponentModels;
 using SecRandom.Shared.Models.Profile;
 
@@ -27,6 +30,13 @@ namespace SecRandom.Core.Services.Profiles;
 ///         half-finished write or to clobber an edit made between the two saves.
 ///     </para>
 ///     <para>
+///         <b>Active profile vs named profile.</b> The members without a profile name answer for the active profile,
+///         because a draw reads and writes that one. The members that take a name answer for exactly that file: the
+///         live instance when it happens to be the active one (so observable collections update in place), otherwise a
+///         detached handler that is only read or saved — never one that switches the active profile, which would make a
+///         running draw see another class's history.
+///     </para>
+///     <para>
 ///         <see cref="Touch" /> deliberately does <b>not</b> save. It only stamps
 ///         <see cref="HistoryGroupInfo.LastUsedAt" /> in memory, so a caller that touches a group immediately before the
 ///         draw writes its history gets the stamp persisted by that same history save — touching must not turn every
@@ -36,7 +46,8 @@ namespace SecRandom.Core.Services.Profiles;
 /// </remarks>
 internal sealed class HistoryGroupCatalog(
     ILogger<HistoryGroupCatalog> logger,
-    IProfileService profileService) : IHistoryGroupCatalog
+    IProfileService profileService,
+    ConfigServiceBase configService) : IHistoryGroupCatalog
 {
     private readonly object _gate = new();
 
@@ -46,14 +57,70 @@ internal sealed class HistoryGroupCatalog(
         return view is null ? [] : CollectGroupNames(view);
     }
 
-    public bool TryCreate(HistoryGroupKind kind, string name, out string error)
+    public IReadOnlyList<HistoryGroupSummary> GetGroupSummaries(HistoryGroupKind kind, string profileName)
+    {
+        var view = ResolveKind(kind, profileName);
+        return view is null ? [] : CollectGroupSummaries(view);
+    }
+
+    public bool TryCreate(HistoryGroupKind kind, string name, out string error) =>
+        TryCreateCore(kind, null, name, out error);
+
+    public bool TryCreate(HistoryGroupKind kind, string profileName, string name, out string error) =>
+        TryCreateCore(kind, profileName, name, out error);
+
+    public bool TryRename(HistoryGroupKind kind, string from, string to, out string error) =>
+        TryRenameCore(kind, null, from, to, out error);
+
+    public bool TryRename(HistoryGroupKind kind, string profileName, string from, string to, out string error) =>
+        TryRenameCore(kind, profileName, from, to, out error);
+
+    public void Delete(HistoryGroupKind kind, string name) => DeleteCore(kind, null, name);
+
+    public void Delete(HistoryGroupKind kind, string profileName, string name) =>
+        DeleteCore(kind, profileName, name);
+
+    public void Touch(HistoryGroupKind kind, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        lock (_gate)
+        {
+            var view = ResolveKind(kind);
+            if (view is null)
+                return;
+
+            var now = DateTime.Now;
+            if (view.Groups.TryGetValue(name, out var info))
+            {
+                info.LastUsedAt = now;
+                return;
+            }
+
+            // Self-healing: a record can carry a group that was never registered (history written by this build after a
+            // downgrade dropped the list, or a hand-edited file). Touching it registers it instead of failing.
+            if (CountRecords(view.Records, name) == 0)
+                return;
+
+            view.Groups[name] = new HistoryGroupInfo { CreatedAt = now, LastUsedAt = now };
+        }
+    }
+
+    public int CountRecords(HistoryGroupKind kind, string name)
+    {
+        var view = ResolveKind(kind);
+        return view is null ? 0 : CountRecords(view.Records, name ?? string.Empty);
+    }
+
+    private bool TryCreateCore(HistoryGroupKind kind, string? profileName, string name, out string error)
     {
         if (!HistoryGroupName.Validate(name, out var normalized, out error))
             return false;
 
         lock (_gate)
         {
-            var view = ResolveKind(kind);
+            var view = ResolveKind(kind, profileName);
             if (view is null)
             {
                 error = HistoryGroupName.ErrorProfileUnavailable;
@@ -71,14 +138,19 @@ internal sealed class HistoryGroupCatalog(
         }
     }
 
-    public bool TryRename(HistoryGroupKind kind, string from, string to, out string error)
+    private bool TryRenameCore(
+        HistoryGroupKind kind,
+        string? profileName,
+        string from,
+        string to,
+        out string error)
     {
         if (!HistoryGroupName.Validate(to, out var target, out error))
             return false;
 
         lock (_gate)
         {
-            var view = ResolveKind(kind);
+            var view = ResolveKind(kind, profileName);
             if (view is null)
             {
                 error = HistoryGroupName.ErrorProfileUnavailable;
@@ -114,14 +186,14 @@ internal sealed class HistoryGroupCatalog(
         }
     }
 
-    public void Delete(HistoryGroupKind kind, string name)
+    private void DeleteCore(HistoryGroupKind kind, string? profileName, string name)
     {
         if (string.IsNullOrWhiteSpace(name))
             return;
 
         lock (_gate)
         {
-            var view = ResolveKind(kind);
+            var view = ResolveKind(kind, profileName);
             if (view is null)
                 return;
 
@@ -142,46 +214,37 @@ internal sealed class HistoryGroupCatalog(
         }
     }
 
-    public void Touch(HistoryGroupKind kind, string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return;
-
-        lock (_gate)
-        {
-            var view = ResolveKind(kind);
-            if (view is null)
-                return;
-
-            var now = DateTime.Now;
-            if (view.Groups.TryGetValue(name, out var info))
-            {
-                info.LastUsedAt = now;
-                return;
-            }
-
-            // Self-healing: a record can carry a group that was never registered (history written by this build after a
-            // downgrade dropped the list, or a hand-edited file). Touching it registers it instead of failing.
-            if (CountRecords(view.Records, name) == 0)
-                return;
-
-            view.Groups[name] = new HistoryGroupInfo { CreatedAt = now, LastUsedAt = now };
-        }
-    }
-
-    public int CountRecords(HistoryGroupKind kind, string name)
-    {
-        var view = ResolveKind(kind);
-        return view is null ? 0 : CountRecords(view.Records, name ?? string.Empty);
-    }
-
     /// <summary>Both live views of one history file: its group list, its records, and how that file is saved.</summary>
     private sealed record KindView(
         ObservableDictionary<string, HistoryGroupInfo> Groups,
         ObservableDictionary<string, History> Records,
         Action Save);
 
-    private KindView? ResolveKind(HistoryGroupKind kind)
+    /// <summary>
+    ///     Resolves one history file: the active profile when no name is given (or the given name <i>is</i> the active
+    ///     one), otherwise a detached handler for that name.
+    /// </summary>
+    private KindView? ResolveKind(HistoryGroupKind kind, string? profileName = null)
+    {
+        if (string.IsNullOrWhiteSpace(profileName))
+            return ResolveActiveKind(kind);
+
+        // Same file as the active one → reuse the live view so its observable collections stay the ones the UI binds to.
+        var activeName = ActiveProfileName(kind);
+        if (activeName is not null && string.Equals(activeName, profileName, StringComparison.Ordinal))
+            return ResolveActiveKind(kind);
+
+        return ResolveNamedKind(kind, profileName);
+    }
+
+    private string? ActiveProfileName(HistoryGroupKind kind) => kind switch
+    {
+        HistoryGroupKind.RollCall => profileService.StudentHistoryConfig?.Name,
+        HistoryGroupKind.Lottery => profileService.PrizeHistoryConfig?.Name,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown history group kind.")
+    };
+
+    private KindView? ResolveActiveKind(HistoryGroupKind kind)
     {
         switch (kind)
         {
@@ -203,6 +266,46 @@ internal sealed class HistoryGroupCatalog(
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown history group kind.");
+        }
+    }
+
+    /// <summary>
+    ///     Detached handler for a profile that is not active. It is created, read, and saved on demand and never becomes
+    ///     the active profile, so a viewer can look at another class without disturbing the running draw.
+    /// </summary>
+    private KindView? ResolveNamedKind(HistoryGroupKind kind, string profileName)
+    {
+        // A malformed name is a caller bug, not a file problem: answer "nothing" instead of throwing into the viewer.
+        if (!ProfileConfigBase.IsValidProfileName(profileName))
+        {
+            logger.LogWarning("读取历史记录组失败：档案名不可用。类型={Kind}", kind);
+            return null;
+        }
+
+        try
+        {
+            switch (kind)
+            {
+                case HistoryGroupKind.RollCall:
+                {
+                    var config = new StudentHistoryConfig(profileName, logger, configService);
+                    return new KindView(config.Data.HistoryGroups, config.Data.Students, config.Save);
+                }
+
+                case HistoryGroupKind.Lottery:
+                {
+                    var config = new PrizeHistoryConfig(profileName, logger, configService);
+                    return new KindView(config.Data.HistoryGroups, config.Data.Prizes, config.Save);
+                }
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown history group kind.");
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "读取历史记录组失败：类型={Kind}，档案={ProfileName}。", kind, profileName);
+            return null;
         }
     }
 
@@ -272,6 +375,33 @@ internal sealed class HistoryGroupCatalog(
         }
 
         return [.. names];
+    }
+
+    /// <summary>
+    ///     Names plus their record counts in one pass. Registered-but-empty groups still show up with a count of zero,
+    ///     which is what makes "create the group before the first draw" visible in the viewer.
+    /// </summary>
+    private static List<HistoryGroupSummary> CollectGroupSummaries(KindView view)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var record in view.Records.Values)
+        {
+            foreach (var item in record.Histories)
+            {
+                var group = item.HistoryGroup;
+                if (string.IsNullOrWhiteSpace(group))
+                    continue;
+
+                counts[group] = counts.TryGetValue(group, out var count) ? count + 1 : 1;
+            }
+        }
+
+        var names = CollectGroupNames(view);
+        var summaries = new List<HistoryGroupSummary>(names.Count);
+        foreach (var name in names)
+            summaries.Add(new HistoryGroupSummary(name, counts.TryGetValue(name, out var count) ? count : 0));
+
+        return summaries;
     }
 
     private static bool ContainsName(List<string> names, string name) =>

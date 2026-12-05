@@ -19,6 +19,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Helpers;
 using LR = SecRandom.Langs.SettingsPages.HistoryManagement.Resources;
 
 namespace SecRandom.Views.SettingsPages.History;
@@ -44,22 +45,44 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 {
     private IHistoryGroupCatalog? _historyGroupCatalog;
     private HistoryGroupRow? _selectedRow;
+    private string? _selectedClassName;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 
     public HistoryGroupSettingsPage()
     {
         DataContext = this;
         InitializeComponent();
+        RefreshClassNames();
         RefreshRows();
     }
 
     public ObservableCollection<HistoryGroupRow> Rows { get; } = [];
+
+    /// <summary>记录组随班级档案保存，所以这页必须先选班级；默认落在抽取页正在用的那个班。</summary>
+    public ObservableCollection<string> ClassNames { get; } = [];
+
+    public string? SelectedClassName
+    {
+        get => _selectedClassName;
+        set
+        {
+            if (string.Equals(_selectedClassName, value, StringComparison.Ordinal))
+                return;
+
+            _selectedClassName = value;
+            OnPropertyChanged(nameof(SelectedClassName));
+            RefreshRows();
+        }
+    }
 
     public bool IsEmpty => Rows.Count == 0;
 
     public bool HasSelection => _selectedRow is not null;
 
     public string CountText => string.Format(CultureInfo.CurrentCulture, LR.M_HistoryGroups_Count, Rows.Count);
+
+    private static string ActiveClassName =>
+        IAppHost.TryGetService<IProfileService>()?.CurrentStudentList?.Name ?? string.Empty;
 
     private IHistoryGroupCatalog? HistoryGroupCatalog =>
         _historyGroupCatalog ??= IAppHost.TryGetService<IHistoryGroupCatalog>();
@@ -74,7 +97,30 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
     private void OnAttachedToVisualTree(object? sender, Avalonia.VisualTreeAttachmentEventArgs e)
     {
         // 页面实例由 DI 复用，从别处返回时必须重新读一遍目录，否则删掉的组会留在表格里
+        RefreshClassNames();
         RefreshRows();
+    }
+
+    /// <summary>
+    ///     班级下拉只同步差异：清空重填会把 SelectedItem 顶空，用户在刷新/返回本页时就会丢掉刚选的班级。
+    /// </summary>
+    private void RefreshClassNames()
+    {
+        var names = (IAppHost.TryGetService<IProfileCatalogManager>()?.GetStudentListNames() ?? [])
+            .Concat(IAppHost.TryGetService<IHistoryQueryService>()?.GetStudentHistoryNames() ?? [])
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+        ObservableCollectionSync.Sync(ClassNames, names);
+
+        var current = SelectedClassName;
+        if (!string.IsNullOrWhiteSpace(current) && names.Contains(current, StringComparer.Ordinal))
+            return;
+
+        var active = ActiveClassName;
+        SelectedClassName = names.Contains(active, StringComparer.Ordinal) ? active : names.FirstOrDefault();
     }
 
     /// <summary>Rebuilds the rows from the catalog, keeping the selected group selected when it still exists.</summary>
@@ -84,12 +130,13 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         Rows.Clear();
 
         var catalog = HistoryGroupCatalog;
-        if (catalog is not null)
+        var profileName = SelectedClassName;
+        if (catalog is not null && !string.IsNullOrWhiteSpace(profileName))
         {
             try
             {
-                foreach (var name in catalog.GetGroupNames(HistoryGroupKind.RollCall))
-                    Rows.Add(new HistoryGroupRow(name, catalog.CountRecords(HistoryGroupKind.RollCall, name)));
+                foreach (var summary in catalog.GetGroupSummaries(HistoryGroupKind.RollCall, profileName))
+                    Rows.Add(new HistoryGroupRow(summary.Name, summary.Count));
             }
             catch (Exception exception)
             {
@@ -284,15 +331,22 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
             return false;
         }
 
+        var profileName = SelectedClassName;
+        if (string.IsNullOrWhiteSpace(profileName))
+        {
+            message = LR.S_HistoryGroups_Error_ProfileUnavailable;
+            return false;
+        }
+
         if (originalName is not null && string.Equals(name, originalName, StringComparison.Ordinal))
         {
             message = MapError(HistoryGroupName.ErrorNameUnchanged);
             return false;
         }
 
-        var collision = catalog.GetGroupNames(HistoryGroupKind.RollCall).Any(group =>
-            string.Equals(group, name, StringComparison.Ordinal)
-            && !string.Equals(group, originalName, StringComparison.Ordinal));
+        var collision = catalog.GetGroupSummaries(HistoryGroupKind.RollCall, profileName).Any(summary =>
+            string.Equals(summary.Name, name, StringComparison.Ordinal)
+            && !string.Equals(summary.Name, originalName, StringComparison.Ordinal));
         if (collision)
         {
             message = MapError(HistoryGroupName.ErrorNameExists);
@@ -308,7 +362,8 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         failure = string.Empty;
 
         var catalog = HistoryGroupCatalog;
-        if (catalog is null)
+        var profileName = SelectedClassName;
+        if (catalog is null || string.IsNullOrWhiteSpace(profileName))
         {
             failure = LR.S_HistoryGroups_Error_ProfileUnavailable;
             return false;
@@ -318,14 +373,14 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         {
             if (originalName is null)
             {
-                if (catalog.TryCreate(HistoryGroupKind.RollCall, name, out var createError))
+                if (catalog.TryCreate(HistoryGroupKind.RollCall, profileName, name, out var createError))
                     return true;
 
                 failure = MapError(createError);
                 return false;
             }
 
-            if (catalog.TryRename(HistoryGroupKind.RollCall, originalName, name, out var renameError))
+            if (catalog.TryRename(HistoryGroupKind.RollCall, profileName, originalName, name, out var renameError))
                 return true;
 
             failure = MapError(renameError);
@@ -345,7 +400,8 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
             return;
 
         var catalog = HistoryGroupCatalog;
-        if (catalog is null)
+        var profileName = SelectedClassName;
+        if (catalog is null || string.IsNullOrWhiteSpace(profileName))
         {
             this.ShowErrorToast(LR.S_HistoryGroups_Error_ProfileUnavailable);
             return;
@@ -353,7 +409,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 
         try
         {
-            catalog.Delete(HistoryGroupKind.RollCall, row.Name);
+            catalog.Delete(HistoryGroupKind.RollCall, profileName, row.Name);
         }
         catch (Exception exception)
         {

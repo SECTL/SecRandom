@@ -44,11 +44,22 @@
                     </fa:FACommandBar.PrimaryCommands>
                 </fa:FACommandBar>
 
-                <TextBlock Grid.Column="1"
-                           Text="{Binding CountText}"
-                           Classes="caption"
-                           VerticalAlignment="Center"
-                           Margin="0 0 12 0" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            VerticalAlignment="Center"
+                            Margin="0 0 12 0">
+                    <!-- 记录组随班级档案保存：这里必须能选班级，否则用户会在「当前加载的班级」上
+                         新建/改名/删除，却在别的班级里找不到这些组 -->
+                    <ComboBox Width="180"
+                              PlaceholderText="{x:Static lsp:Resources.C_HistoryGroups_Class}"
+                              ItemsSource="{Binding ClassNames}"
+                              SelectedItem="{Binding SelectedClassName, Mode=TwoWay}" />
+
+                    <TextBlock Text="{Binding CountText}"
+                               Classes="caption"
+                               VerticalAlignment="Center" />
+                </StackPanel>
             </Grid>
         </Border>
 

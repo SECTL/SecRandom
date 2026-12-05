@@ -44,4 +44,10 @@
   <data name="M_HistoryGroups_DeleteContent" xml:space="preserve">
     <value>「{0}」を削除すると、このグループの記録は既定グループに戻り、記録自体は削除されません</value>
   </data>
+  <data name="C_HistoryGroups_Class" xml:space="preserve">
+    <value>クラス</value>
+  </data>
+  <data name="S_HistoryGroups_Scope" xml:space="preserve">
+    <value>対象クラス：{0}</value>
+  </data>
 </root>
