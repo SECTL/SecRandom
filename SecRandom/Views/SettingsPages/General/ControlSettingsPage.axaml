@@ -161,95 +161,82 @@
                 </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
 
+            <!-- 已接入：整张卡只占一行。地点/本机/接入方式串成一行说明，清除按钮放行尾；
+                 只读信息不需要四条设置行，那样每行七十几像素，卡片会变成一张表。 -->
             <fa:FASettingsExpander x:Name="S_Enrolled"
                                    Header="{x:Static lc:Resources.S_Enrolled}"
-                                   Description="{Binding EnrollmentStatusText}"
+                                   Description="{Binding EnrollmentDetailText}"
                                    IsVisible="{Binding ShowEnrollmentStatus}"
                                    IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <StackPanel Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Site}"
-                                       Opacity="0.7"
-                                       VerticalAlignment="Center" />
-                            <SelectableTextBlock Text="{Binding EnrolledSiteText}"
-                                                 FontFamily="Consolas,monospace" />
-                            <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Device}"
-                                       Opacity="0.7"
-                                       VerticalAlignment="Center"
-                                       Margin="12 0 0 0" />
-                            <SelectableTextBlock Text="{Binding EnrolledDeviceText}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Source}"
-                                       Opacity="0.7"
-                                       VerticalAlignment="Center" />
-                            <SelectableTextBlock Text="{Binding EnrollmentSourceText}" />
-                        </StackPanel>
-                        <Button Content="{x:Static lc:Resources.C_ClearEnrollment}"
-                                Command="{Binding ClearEnrollmentCommand}"
-                                IsEnabled="{Binding CanClearEnrollment}" />
-                    </StackPanel>
+                    <Button Content="{x:Static lc:Resources.C_ClearEnrollment}"
+                            Command="{Binding ClearEnrollmentCommand}"
+                            IsEnabled="{Binding CanClearEnrollment}" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
             <!-- 年级 → 班级级联：树只在接入后拉一次，切年级不重新请求。
                  年级和班级**都必须选中**才能保存：只选年级等于"不分班"，设备会哪个班都不属于。
-                 已绑定班级时先不显示选择器的作用——必须先「解除班级」，才能重新选。 -->
+                 已绑定班级时先不显示选择器的作用——必须先「解除班级」，才能重新选。
+                 版式和「集控接入」卡一致：当前班级+解除按钮是标题右侧的一行，年级/班级选择器是展开区里的一行。 -->
             <fa:FASettingsExpander x:Name="S_Enrollment_Class"
                                    Header="{x:Static lc:Resources.S_Enrollment_Class}"
                                    Description="{x:Static lc:Resources.S_Enrollment_Class_D}"
                                    IsVisible="{Binding IsEnrolled}"
+                                   IsExpanded="True"
                                    IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <StackPanel Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{x:Static lc:Resources.S_Enrollment_CurrentClass}"
-                                       Opacity="0.7"
-                                       VerticalAlignment="Center" />
-                            <SelectableTextBlock Text="{Binding EnrolledClassText}"
-                                                 VerticalAlignment="Center" />
-                            <Button Content="{x:Static lc:Resources.C_ClearClass}"
-                                    Command="{Binding ClearClassCommand}"
-                                    IsEnabled="{Binding CanClearClass}"
-                                    IsVisible="{Binding HasBoundClass}" />
-                        </StackPanel>
-                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_Class_ClearFirst}"
-                                   IsVisible="{Binding HasBoundClass}"
-                                   TextWrapping="Wrap"
-                                   Opacity="0.7" />
-                        <StackPanel Orientation="Horizontal" Spacing="8"
-                                    IsEnabled="{Binding CanPickClass}">
-                            <ComboBox ItemsSource="{Binding GradeOptions}"
-                                      SelectedItem="{Binding SelectedGrade}"
-                                      MinWidth="150"
-                                      PlaceholderText="{x:Static lc:Resources.S_Enrollment_Grade}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="cn:ControlGradeNode">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <ComboBox ItemsSource="{Binding ClassOptions}"
-                                      SelectedItem="{Binding SelectedClass}"
-                                      MinWidth="150"
-                                      PlaceholderText="{x:Static lc:Resources.S_Enrollment_Class_Ph}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="cn:ControlClassNode">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Content="{x:Static lc:Resources.C_SaveClass}"
-                                    Command="{Binding SaveClassCommand}"
-                                    IsEnabled="{Binding CanSaveClass}" />
-                        </StackPanel>
-                        <ProgressBar IsIndeterminate="True"
-                                     Height="4"
-                                     IsVisible="{Binding IsTreeLoading}" />
-                        <!-- 班级保存结果同样走 Toast，理由见上方接入区的注释。 -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{x:Static lc:Resources.S_Enrollment_CurrentClass}"
+                                   Opacity="0.7"
+                                   VerticalAlignment="Center" />
+                        <SelectableTextBlock Text="{Binding EnrolledClassText}"
+                                             VerticalAlignment="Center" />
+                        <Button Content="{x:Static lc:Resources.C_ClearClass}"
+                                Command="{Binding ClearClassCommand}"
+                                IsEnabled="{Binding CanClearClass}"
+                                IsVisible="{Binding HasBoundClass}" />
                     </StackPanel>
                 </fa:FASettingsExpander.Footer>
+
+                <!-- 已绑定班级时整行禁用：先解除再选，避免"看起来能改、其实被拒"。 -->
+                <fa:FASettingsExpanderItem x:Name="S_Enrollment_ClassRow"
+                                           Content="{x:Static lc:Resources.S_Enrollment_Class}"
+                                           IsEnabled="{Binding CanPickClass}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ComboBox ItemsSource="{Binding GradeOptions}"
+                                          SelectedItem="{Binding SelectedGrade}"
+                                          Width="150"
+                                          PlaceholderText="{x:Static lc:Resources.S_Enrollment_Grade}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cn:ControlGradeNode">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ComboBox ItemsSource="{Binding ClassOptions}"
+                                          SelectedItem="{Binding SelectedClass}"
+                                          Width="150"
+                                          PlaceholderText="{x:Static lc:Resources.S_Enrollment_Class_Ph}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="cn:ControlClassNode">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="{x:Static lc:Resources.C_SaveClass}"
+                                        Command="{Binding SaveClassCommand}"
+                                        IsEnabled="{Binding CanSaveClass}" />
+                            </StackPanel>
+                            <ProgressBar IsIndeterminate="True"
+                                         Height="4"
+                                         IsVisible="{Binding IsTreeLoading}" />
+                        </StackPanel>
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <!-- 班级保存结果同样走 Toast，理由见上方接入区的注释。 -->
             </fa:FASettingsExpander>
 
             <sr:IconText x:Name="S_ConnectionStatus"

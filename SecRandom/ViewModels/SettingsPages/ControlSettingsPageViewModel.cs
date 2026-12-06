@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Avalonia.Threading;
@@ -173,6 +174,40 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
 
     /// <summary>这条接入是怎么来的（账号 / 地点码+配对码）。</summary>
     [ObservableProperty] private string _enrollmentSourceText = string.Empty;
+
+    /// <summary>
+    ///     已接入卡的一行详情：地点 · 本机 · 接入方式。
+    /// </summary>
+    /// <remarks>
+    ///     已接入是只读信息，拆成三条设置行会把卡片撑成一张表、每行七十几像素；
+    ///     串成一行后整张卡只占一条，和「显示名称」「集控平台」那些行同一高度。
+    ///     分隔符用「·」而不是逗号，读起来是三段独立信息。
+    /// </remarks>
+    public string EnrollmentDetailText
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            if (!string.IsNullOrWhiteSpace(EnrolledSiteText))
+                parts.Add(EnrolledSiteText);
+            if (!string.IsNullOrWhiteSpace(EnrolledDeviceText))
+                parts.Add($"{LR.S_Enrollment_Device} {EnrolledDeviceText}");
+            if (!string.IsNullOrWhiteSpace(EnrollmentSourceText))
+                parts.Add(EnrollmentSourceText);
+
+            // 记录读不出来时三个字段都是空：退回那句状态文案，别留一行空白。
+            return parts.Count == 0 ? EnrollmentStatusText : string.Join(" · ", parts);
+        }
+    }
+
+    // 三个字段都是分别刷新的（地点/本机/来源），任何一个变了详情行都要跟着变。
+    partial void OnEnrolledSiteTextChanged(string value) => OnPropertyChanged(nameof(EnrollmentDetailText));
+
+    partial void OnEnrolledDeviceTextChanged(string value) => OnPropertyChanged(nameof(EnrollmentDetailText));
+
+    partial void OnEnrollmentSourceTextChanged(string value) => OnPropertyChanged(nameof(EnrollmentDetailText));
+
+    partial void OnEnrollmentStatusTextChanged(string value) => OnPropertyChanged(nameof(EnrollmentDetailText));
 
     // ── 账号接入（控制端：桌面 / 平板） ────────────────────────────────────────
 
