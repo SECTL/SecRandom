@@ -58,6 +58,17 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
+            <!-- 启动画面：只在桌面启动路径生效，关掉后启动过程完全静默（和关掉前一样，不多等一帧）。 -->
+            <fa:FASettingsExpander x:Name="S_Behavior_ShowStartupSplash"
+                                   Header="{x:Static lsb:Resources.S_Behavior_ShowStartupSplash}"
+                                   Description="{x:Static lsb:Resources.S_Behavior_ShowStartupSplash_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}"
+                                   IsVisible="{Binding IsDesktop}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.ShowStartupSplash}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <fa:FASettingsExpander x:Name="S_Behavior_Autostart"
                                    Header="{x:Static lsb:Resources.S_Behavior_Autostart}"
                                    Description="{x:Static lsb:Resources.S_Behavior_Autostart_D}"

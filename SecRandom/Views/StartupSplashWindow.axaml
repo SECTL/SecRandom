@@ -1,0 +1,110 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="252"
+        x:Class="SecRandom.Views.StartupSplashWindow"
+        Title="SecRandom"
+        Icon="/Assets/AppLogo.ico"
+        Width="440" Height="252"
+        CanResize="False"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+
+    <!--
+        启动画面：只回答两件事——"我起来了"和"进行到哪一步了"。
+        没有标题栏与按钮，只在底栏用一个确定性进度条 + 一行状态文字报进度；
+        配色全部走主题资源，所以浅色/深色主题与自定义主题色下都自动成立。
+    -->
+    <Window.Styles>
+        <Style Selector="Border#SplashCard.animate">
+            <Style.Animations>
+                <Animation Duration="0:0:0.3" FillMode="Both" Easing="0.16, 1, 0.3, 1">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.985" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.985" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </Window.Styles>
+
+    <Border x:Name="SplashCard"
+            CornerRadius="16"
+            ClipToBounds="True"
+            RenderTransformOrigin="50%,50%"
+            Background="Transparent"
+            BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+            BorderThickness="1"
+            BoxShadow="0 10 32 0 #40000000">
+        <Border.RenderTransform>
+            <ScaleTransform />
+        </Border.RenderTransform>
+
+        <Grid>
+            <!--
+                窗口本身保持真正透明，底色单独作为一层并降低不透明度；
+                这样卡片边缘能透出桌面，文字又不会跟着一起变淡。
+            -->
+            <Border x:Name="CardSurface"
+                    CornerRadius="16"
+                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                    Opacity="0.78"
+                    IsHitTestVisible="False" />
+
+            <Grid RowDefinitions="Auto,*,Auto" Margin="28,24,28,20">
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+                    <Image Width="34" Height="34" Source="/Assets/AppLogo.png" />
+                    <StackPanel VerticalAlignment="Center" Spacing="0">
+                        <TextBlock Text="SecRandom"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock x:Name="VersionText"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Canvas x:Name="MotifHost"
+                        Grid.Row="1"
+                        Width="156"
+                        Height="44"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsHitTestVisible="False" />
+
+                <Grid Grid.Row="2" RowDefinitions="Auto,Auto">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="StatusText"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="PercentText"
+                                   Grid.Column="1"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </Grid>
+                    <ProgressBar x:Name="BootProgress"
+                                 Grid.Row="1"
+                                 Margin="0 8 0 0"
+                                 Height="3"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="0"
+                                 CornerRadius="1.5" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

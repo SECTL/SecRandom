@@ -43,6 +43,12 @@
     <data name="S_Behavior_ShowStartupWindow_D" xml:space="preserve">
         <value>设置软件启动时是否自动显示主窗口</value>
     </data>
+    <data name="S_Behavior_ShowStartupSplash" xml:space="preserve">
+        <value>启动窗口</value>
+    </data>
+    <data name="S_Behavior_ShowStartupSplash_D" xml:space="preserve">
+        <value>启动时先显示一个带进度的启动窗口，初始化完成后自动关闭；关掉后启动过程完全静默</value>
+    </data>
     <data name="S_Behavior_AutoSaveWindowSize" xml:space="preserve">
         <value>自动保存窗口大小</value>
     </data>

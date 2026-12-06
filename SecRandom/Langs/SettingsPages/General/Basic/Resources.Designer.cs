@@ -287,6 +287,18 @@ namespace SecRandom.Langs.SettingsPages.General.Basic {
                 return ResourceManager.GetString("S_Behavior_ShowStartupWindow_D", resourceCulture);
             }
         }
+        
+        public static string S_Behavior_ShowStartupSplash {
+            get {
+                return ResourceManager.GetString("S_Behavior_ShowStartupSplash", resourceCulture);
+            }
+        }
+        
+        public static string S_Behavior_ShowStartupSplash_D {
+            get {
+                return ResourceManager.GetString("S_Behavior_ShowStartupSplash_D", resourceCulture);
+            }
+        }
 
         /// <summary>
         ///   Looks up a localized string similar to URL 协议注册 &amp; IPC 服务.
