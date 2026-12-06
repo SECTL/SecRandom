@@ -1023,7 +1023,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 背景来源.
+        ///   Looks up a localized string similar to 背景样式.
         /// </summary>
         public static string S_Fullscreen_BackgroundMode {
             get {
@@ -1056,6 +1056,43 @@ namespace SecRandom.Langs.SettingsPages.Notification {
                 return ResourceManager.GetString("O_FullscreenAccent_Custom", resourceCulture);
             }
         }        
+
+        /// <summary>
+        ///   Looks up a localized string similar to 跟随主题.
+        /// </summary>
+        public static string O_FullscreenBackground_Theme {
+            get {
+                return ResourceManager.GetString("O_FullscreenBackground_Theme", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 纯色.
+        /// </summary>
+        public static string O_FullscreenBackground_Solid {
+            get {
+                return ResourceManager.GetString("O_FullscreenBackground_Solid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 渐变.
+        /// </summary>
+        public static string O_FullscreenBackground_Gradient {
+            get {
+                return ResourceManager.GetString("O_FullscreenBackground_Gradient", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 图片.
+        /// </summary>
+        public static string O_FullscreenBackground_Image {
+            get {
+                return ResourceManager.GetString("O_FullscreenBackground_Image", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to 打字机速度.
         /// </summary>

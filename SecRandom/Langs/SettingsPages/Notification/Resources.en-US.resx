@@ -57,8 +57,12 @@
   <data name="S_Fullscreen_Preview_D"><value>Play the fullscreen result once with sample data; nothing is recorded</value></data>
   <data name="O_NotificationService_Fullscreen"><value>SecRandom Fullscreen Notifications</value></data>
   <data name="C_Cancel"><value>Cancel</value></data>
-  <data name="S_Fullscreen_BackgroundMode"><value>Background source</value></data>
+  <data name="S_Fullscreen_BackgroundMode"><value>Background style</value></data>
   <data name="S_Fullscreen_BackgroundMode_D"><value>Choose the app theme, a solid color, a gradient, or a custom image</value></data>
+  <data name="O_FullscreenBackground_Theme"><value>Follow theme</value></data>
+  <data name="O_FullscreenBackground_Solid"><value>Solid color</value></data>
+  <data name="O_FullscreenBackground_Gradient"><value>Gradient</value></data>
+  <data name="O_FullscreenBackground_Image"><value>Image</value></data>
 
   <data name="S_Fullscreen_ThemeBackgroundOpacity"><value>Theme background opacity</value></data>
   <data name="S_Fullscreen_ThemeBackgroundOpacity_D"><value>Set the opacity of the theme background; 0% shows the desktop</value></data>

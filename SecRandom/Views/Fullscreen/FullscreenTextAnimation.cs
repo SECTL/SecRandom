@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -11,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using SecRandom.Core.Models.Notification;
 
 namespace SecRandom.Views.Fullscreen;
@@ -29,8 +29,14 @@ internal readonly record struct FullscreenResultLine(string Prefix, string Resul
 /// </summary>
 /// <remarks>
 ///     <para>
-///         逐字动画完全手写在 UI 线程的帧循环里（与 <c>DrawAnimationHelper.AnimateAsync</c> 同一范式），
-///         不使用 Avalonia 声明式 <c>Animation</c>：字符数是运行期才知道的，声明式动画无法表达。
+///         打字机不是"边吐字边往文框里塞字符串"：整段文字在**第一帧就全部排进版式**，
+///         每个文本元素独占一个 <see cref="Run" />，只是还没上色（透明前景）。
+///         逐字显示做的事情是把字形染成正文色，所以换行、居中、行高从第一帧到最后一帧完全不变，
+///         已经显示的字绝不会被后加的字推着左右乱走——这是旧实现"看起来一抖一抖"的主因。
+///     </para>
+///     <para>
+///         吐字节奏由**渲染帧**驱动（见 <see cref="FrameTicker" />），不是 <see cref="Task.Delay(int)" />：
+///         线程池定时器的 15.6ms 粒度会把"每字间隔"向上取整，实际节奏在 47ms/63ms 之间来回跳。
 ///     </para>
 ///     <para>
 ///         文本按 **grapheme**（文本元素）切分，避免拆坏 emoji、代理对与组合字符。
@@ -43,21 +49,6 @@ internal readonly record struct FullscreenResultLine(string Prefix, string Resul
 /// </remarks>
 internal static class FullscreenTextAnimation
 {
-    /// <summary>逐字循环的最短等待：字已经到期时立刻回到循环顶部补字。</summary>
-    private const int MinCharacterDelayMilliseconds = 1;
-
-    /// <summary>
-    ///     逐字循环的最长等待：防止设置被写坏后一次睡太久，取消/关窗的响应也更及时。
-    ///     每次唤醒只处理"已经到期"的字，所以等待变短不会多吐字。
-    /// </summary>
-    private const int MaxCharacterDelayMilliseconds = 250;
-
-    /// <summary>
-    ///     结果文字列宽未知（调用方没给出舞台宽度）时的兜底：<c>0</c> 表示不做固定列宽，
-    ///     文本框按内容自适应，行为与旧实现一致。
-    /// </summary>
-    private const double NoColumnWidth = 0;
-
     /// <summary>每秒字数下限，防止设置被写坏后间隔变成无穷大。</summary>
     private const int MinCharactersPerSecond = 1;
 
@@ -66,6 +57,26 @@ internal static class FullscreenTextAnimation
 
     /// <summary>结果帧相对正文字号的倍率。</summary>
     private const double ResultFontScale = 1.6;
+
+    /// <summary>结果文字列宽未知（调用方没给出舞台宽度）时的兜底：<c>0</c> 表示不做固定列宽。</summary>
+    private const double NoColumnWidth = 0;
+
+    /// <summary>
+    ///     拿不到渲染帧时的兜底节拍（毫秒）：只有在宿主还没挂进窗口、或平台不给帧回调时才走这条路径。
+    /// </summary>
+    private const int FallbackTickMilliseconds = 16;
+
+    /// <summary>
+    ///     帧回调的兜底周期（毫秒）：窗口被遮住、渲染循环停摆时帧回调可能长时间不来，
+    ///     这个慢速定时器负责让动画继续往前走，宁可节奏粗一点也不能永远卡住。
+    /// </summary>
+    private const int StallGuardMilliseconds = 100;
+
+    /// <summary>还没上色的字形颜色：占位但不显形（不透明度 0 也照常参与排版）。</summary>
+    private static readonly IBrush TransparentInk = Brushes.Transparent;
+
+    /// <summary>结果之间的分隔符：全角空格，比逗号中性，也不会在结尾留下标点。</summary>
+    private const string SeparatorText = "　　";
 
     /// <summary>
     ///     把快照渲染成一行行文案。多人结果时前段只出现在第一行、后段只出现在最后一行。
@@ -122,9 +133,6 @@ internal static class FullscreenTextAnimation
 
     /// <summary>结果帧文本：就是结果本身（高亮由 Run 的字号/字重/颜色负责）。</summary>
     public static string BuildResultFrame(string? result) => result ?? string.Empty;
-
-    /// <summary>结果之间的分隔符：全角空格，比逗号中性，也不会在结尾留下标点。</summary>
-    private const string SeparatorText = "　　";
 
     /// <summary>
     ///     直接在 <paramref name="host" /> 里铺成**一段连续文字**（Direct），或作为网格的兜底结果。
@@ -204,52 +212,38 @@ internal static class FullscreenTextAnimation
         host.Children.Clear();
         var bodyBrush = new SolidColorBrush(bodyColor);
         var accentBrush = new SolidColorBrush(accentColor);
-        var cursors = new List<TypewriterCursor>(lines.Count * 3);
         var block = CreateFlowingBlock(bodyFontSize, bodyBrush, textColumnWidth);
+        var cursors = new List<TypewriterCursor>(lines.Count * 3);
 
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
-            var prefixText = line.Prefix ?? string.Empty;
-            var resultText = BuildResultFrame(line.Result);
-
-            var prefixRun = CreateRun(bodyFontSize, FontWeight.Normal, bodyBrush);
-            prefixRun.Text = prefixText;
-            block.Inlines?.Add(prefixRun);
-            cursors.Add(TypewriterCursor.ForText(prefixRun, prefixText));
+            cursors.Add(AppendTypedText(block, line.Prefix, bodyFontSize, FontWeight.Normal, bodyBrush));
 
             // 头像先占位：整段文字连续排布，不能等吐完再插，否则会整段重排。
             AddAvatarInline(block, avatars, index);
 
-            var resultRun = CreateRun(bodyFontSize * ResultFontScale, FontWeight.SemiBold, accentBrush);
-            resultRun.Text = resultText;
-            block.Inlines?.Add(resultRun);
             // 结果帧整体一次性出现，所以只占一个"字"的节奏。
-            cursors.Add(TypewriterCursor.ForWhole(resultRun, resultText));
+            cursors.Add(AppendWholeText(
+                block,
+                BuildResultFrame(line.Result),
+                bodyFontSize * ResultFontScale,
+                FontWeight.SemiBold,
+                accentBrush));
 
             if (index < lines.Count - 1)
-            {
-                var separatorRun = CreateSeparatorRun(bodyFontSize, bodyBrush);
-                block.Inlines?.Add(separatorRun);
-                cursors.Add(TypewriterCursor.ForText(separatorRun, SeparatorText));
-            }
+                cursors.Add(AppendTypedText(block, SeparatorText, bodyFontSize * 0.9, FontWeight.Normal, bodyBrush));
 
             if (!string.IsNullOrEmpty(line.Suffix))
-            {
-                var suffixRun = CreateRun(bodyFontSize, FontWeight.Normal, bodyBrush);
-                suffixRun.Text = line.Suffix;
-                block.Inlines?.Add(suffixRun);
-                cursors.Add(TypewriterCursor.ForText(suffixRun, line.Suffix));
-            }
+                cursors.Add(AppendTypedText(block, line.Suffix, bodyFontSize, FontWeight.Normal, bodyBrush));
         }
 
-        // 先用"整段文字"把最终高度量出来，再把文字退回空：从第一帧起文本框就是最终尺寸，
-        // 吐字过程中就不会重新换行、重新居中，也不会因为多出一行把已经显示的字顶上去。
-        AddTypingBlock(host, block, cursors);
+        // 整段文字一次性挂上去：版式（换行、行高、居中）立刻就是最终形态，动画期间不再变化。
+        host.Children.Add(block);
 
         var totalUnits = 0;
         foreach (var cursor in cursors)
-            totalUnits += cursor.Steps.Length;
+            totalUnits += cursor.Length;
 
         if (totalUnits == 0)
         {
@@ -259,35 +253,44 @@ internal static class FullscreenTextAnimation
         }
 
         var perSecond = Math.Clamp(charactersPerSecond, MinCharactersPerSecond, MaxCharactersPerSecond);
-        var stopwatch = Stopwatch.StartNew();
+        var clock = Stopwatch.StartNew();
         var revealed = 0;
         var cursorIndex = 0;
-        try
+        var finished = false;
+
+        // 用真实经过的时间换算"应该已经吐了多少字"：帧间隔抖动不会累积成速度偏差。
+        void RevealDue()
         {
-            while (revealed < totalUnits)
+            var due = Math.Min(totalUnits, (int)(clock.Elapsed.TotalSeconds * perSecond) + 1);
+            while (revealed < due)
             {
-                // 用真实经过的时间换算"应该已经吐了多少字"：Task.Delay 的抖动不会累积成速度偏差。
-                var due = Math.Min(totalUnits, (int)(stopwatch.Elapsed.TotalSeconds * perSecond) + 1);
-                while (revealed < due)
-                {
-                    while (cursorIndex < cursors.Count && cursors[cursorIndex].Done)
-                        cursorIndex++;
-                    if (cursorIndex >= cursors.Count)
-                        break;
-
-                    cursors[cursorIndex].RevealNext();
-                    revealed++;
-                }
-
-                if (revealed >= totalUnits)
+                while (cursorIndex < cursors.Count && cursors[cursorIndex].Done)
+                    cursorIndex++;
+                if (cursorIndex >= cursors.Count)
                     break;
 
-                // 睡到下一个字真正到期为止，而不是死循环式地每 16ms 空转：每秒字数低的时候
-                // 空转不产出画面，却会反复占用 UI 线程的派发时隙，并把吐字节奏压在帧边界上。
-                var nextDueMilliseconds = revealed / (double)perSecond * 1000.0;
-                var waitMilliseconds = nextDueMilliseconds - stopwatch.Elapsed.TotalMilliseconds;
-                var delayMilliseconds = WaitMilliseconds(waitMilliseconds);
-                await Task.Delay(delayMilliseconds, cancellationToken);
+                cursors[cursorIndex].RevealNext();
+                revealed++;
+            }
+
+            if (revealed >= totalUnits)
+                finished = true;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(host);
+        using var ticker = topLevel is null ? null : new FrameTicker(topLevel);
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                RevealDue();
+                if (finished)
+                    break;
+
+                if (ticker is null)
+                    await Task.Delay(FallbackTickMilliseconds, cancellationToken);
+                else
+                    await ticker.TickAsync(cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -303,40 +306,9 @@ internal static class FullscreenTextAnimation
         InvokeCue(completedCue);
     }
 
-    private static void InvokeCue(Action? cue)
-    {
-        try
-        {
-            cue?.Invoke();
-        }
-        catch
-        {
-            // 语音回调失败绝不能影响结果呈现。
-        }
-    }
-
-    private static void RevealAll(List<TypewriterCursor> cursors)
-    {
-        foreach (var cursor in cursors)
-            cursor.RevealAll();
-    }
-
-    /// <summary>把"还有多久到下一个字"换算成可以交给 <see cref="Task.Delay(int, CancellationToken)" /> 的毫秒数。</summary>
-    private static int WaitMilliseconds(double waitMilliseconds)
-    {
-        if (!double.IsFinite(waitMilliseconds) || waitMilliseconds <= 0)
-            return MinCharacterDelayMilliseconds;
-
-        return (int)Math.Clamp(
-            Math.Ceiling(waitMilliseconds),
-            MinCharacterDelayMilliseconds,
-            MaxCharacterDelayMilliseconds);
-    }
-
     /// <summary>整段连续文字的文本框：按固定列宽自动换行、居中排版（多人结果不再一人一行）。</summary>
     /// <remarks>
-    ///     列宽固定是这套动画的性能前提：文本框尺寸不再随吐字变化，父级不必每帧重新测量/重新居中，
-    ///     已经显示的换行也不会因为多一个字而重排。
+    ///     列宽固定是这套动画的性能前提：文本框尺寸不随吐字变化，父级不必重新测量/重新居中。
     /// </remarks>
     private static TextBlock CreateFlowingBlock(
         double bodyFontSize,
@@ -358,60 +330,61 @@ internal static class FullscreenTextAnimation
         return block;
     }
 
-    /// <summary>
-    ///     把打字机文本框放进一个"最终尺寸"的固定画框里，然后清空文字准备逐字显示。
-    /// </summary>
-    /// <remarks>
-    ///     画框高度用整段文字量出来的最终高度：文字从画框顶部开始生长，框本身既不增高也不居中漂移，
-    ///     所以已显示的字符在整段动画里一动不动。测量失败（例如字体还没就绪）时退回旧的
-    ///     内容自适应高度——画面仍然正确，只是行数变化时会有轻微上移。
-    /// </remarks>
-    private static void AddTypingBlock(StackPanel host, TextBlock block, List<TypewriterCursor> cursors)
+    /// <summary>逐字显示的一段文本：每个文本元素一个 Run，先透明排进版式，显示时再染色。</summary>
+    private static TypewriterCursor AppendTypedText(
+        TextBlock block,
+        string? text,
+        double fontSize,
+        FontWeight weight,
+        IBrush ink)
     {
-        // 先挂到真实宿主里再量：文本框只有在窗口里才继承到实际字体（MiSans），
-        // 脱离窗口用 DesiredSize 量出来的行高和渲染时可能对不上，最后一行就会被啃掉或留白。
-        host.Children.Add(block);
+        var elements = SplitTextElements(text ?? string.Empty);
+        if (elements.Length == 0)
+            return TypewriterCursor.Empty;
 
-        var finalHeight = MeasureAttachedHeight(host, block);
-        if (finalHeight > 0)
+        var runs = new List<Run>(elements.Length);
+        foreach (var element in elements)
         {
-            host.Children.Remove(block);
-            block.VerticalAlignment = VerticalAlignment.Top;
-            var frame = new Panel { Height = finalHeight };
-            if (double.IsFinite(block.Width) && block.Width > 0)
-                frame.Width = block.Width;
-            frame.Children.Add(block);
-            host.Children.Add(frame);
+            var run = CreateInkRun(fontSize, weight, element);
+            block.Inlines?.Add(run);
+            runs.Add(run);
         }
 
-        foreach (var cursor in cursors)
-            cursor.Reset();
+        return new TypewriterCursor(runs, ink);
     }
 
-    /// <summary>量出文本框在真实宿主里排版后的高度；列宽未知或量不出来时返回 <c>0</c>。</summary>
-    /// <remarks>测量失败只意味着退回"内容自适应高度"，画面仍然正确，只是行数变化时会有轻微上移。</remarks>
-    private static double MeasureAttachedHeight(StackPanel host, TextBlock block)
+    /// <summary>整体一次性显示的一段文本（结果帧）：一个 Run 装整句，显示时整句一起上色。</summary>
+    private static TypewriterCursor AppendWholeText(
+        TextBlock block,
+        string text,
+        double fontSize,
+        FontWeight weight,
+        IBrush ink)
     {
-        if (!double.IsFinite(block.Width) || block.Width <= 0)
-            return 0;
+        if (string.IsNullOrEmpty(text))
+            return TypewriterCursor.Empty;
 
+        var run = CreateInkRun(fontSize, weight, text);
+        block.Inlines?.Add(run);
+        return new TypewriterCursor([run], ink);
+    }
+
+    private static void InvokeCue(Action? cue)
+    {
         try
         {
-            // 跑一次布局把文本框真正排出来（含继承字体/换行），读它的实际高度。
-            host.UpdateLayout();
-            var height = block.Bounds.Height;
-            if (double.IsFinite(height) && height > 0)
-                return height;
-
-            // 布局还没跑起来（例如预览窗口尚未显示）时退回直接测量。
-            block.Measure(new Size(block.Width, double.PositiveInfinity));
-            height = block.DesiredSize.Height;
-            return double.IsFinite(height) && height > 0 ? height : 0;
+            cue?.Invoke();
         }
         catch
         {
-            return 0;
+            // 语音回调失败绝不能影响结果呈现。
         }
+    }
+
+    private static void RevealAll(List<TypewriterCursor> cursors)
+    {
+        foreach (var cursor in cursors)
+            cursor.RevealAll();
     }
 
     /// <summary>每个成员的分隔符：小一号的正文色，只负责把相邻结果拉开。</summary>
@@ -451,71 +424,119 @@ internal static class FullscreenTextAnimation
             Foreground = foreground
         };
 
-    /// <summary>按文本元素切分，返回每一步累加后的完整文本（逐帧直接赋值，避免每帧重拼字符串）。</summary>
-    private static string[] BuildCumulativeSteps(string text)
+    /// <summary>先不上色的 Run：文字已经在版式里占好位置，只是前景透明看不见。</summary>
+    private static Run CreateInkRun(double fontSize, FontWeight weight, string text)
+        => new()
+        {
+            Text = text,
+            FontSize = fontSize,
+            FontWeight = weight,
+            Foreground = TransparentInk
+        };
+
+    /// <summary>把一个字符串切成文本元素（grapheme），emoji/代理对/组合字符都不会被拆坏。</summary>
+    private static string[] SplitTextElements(string text)
     {
         if (string.IsNullOrEmpty(text))
             return [];
 
-        var starts = StringInfo.ParseCombiningCharacters(text);
-        var steps = new string[starts.Length];
-        var builder = new StringBuilder(text.Length);
-        for (var index = 0; index < starts.Length; index++)
-        {
-            var start = starts[index];
-            var end = index + 1 < starts.Length ? starts[index + 1] : text.Length;
-            builder.Append(text, start, end - start);
-            steps[index] = builder.ToString();
-        }
+        var elements = new List<string>(text.Length);
+        var enumerator = StringInfo.GetTextElementEnumerator(text);
+        while (enumerator.MoveNext())
+            elements.Add(enumerator.GetTextElement());
 
-        return steps;
+        return elements.ToArray();
     }
 
-    /// <summary>一行里的一段文本的逐字进度。</summary>
+    /// <summary>一段文本的逐字进度：每个文本元素一个透明 Run，显示即染色。</summary>
+    /// <remarks>
+    ///     只改前景色、不改文字，<see cref="TextBlock" /> 的重排版结果与上一帧完全相同，
+    ///     所以已经出现的字不会移动，整个动画期间画面是"在原地一个个亮起来"。
+    /// </remarks>
     private sealed class TypewriterCursor
     {
-        private Run? _run;
+        public static readonly TypewriterCursor Empty = new([], Brushes.Transparent);
 
-        public string[] Steps { get; private init; } = [];
+        private readonly IReadOnlyList<Run> _runs;
+        private readonly IBrush _ink;
+
+        public TypewriterCursor(IReadOnlyList<Run> runs, IBrush ink)
+        {
+            _runs = runs;
+            _ink = ink;
+        }
+
+        /// <summary>这一段占多少个"吐字节奏"。</summary>
+        public int Length => _runs.Count;
+
         public int Position { get; private set; }
-        public bool Done => Position >= Steps.Length;
 
-        public static TypewriterCursor ForText(Run run, string text) => new()
-        {
-            _run = run,
-            Steps = BuildCumulativeSteps(text)
-        };
-
-        public static TypewriterCursor ForWhole(Run run, string text) => new()
-        {
-            _run = run,
-            Steps = string.IsNullOrEmpty(text) ? [] : [text]
-        };
+        public bool Done => Position >= _runs.Count;
 
         public void RevealNext()
         {
-            if (_run is null || Done)
+            if (Done)
                 return;
 
-            _run.Text = Steps[Position];
+            _runs[Position].Foreground = _ink;
             Position++;
-        }
-
-        /// <summary>把文字退回空、进度归零：量完最终高度、开始逐字显示之前调用。</summary>
-        public void Reset()
-        {
-            Position = 0;
-            if (_run is not null)
-                _run.Text = string.Empty;
         }
 
         public void RevealAll()
         {
-            if (_run is null || Steps.Length == 0)
-                return;
+            for (var index = 0; index < _runs.Count; index++)
+                _runs[index].Foreground = _ink;
 
-            _run.Text = Steps[^1];
-            Position = Steps.Length;
+            Position = _runs.Count;
         }
+    }
+
+    /// <summary>
+    ///     按渲染帧推进的节拍器：每次 <see cref="TickAsync" /> 等到下一次绘制帧再返回。
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         吐字必须对齐到真正的绘制帧：<see cref="Task.Delay(int, CancellationToken)" /> 依赖线程池定时器，
+    ///         15.6ms 的粒度会把等待时间向上取整，每字间隔在 47ms / 63ms 之间来回跳，看起来就是"不顺"。
+    ///         帧驱动之后，每个字落在帧边界上，节奏误差不超过一帧。
+    ///     </para>
+    ///     <para>
+    ///         兜底：窗口被遮住时渲染循环可能停摆，帧回调迟迟不来，所以另挂一个慢速
+    ///         <see cref="DispatcherTimer" />，它会把当前等待直接放行，动画绝不会永远停在半句上。
+    ///     </para>
+    /// </remarks>
+    private sealed class FrameTicker : IDisposable
+    {
+        private readonly TopLevel _topLevel;
+        private readonly DispatcherTimer _stallGuard;
+        private TaskCompletionSource? _pending;
+
+        public FrameTicker(TopLevel topLevel)
+        {
+            _topLevel = topLevel;
+            _stallGuard = new DispatcherTimer(
+                TimeSpan.FromMilliseconds(StallGuardMilliseconds),
+                DispatcherPriority.Normal,
+                (_, _) => _pending?.TrySetResult());
+            _stallGuard.Start();
+        }
+
+        public async Task TickAsync(CancellationToken cancellationToken)
+        {
+            var completion = new TaskCompletionSource(TaskCreationOptions.None);
+            _pending = completion;
+            try
+            {
+                using var registration = cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken));
+                _topLevel.RequestAnimationFrame(_ => completion.TrySetResult());
+                await completion.Task;
+            }
+            finally
+            {
+                _pending = null;
+            }
+        }
+
+        public void Dispose() => _stallGuard.Stop();
     }
 }

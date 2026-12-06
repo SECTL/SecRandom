@@ -57,8 +57,12 @@
   <data name="S_Fullscreen_Preview_D"><value>サンプル結果で一度だけ再生します。記録は残りません</value></data>
   <data name="O_NotificationService_Fullscreen"><value>SecRandom 全画面通知</value></data>
   <data name="C_Cancel"><value>キャンセル</value></data>
-  <data name="S_Fullscreen_BackgroundMode"><value>背景ソース</value></data>
+  <data name="S_Fullscreen_BackgroundMode"><value>背景スタイル</value></data>
   <data name="S_Fullscreen_BackgroundMode_D"><value>テーマに従う、単色、グラデーション、カスタム画像から選択</value></data>
+  <data name="O_FullscreenBackground_Theme"><value>テーマに従う</value></data>
+  <data name="O_FullscreenBackground_Solid"><value>単色</value></data>
+  <data name="O_FullscreenBackground_Gradient"><value>グラデーション</value></data>
+  <data name="O_FullscreenBackground_Image"><value>画像</value></data>
 
   <data name="S_Fullscreen_ThemeBackgroundOpacity"><value>テーマ背景の不透明度</value></data>
   <data name="S_Fullscreen_ThemeBackgroundOpacity_D"><value>テーマ背景の不透明度を調整します（0% でデスクトップを表示）</value></data>

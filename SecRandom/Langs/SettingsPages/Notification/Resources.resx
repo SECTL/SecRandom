@@ -341,10 +341,22 @@
     <value>取消</value>
   </data>
   <data name="S_Fullscreen_BackgroundMode" xml:space="preserve">
-    <value>背景来源</value>
+    <value>背景样式</value>
   </data>
   <data name="S_Fullscreen_BackgroundMode_D" xml:space="preserve">
     <value>选择跟随主题、纯色、渐变或自定义图片</value>
+  </data>
+  <data name="O_FullscreenBackground_Theme" xml:space="preserve">
+    <value>跟随主题</value>
+  </data>
+  <data name="O_FullscreenBackground_Solid" xml:space="preserve">
+    <value>纯色</value>
+  </data>
+  <data name="O_FullscreenBackground_Gradient" xml:space="preserve">
+    <value>渐变</value>
+  </data>
+  <data name="O_FullscreenBackground_Image" xml:space="preserve">
+    <value>图片</value>
   </data>
 
   <data name="S_Fullscreen_ThemeBackgroundOpacity" xml:space="preserve"><value>主题背景不透明度</value></data>

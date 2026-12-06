@@ -38,8 +38,8 @@
             <Border x:Name="EdgeLeft" Width="6" HorizontalAlignment="Left" IsVisible="False" IsHitTestVisible="False" />
             <Border x:Name="EdgeRight" Width="6" HorizontalAlignment="Right" IsVisible="False" IsHitTestVisible="False" />
 
-            <!-- 内容层 -->
-            <Grid Margin="56,40,56,36" RowDefinitions="Auto,*,Auto">
+            <!-- 内容层：左右只留 40，正文才不会被挤在中间一条（列宽由后台按舞台宽度算出）。 -->
+            <Grid Margin="40,32,40,28" RowDefinitions="Auto,*,Auto">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                     <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
                         <TextBlock x:Name="ScopeText" FontSize="22" Foreground="#CCFFFFFF" />
@@ -73,8 +73,9 @@
                     <Panel x:Name="AnimationHost" IsVisible="False" />
 
                     <!-- 结果层：Direct/打字机结果，以及网格落定后的结果文案。 -->
+                    <!-- 不再写 MaxWidth：列宽由 ResolveResultColumnWidth 按舞台宽度给出，写死上限会把它再夹窄一次。 -->
                     <StackPanel x:Name="ResultHost" IsVisible="False" Spacing="18"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="1600" />
+                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
 
                 <TextBlock x:Name="RemainingText" Grid.Row="2" FontSize="20" Foreground="#B3FFFFFF"
