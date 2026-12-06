@@ -15,4 +15,29 @@
         <value>学習を始める</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>前へ</value></data>
+    <data name="C_MoreResources" xml:space="preserve">
+        <value>その他の学習リソース</value>
+    </data>
+    <data name="C_MoreResources_D" xml:space="preserve">
+        <value>ブラウザーでオンラインドキュメントや動画チュートリアルを開く</value>
+    </data>
+    <data name="C_VideosLink" xml:space="preserve"><value>動画チュートリアル</value></data>
+    <data name="C_ResetProgress" xml:space="preserve">
+        <value>ガイド記録をリセット</value>
+    </data>
+    <data name="C_ResetProgress_D" xml:space="preserve">
+        <value>すべてのガイド章の完了記録を消去します。ウェルカムツアーとページの自動ガイドが再び再生されます。</value>
+    </data>
+    <data name="C_Reset" xml:space="preserve"><value>リセット</value></data>
+    <data name="C_ResetProgress_Done" xml:space="preserve"><value>ガイド記録をリセットしました</value></data>
+    <data name="C_DisableTutorials" xml:space="preserve">
+        <value>すべてのチュートリアルを無効化</value>
+    </data>
+    <data name="C_DisableTutorials_D" xml:space="preserve">
+        <value>有効にすると、ウェルカムツアーや初回ページ訪問時のガイドを含むすべての自動再生がオフになります。このページからの手動再生は影響を受けません。</value>
+    </data>
+    <data name="M_ResetProgress_Confirm" xml:space="preserve">
+        <value>すべてのガイド章の完了記録を消去し、ウェルカムツアーとページの自動ガイドが再び再生されます。リセットしますか？</value>
+    </data>
+    <data name="C_Cancel" xml:space="preserve"><value>キャンセル</value></data>
 </root>

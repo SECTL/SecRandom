@@ -3,10 +3,39 @@
              xmlns:fa="using:FluentAvalonia.UI.Controls"
              xmlns:local="using:SecRandom.Views.SettingsPages.Tutorial"
              xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Tutorial"
+             xmlns:lc="clr-namespace:SecRandom.Langs.Common"
              x:Class="SecRandom.Views.SettingsPages.Tutorial.TutorialSettingsPage"
              x:DataType="local:TutorialSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
+                           Text="{x:Static lr:Resources.C_MoreResources}" />
+                <fa:FASettingsExpander Header="{x:Static lr:Resources.C_MoreResources}"
+                                       Description="{x:Static lr:Resources.C_MoreResources_D}">
+                    <fa:FASettingsExpander.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{x:Static lc:Resources.Menu_TutorialDocs}"
+                                    Click="OpenDocsLink_OnClick" />
+                            <Button Content="{x:Static lr:Resources.C_VideosLink}"
+                                    Click="OpenVideosLink_OnClick" />
+                        </StackPanel>
+                    </fa:FASettingsExpander.Footer>
+                </fa:FASettingsExpander>
+                <fa:FASettingsExpander Header="{x:Static lr:Resources.C_DisableTutorials}"
+                                       Description="{x:Static lr:Resources.C_DisableTutorials_D}">
+                    <fa:FASettingsExpander.Footer>
+                        <ToggleSwitch x:Name="DisableTutorialsToggle" />
+                    </fa:FASettingsExpander.Footer>
+                </fa:FASettingsExpander>
+                <fa:FASettingsExpander Header="{x:Static lr:Resources.C_ResetProgress}"
+                                       Description="{x:Static lr:Resources.C_ResetProgress_D}">
+                    <fa:FASettingsExpander.Footer>
+                        <Button Content="{x:Static lr:Resources.C_Reset}"
+                                Click="ResetGuideProgress_OnClick" />
+                    </fa:FASettingsExpander.Footer>
+                </fa:FASettingsExpander>
+            </StackPanel>
             <StackPanel Spacing="4">
                 <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
                            Text="{x:Static lr:Resources.C_UsingSecRandom}" />

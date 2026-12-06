@@ -15,4 +15,29 @@
         <value>开始学习</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>上一条</value></data>
+    <data name="C_MoreResources" xml:space="preserve">
+        <value>更多教学资源</value>
+    </data>
+    <data name="C_MoreResources_D" xml:space="preserve">
+        <value>在浏览器中打开在线文档或视频教学</value>
+    </data>
+    <data name="C_VideosLink" xml:space="preserve"><value>视频教学</value></data>
+    <data name="C_ResetProgress" xml:space="preserve">
+        <value>重置引导记录</value>
+    </data>
+    <data name="C_ResetProgress_D" xml:space="preserve">
+        <value>清除所有引导章节的完成记录，欢迎引导和页面自动引导会重新播放</value>
+    </data>
+    <data name="C_Reset" xml:space="preserve"><value>重置</value></data>
+    <data name="C_ResetProgress_Done" xml:space="preserve"><value>已重置引导记录</value></data>
+    <data name="C_DisableTutorials" xml:space="preserve">
+        <value>完全禁用教程</value>
+    </data>
+    <data name="C_DisableTutorials_D" xml:space="preserve">
+        <value>开启后不再自动弹出任何引导（含欢迎引导和首次进入页面时的引导）；此处手动播放章节不受影响</value>
+    </data>
+    <data name="M_ResetProgress_Confirm" xml:space="preserve">
+        <value>将清除所有引导章节的完成记录，欢迎引导和页面自动引导会重新播放。确定要重置吗？</value>
+    </data>
+    <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
 </root>

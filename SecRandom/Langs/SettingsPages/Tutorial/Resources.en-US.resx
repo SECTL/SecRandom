@@ -15,4 +15,29 @@
         <value>Start lesson</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>Previous</value></data>
+    <data name="C_MoreResources" xml:space="preserve">
+        <value>More learning resources</value>
+    </data>
+    <data name="C_MoreResources_D" xml:space="preserve">
+        <value>Open the online documentation or video tutorials in your browser</value>
+    </data>
+    <data name="C_VideosLink" xml:space="preserve"><value>Video tutorials</value></data>
+    <data name="C_ResetProgress" xml:space="preserve">
+        <value>Reset guide progress</value>
+    </data>
+    <data name="C_ResetProgress_D" xml:space="preserve">
+        <value>Clear the completion records of all guide lessons. The welcome tour and page auto-guides will play again.</value>
+    </data>
+    <data name="C_Reset" xml:space="preserve"><value>Reset</value></data>
+    <data name="C_ResetProgress_Done" xml:space="preserve"><value>Guide progress has been reset</value></data>
+    <data name="C_DisableTutorials" xml:space="preserve">
+        <value>Disable all tutorials</value>
+    </data>
+    <data name="C_DisableTutorials_D" xml:space="preserve">
+        <value>When enabled, no guide plays automatically (including the welcome tour and first-visit page guides); manual playback from this page is unaffected</value>
+    </data>
+    <data name="M_ResetProgress_Confirm" xml:space="preserve">
+        <value>This clears the completion records of all guide lessons; the welcome tour and page auto-guides will play again. Reset now?</value>
+    </data>
+    <data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

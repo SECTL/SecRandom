@@ -228,6 +228,24 @@ public partial class GuideService : ObservableObject, IGuideService
         PlayNotCompletedCore(paths);
     }
 
+    /// <summary>
+    ///     用户进入某个设置页时自动播放对应章节：只在该章节未完成时触发，
+    ///     需先完成欢迎引导（避免拒绝欢迎引导的用户仍被打扰），且受全局禁用开关控制。
+    /// </summary>
+    public void BeginGuideForSettingsPage(string pageId)
+    {
+        if (!GetIsGuideCompleted("welcome/main"))
+            return;
+
+        var path = IGuideService.RegisteredGuidePacks.SelectMany(pack => pack.Topics)
+            .SelectMany(topic => topic.Steps
+                .Where(step => step.Host == "SettingsView" && step.Page == pageId && IsStepAvailable(step))
+                .Select(step => $"{topic.Id}/{step.Id}"))
+            .FirstOrDefault(candidate => !GetIsGuideCompleted(candidate));
+        if (path is not null)
+            BeginNotCompletedGuides(path);
+    }
+
     public void StopGuide()
     {
         CleanupCurrentLine();
