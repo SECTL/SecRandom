@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -41,9 +41,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     private MoreSettingsConfig? _moreSettings;
 
     [ObservableProperty] private int _selectedStep;
-    [ObservableProperty] private bool _acceptedVerificationNotice;
-    [ObservableProperty] private bool _acceptedPrivacyPolicy;
-    [ObservableProperty] private bool _acceptedGpl;
     [ObservableProperty] private string _selectedStudentListName = string.Empty;
     [ObservableProperty] private string _selectedPrizeListName = string.Empty;
     [ObservableProperty] private bool _autostart;
@@ -67,7 +64,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         _catalogManager = catalogManager;
         Control = control;
         RefreshFromConfig();
-        SelectedStep = IsPrivacyPolicyOnly ? 1 : 0;
         RefreshStepMarks();
     }
 
@@ -87,63 +83,92 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public ObservableCollection<string> PrizeListNames { get; } = [];
     public int SelectedStudentListCount => _profileService.CurrentStudentList?.Students.Count ?? 0;
     public int SelectedPrizeListCount => _profileService.CurrentPrizeList?.Prizes.Count ?? 0;
-    public bool IsPrivacyPolicyOnly => _oobeService.IsPrivacyPolicyOnlyRequired();
-    public bool IsFullSetup => !IsPrivacyPolicyOnly;
-    public bool IsVerificationNoticeRequired => !IsPrivacyPolicyOnly ||
-                                                Basic.AcceptedVerificationNoticeVersion < FirstRunOobeService.CurrentVerificationNoticeVersion;
-    public bool IsWelcomeStep => !IsPrivacyPolicyOnly && SelectedStep == 0;
+    /// <summary>
+    ///     引导已经走完、只是合并后的条款版本前进了：这时只显示欢迎页确认一次条款，
+    ///     名单、抽奖、外观、桌面集成、集控和隐私都不再重复询问。
+    /// </summary>
+    public bool IsTermsOnly => _oobeService.IsTermsAcknowledgementRequired();
+    public bool IsFullSetup => !IsTermsOnly;
+    public bool IsWelcomeStep => SelectedStep == 0;
 
     /// <summary>
     ///     欢迎页的入场动画是纯装饰：低配模式（<see cref="IntroAnimationPolicy" />）关闭时
     ///     直接让内容可见，不要像旧版 <c>animated-intro</c> 那样留下 <c>Opacity=0</c> 的残影。
     /// </summary>
     public bool IsMotionEnabled => IntroAnimationPolicy.IsEnabled;
-    public bool HasPrevious => !IsPrivacyPolicyOnly && SelectedStep > 0;
-    public bool IsStatusVisible => HasPrevious || IsPrivacyPolicyOnly;
-    public bool IsCompletionActionVisible => HasPrevious || IsPrivacyPolicyOnly;
-    public bool IsFinalStep => IsPrivacyPolicyOnly || SelectedStep == StepCount - 1;
-    public string NextButtonText => IsWelcomeStep ? LR.C_Start : IsFinalStep ? LR.C_Finish : LR.C_Next;
+    public bool HasPrevious => IsFullSetup && SelectedStep > 0;
+
     /// <summary>
-    ///     正常流程里的步骤序号：欢迎页之外的第一步（名单页，索引 2）算第 1 步。
-    ///     索引 1 是只读的条款页，只在欢迎页点文字进去查看时出现，不占正常流程的步数，
-    ///     所以进度分母是 <c>StepCount - 2</c>。
+    ///     顶部步骤栏与底栏状态文字只在完整引导里出现：欢迎页没有「还差几步」，
+    ///     条款重确认流程也没有步骤可数。
     /// </summary>
-    private int ConfigStepNumber => SelectedStep <= 1 ? 1 : SelectedStep - 1;
-
-    public string StepProgress => IsPrivacyPolicyOnly
-        ? LR.C_LegalTitle
-        : string.Format(LR.M_StepProgress, ConfigStepNumber, StepCount - 2);
+    public bool IsStatusVisible => HasPrevious;
+    public bool IsCompletionActionVisible => HasPrevious;
 
     /// <summary>
-    ///     条款不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意，所以除最终确认外没有阻断点。
+    ///     整窗品牌底色（首屏与收尾页同款：窗口底色 + 强调色薄罩）只在首屏与
+    ///     完整引导的最后一页出现，中间的配置页保持 Mica 透底。
+    /// </summary>
+    public bool IsBrandStep => IsWelcomeStep || (IsFullSetup && SelectedStep == StepCount - 1);
+
+    /// <summary>
+    ///     顶部步骤栏从欢迎页起就常驻（完整引导时）：如果欢迎页收起这一行、翻到第一步再展开，
+    ///     顶部高度会突然变大把内容整体往下顶。常驻能让欢迎页 → 第一步的切换完全不动布局。
+    ///     欢迎页上「步骤 0/6」同时也是对整个流程长度的预告。
+    /// </summary>
+    public bool IsStepBarVisible => IsFullSetup;
+    public bool IsFinalStep => IsTermsOnly || SelectedStep == StepCount - 1;
+
+    /// <summary>
+    ///     欢迎页的主按钮：完整引导是「开始」（进入第一步），条款重确认是「完成」（确认后关闭）。
+    /// </summary>
+    public string NextButtonText => IsWelcomeStep
+        ? IsFullSetup ? LR.C_Start : LR.C_Finish
+        : IsFinalStep
+            ? LR.C_Finish
+            : LR.C_Next;
+
+    public string StepProgress => IsTermsOnly
+        ? string.Empty
+        : string.Format(LR.M_StepProgress, SelectedStep, StepCount - 1);
+
+    /// <summary>
+    ///     每个流程页章节头上的序号（"02 / 07"）。纯数字 + 斜杠，不涉及翻译，
+    ///     所以七页共用同一套版式而不必为它维护三份资源。
+    /// </summary>
+    public string StepHeroLabel => $"{SelectedStep:00} / {StepCount - 1:00}";
+
+    /// <summary>
+    ///     条款不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意合并后的条款，
+    ///     所以除最终确认外没有阻断点。
     /// </summary>
     public bool CanContinue => true;
-    public bool IsPrivacyPolicyStep => IsPrivacyPolicyOnly || SelectedStep == 1;
 
     /// <summary>
-    ///     轮播的步数（含欢迎页与完成页）。进度分母取 <c>StepCount - 1</c>，因为序号从 0 开始。
+    ///     轮播的步数（含欢迎页与收尾页）。
     /// </summary>
     /// <remarks>
-    ///     顺序固定：欢迎 → 法律 → 名单 → 抽奖 → 外观 → 桌面集成 → 集控 → 隐私 → 完成。
-    ///     集控排在这两页之间是有理由的：它和桌面集成同为"这台机器怎么接入"的本机设置
+    ///     顺序固定：欢迎 → 名单与抽奖 → 外观 → 桌面集成 → 集控 → 隐私 → 完成。
+    ///     抽奖不再单独一页：抽奖开关与奖池并进名单页，开关不开时奖池整块隐藏。
+    ///     条款不再是单独一页：欢迎页上的链接直接打开官网政策页，按下「开始」即确认。
+    ///     集控排在桌面集成与隐私之间是有理由的：它和桌面集成同为"这台机器怎么接入"的本机设置
     ///     （两者都不写 <c>settings.json</c>），而隐私是"本机往外发什么"，必须留在完成页之前
     ///     作为最后一项需要用户表态的内容。
     /// </remarks>
-    public int StepCount => 9;
-    public string PageTitle => IsPrivacyPolicyOnly ? LR.C_LegalTitle : LR.C_Title;
-    public string IntroText => IsPrivacyPolicyOnly ? LR.C_LegalDescription : LR.C_Intro;
+    public int StepCount => 7;
+    public string PageTitle => LR.C_Title;
 
     /// <summary>
     ///     顶部步骤条的段落集合：第 0 步是欢迎页（品牌页，没有顶部栏），
-    ///     所以段数取 <c>StepCount - 1</c>，与 <see cref="StepProgress" /> 的「步骤 x/8」分母一致。
+    ///     所以段数取 <c>StepCount - 1</c>，与 <see cref="StepProgress" /> 的「步骤 x/6」分母一致。
     /// </summary>
     public IReadOnlyList<OobeStepMark> StepMarks { get; private set; } = [];
 
     private void RefreshStepMarks()
     {
-        var marks = new OobeStepMark[StepCount - 2];
+        var marks = new OobeStepMark[StepCount - 1];
         for (var step = 1; step <= marks.Length; step++)
-            marks[step - 1] = new OobeStepMark(ConfigStepNumber > step, ConfigStepNumber == step);
+            marks[step - 1] = new OobeStepMark(SelectedStep > step, SelectedStep == step);
 
         StepMarks = marks;
         OnPropertyChanged(nameof(StepMarks));
@@ -159,14 +184,13 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         _configHandler.Data.VoiceSettings.EdgeTtsVoiceName = VoiceSettingsConfig.GetDefaultEdgeTtsVoiceName(language);
         _configHandler.Save();
         StatusMessage = string.Empty;
-        OnPropertyChanged(nameof(IsPrivacyPolicyOnly));
+        OnPropertyChanged(nameof(IsTermsOnly));
         OnPropertyChanged(nameof(IsFullSetup));
-        OnPropertyChanged(nameof(IsVerificationNoticeRequired));
-        OnPropertyChanged(nameof(IsPrivacyPolicyStep));
         OnPropertyChanged(nameof(IsStatusVisible));
+        OnPropertyChanged(nameof(IsStepBarVisible));
+        OnPropertyChanged(nameof(IsBrandStep));
         OnPropertyChanged(nameof(IsCompletionActionVisible));
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(IntroText));
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
         return true;
@@ -176,7 +200,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     {
         StatusMessage = string.Empty;
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(IntroText));
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
     }
@@ -184,19 +207,17 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     partial void OnSelectedStepChanged(int value)
     {
         OnPropertyChanged(nameof(IsWelcomeStep));
+        OnPropertyChanged(nameof(IsBrandStep));
         OnPropertyChanged(nameof(HasPrevious));
         OnPropertyChanged(nameof(IsFinalStep));
         OnPropertyChanged(nameof(IsStatusVisible));
         OnPropertyChanged(nameof(IsCompletionActionVisible));
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
+        OnPropertyChanged(nameof(StepHeroLabel));
         OnPropertyChanged(nameof(CanContinue));
         RefreshStepMarks();
     }
-
-    partial void OnAcceptedPrivacyPolicyChanged(bool value) => OnPropertyChanged(nameof(CanContinue));
-    partial void OnAcceptedGplChanged(bool value) => OnPropertyChanged(nameof(CanContinue));
-    partial void OnAcceptedVerificationNoticeChanged(bool value) => OnPropertyChanged(nameof(CanContinue));
 
     partial void OnSelectedStudentListNameChanged(string value)
     {
@@ -244,42 +265,17 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         if (!HasPrevious)
             return;
 
-        // 名单页（索引 2）的上一步回到欢迎页，而不是只读条款页。
-        SelectedStep = SelectedStep == 2 ? 0 : SelectedStep - 1;
+        // 第一步（名单页，索引 1）的上一步回到欢迎页。
+        SelectedStep = SelectedStep == 1 ? 0 : SelectedStep - 1;
     }
 
     /// <summary>
-    ///     欢迎页「开始」：视为已阅读并同意隐私政策与 GPLv3，直接进入名单页。
-    /// </summary>
-    public void StartFromWelcome()
-    {
-        AcceptedVerificationNotice = true;
-        AcceptedPrivacyPolicy = true;
-        AcceptedGpl = true;
-        StatusMessage = string.Empty;
-        SelectedStep = 2;
-    }
-
-    /// <summary>
-    ///     欢迎页「查看隐私政策与 GNU GPLv3」：切到只读条款页，看完可以直接返回欢迎页。
-    /// </summary>
-    public void ShowLegalPage()
-    {
-        StatusMessage = string.Empty;
-        SelectedStep = 1;
-    }
-
-    /// <summary>
-    ///     调试页重播 OOBE 前的状态复位：回到欢迎页（或仅法律声明页）并清空上一次的表态，
-    ///     让同一个单例 ViewModel 可以被反复完整地走一遍。
+    ///     调试页重播 OOBE 前的状态复位：回到欢迎页，让同一个单例 ViewModel 可以被反复完整地走一遍。
     /// </summary>
     public void PrepareForReplay()
     {
         RefreshFromConfig();
-        AcceptedVerificationNotice = false;
-        AcceptedPrivacyPolicy = false;
-        AcceptedGpl = false;
-        SelectedStep = IsPrivacyPolicyOnly ? 1 : 0;
+        SelectedStep = 0;
         StatusMessage = string.Empty;
     }
 
@@ -289,16 +285,15 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         if (IsFinalStep)
             return true;
 
-        // 欢迎页直接进入名单页：索引 1 的条款页是只读页，正常流程不经过它。
-        SelectedStep = SelectedStep == 0 ? 2 : SelectedStep + 1;
+        SelectedStep++;
         return true;
     }
 
     public async Task<bool> FinishAsync()
     {
-        // 不再逐条勾选：按下「完成」即视为已阅读并同意当前版本的隐私政策与 GPLv3，
-        // Complete() 会把三个已接受版本号一并落盘。
-        if (!IsPrivacyPolicyOnly && !ApplyDesktopIntegration())
+        // 条款不再单独一页、也不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意合并后的条款，
+        // Complete() 会落盘当前条款版本。
+        if (IsFullSetup && !ApplyDesktopIntegration())
             StatusMessage = LR.M_DesktopIntegrationFailed;
 
         _oobeService.Complete();
@@ -342,18 +337,18 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         Autostart = _basicSettings.Autostart;
         ExternalIntegration = _basicSettings.UrlProtocol;
         RefreshListSelectors();
-        if (IsPrivacyPolicyOnly)
-            SelectedStep = 1;
         OnPropertyChanged(nameof(Basic));
         OnPropertyChanged(nameof(PrivacySettings));
-        OnPropertyChanged(nameof(IsPrivacyPolicyOnly));
+        OnPropertyChanged(nameof(IsTermsOnly));
         OnPropertyChanged(nameof(IsFullSetup));
-        OnPropertyChanged(nameof(IsVerificationNoticeRequired));
-        OnPropertyChanged(nameof(IsPrivacyPolicyStep));
+        OnPropertyChanged(nameof(IsWelcomeStep));
+        OnPropertyChanged(nameof(HasPrevious));
+        OnPropertyChanged(nameof(IsFinalStep));
         OnPropertyChanged(nameof(IsStatusVisible));
         OnPropertyChanged(nameof(IsCompletionActionVisible));
         OnPropertyChanged(nameof(PageTitle));
-        OnPropertyChanged(nameof(IntroText));
+        OnPropertyChanged(nameof(NextButtonText));
+        OnPropertyChanged(nameof(StepProgress));
         OnPropertyChanged(nameof(Appearance));
         OnPropertyChanged(nameof(FloatingWindow));
         OnPropertyChanged(nameof(MoreSettings));

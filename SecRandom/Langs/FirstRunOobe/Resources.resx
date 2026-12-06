@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -8,22 +8,13 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="C_Title" xml:space="preserve"><value>SecRandom 初始设置</value></data>
-  <data name="C_Intro" xml:space="preserve"><value>先阅读可验证抽取须知，并完成必要的隐私政策与 GPLv3 确认；其余内容可随时在设置中调整</value></data>
   <data name="C_WelcomeGreeting" xml:space="preserve"><value>你好</value></data>
-  <data name="C_WelcomeLegalLink" xml:space="preserve"><value>查看隐私政策与 GNU GPLv3</value></data>
+  <data name="C_WelcomeLegalLink" xml:space="preserve"><value>隐私政策与开源许可</value></data>
   <data name="C_WelcomeTitle" xml:space="preserve"><value>欢迎使用 SecRandom</value></data>
-  <data name="C_WelcomeDescription" xml:space="preserve"><value>接下来将用几步完成首次设置；可验证抽取须知、隐私政策与 GPLv3 确认是必需的，名单、抽奖、外观、桌面集成和集控均可跳过，并可随时在设置中修改</value></data>
+  <data name="C_WelcomeCaption" xml:space="preserve"><value>从名单里，随机选中一个</value></data>
   <data name="C_Language" xml:space="preserve"><value>语言</value></data>
-  <data name="C_LegalTitle" xml:space="preserve"><value>隐私政策与开源许可</value></data>
-  <data name="C_LegalDescription" xml:space="preserve"><value>继续使用前，请先确认隐私政策与 GNU GPLv3，并阅读可验证抽取须知；完整正文已发布在官网，隐私选项默认开启，您可以在下方调整</value></data>
-  <data name="C_PrivacyPolicyTitle" xml:space="preserve"><value>SecRandom 隐私政策</value></data>
-  <data name="C_PrivacyPolicyAccept" xml:space="preserve"><value>我已阅读并同意 SecRandom 隐私政策</value></data>
-  <data name="C_GplTitle" xml:space="preserve"><value>GNU GPLv3</value></data>
-  <data name="C_GplAccept" xml:space="preserve"><value>我已阅读 GNU GPLv3 许可说明</value></data>
-  <data name="C_VerificationNoticeTitle" xml:space="preserve"><value>关于可验证抽取的须知</value></data>
-  <data name="C_VerificationNoticeAccept" xml:space="preserve"><value>我已阅读关于可验证抽取的须知</value></data>
-  <data name="C_DataTitle" xml:space="preserve"><value>导入或选择名单</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>可恢复已有的 SecRandom v3 数据，并选择或导入首次使用的点名名单；跳过不会影响后续使用</value></data>
+  <data name="C_DataTitle" xml:space="preserve"><value>名单与抽奖</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>可恢复已有的 SecRandom v3 数据，选择或导入点名名单，并决定是否启用抽奖；跳过不会影响后续使用</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>恢复已有数据</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>导入前会检查导出版本，只接受 v3 文件</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>导入 v3 设置</value></data>
@@ -91,7 +82,8 @@
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>匿名上报</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>停止上报</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>完成设置</value></data>
-  <data name="C_CompleteDescription" xml:space="preserve"><value>点击完成即可进入 SecRandom；条款已在欢迎页点开始时确认，名单、抽奖、外观、桌面集成、集控和隐私均可在设置中再次调整</value></data>
+  <data name="C_CompleteGreeting" xml:space="preserve"><value>一切就绪</value></data>
+  <data name="C_CompleteDescription" xml:space="preserve"><value>点「完成」进入 SecRandom；刚才的每一项设置之后都能在设置里调整</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>已配置项目</value></data>
   <data name="C_CompletedClass" xml:space="preserve"><value>点名名单与奖品池可在名单管理中维护</value></data>
   <data name="C_CompletedAppearance" xml:space="preserve"><value>抽奖入口、主题和浮窗外观可在设置中修改</value></data>
@@ -101,11 +93,11 @@
   <data name="C_OverwriteTitle" xml:space="preserve"><value>确认覆盖名单</value></data>
   <data name="C_Overwrite" xml:space="preserve"><value>覆盖</value></data>
   <data name="C_ResourcesTitle" xml:space="preserve"><value>项目资源</value></data>
-  <data name="C_SectlWebsite" xml:space="preserve"><value>SECTL 官网</value></data>
+  <data name="C_SectlWebsite" xml:space="preserve"><value>思拓创联官网</value></data>
   <data name="C_Documentation" xml:space="preserve"><value>SecRandom 文档</value></data>
-  <data name="C_AuthorBilibili" xml:space="preserve"><value>黎泽懿_Aionflux 的哔哩哔哩</value></data>
+  <data name="C_AuthorBilibili" xml:space="preserve"><value>作者哔哩哔哩主页</value></data>
   <data name="C_Sponsor" xml:space="preserve"><value>爱发电赞助</value></data>
-  <data name="C_Community" xml:space="preserve"><value>SECTL 社区群</value></data>
+  <data name="C_Community" xml:space="preserve"><value>思拓创联社区</value></data>
   <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ群：833875216；进群答案：思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>上一步</value></data>
   <data name="C_Start" xml:space="preserve"><value>开始</value></data>
@@ -120,7 +112,7 @@
   <data name="C_JsonFileType" xml:space="preserve"><value>JSON 文件</value></data>
   <data name="C_ZipFileType" xml:space="preserve"><value>ZIP 文件</value></data>
   <data name="C_ExitTitle" xml:space="preserve"><value>退出初始设置</value></data>
-  <data name="C_ExitDescription" xml:space="preserve"><value>尚未完成可验证抽取须知、隐私政策与许可确认；退出将关闭 SecRandom，不会保存 OOBE 完成状态</value></data>
+  <data name="C_ExitDescription" xml:space="preserve"><value>尚未确认条款；退出将关闭 SecRandom，不会保存 OOBE 完成状态</value></data>
   <data name="C_Exit" xml:space="preserve"><value>退出应用</value></data>
   <data name="C_ContinueSetup" xml:space="preserve"><value>继续设置</value></data>
   <data name="M_ImportConfirmation" xml:space="preserve"><value>来源版本：{0}
@@ -131,10 +123,8 @@
 未修改任何数据</value></data>
   <data name="M_UnknownVersion" xml:space="preserve"><value>未识别</value></data>
   <data name="M_UnsupportedImportDetail" xml:space="preserve"><value>该文件不是受支持的 SecRandom v3 导出文件</value></data>
-  <data name="M_ImportCompleted" xml:space="preserve"><value>导入完成；请继续确认当前版本的隐私政策与 GNU GPLv3</value></data>
+  <data name="M_ImportCompleted" xml:space="preserve"><value>导入完成；请继续确认当前版本的条款</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>导入失败</value></data>
-  <data name="M_AgreementRequired" xml:space="preserve"><value>请先阅读并确认可验证抽取须知、隐私政策与 GNU GPLv3</value></data>
-  <data name="M_CompletionAgreementRequired" xml:space="preserve"><value>完成前需要确认可验证抽取须知、隐私政策与 GNU GPLv3</value></data>
   <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>部分桌面集成未能启用，已保留为关闭状态；可在设置中稍后重试</value></data>
   <data name="M_StudentsImported" xml:space="preserve"><value>已导入 {0} 名成员，并设为默认名单</value></data>
   <data name="M_PrizesImported" xml:space="preserve"><value>已导入 {0} 个奖品，并设为默认奖品池</value></data>
@@ -147,7 +137,5 @@
     <data name="M_SelectListFirst" xml:space="preserve">
         <value>请先选择一份名单</value>
     </data>
-  <data name="C_ViewPolicyOnline" xml:space="preserve"><value>在官网查看全文</value></data>
-  <data name="C_PolicyOnlineHint" xml:space="preserve"><value>隐私政策、GPLv3 说明与可验证抽取须知的全文统一发布在官网，可点击下方链接查看</value></data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>无法打开浏览器，请手动访问以下地址</value></data>
 </root>

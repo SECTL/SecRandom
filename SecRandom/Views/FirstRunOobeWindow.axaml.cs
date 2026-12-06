@@ -98,15 +98,33 @@ public partial class FirstRunOobeWindow : FAAppWindow
 
     private void Start_OnClick(object? sender, RoutedEventArgs e)
     {
-        ViewModel.StartFromWelcome();
+        _ = AdvanceAsync();
     }
 
-    private void ShowLegal_OnClick(object? sender, RoutedEventArgs e)
+    /// <summary>
+    ///     欢迎页上的条款入口：条款正文只放在官网，这里直接打开政策页，
+    ///     三份文档（隐私政策 / GNU GPLv3 说明 / 可验证抽取须知）由页面内的切换控件选择，
+    ///     应用里不再内嵌条款正文、也不再单独占一页。
+    /// </summary>
+    private void WelcomePolicy_OnClick(object? sender, RoutedEventArgs e)
     {
-        ViewModel.ShowLegalPage();
+        var url = PolicyLinks.ResolvePage();
+        if (IAppHost.GetService<Services.Desktop.IExternalLauncher>().TryOpenUri(url))
+            return;
+
+        _ = ShowDialogAsync(LR.M_OpenPolicyFailed, url);
     }
 
-    private async void Next_OnClick(object? sender, RoutedEventArgs e)
+    private void Next_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _ = AdvanceAsync();
+    }
+
+    /// <summary>
+    ///     欢迎页的「开始」和底栏的「下一步/完成」是同一条推进路径：
+    ///     欢迎页按下即视为已阅读并同意合并后的条款，进入第一步；走到最后一页则确认并关闭。
+    /// </summary>
+    private async Task AdvanceAsync()
     {
         if (!ViewModel.IsFinalStep)
         {
@@ -164,26 +182,6 @@ public partial class FirstRunOobeWindow : FAAppWindow
             return;
 
         IAppHost.GetService<Services.Desktop.IExternalLauncher>().TryOpenUri(url);
-    }
-
-    private void OpenPolicyLink_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { CommandParameter: string document })
-            return;
-
-        var kind = document switch
-        {
-            "privacy" => PolicyDocument.PrivacyPolicy,
-            "gpl" => PolicyDocument.GplNotice,
-            "verification" => PolicyDocument.VerificationNotice,
-            _ => PolicyDocument.PrivacyPolicy
-        };
-
-        var url = PolicyLinks.Resolve(kind);
-        if (IAppHost.GetService<Services.Desktop.IExternalLauncher>().TryOpenUri(url))
-            return;
-
-        _ = ShowDialogAsync(LR.M_OpenPolicyFailed, url);
     }
 
     private void ImportRoster_OnClick(object? sender, RoutedEventArgs e)

@@ -9,6 +9,13 @@ public partial class BasicSettingsConfig : ObservableObject
     [ObservableProperty] private LanguageMode _language = LanguageMode.ChineseSimplified;
     [ObservableProperty] private bool _autostart = false;
     [ObservableProperty] private bool _showStartupWindow = true;
+
+    /// <summary>
+    ///     启动时先显示启动窗口（启动画面）：窗口只在本机展示"进程起来了、初始化到哪一步"，
+    ///     不参与任何功能，关闭后启动流程照旧。默认开启，可在基础设置里关掉。
+    /// </summary>
+    [ObservableProperty] private bool _showStartupSplash = true;
+
     [ObservableProperty] private bool _autoSaveWindowSize = true;
     [ObservableProperty] private TopmostMode _mainWindowTopmostMode = TopmostMode.None;
     [ObservableProperty] private bool _backgroundResident = true;
@@ -55,8 +62,60 @@ public partial class BasicSettingsConfig : ObservableObject
 
     // Hidden Configs
     [ObservableProperty] private bool _guideCompleted = false;
-    [ObservableProperty] private int _acceptedEulaVersion;
-    [ObservableProperty] private int _acceptedPrivacyPolicyVersion;
-    [ObservableProperty] private int _acceptedGplVersion;
-    [ObservableProperty] private int _acceptedVerificationNoticeVersion;
+
+    /// <summary>
+    ///     已确认的条款版本。隐私政策、GNU GPLv3 说明与可验证抽取须知是一份合并条款，
+    ///     所以只有一个版本号：任意一份文档改版时提高应用侧的当前版本，用户只需在欢迎页确认一次。
+    /// </summary>
+    [ObservableProperty] private int _acceptedTermsVersion;
+
+    // 旧版把三份文档的确认版本分开记录。这些字段只在读取旧 settings.json 时出现，
+    // 由 ApplyLegacyTerms 迁移进 AcceptedTermsVersion，之后不再写回文件。
+    [JsonIgnore] public int? LegacyAcceptedPrivacyPolicyVersion { get; private set; }
+    [JsonIgnore] public int? LegacyAcceptedGplVersion { get; private set; }
+    [JsonIgnore] public int? LegacyAcceptedEulaVersion { get; private set; }
+    [JsonIgnore] public int? LegacyAcceptedVerificationNoticeVersion { get; private set; }
+
+    [JsonPropertyName("accepted_privacy_policy_version")]
+    public int LegacyAcceptedPrivacyPolicyVersionOnLoad
+    {
+        set => LegacyAcceptedPrivacyPolicyVersion = value;
+    }
+
+    [JsonPropertyName("accepted_gpl_version")]
+    public int LegacyAcceptedGplVersionOnLoad
+    {
+        set => LegacyAcceptedGplVersion = value;
+    }
+
+    [JsonPropertyName("accepted_eula_version")]
+    public int LegacyAcceptedEulaVersionOnLoad
+    {
+        set => LegacyAcceptedEulaVersion = value;
+    }
+
+    [JsonPropertyName("accepted_verification_notice_version")]
+    public int LegacyAcceptedVerificationNoticeVersionOnLoad
+    {
+        set => LegacyAcceptedVerificationNoticeVersion = value;
+    }
+
+    /// <summary>
+    ///     把旧版分开记录的三份确认版本合并成一个：合并后的版本取四者的最小值，
+    ///     所以旧文件里只要有一份文档没确认到当前版本，升级后仍会要求确认一次；
+    ///     全部确认过则不再打扰。全新安装没有旧字段，保持 0 以便首次启动进入引导。
+    /// </summary>
+    public void ApplyLegacyTerms()
+    {
+        if (AcceptedTermsVersion > 0)
+            return;
+
+        if (LegacyAcceptedPrivacyPolicyVersion is not { } privacy
+            || LegacyAcceptedGplVersion is not { } gpl
+            || LegacyAcceptedVerificationNoticeVersion is not { } verification)
+            return;
+
+        var legacyEula = LegacyAcceptedEulaVersion ?? gpl;
+        AcceptedTermsVersion = Math.Min(Math.Min(privacy, gpl), Math.Min(verification, legacyEula));
+    }
 }

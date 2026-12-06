@@ -73,24 +73,66 @@ public class BasicSettingsConfigTests
     }
 
     [Fact]
-    public void MainConfig_PersistsVersionedPolicyAcceptances()
+    public void MainConfig_PersistsMergedTermsAcceptance()
     {
         MainConfigModel config = new();
         config.General.Basic.GuideCompleted = true;
-        config.General.Basic.AcceptedEulaVersion = 1;
-        config.General.Basic.AcceptedPrivacyPolicyVersion = 1;
-        config.General.Basic.AcceptedGplVersion = 1;
-        config.General.Basic.AcceptedVerificationNoticeVersion = 1;
+        config.General.Basic.AcceptedTermsVersion = 2;
 
         string json = JsonSerializer.Serialize(config, ConfigServiceBase.JsonOptions);
         MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
 
         Assert.NotNull(restored);
         Assert.True(restored.General.Basic.GuideCompleted);
-        Assert.Equal(1, restored.General.Basic.AcceptedEulaVersion);
-        Assert.Equal(1, restored.General.Basic.AcceptedPrivacyPolicyVersion);
-        Assert.Equal(1, restored.General.Basic.AcceptedGplVersion);
-        Assert.Equal(1, restored.General.Basic.AcceptedVerificationNoticeVersion);
+        Assert.Equal(2, restored.General.Basic.AcceptedTermsVersion);
+    }
+
+    [Fact]
+    public void MainConfig_MergesLegacyPolicyAcceptancesIntoSingleTermsVersion()
+    {
+        // 旧版分别记录三份文档的确认版本，升级后合并成一份并取最小值：
+        // 只要有一份没确认到当前版本，用户就会再被要求确认一次。
+        const string json = """
+                            {"general":{"basic":{"guide_completed":true,"accepted_eula_version":2,"accepted_privacy_policy_version":3,"accepted_gpl_version":1,"accepted_verification_notice_version":2}}}
+                            """;
+
+        MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Equal(1, restored.General.Basic.AcceptedTermsVersion);
+
+        string serialized = JsonSerializer.Serialize(restored, ConfigServiceBase.JsonOptions);
+        Assert.Contains("accepted_terms_version", serialized);
+        Assert.DoesNotContain("accepted_privacy_policy_version", serialized);
+        Assert.DoesNotContain("accepted_gpl_version", serialized);
+        Assert.DoesNotContain("accepted_verification_notice_version", serialized);
+    }
+
+    [Fact]
+    public void MainConfig_KeepsNewTermsVersionOverLegacyFields()
+    {
+        const string json = """
+                            {"general":{"basic":{"guide_completed":true,"accepted_terms_version":5,"accepted_privacy_policy_version":1,"accepted_gpl_version":1,"accepted_verification_notice_version":1}}}
+                            """;
+
+        MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Equal(5, restored.General.Basic.AcceptedTermsVersion);
+    }
+
+    [Fact]
+    public void MainConfig_LeavesTermsUnacceptedWhenLegacyFileIsIncomplete()
+    {
+        // 旧文件缺任何一份确认都不算确认过合并条款，全新安装也保持 0 以便进入引导。
+        const string json = """
+                            {"general":{"basic":{"guide_completed":true,"accepted_privacy_policy_version":1}}}
+                            """;
+
+        MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Equal(0, restored.General.Basic.AcceptedTermsVersion);
     }
 
     [Fact]

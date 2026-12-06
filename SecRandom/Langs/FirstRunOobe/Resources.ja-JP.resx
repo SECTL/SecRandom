@@ -1,22 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="C_Title" xml:space="preserve"><value>SecRandom の初期設定</value></data>
-  <data name="C_Intro" xml:space="preserve"><value>まず検証可能な抽選について読み、必要なプライバシーポリシーと GPLv3 の確認を完了してください。その他の項目は後から変更できます</value></data>
   <data name="C_WelcomeGreeting" xml:space="preserve"><value>こんにちは</value></data>
-  <data name="C_WelcomeLegalLink" xml:space="preserve"><value>プライバシーポリシーと GNU GPLv3 を見る</value></data>
+  <data name="C_WelcomeLegalLink" xml:space="preserve"><value>プライバシーポリシーとオープンソースライセンス</value></data>
   <data name="C_WelcomeTitle" xml:space="preserve"><value>SecRandom へようこそ</value></data>
-  <data name="C_WelcomeDescription" xml:space="preserve"><value>数ステップで初回設定を完了します。検証可能な抽選について、プライバシーポリシー、GPLv3 の確認が必要で、それ以外は後から設定で変更できます</value></data>
+  <data name="C_WelcomeCaption" xml:space="preserve"><value>名簿から一人をランダムに選ぶ</value></data>
   <data name="C_Language" xml:space="preserve"><value>言語</value></data>
-  <data name="C_LegalTitle" xml:space="preserve"><value>プライバシーポリシーとオープンソースライセンス</value></data>
-  <data name="C_LegalDescription" xml:space="preserve"><value>続行する前に、検証可能な抽選についてを確認し、プライバシーポリシーと GNU GPLv3 に同意してください。全文は公式サイトに掲載されています。プライバシー設定は既定で有効で、下で変更できます</value></data>
-  <data name="C_PrivacyPolicyTitle" xml:space="preserve"><value>SecRandom プライバシーポリシー</value></data>
-  <data name="C_PrivacyPolicyAccept" xml:space="preserve"><value>SecRandom のプライバシーポリシーを読み、同意しました</value></data>
-  <data name="C_GplTitle" xml:space="preserve"><value>GNU GPLv3</value></data>
-  <data name="C_GplAccept" xml:space="preserve"><value>GNU GPLv3 の説明を読みました</value></data>
-  <data name="C_VerificationNoticeTitle" xml:space="preserve"><value>検証可能な抽選について</value></data>
-  <data name="C_VerificationNoticeAccept" xml:space="preserve"><value>検証可能な抽選についての注意事項を読みました</value></data>
-  <data name="C_DataTitle" xml:space="preserve"><value>データの復元またはリストの選択</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>既存の SecRandom v3 データを復元し、最初に使う点呼リストを選択またはインポートできます。スキップしても後の利用に影響しません</value></data>
+  <data name="C_DataTitle" xml:space="preserve"><value>リストと抽選</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>既存の SecRandom v3 データを復元し、点呼リストを選択またはインポートし、抽選を有効にするかを決められます。スキップしても後の利用に影響しません</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>既存データを復元</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>v3 のエクスポートファイルのみ受け付けます</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>v3 設定をインポート</value></data>
@@ -84,7 +75,8 @@
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>匿名報告</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>報告しない</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>設定を完了</value></data>
-  <data name="C_CompleteDescription" xml:space="preserve"><value>完了を押すと SecRandom を開始します。規約はようこそ画面で開始を押した時点で確認済みです。リスト、抽選、外観、デスクトップ連携、遠隔管理、プライバシーは後から変更できます</value></data>
+  <data name="C_CompleteGreeting" xml:space="preserve"><value>準備が整いました</value></data>
+  <data name="C_CompleteDescription" xml:space="preserve"><value>「完了」を押すと SecRandom が開きます。設定はあとからいつでも変更できます</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>設定済みの項目</value></data>
   <data name="C_CompletedClass" xml:space="preserve"><value>メンバーリストと賞品プールはリスト管理から管理できます</value></data>
   <data name="C_CompletedAppearance" xml:space="preserve"><value>抽選の入口、テーマ、フローティングウィンドウの外観は設定で変更できます</value></data>
@@ -94,9 +86,9 @@
   <data name="C_OverwriteTitle" xml:space="preserve"><value>リストの上書きを確認</value></data>
   <data name="C_Overwrite" xml:space="preserve"><value>上書き</value></data>
   <data name="C_ResourcesTitle" xml:space="preserve"><value>プロジェクトのリソース</value></data>
-  <data name="C_SectlWebsite" xml:space="preserve"><value>SECTL 公式サイト</value></data>
-  <data name="C_Documentation" xml:space="preserve"><value>SecRandom ドキュメント</value></data>
-  <data name="C_AuthorBilibili" xml:space="preserve"><value>黎泽懿_Aionflux の Bilibili</value></data>
+  <data name="C_SectlWebsite" xml:space="preserve"><value>SECTL website</value></data>
+  <data name="C_Documentation" xml:space="preserve"><value>SecRandom&#xA;ドキュメント</value></data>
+  <data name="C_AuthorBilibili" xml:space="preserve"><value>作者の Bilibili ページ</value></data>
   <data name="C_Sponsor" xml:space="preserve"><value>Afdian で支援</value></data>
   <data name="C_Community" xml:space="preserve"><value>SECTL コミュニティグループ</value></data>
   <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ グループ：833875216。参加回答：思拓创联/SECTL</value></data>
@@ -113,7 +105,7 @@
   <data name="C_JsonFileType" xml:space="preserve"><value>JSON ファイル</value></data>
   <data name="C_ZipFileType" xml:space="preserve"><value>ZIP ファイル</value></data>
   <data name="C_ExitTitle" xml:space="preserve"><value>初期設定を終了</value></data>
-  <data name="C_ExitDescription" xml:space="preserve"><value>検証可能な抽選について、プライバシーポリシー、ライセンスの確認が完了していません。終了すると SecRandom が閉じ、OOBE の完了状態は保存されません</value></data>
+  <data name="C_ExitDescription" xml:space="preserve"><value>規約がまだ確認されていません。終了すると SecRandom が閉じ、OOBE の完了状態は保存されません</value></data>
   <data name="C_Exit" xml:space="preserve"><value>アプリケーションを終了</value></data>
   <data name="C_ContinueSetup" xml:space="preserve"><value>設定を続ける</value></data>
   <data name="M_ImportConfirmation" xml:space="preserve"><value>ソースのバージョン：{0}
@@ -124,10 +116,8 @@
 データは変更されていません</value></data>
   <data name="M_UnknownVersion" xml:space="preserve"><value>不明</value></data>
   <data name="M_UnsupportedImportDetail" xml:space="preserve"><value>このファイルは対応している SecRandom v3 のエクスポートファイルではありません</value></data>
-  <data name="M_ImportCompleted" xml:space="preserve"><value>インポートが完了しました。現在のプライバシーポリシーと GNU GPLv3 のバージョンを確認して続行してください</value></data>
+  <data name="M_ImportCompleted" xml:space="preserve"><value>インポートが完了しました。現在の規約バージョンを確認して続行してください</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>インポートに失敗しました</value></data>
-  <data name="M_AgreementRequired" xml:space="preserve"><value>先に検証可能な抽選について、プライバシーポリシー、GNU GPLv3 を読み、確認してください</value></data>
-  <data name="M_CompletionAgreementRequired" xml:space="preserve"><value>完了する前に、検証可能な抽選について、プライバシーポリシー、GNU GPLv3 の確認が必要です</value></data>
   <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>一部のデスクトップ連携を有効にできなかったため、無効のままです。後から設定で再試行できます</value></data>
   <data name="M_StudentsImported" xml:space="preserve"><value>{0} 人のメンバーをインポートし、既定のリストに設定しました</value></data>
   <data name="M_PrizesImported" xml:space="preserve"><value>{0} 件の賞品をインポートし、既定の賞品プールに設定しました</value></data>
@@ -140,7 +130,5 @@
     <data name="M_SelectListFirst" xml:space="preserve">
         <value>先にリストを選択してください</value>
     </data>
-  <data name="C_ViewPolicyOnline" xml:space="preserve"><value>公式サイトで全文を読む</value></data>
-  <data name="C_PolicyOnlineHint" xml:space="preserve"><value>プライバシーポリシー、GPLv3 の説明、検証可能な抽選についての全文は公式サイトに掲載しています。下のリンクからご覧ください</value></data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。次のアドレスに手動でアクセスしてください</value></data>
 </root>

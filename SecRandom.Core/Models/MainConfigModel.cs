@@ -262,6 +262,7 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
     void IJsonOnDeserialized.OnDeserialized()
     {
         ApplyLegacyAnimationMusicLoop();
+        General.Basic.ApplyLegacyTerms();
     }
 
     private void ApplyLegacyAnimationMusicLoop()
