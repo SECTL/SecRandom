@@ -157,6 +157,12 @@ public partial class FloatingWindow
     {
         if (_isDocked || _isDockTransitioning)
             return false;
+        // 启动定位还没按真实尺寸完成时不进快选：窗口此刻可能还停在预恢复坐标上，
+        // 紧接着的 RestoreStartupPositionAndScheduleDock 会跟快选面板互相改透明度、
+        // 停靠标志和位置。自动化（ClassIsland 控制页 / IPC）能在启动瞬间程序化触发，
+        // 人手虽然碰不到这个窗口期，也要把这条竞态封死。
+        if (!_startupPositionRestored)
+            return false;
         if (!EffectiveFloatingWindowSettings.EnableQuickDrawLongPress)
             return false;
 
