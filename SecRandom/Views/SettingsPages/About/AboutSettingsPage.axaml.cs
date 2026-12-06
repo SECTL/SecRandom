@@ -71,8 +71,8 @@ public partial class AboutSettingsPage : UserControl, INotifyPropertyChanged
     public string MachineAppDirectory => Utils.PackageRoot;
     public string MachineDataDirectory => Utils.DataRoot;
 
-    public string EngineVersionText => string.Format(
-        LR.S_DrawModes_Engine, VerificationWireCodec.AlgorithmEngineVersion);
+    // 所有抽取模式共用同一个算法引擎代际，这里只显示版本号本身（卡片标题已说明这是算法引擎版本）。
+    public string EngineVersionText => VerificationWireCodec.AlgorithmEngineVersion;
 
     /// <summary>调试入口只在非简洁模式下出现（简洁模式无法进入调试页）。</summary>
     public bool IsDebugEntryVisible => !_isSimpleMode;

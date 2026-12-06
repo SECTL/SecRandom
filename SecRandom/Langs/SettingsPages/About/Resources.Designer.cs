@@ -425,7 +425,7 @@ namespace SecRandom.Langs.SettingsPages.About {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 抽取模式.
+        ///   Looks up a localized string similar to 算法引擎版本.
         /// </summary>
         public static string S_DrawModes {
             get {
@@ -434,20 +434,11 @@ namespace SecRandom.Langs.SettingsPages.About {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 内置抽取算法随主程序发布，右侧显示证明重放所用的算法引擎版本.
+        ///   Looks up a localized string similar to 内置抽取算法随主程序发布，所有抽取模式共用同一算法引擎代际。.
         /// </summary>
         public static string S_DrawModes_D {
             get {
                 return ResourceManager.GetString("S_DrawModes_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 算法引擎 {0}.
-        /// </summary>
-        public static string S_DrawModes_Engine {
-            get {
-                return ResourceManager.GetString("S_DrawModes_Engine", resourceCulture);
             }
         }
 

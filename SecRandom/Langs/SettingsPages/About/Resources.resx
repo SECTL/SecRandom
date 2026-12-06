@@ -142,13 +142,10 @@
         <value>数据目录</value>
     </data>
     <data name="S_DrawModes" xml:space="preserve">
-        <value>抽取模式</value>
+        <value>算法引擎版本</value>
     </data>
     <data name="S_DrawModes_D" xml:space="preserve">
-        <value>内置抽取算法随主程序发布，右侧显示证明重放所用的算法引擎版本</value>
-    </data>
-    <data name="S_DrawModes_Engine" xml:space="preserve">
-        <value>算法引擎 {0}</value>
+        <value>内置抽取算法随主程序发布，所有抽取模式共用同一算法引擎代际。</value>
     </data>
     <data name="C_DebugEntry" xml:space="preserve">
         <value>调试页面</value>

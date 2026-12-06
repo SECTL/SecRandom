@@ -385,8 +385,8 @@
                 </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
 
-            <!-- 抽取模式：内置抽取算法没有独立的按模式版本号，全部随主程序发布，
-                 所以这里只显示证明重放所用的算法引擎版本，不再逐条列出每个模式。 -->
+            <!-- 算法引擎：内置抽取算法没有独立的按模式版本号，全部随主程序发布且共用同一个引擎代际，
+                 因此卡片标题直接写「算法引擎版本」，右侧只显示版本号本身。 -->
             <fa:FASettingsExpander x:Name="S_DrawModes"
                                    Header="{x:Static lsa:Resources.S_DrawModes}"
                                    Description="{x:Static lsa:Resources.S_DrawModes_D}"

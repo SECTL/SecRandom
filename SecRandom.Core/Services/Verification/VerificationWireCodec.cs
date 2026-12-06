@@ -22,65 +22,26 @@ public static class VerificationWireCodec
     public const string AlgorithmId = StudentAlgorithmId;
 
     /// <summary>
-    ///     Engine version committed by the published algorithm specifications used for formal notarization.
-    ///     Ordinary offline proofs keep <see cref="AlgorithmEngineVersion"/> for compatibility with deployed
-    ///     verifiers; formal v3 requests use this newer publication generation.
-    /// </summary>
-    public const string FormalAlgorithmEngineVersion = "3.6.0";
-
-    /// <summary>
-    ///     Engine version stamped into every new proof.
+    ///     The single engine generation stamped into every offline proof and every formal v3 request.
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         3.5.0 adds the number-range kind: a "no roster" draw commits its inclusive integer range and samples
-    ///         uniformly without replacement over it. A verifier must know the <c>NumberUniformPermutation</c>
-    ///         profile before a build that emits this generation is released, exactly like a new audit field.
-    ///         Proofs already stamped with an earlier engine version keep replaying under their own branch.
+    ///         The generation is unified on purpose: ordinary, number-range, orchestrated, two-stage group, and
+    ///         formal notarization requests all commit this one value. A verifier therefore only has to know the
+    ///         current generation, the About page can show a single number, and a proof never advertises a newer
+    ///         generation than the protocol vocabulary it actually uses.
     ///     </para>
-    ///     3.4.0 changes no replay arithmetic: student draws still sample over history-balanced weights and the
-    ///     frozen candidate weights are unchanged. It marks the proof protocol that may declare a
-    ///     <c>fairness.historyScope</c> — the anonymous audit payload can now say that a candidate's
-    ///     <c>historyCount</c>/<c>lastDrawnUtc</c> came from a course, a history record group, or both, instead of the
-    ///     whole profile history. A 3.3-era verifier would read those narrowed counts as global history, which is why
-    ///     the scope declaration needs its own engine version and why <c>fair.sectl.cn</c> must accept 3.4.0 before a
-    ///     build that emits it is released. Proofs already stamped 3.3.0 and earlier keep replaying under their own
-    ///     branch.
+    ///     <para>
+    ///         Adding a feature now means making the verifier accept this generation before a build that emits it
+    ///         is released, instead of publishing another generation per feature. Proofs already stamped with an
+    ///         older generation (3.5.0 first added the number-range kind, 3.4.0 the narrowed history-scope
+    ///         declaration) keep replaying under their own branch.
+    ///     </para>
     /// </remarks>
-    public const string AlgorithmEngineVersion = "3.5.0";
+    public const string AlgorithmEngineVersion = "3.6.0";
 
-    /// <summary>
-    ///     Engine version that first understands orchestrated (<see cref="VerificationSamplingMode.SequentialOrder" />)
-    ///     proofs. Only orchestrated proofs carry it.
-    /// </summary>
-    /// <remarks>
-    ///     The two families are versioned apart on purpose: an already deployed 3.5.0 verifier rejects any proof
-    ///     stamped 3.6.0, so stamping ordinary draws with it would break every ordinary attestation until the
-    ///     service ships 3.6. Orchestrated proofs cannot exist on a 3.5 verifier at all — it does not know
-    ///     <c>SequentialOrder</c> or profiles 19/20 — so widening the version per sampling mode keeps the ordinary
-    ///     channel working through the rollout and makes only the new mode wait for the service deployment.
-    /// </remarks>
-    public const string OrchestratedAlgorithmEngineVersion = "3.6.0";
-
-    /// <summary>Engine generation that first replays two-stage group/member draws.</summary>
-    public const string GroupUniformAlgorithmEngineVersion = "3.7.0";
-
-    /// <summary>Engine version a proof of this sampling mode is stamped with.</summary>
-    public static string GetEngineVersion(VerificationSamplingMode samplingMode) =>
-        samplingMode switch
-        {
-            VerificationSamplingMode.SequentialOrder => OrchestratedAlgorithmEngineVersion,
-            VerificationSamplingMode.GroupUniform => GroupUniformAlgorithmEngineVersion,
-            _ => AlgorithmEngineVersion
-        };
-
-    /// <summary>Returns the published engine generation for a formal v3 request.</summary>
-    public static string GetFormalEngineVersion() => FormalAlgorithmEngineVersion;
-
-    public static string GetFormalEngineVersion(VerificationSamplingMode samplingMode) =>
-        samplingMode == VerificationSamplingMode.GroupUniform
-            ? GroupUniformAlgorithmEngineVersion
-            : FormalAlgorithmEngineVersion;
+    /// <summary>Returns the generation every proof and formal request is stamped with.</summary>
+    public static string GetEngineVersion() => AlgorithmEngineVersion;
 
     private static readonly byte[] InputMagic = "SRDI"u8.ToArray();
     private static readonly byte[] RequestMagic = "SRDQ"u8.ToArray();

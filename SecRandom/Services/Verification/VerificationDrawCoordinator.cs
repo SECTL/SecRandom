@@ -489,9 +489,9 @@ public sealed class VerificationDrawCoordinator(
                 AlgorithmId = VerificationWireCodec.GetAlgorithmId(input.AlgorithmProfile),
                 AlgorithmSpecId = GetAlgorithmSpecification(input).Id,
                 AlgorithmSpecHash = GetAlgorithmSpecification(input).Hash,
-                // Formal v3 is tied to the published algorithm manifest. Offline proofs retain their per-mode
-                // compatibility ladder, while every server-locked request uses the manifest generation.
-                AlgorithmEngineVersion = VerificationWireCodec.GetFormalEngineVersion(input.SamplingMode),
+                // Offline proofs and formal v3 requests commit the same unified engine generation, so the manifest
+                // a formal request references is exactly the generation its replay is verified against.
+                AlgorithmEngineVersion = VerificationWireCodec.AlgorithmEngineVersion,
                 CandidatePoolCommitment = candidatePoolCommitment,
                 RosterDigest = seal.RosterDigest
             };
@@ -602,7 +602,7 @@ public sealed class VerificationDrawCoordinator(
             ParentProofId = parentProofId,
             Mode = mode,
             AlgorithmId = VerificationWireCodec.GetAlgorithmId(input.AlgorithmProfile),
-            AlgorithmEngineVersion = VerificationWireCodec.GetEngineVersion(input.SamplingMode),
+            AlgorithmEngineVersion = VerificationWireCodec.AlgorithmEngineVersion,
             InputHash = WitnessClient.ToBase64Url(inputHash),
             Payload = WitnessClient.ToBase64Url(payload),
             AuditPayload = WitnessClient.ToBase64Url(input.AuditPayload),

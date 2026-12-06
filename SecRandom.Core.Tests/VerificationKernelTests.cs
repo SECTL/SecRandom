@@ -16,7 +16,7 @@ public sealed class VerificationKernelTests
     public void ProofProtocol_UsesSecRandomHistoryBalancedAlgorithmIdentity()
     {
         Assert.Equal("secrandom-fairdraw-history-balanced-weighted-chacha20/v3", VerificationWireCodec.AlgorithmId);
-        Assert.Equal("3.5.0", VerificationWireCodec.AlgorithmEngineVersion);
+        Assert.Equal("3.6.0", VerificationWireCodec.AlgorithmEngineVersion);
         Assert.Equal(
             "secrandom-inventory-permutation-chacha20/v3",
             VerificationWireCodec.GetAlgorithmId(VerificationSamplingMode.InventoryPermutation));
@@ -45,25 +45,12 @@ public sealed class VerificationKernelTests
     }
 
     [Fact]
-    public void DrawProof_VersionsTheOrchestratedGenerationSeparately()
+    public void EveryProofUsesOneEngineGeneration()
     {
-        // 编排放不进 3.5.0 的版本链：现网 3.5 验证器既不认识 SequentialOrder 也不认识 profile 19/20，
-        // 所以只有编排证明盖 3.6.0，普通抽取继续盖 3.5.0，普通抽取在服务端升级期间照常认证。
-        Assert.Equal("3.5.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.HistoryBalancedWeighted));
-        Assert.Equal("3.5.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.InventoryPermutation));
-        Assert.Equal("3.5.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.WeightedWithoutReplacement));
-        Assert.Equal("3.6.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.SequentialOrder));
-        Assert.Equal("3.7.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.GroupUniform));
-        Assert.Equal("3.6.0", VerificationWireCodec.OrchestratedAlgorithmEngineVersion);
-        Assert.Equal("3.7.0", VerificationWireCodec.GroupUniformAlgorithmEngineVersion);
-    }
-
-    [Fact]
-    public void FormalProofsUseThePublishedAlgorithmGeneration()
-    {
-        Assert.Equal("3.6.0", VerificationWireCodec.GetFormalEngineVersion());
-        Assert.Equal("3.7.0", VerificationWireCodec.GetFormalEngineVersion(VerificationSamplingMode.GroupUniform));
-        Assert.Equal("3.5.0", VerificationWireCodec.GetEngineVersion(VerificationSamplingMode.HistoryBalancedWeighted));
+        // 所有抽取模式共用同一个算法引擎代际：普通、号码区间、编排、小组两阶段都盖同一版本，
+        // 这样证明页/关于页只显示一个版本号，验证器也只需认识一个当前代际。
+        Assert.Equal("3.6.0", VerificationWireCodec.AlgorithmEngineVersion);
+        Assert.Equal(VerificationWireCodec.AlgorithmEngineVersion, VerificationWireCodec.GetEngineVersion());
     }
 
     [Fact]
@@ -91,7 +78,8 @@ public sealed class VerificationKernelTests
             VerificationAlgorithmProfile.StudentGroupUniform,
             out var groups));
         Assert.Equal("secrandom-spec/group-uniform-then-member-uniform/chacha20/v1", groups.Id);
-        Assert.Equal("065beadd3daa6a72d5c186fdc3250b5d6e9f56ded15677540e7bb632d47c312c", groups.Hash);
+        // 小组规范与其它规范一样提交统一代际 engine=3.6.0，哈希随 manifest 里的 engine 行变化。
+        Assert.Equal("f50d504406c1731dd8fce89e22a7f0af2494daeae8b6855b2fdf57a603ee588d", groups.Hash);
     }
 
     [Fact]

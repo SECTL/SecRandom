@@ -13,7 +13,11 @@ public sealed record VerificationAlgorithmSpecification(string Id, string Hash);
 /// </summary>
 public static class VerificationAlgorithmSpecificationRegistry
 {
-    private const string EngineVersion = "3.6.0";
+    /// <summary>
+    ///     Every published manifest commits the same generation as the proofs that reference it, so the manifest
+    ///     hash and the wire <see cref="VerificationWireCodec.AlgorithmEngineVersion" /> can never drift apart.
+    /// </summary>
+    private const string EngineVersion = VerificationWireCodec.AlgorithmEngineVersion;
 
     private static readonly VerificationAlgorithmSpecification HistoryBalanced = Create(
         "secrandom-spec/history-balanced-weighted/chacha20/v1",
@@ -33,8 +37,7 @@ public static class VerificationAlgorithmSpecificationRegistry
     private static readonly VerificationAlgorithmSpecification GroupUniform = Create(
         "secrandom-spec/group-uniform-then-member-uniform/chacha20/v1",
         "group-uniform-then-member-uniform",
-        "uniform group sampling without replacement followed by uniform member sampling within each selected group",
-        "3.7.0");
+        "uniform group sampling without replacement followed by uniform member sampling within each selected group");
 
     public static bool TryResolve(
         VerificationDrawKind kind,
@@ -70,13 +73,13 @@ public static class VerificationAlgorithmSpecificationRegistry
         return specification is not null;
     }
 
-    private static VerificationAlgorithmSpecification Create(string id, string sampler, string rule, string? engineVersion = null)
+    private static VerificationAlgorithmSpecification Create(string id, string sampler, string rule)
     {
         var manifest = string.Join('\n',
             "SecRandom Algorithm Specification",
             "format=1",
             $"id={id}",
-            $"engine={engineVersion ?? EngineVersion}",
+            $"engine={EngineVersion}",
             $"sampler={sampler}",
             "candidate-order=record-id-n-then-occurrence",
             "weight=nonnegative-micro-units",

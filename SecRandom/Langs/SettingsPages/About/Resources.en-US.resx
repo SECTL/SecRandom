@@ -142,13 +142,10 @@
         <value>Data Directory</value>
     </data>
     <data name="S_DrawModes" xml:space="preserve">
-        <value>Draw Modes</value>
+        <value>Algorithm Engine Version</value>
     </data>
     <data name="S_DrawModes_D" xml:space="preserve">
-        <value>Built-in draw algorithms ship with the app, so the right side shows the algorithm engine version used for proof replay</value>
-    </data>
-    <data name="S_DrawModes_Engine" xml:space="preserve">
-        <value>Algorithm engine {0}</value>
+        <value>Built-in draw algorithms ship with the app, and every draw mode shares one algorithm engine generation.</value>
     </data>
     <data name="C_DebugEntry" xml:space="preserve">
         <value>Debug Page</value>
