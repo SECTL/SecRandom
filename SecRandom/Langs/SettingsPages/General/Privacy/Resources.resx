@@ -27,15 +27,6 @@
     <data name="Page_Title" xml:space="preserve">
         <value>隐私</value>
     </data>
-    <data name="S_SentryTelemetry" xml:space="preserve">
-        <value>Sentry 遥测</value>
-    </data>
-    <data name="S_SentryTelemetry_Enabled" xml:space="preserve">
-        <value>启用 Sentry 遥测</value>
-    </data>
-    <data name="S_SentryTelemetry_Enabled_D" xml:space="preserve">
-        <value>开启后上传崩溃、日志、追踪和性能分析数据；不会控制在线状态统计</value>
-    </data>
     <data name="S_OnlineStatus" xml:space="preserve">
         <value>在线状态统计</value>
     </data>

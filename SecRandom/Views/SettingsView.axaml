@@ -320,18 +320,6 @@
                                           Header="{x:Static ls:Resources.C_MoreOptions_OpenAppDirectory}"
                                           IsVisible="{Binding CanOpenFileManagerDirectories}"
                                           Click="OpenAppDirectoryMenuItem_OnClick" />
-
-                                <Separator IsVisible="{Binding CanOpenFileManagerDirectories}" />
-
-                                <MenuItem Icon="{sr:FluentIcon {sr:Fi MegaphoneFilled}}"
-                                          Header="{x:Static ls:Resources.C_Announcements}"
-                                          IsVisible="{Binding IsAdvancedMenuVisible}"
-                                          Click="AnnouncementsMenuItem_OnClick" />
-
-                                <MenuItem Icon="{sr:FluentIcon {sr:Fi CommentNoteFilled}}"
-                                          Header="{x:Static ls:Resources.C_MoreOptions_Feedback}"
-                                          IsVisible="{Binding IsAdvancedMenuVisible}"
-                                          Click="FeedbackMenuItem_OnClick" />
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>

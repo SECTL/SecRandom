@@ -23,7 +23,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
-using Sentry;
 using SecRandom.Controls.AttachedSettings;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction;
@@ -83,7 +82,6 @@ using SecRandom.Services.Auth;
 using SecRandom.Services.ControlNode;
 using SecRandom.Services.ControlCenter;
 using SecRandom.Services.ControlPlane;
-using SecRandom.Services.Announcements;
 using SecRandom.Services.CrashRecovery;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.Draw;
@@ -95,12 +93,10 @@ using SecRandom.Services.Ipc;
 using SecRandom.Services.ImportExport;
 using SecRandom.Services.Integration;
 using SecRandom.Services.FirstRun;
-using SecRandom.Services.Feedback;
 using SecRandom.Services.Linkage;
 using SecRandom.Services.Music;
 using SecRandom.Services.Settings;
 using SecRandom.Services.Security;
-using SecRandom.Services.Telemetry;
 using SecRandom.Services.Verification;
 using SecRandom.Services.Configuration;
 using SecRandom.Services.Voice;
@@ -124,7 +120,6 @@ using SecRandom.Views;
 using SecRandom.Views.MainPages;
 using SecRandom.Views.SettingsPages;
 using SecRandom.Views.SettingsPages.About;
-using SecRandom.Views.SettingsPages.Announcements;
 using SecRandom.Views.SettingsPages.Tutorial;
 using SecRandom.Views.SettingsPages.General;
 using SecRandom.Views.SettingsPages.History;
@@ -534,8 +529,6 @@ public partial class App : Application
             await host.StartAsync().ConfigureAwait(false);
             if (_mobileStopping || !ReferenceEquals(host, _mobileHost))
                 return;
-
-            await host.Services.GetRequiredService<TelemetryRuntimeService>().InitializeAsync().ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -597,7 +590,6 @@ public partial class App : Application
             await mediaPlayer.StopAsync().ConfigureAwait(false);
             if (mediaPlayer is IDisposable disposableMediaPlayer)
                 disposableMediaPlayer.Dispose();
-            await host.Services.GetRequiredService<TelemetryRuntimeService>().ShutdownAsync().ConfigureAwait(false);
             await host.StopAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -619,8 +611,6 @@ public partial class App : Application
     {
         TrySaveConfigForCrashRecovery();
         ReportMobileException(e.Exception);
-        ObserveTask(CaptureUnhandledExceptionAsync(e.Exception),
-            "Mobile unhandled exception telemetry capture failed.");
         e.Handled = true;
 
         CrashRecoveryPromptOptions? options = CrashRecoveryRuntime.TryCreateCurrentProcessPromptOptions(e.Exception);
@@ -1612,14 +1602,6 @@ public partial class App : Application
                     }
 #endif
 
-                    builder.AddSentry(options =>
-                    {
-                        // SDK 生命周期由 TelemetryRuntimeService 按隐私开关统一控制，日志 Provider 只复用已初始化的 SDK。
-                        options.InitializeSdk = false;
-                        options.MinimumEventLevel = LogLevel.Error;
-                        // Sentry Structured Logs 默认关闭；日志 Provider 与 SDK 初始化选项都需要启用。
-                        options.EnableLogs = true;
-                    });
 #if DEBUG
                     builder.SetMinimumLevel(LogLevel.Trace);
 #endif
@@ -1640,20 +1622,12 @@ public partial class App : Application
                 services.AddSingleton<IPluginManager>(pluginManager);
                 services.AddSingleton(pluginManager);
                 services.AddSingleton<DeviceUuidStore>();
-                services.AddHttpClient("announcements", client =>
-                {
-                    client.BaseAddress = new Uri("https://appwrite.sectl.cn/");
-                    client.Timeout = TimeSpan.FromSeconds(15);
-                });
-                services.AddSingleton<AnnouncementService>();
                 // SECTL 账号在桌面和移动端都注册：移动端用自定义 scheme + 系统浏览器完成授权（见 MobileAuthRedirectBroker）。
                 services.AddSingleton<SectlTokenStore>();
                 services.AddSingleton<SectlAuthService>();
                 services.AddSingleton<SectlHeartbeatService>();
                 services.AddHostedService(serviceProvider =>
                     serviceProvider.GetRequiredService<SectlHeartbeatService>());
-                services.AddSingleton<ITelemetrySdkAdapter, SentryTelemetrySdkAdapter>();
-                services.AddSingleton<TelemetryRuntimeService>();
                 services.AddHostedService<OnlineStatusService>();
                 services.AddSingleton<PlatformUsageReportService>();
                 services.AddHostedService(serviceProvider =>
@@ -1728,8 +1702,6 @@ public partial class App : Application
                     services.AddSingleton<IArchivePostImportHooks, DesktopArchivePostImportHooks>();
                 services.AddSingleton<IArchivePreImportGuard, SecurityArchivePreImportGuard>();
                 services.AddSingleton<IImportExportService, ImportExportService>();
-                services.AddSingleton<ISentryFeedbackClient, SentryFeedbackClient>();
-                services.AddSingleton<IUserFeedbackService, UserFeedbackService>();
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.AutomaticBackup))
                     services.AddHostedService<AutomaticBackupService>();
                 services.AddHostedService<TaskBarIconService>();
@@ -1946,8 +1918,6 @@ public partial class App : Application
 
                 services.AddTransient<MainViewModel>();
                 services.AddTransient<SettingsViewModel>();
-                services.AddTransient<FeedbackDrawerViewModel>();
-                services.AddTransient<FeedbackDrawer>();
                 services.AddSingleton<FirstRunOobeViewModel>();
                 services.AddSingleton<RollCallPageViewModel>();
                 services.AddSingleton<QuickDrawPageViewModel>();
@@ -2182,7 +2152,6 @@ public partial class App : Application
                 }
 
                 // 底部
-                services.AddSettingsPage<AnnouncementsSettingsPage>(Langs.SettingsView.Resources.C_Announcements);
                 if (!isMobile)
                     services.AddSettingsPage<TutorialSettingsPage>(Langs.SettingsPages.Tutorial.Resources.Page_Title);
                 services.AddSettingsPage<UpdateSettingsPage>(Langs.Common.Resources.Settings_Update);
@@ -2446,7 +2415,6 @@ public partial class App : Application
             _floatingWindow?.CanClose = true;
             _secondaryFloatingWindow?.CanClose = true;
             TrySaveConfigForCrashRecovery();
-            await ShutdownTelemetryAsync().ConfigureAwait(false);
 
             if (host is not null)
             {
@@ -2538,7 +2506,6 @@ public partial class App : Application
     {
         TrySaveConfigForCrashRecovery();
         TryLogCritical(e.Exception);
-        ObserveTask(CaptureUnhandledExceptionAsync(e.Exception), "Unhandled exception telemetry capture failed.");
 
         TryDisablePluginOnCrash(e.Exception);
 
@@ -2627,31 +2594,8 @@ public partial class App : Application
         }
     }
 
-    /// <summary>
-    /// 初始化遥测运行时服务，由 <see cref="StartRuntimeServicesAsync"/> 在 Host 启动前调用。
-    /// </summary>
-    private static async Task InitializeRuntimeServicesAsync()
-    {
-        try
-        {
-            var telemetry = IAppHost.GetService<TelemetryRuntimeService>();
-            await telemetry.InitializeAsync().ConfigureAwait(false);
-            // await SendSentryTestEventAsync(telemetry).ConfigureAwait(false);
-            // Dispatcher.UIThread.Post(() => throw new InvalidOperationException("SENTRY_TEST_FAKE_ERROR_UNHANDLED"));
-        }
-        catch (Exception ex)
-        {
-            IAppHost.TryGetService<ILogger<App>>()?
-                .LogError(ex, "Telemetry initialization failed.");
-        }
-    }
-
-    /// <summary>
-    /// 按顺序启动遥测和 Host，确保 SDK 在 HostedService 启动前就绪。
-    /// </summary>
     private static async Task StartRuntimeServicesAsync()
     {
-        await InitializeRuntimeServicesAsync().ConfigureAwait(false);
         if (IAppHost.TryGetService<SectlAuthService>() is { } auth)
             await auth.InitializeAsync().ConfigureAwait(false);
         await IAppHost.Host!.StartAsync().ConfigureAwait(false);
@@ -2690,46 +2634,6 @@ public partial class App : Application
         catch
         {
             System.Diagnostics.Debug.WriteLine($"[desktop-startup] {message}\n{exception}");
-        }
-    }
-
-    private static async Task CaptureUnhandledExceptionAsync(Exception exception)
-    {
-        try
-        {
-            TelemetryRuntimeService? telemetry = IAppHost.TryGetService<TelemetryRuntimeService>();
-            if (telemetry is not null)
-                await telemetry.CaptureExceptionAsync(exception).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            IAppHost.TryGetService<ILogger<App>>()?
-                .LogError(ex, "Unhandled exception telemetry capture failed.");
-        }
-    }
-
-    private static async Task SendSentryTestEventAsync(TelemetryRuntimeService telemetry)
-    {
-        var exception = new InvalidOperationException("SENTRY_TEST_FAKE_ERROR");
-        var logger = IAppHost.GetService<ILogger<App>>();
-
-        logger.LogError(exception, "SENTRY_TEST_FAKE_ERROR log event.");
-        await telemetry.CaptureExceptionAsync(exception).ConfigureAwait(false);
-        await telemetry.FlushAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-    }
-
-    private static async Task ShutdownTelemetryAsync()
-    {
-        try
-        {
-            TelemetryRuntimeService? telemetry = IAppHost.TryGetService<TelemetryRuntimeService>();
-            if (telemetry is not null)
-                await telemetry.ShutdownAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            IAppHost.TryGetService<ILogger<App>>()?
-                .LogError(ex, "Telemetry shutdown failed.");
         }
     }
 
@@ -3056,9 +2960,6 @@ public partial class App : Application
 
     private static async Task ShowMainWindowCoreAsync(string? pageId = null)
     {
-        TelemetryRuntimeService? telemetry = IAppHost.TryGetService<TelemetryRuntimeService>();
-        using var transaction = telemetry?.StartTransaction("ui.main_window", "ui.navigation");
-
         try
         {
             WriteDesktopStartupDiagnostic("Showing main window.");
@@ -3107,12 +3008,10 @@ public partial class App : Application
                     IAppHost.TryGetService<ILogger<App>>()?.LogWarning(ex, "欢迎教学触发失败，已忽略。");
                 }
             }
-            transaction?.Finish(SpanStatus.Ok);
         }
         catch (Exception ex)
         {
             WriteDesktopStartupDiagnostic("Main window display failed.", ex);
-            transaction?.Finish(ex, SpanStatus.InternalError);
             IAppHost.TryGetService<ILogger<App>>()?.LogError(ex, "Failed to show main window.");
             throw;
         }
@@ -3363,9 +3262,6 @@ public partial class App : Application
 
     private static async Task ShowSettingsWindowCoreAsync()
     {
-        TelemetryRuntimeService? telemetry = IAppHost.TryGetService<TelemetryRuntimeService>();
-        using var transaction = telemetry?.StartTransaction("ui.settings_window", "ui.navigation");
-
         try
         {
             if (_runtimeServicesStartupTask is { } startupTask)
@@ -3389,11 +3285,9 @@ public partial class App : Application
             await IAppHost.GetService<IViewEngine>().ShowAsync(
                 DesktopViewIds.Settings,
                 new ViewShowOptions { HostId = DesktopViewIds.Settings }).ConfigureAwait(true);
-            transaction?.Finish(SpanStatus.Ok);
         }
         catch (Exception ex)
         {
-            transaction?.Finish(ex, SpanStatus.InternalError);
             IAppHost.TryGetService<ILogger<App>>()?.LogError(ex, "Failed to show settings window.");
             throw;
         }
@@ -3637,9 +3531,6 @@ public partial class App : Application
 
     private static async Task ShowQuickDrawWindowAsync(int count = 1, FloatingWindow? noticeAnchor = null)
     {
-        TelemetryRuntimeService? telemetry = IAppHost.TryGetService<TelemetryRuntimeService>();
-        using var transaction = telemetry?.StartTransaction("ui.quick_draw_window", "ui.navigation");
-
         try
         {
             _quickDrawNotificationSettings = null;
@@ -3649,7 +3540,6 @@ public partial class App : Application
             if (!quickDraw.IsDrawing && quickDraw.IsCoolingDown)
             {
                 quickDraw.ShowCooldownNotice(message => DesktopDrawNotice.Show(message, noticeAnchor));
-                transaction?.Finish(SpanStatus.Ok);
                 return;
             }
 
@@ -3660,7 +3550,6 @@ public partial class App : Application
                         detail,
                         message => DesktopDrawNotice.Show(message, noticeAnchor))))
             {
-                transaction?.Finish(SpanStatus.PermissionDenied);
                 return;
             }
 
@@ -3673,7 +3562,6 @@ public partial class App : Application
                     await quickDraw.StartAuthorizedTriggeredDrawAsync(count);
                 if (quickDraw.IsDrawBlockedNoticeVisible)
                     await ShowQuickDrawBlockedNoticeWindowAsync(quickDraw);
-                transaction?.Finish(SpanStatus.Ok);
                 return;
             }
 
@@ -3681,11 +3569,9 @@ public partial class App : Application
                 await quickDraw.StartAuthorizedTriggeredDrawAsync(count);
             if (quickDraw.IsDrawBlockedNoticeVisible)
                 await ShowQuickDrawBlockedNoticeWindowAsync(quickDraw);
-            transaction?.Finish(SpanStatus.Ok);
         }
         catch (Exception ex)
         {
-            transaction?.Finish(ex, SpanStatus.InternalError);
             IAppHost.TryGetService<ILogger<App>>()?.LogError(ex, "Failed to show quick draw window.");
             throw;
         }

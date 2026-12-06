@@ -231,7 +231,6 @@ public static class ControlSettingsLabels
             "这台机器已确认过的可验证抽取声明版本号", "Version of the verifiable-draw notice this device has acknowledged", "この端末が確認済みの検証可能抽選に関する案内のバージョン"),
 
         // ---------------- 通用：隐私
-        ["sentry_telemetry_enabled"] = R(Privacy, "S_SentryTelemetry_Enabled"),
         ["online_status_mode"] = R(Privacy, "S_OnlineStatus_Mode"),
 
         // ---------------- 通用：备份

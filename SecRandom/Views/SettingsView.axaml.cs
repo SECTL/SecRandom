@@ -636,19 +636,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         SelectNavigationItemById("settings.logs");
     }
 
-    private void FeedbackMenuItem_OnClick(object? sender, RoutedEventArgs e)
-    {
-        FeedbackDrawer drawer = ViewModel.DrawerContent as FeedbackDrawer
-            ?? IAppHost.GetService<FeedbackDrawer>();
-        drawer.Configure(CloseDrawer);
-        OpenDrawer(drawer);
-    }
-
-    private void AnnouncementsMenuItem_OnClick(object? sender, RoutedEventArgs e)
-    {
-        SelectNavigationItemById("settings.announcements");
-    }
-
     private void OpenLogDirectoryMenuItem_OnClick(object? sender, RoutedEventArgs e)
     {
         OpenDirectory(FileLoggerProvider.LogDirectory);
@@ -1122,7 +1109,12 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
         CloseDrawer();
         if (!_isMobile)
-            IAppHost.TryGetService<SecRandom.Services.Guide.GuideService>()?.NotifySettingsPageChanged(info.Id);
+        {
+            var guide = IAppHost.TryGetService<SecRandom.Services.Guide.GuideService>();
+            guide?.NotifySettingsPageChanged(info.Id);
+            // 首次进入某个设置板块时自动播放对应引导章节（未完成且未全局禁用时）
+            guide?.BeginGuideForSettingsPage(info.Id);
+        }
     }
 
     public void SelectNavigationItemById(string id, bool isBack = false)

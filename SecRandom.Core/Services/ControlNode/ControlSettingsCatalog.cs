@@ -30,9 +30,8 @@ namespace SecRandom.Core.Services.ControlNode;
 ///         <b>刻意跳过的类型</b>：Avalonia 的 <c>Color</c>（没有可输入的标量值）、
 ///         列表与字典（控制台画不出编辑器，远程改它等于让管理员盲写一个集合）、
 ///         通知渠道之外的嵌套对象，以及所有可空值类型（<c>int?</c>/<c>bool?</c>）、
-///         仅用于旧文件迁移的 <c>Legacy*</c> 属性、<c>[JsonIgnore]</c> 兼容桥和只读派生值
-///         （例如 <c>ShouldInitializeSentryTelemetry</c>：它由别的字段算出来，暴露出去只会变成
-///         一个永远改不动的重复控件）。这些一律**不描述**。
+///         仅用于旧文件迁移的 <c>Legacy*</c> 属性、<c>[JsonIgnore]</c> 兼容桥和只读派生值。
+///         这些一律**不描述**。
 ///     </para>
 ///     <para>
 ///         相对的，策略性排除（集控、更新、备份、桌面集成……）**照常描述但 Writable=false**：

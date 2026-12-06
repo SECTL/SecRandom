@@ -67,8 +67,6 @@
   <data name="C_PrivacyTitle" xml:space="preserve"><value>Privacy</value></data>
   <data name="C_PrivacyDescription" xml:space="preserve"><value>Choose the diagnostic and online-status information that SecRandom may send after startup. You can change these options later in Settings</value></data>
   <data name="C_PrivacyEncouragement" xml:space="preserve"><value>Please enable them~ It would be a great help for our future updates</value></data>
-  <data name="C_SentryTelemetry" xml:space="preserve"><value>Enable Sentry telemetry</value></data>
-  <data name="C_SentryTelemetryDescription" xml:space="preserve"><value>When enabled, crash, log, trace, and performance data can be uploaded. This does not control online-status reporting</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>Online status</value></data>
    <data name="C_OnlineStatusDescription" xml:space="preserve"><value>Standard reporting includes approximate location; anonymous reporting only counts online users; off disables online-status reporting</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>Standard reporting</value></data>

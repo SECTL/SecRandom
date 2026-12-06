@@ -6,7 +6,6 @@ using SecRandom.Core.Services.Archive;
 using SecRandom.Core.Services.Notification;
 using SecRandom.Services.Config;
 using SecRandom.Services.Linkage;
-using SecRandom.Services.Telemetry;
 
 namespace SecRandom.Services.ImportExport;
 
@@ -37,7 +36,6 @@ public sealed class MobileArchivePostImportHooks(DeviceUuidStore deviceUuidStore
     {
         deviceUuidStore.Reload();
         IAppHost.TryGetService<IFeatureAvailabilityService>()?.Refresh();
-        _ = IAppHost.TryGetService<TelemetryRuntimeService>()?.RefreshAsync();
         IAppHost.TryGetService<OnlineStatusService>()?.Refresh();
         _ = IAppHost.TryGetService<CourseLinkageService>()?.RefreshAsync();
         return [];

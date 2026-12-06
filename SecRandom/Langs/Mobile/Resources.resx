@@ -419,15 +419,6 @@
     <data name="O_LanguageJapanese" xml:space="preserve">
         <value>日本語</value>
     </data>
-    <data name="S_Telemetry" xml:space="preserve">
-        <value>错误与性能遥测</value>
-    </data>
-    <data name="S_SentryTelemetry" xml:space="preserve">
-        <value>Sentry 遥测</value>
-    </data>
-    <data name="S_SentryTelemetry_D" xml:space="preserve">
-        <value>匿名上传崩溃与性能数据，不包含个人身份信息</value>
-    </data>
     <data name="S_Language" xml:space="preserve">
         <value>语言</value>
     </data>

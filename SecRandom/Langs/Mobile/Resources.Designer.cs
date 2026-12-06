@@ -301,12 +301,6 @@ public class Resources
 
     public static string O_LanguageJapanese => ResourceManager.GetString("O_LanguageJapanese", resourceCulture)!;
 
-    public static string S_Telemetry => ResourceManager.GetString("S_Telemetry", resourceCulture)!;
-
-    public static string S_SentryTelemetry => ResourceManager.GetString("S_SentryTelemetry", resourceCulture)!;
-
-    public static string S_SentryTelemetry_D => ResourceManager.GetString("S_SentryTelemetry_D", resourceCulture)!;
-
     public static string S_Language => ResourceManager.GetString("S_Language", resourceCulture)!;
 
     public static string S_Language_D => ResourceManager.GetString("S_Language_D", resourceCulture)!;

@@ -773,13 +773,6 @@
                         <TextBlock Text="{x:Static langs:Resources.C_PrivacyEncouragement}"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_SentryTelemetry}"
-                                               Description="{x:Static langs:Resources.C_SentryTelemetryDescription}"
-                                               IconSource="{sr:FluentIconSource {sr:Fi PulseFilled}}">
-                            <fa:FASettingsExpander.Footer>
-                                <ToggleSwitch IsChecked="{Binding ViewModel.PrivacySettings.SentryTelemetryEnabled}" />
-                            </fa:FASettingsExpander.Footer>
-                        </fa:FASettingsExpander>
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_OnlineStatus}"
                                                Description="{x:Static langs:Resources.C_OnlineStatusDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}">

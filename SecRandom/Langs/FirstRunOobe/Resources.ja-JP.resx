@@ -67,8 +67,6 @@
   <data name="C_PrivacyTitle" xml:space="preserve"><value>プライバシー</value></data>
   <data name="C_PrivacyDescription" xml:space="preserve"><value>起動後に送信できる診断情報とオンライン状態情報を選択します。後から設定で変更できます</value></data>
   <data name="C_PrivacyEncouragement" xml:space="preserve"><value>お願いです〜有効にしていただけると、これからのアップデートにとても役立ちます</value></data>
-  <data name="C_SentryTelemetry" xml:space="preserve"><value>Sentry テレメトリを有効にする</value></data>
-  <data name="C_SentryTelemetryDescription" xml:space="preserve"><value>有効にすると、クラッシュ、ログ、トレース、パフォーマンス情報を送信できます。オンライン状態の報告は制御しません</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>オンライン状態</value></data>
    <data name="C_OnlineStatusDescription" xml:space="preserve"><value>通常報告にはおおよその位置情報が含まれます。匿名報告はオンライン人数のみを集計し、停止すると送信しません</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>通常報告</value></data>

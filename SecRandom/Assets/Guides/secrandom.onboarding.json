@@ -4146,16 +4146,16 @@
     {
       "id": "privacy",
       "title": "隐私设置",
-      "description": "选择是否发送错误诊断",
+      "description": "管理在线状态上报",
       "order": 38,
       "localizations": {
         "en": {
           "title": "Privacy",
-          "text": "Choose whether to submit error diagnostics."
+          "text": "Manage online status reporting."
         },
         "ja": {
           "title": "プライバシー",
-          "text": "エラー診断の送信を選びます。"
+          "text": "オンライン状態の報告を管理します。"
         }
       },
       "steps": [
@@ -4167,8 +4167,8 @@
           "lines": [
             {
               "title": "隐私设置",
-              "text": "选择是否发送错误诊断",
-              "anchor": "#S_SentryTelemetry_Enabled",
+              "text": "管理在线状态上报",
+              "anchor": "#S_OnlineStatus_Mode",
               "highlight": true,
               "optionalAnchor": true,
               "commands": [
@@ -4180,14 +4180,14 @@
               "localizations": {
                 "en": {
                   "title": "Privacy",
-                  "text": "Choose whether to submit error diagnostics.",
+                  "text": "Manage online status reporting.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "プライバシー",
-                  "text": "エラー診断の送信を選びます。",
+                  "text": "オンライン状態の送信を管理します。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -4195,43 +4195,8 @@
               }
             },
             {
-              "title": "隐私设置",
-              "text": "管理在线状态上报",
-              "anchor": "#S_OnlineStatus_Mode",
-              "highlight": true,
-              "optionalAnchor": true,
-              "commands": [
-                {
-                  "kind": "previous",
-                  "label": "上一条"
-                },
-                {
-                  "kind": "next",
-                  "label": "完成"
-                }
-              ],
-              "localizations": {
-                "en": {
-                  "title": "Privacy",
-                  "text": "Manage online status reporting.",
-                  "commandLabels": [
-                    "Previous",
-                    "Done"
-                  ]
-                },
-                "ja": {
-                  "title": "プライバシー",
-                  "text": "オンライン状態の送信を管理します。",
-                  "commandLabels": [
-                    "前へ",
-                    "完了"
-                  ]
-                }
-              }
-            },
-            {
-              "title": "诊断与在线状态分别决定",
-              "text": "错误诊断用于帮助排查故障，在线状态用于对应的在线统计；两项独立设置\n阅读各项说明后按意愿选择，之后仍可回到此页调整",
+              "title": "在线状态上报说明",
+              "text": "在线状态用于对应的在线统计\n阅读说明后按意愿选择，之后仍可回到此页调整",
               "commands": [
                 {
                   "label": "上一条",
@@ -4244,25 +4209,22 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Decide each privacy option",
-                  "text": "Error diagnostics help investigate failures; online status supports its own reporting. They are separate settings\nRead each explanation and choose your preference; you can change it later",
+                  "title": "About online status reporting",
+                  "text": "Online status supports its own reporting statistics\nRead the explanation and choose your preference; you can change it later",
                   "commandLabels": [
                     "Previous",
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "診断とオンライン状態を別々に選ぶ",
-                  "text": "エラー診断は不具合の調査、オンライン状態は対応する報告に使われる別の設定です\n各説明を読んで選択し、必要なら後から変更できます",
+                  "title": "オンライン状態の報告について",
+                  "text": "オンライン状態は対応する統計報告に使われます\n説明を読んで選択し、必要なら後から変更できます",
                   "commandLabels": [
                     "前へ",
                     "次へ"
                   ]
                 }
-              },
-              "anchor": "#S_SentryTelemetry_Enabled",
-              "highlight": true,
-              "optionalAnchor": true
+              }
             },
             {
               "title": "本章完成",

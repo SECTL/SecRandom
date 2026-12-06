@@ -453,17 +453,7 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_SentryTelemetry {
-            get {
-                return ResourceManager.GetString("C_SentryTelemetry", resourceCulture);
-            }
-        }
         
-        public static string C_SentryTelemetryDescription {
-            get {
-                return ResourceManager.GetString("C_SentryTelemetryDescription", resourceCulture);
-            }
-        }
         
         public static string C_OnlineStatus {
             get {

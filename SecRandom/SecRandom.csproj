@@ -53,8 +53,6 @@
         <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="$(AvaloniaVersion)" />
         <PackageReference Include="HotAvalonia" Version="3.1.4" />
         <PackageReference Include="HotAvalonia.Core" Version="3.1.4" />
-        <PackageReference Include="Sentry" Version="6.8.0" />
-        <PackageReference Include="Sentry.Extensions.Logging" Version="6.8.0" />
         <PackageReference Include="QRCoder" Version="1.8.0" />
         <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
         <PackageReference Include="CameraView.Avalonia" Version="1.0.18" />
@@ -152,11 +150,6 @@
         </EmbeddedResource>
 
         <EmbeddedResource Update="Langs\SettingsPages\General\Storage\Resources.resx">
-            <Generator>PublicResXFileCodeGenerator</Generator>
-            <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-        </EmbeddedResource>
-
-        <EmbeddedResource Update="Langs\SettingsPages\Announcements\Resources.resx">
             <Generator>PublicResXFileCodeGenerator</Generator>
             <LastGenOutput>Resources.Designer.cs</LastGenOutput>
         </EmbeddedResource>
@@ -405,12 +398,6 @@
         </Compile>
 
         <Compile Update="Langs\SettingsPages\General\Storage\Resources.Designer.cs">
-            <DesignTime>True</DesignTime>
-            <AutoGen>True</AutoGen>
-            <DependentUpon>Resources.resx</DependentUpon>
-        </Compile>
-
-        <Compile Update="Langs\SettingsPages\Announcements\Resources.Designer.cs">
             <DesignTime>True</DesignTime>
             <AutoGen>True</AutoGen>
             <DependentUpon>Resources.resx</DependentUpon>

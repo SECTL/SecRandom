@@ -111,31 +111,7 @@ namespace SecRandom.Langs.SettingsPages.General.Privacy {
             }
         }
 
-        /// <summary>
-        ///   Looks up a localized string similar to Sentry 遥测.
-        /// </summary>
-        public static string S_SentryTelemetry {
-            get {
-                return ResourceManager.GetString("S_SentryTelemetry", resourceCulture);
-            }
-        }
 
-        /// <summary>
-        ///   Looks up a localized string similar to 启用 Sentry 遥测.
-        /// </summary>
-        public static string S_SentryTelemetry_Enabled {
-            get {
-                return ResourceManager.GetString("S_SentryTelemetry_Enabled", resourceCulture);
-            }
-        }
 
-        /// <summary>
-        ///   Looks up a localized string similar to 开启后上传崩溃、日志、追踪和性能分析数据；不会控制在线状态统计。.
-        /// </summary>
-        public static string S_SentryTelemetry_Enabled_D {
-            get {
-                return ResourceManager.GetString("S_SentryTelemetry_Enabled_D", resourceCulture);
-            }
-        }
     }
 }

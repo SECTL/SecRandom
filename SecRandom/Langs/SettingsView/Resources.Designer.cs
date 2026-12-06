@@ -369,179 +369,34 @@ namespace SecRandom.Langs.SettingsView {
             }
         }
         
-        public static string C_MoreOptions_Feedback {
-            get {
-                return ResourceManager.GetString("C_MoreOptions_Feedback", resourceCulture);
-            }
-        }
         
-        public static string C_Announcements {
-            get {
-                return ResourceManager.GetString("C_Announcements", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Title {
-            get {
-                return ResourceManager.GetString("C_Feedback_Title", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_CloseTemporary {
-            get {
-                return ResourceManager.GetString("C_Feedback_CloseTemporary", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Bug {
-            get {
-                return ResourceManager.GetString("C_Feedback_Bug", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Feature {
-            get {
-                return ResourceManager.GetString("C_Feedback_Feature", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Summary {
-            get {
-                return ResourceManager.GetString("C_Feedback_Summary", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_SummaryPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_SummaryPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_ContactEmail {
-            get {
-                return ResourceManager.GetString("C_Feedback_ContactEmail", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_ContactEmailPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_ContactEmailPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_CrashReport {
-            get {
-                return ResourceManager.GetString("C_Feedback_CrashReport", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Expected {
-            get {
-                return ResourceManager.GetString("C_Feedback_Expected", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_ExpectedPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_ExpectedPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Actual {
-            get {
-                return ResourceManager.GetString("C_Feedback_Actual", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_ActualPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_ActualPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Reproduce {
-            get {
-                return ResourceManager.GetString("C_Feedback_Reproduce", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_ReproducePlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_ReproducePlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Motivation {
-            get {
-                return ResourceManager.GetString("C_Feedback_Motivation", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_MotivationPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_MotivationPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Request {
-            get {
-                return ResourceManager.GetString("C_Feedback_Request", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_RequestPlaceholder {
-            get {
-                return ResourceManager.GetString("C_Feedback_RequestPlaceholder", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_DiagnosticNotice {
-            get {
-                return ResourceManager.GetString("C_Feedback_DiagnosticNotice", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Cancel {
-            get {
-                return ResourceManager.GetString("C_Feedback_Cancel", resourceCulture);
-            }
-        }
         
-        public static string C_Feedback_Submit {
-            get {
-                return ResourceManager.GetString("C_Feedback_Submit", resourceCulture);
-            }
-        }
         
-        public static string M_Feedback_Required {
-            get {
-                return ResourceManager.GetString("M_Feedback_Required", resourceCulture);
-            }
-        }
         
-        public static string M_Feedback_InvalidEmail {
-            get {
-                return ResourceManager.GetString("M_Feedback_InvalidEmail", resourceCulture);
-            }
-        }
         
-        public static string M_Feedback_Success {
-            get {
-                return ResourceManager.GetString("M_Feedback_Success", resourceCulture);
-            }
-        }
         
-        public static string M_Feedback_DiagnosticTooLarge {
-            get {
-                return ResourceManager.GetString("M_Feedback_DiagnosticTooLarge", resourceCulture);
-            }
-        }
         
-        public static string M_Feedback_Failed {
-            get {
-                return ResourceManager.GetString("M_Feedback_Failed", resourceCulture);
-            }
-        }
         
         public static string C_TransferFileExport {
             get {

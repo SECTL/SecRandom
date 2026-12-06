@@ -419,15 +419,6 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="O_LanguageJapanese" xml:space="preserve">
         <value>Japanese</value>
     </data>
-    <data name="S_Telemetry" xml:space="preserve">
-        <value>Error &amp; Performance Telemetry</value>
-    </data>
-    <data name="S_SentryTelemetry" xml:space="preserve">
-        <value>Sentry Telemetry</value>
-    </data>
-    <data name="S_SentryTelemetry_D" xml:space="preserve">
-        <value>Anonymously uploads crash and performance data. No personal information is included.</value>
-    </data>
     <data name="S_Language" xml:space="preserve">
         <value>Language</value>
     </data>
