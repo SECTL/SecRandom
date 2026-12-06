@@ -39,7 +39,7 @@
   <data name="S_Fullscreen_AnimationStyle"><value>Animation style</value></data>
   <data name="S_Fullscreen_AnimationStyle_D"><value>How the fullscreen result page enters and reveals the result</value></data>
   <data name="O_FullscreenAnimation_Direct"><value>Direct</value></data>
-  <data name="O_FullscreenAnimation_Typewriter"><value>Typewriter</value></data>
+  <data name="O_FullscreenAnimation_Typewriter"><value>Full text</value></data>
   <data name="O_FullscreenAnimation_Grid"><value>Grid</value></data>
   <data name="S_Fullscreen_DisplayContent"><value>Display content</value></data>
   <data name="S_Fullscreen_DisplayContent_D"><value>Choose which parts of the result to show; number and name can be toggled separately</value></data>

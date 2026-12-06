@@ -20,7 +20,7 @@ public enum FullscreenAnimationStyle
     /// <summary>直接显示：零动画，同帧出现结果帧。</summary>
     Direct = 0,
 
-    /// <summary>打字机：逐字吐出文案（默认）。</summary>
+    /// <summary>打字机：直接呈现完整文案（含模板前/后段），逐字动画已按用户反馈移除（默认）。</summary>
     Typewriter = 1,
 
     // 2 曾为 Wheel（转盘）。转盘最多只能放 16 个扇区、多结果时指针也只能指向一个人，

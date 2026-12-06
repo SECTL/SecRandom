@@ -29,15 +29,14 @@ namespace SecRandom.Services.Notification;
 ///         ESC 或倒计时归零时关闭，<see cref="Complete" /> 播完动画后不会主动关窗。
 ///     </para>
 ///     <para>
-///         动画时长按通道压缩：闪抽（QuickDraw）要尽快回到抽取，所以三种动画都更短；点名与抽奖用完整
-///         2500ms。<see cref="IntroAnimationPolicy.IsEnabled" /> 关闭或低配模式下强制 Direct，且该判定在开窗前
+///         动画时长按通道压缩：闪抽（QuickDraw）要尽快回到抽取，所以网格动画更短；点名与抽奖用完整
+///         2500ms。打字机已按用户反馈移除逐字动画，时长为 0。<see cref="IntroAnimationPolicy.IsEnabled" /> 关闭或低配模式下强制 Direct，且该判定在开窗前
 ///         完成，避免出现"已开窗才决定不做动画"的空窗。
 ///     </para>
 /// </remarks>
 public sealed class FullscreenNotificationPresenter
 {
     private const int FullDurationMilliseconds = 2500;
-    private const int QuickTypewriterMilliseconds = 600;
     private const int QuickGridMilliseconds = 1200;
 
     private readonly MainConfigHandler _configHandler;
@@ -378,7 +377,7 @@ public sealed class FullscreenNotificationPresenter
         return style switch
         {
             FullscreenAnimationStyle.Direct => 0,
-            FullscreenAnimationStyle.Typewriter => quick ? QuickTypewriterMilliseconds : FullDurationMilliseconds,
+            FullscreenAnimationStyle.Typewriter => 0,
             FullscreenAnimationStyle.Grid => quick ? QuickGridMilliseconds : FullDurationMilliseconds,
             _ => 0
         };

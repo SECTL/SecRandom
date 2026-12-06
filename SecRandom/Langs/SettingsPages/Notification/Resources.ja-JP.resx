@@ -39,7 +39,7 @@
   <data name="S_Fullscreen_AnimationStyle"><value>アニメーション</value></data>
   <data name="S_Fullscreen_AnimationStyle_D"><value>全画面結果ページの表示方法</value></data>
   <data name="O_FullscreenAnimation_Direct"><value>直接表示</value></data>
-  <data name="O_FullscreenAnimation_Typewriter"><value>タイプライター</value></data>
+  <data name="O_FullscreenAnimation_Typewriter"><value>全文表示</value></data>
   <data name="O_FullscreenAnimation_Grid"><value>学籍番号グリッド</value></data>
   <data name="S_Fullscreen_DisplayContent"><value>表示内容</value></data>
   <data name="S_Fullscreen_DisplayContent_D"><value>結果のどの要素を表示するか選択します。番号と名前は個別に切り替えられます</value></data>

@@ -272,23 +272,6 @@
                             </StackPanel>
                         </Button>
                     </Grid>
-
-                    <Grid x:Name="S_Fullscreen_TypewriterSpeed" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_TypewriterSpeed}" />
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_TypewriterSpeed_D}"
-                                       FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
-                                    VerticalAlignment="Center">
-                            <Slider Width="220" Minimum="4" Maximum="40" TickFrequency="1"
-                                    IsSnapToTickEnabled="True"
-                                    Value="{Binding Settings.TypewriterCharactersPerSecond, Mode=TwoWay}" />
-                            <TextBlock MinWidth="72" TextAlignment="Right" VerticalAlignment="Center"
-                                       Text="{Binding TypewriterSpeedText}" />
-                        </StackPanel>
-                    </Grid>
                 </StackPanel>
             </fa:FASettingsExpander>
 

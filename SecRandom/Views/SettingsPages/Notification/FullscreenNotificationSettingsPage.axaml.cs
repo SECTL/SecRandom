@@ -90,7 +90,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
     /// </summary>
     public bool IsLowSpecModeActive => UiRenderQuality.IsLowSpecMode;
 
-    /// <summary>文案分区（含打字机速度）只在打字机样式下有意义，其余样式直接展示结果画面。</summary>
+    /// <summary>文案分区只在打字机样式下有意义，其余样式直接展示结果画面。</summary>
     public bool IsTypewriterStyle => !IsLowSpecModeActive && Settings.AnimationStyle == FullscreenAnimationStyle.Typewriter;
 
     /// <summary>背景图导入与图片不透明度只在自定义图片模式下出现。</summary>
@@ -109,10 +109,6 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
 
     /// <summary>选中自定义颜色时才出现取色器。</summary>
     public bool IsCustomAccentColorVisible => !Settings.UseThemeAccentColor;
-
-    public string TypewriterSpeedText => string.Format(
-        Text("{0} chars/sec", "M_FullscreenTypewriterSpeedFormat"),
-        Settings.EffectiveTypewriterCharactersPerSecond);
 
     public string ResultFontSizeText => string.Format(
         Text("{0} px", "M_FullscreenResultFontSizeFormat"),
@@ -296,7 +292,6 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         OnPropertyChanged(nameof(IsCustomAccentColorVisible));
         OnPropertyChanged(nameof(IsThemeAccentColorVisible));
         OnPropertyChanged(nameof(AccentColorValue));
-        OnPropertyChanged(nameof(TypewriterSpeedText));
         OnPropertyChanged(nameof(ResultFontSizeText));
     }
 
@@ -364,9 +359,6 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
                 OnPropertyChanged(nameof(IsThemeBackgroundMode));
                 OnPropertyChanged(nameof(IsSolidBackgroundMode));
                 OnPropertyChanged(nameof(IsGradientBackgroundMode));
-                break;
-            case nameof(FullscreenNotificationSettings.TypewriterCharactersPerSecond):
-                OnPropertyChanged(nameof(TypewriterSpeedText));
                 break;
             case nameof(FullscreenNotificationSettings.ResultFontSize):
                 OnPropertyChanged(nameof(ResultFontSizeText));

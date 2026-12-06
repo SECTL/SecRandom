@@ -320,18 +320,9 @@ public partial class FullscreenNotificationWindow : Window
                     break;
 
                 case FullscreenAnimationStyle.Typewriter:
-                    ResultHost.IsVisible = true;
-                    await FullscreenTextAnimation.PlayAsync(
-                        ResultHost,
-                        lines,
-                        _bodyFontSize,
-                        _bodyColor,
-                        _accentColor,
-                        settings.EffectiveTypewriterCharactersPerSecond,
-                        cue,
-                        cts.Token,
-                        BuildAvatarControls(snapshot),
-                        ResolveResultColumnWidth());
+                    // 打字机已按用户反馈移除逐字动画：直接呈现最终文案（含模板前/后段）。
+                    ShowStatic(lines, snapshot);
+                    cue();
                     break;
 
                 case FullscreenAnimationStyle.Direct:
