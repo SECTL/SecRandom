@@ -299,6 +299,12 @@ public partial class FloatingWindow : Window
     public bool IsSecondary => _isSecondary;
     public bool IsEdgePinned => _edgePinned;
 
+    /// <summary>
+    ///     启动定位是否已经按真实尺寸完成。完成前 <see cref="AnchorCenterY" /> 拿"0/设计尺寸"去算
+    ///     纵向中心只会得到错的值，外部（如两侧显示布置副窗时）不能在这之前读它写回配置。
+    /// </summary>
+    internal bool HasCompletedStartupPositioning => _startupPositionRestored;
+
     /// <summary>快选面板（按住/滑选）是否正开着：这段时间窗口的尺寸和位置都属于面板，别人不能重摆。</summary>
     internal bool IsQuickPickActive => _quickPickState != QuickPickState.Idle || _quickPickRestoring;
 

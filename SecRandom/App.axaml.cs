@@ -1087,7 +1087,13 @@ public partial class App : Application
 
             // 两侧高度统一时，副窗的纵向锚点跟着主窗走；先在它打开之前把锚点对齐，
             // 副窗自己的启动定位就会落在与主窗相同的高度上。
-            if (IAppHost.GetService<MainConfigHandler>().Data.EffectiveFloatingWindowSettings.SyncBothSidesAnchor
+            // 但启动流程里这里跑在主窗首帧布局之前：此刻主窗 Bounds 还是 0/设计尺寸，
+            // AnchorCenterY 会算成"保存位置的顶边"而不是中心，主窗自己的启动恢复再把这个
+            // 错锚点读回去，浮窗就每启动一次向上飘半个窗高。所以主窗还没完成启动定位时
+            // 不能写，副窗先用上次保存的锚点，随后 Posted 的 AlignFloatingWindowAnchors
+            // 会按真实尺寸把两侧对齐。
+            if (primary.HasCompletedStartupPositioning
+                && IAppHost.GetService<MainConfigHandler>().Data.EffectiveFloatingWindowSettings.SyncBothSidesAnchor
                 && !IsSimpleModeEnabled())
             {
                 IAppHost.GetService<MainConfigHandler>().Data.FloatingWindowSettings.SecondaryAnchorCenterY =
