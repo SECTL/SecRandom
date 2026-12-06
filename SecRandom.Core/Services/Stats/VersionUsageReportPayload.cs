@@ -20,8 +20,13 @@ public sealed record VersionUsageReportPayload(
     [property: JsonPropertyName("version")]
     string Version,
     [property: JsonPropertyName("device_uuid")]
-    string DeviceUuid)
+    string DeviceUuid,
+    [property: JsonPropertyName("anonymous")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? Anonymous = null)
 {
+    public const string AnonymousFieldName = "anonymous";
+
     private const int MaxVersionLength = 64;
     private const string VersionSeparators = "._+-() ";
 
@@ -30,7 +35,7 @@ public sealed record VersionUsageReportPayload(
     ///     dedup the report into a person, and this client never falls back to an account id.
     /// </summary>
     /// <exception cref="ArgumentException">A version value or a device UUID the API would reject.</exception>
-    public static VersionUsageReportPayload Create(string platformId, string version, string? deviceUuid)
+    public static VersionUsageReportPayload Create(string platformId, string version, string? deviceUuid, bool? anonymous = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(platformId);
         if (!IsSupportedVersion(version))
@@ -41,7 +46,7 @@ public sealed record VersionUsageReportPayload(
         if (device is null || !Guid.TryParse(device, out _))
             throw new ArgumentException($@"Unsupported device UUID: '{deviceUuid}'.", nameof(deviceUuid));
 
-        return new VersionUsageReportPayload(platformId, version, device.ToLowerInvariant());
+        return new VersionUsageReportPayload(platformId, version, device.ToLowerInvariant(), anonymous);
     }
 
     /// <summary>

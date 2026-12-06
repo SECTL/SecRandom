@@ -3,6 +3,8 @@ using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core;
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Stats;
 using SecRandom.Services.Config;
 
@@ -18,9 +20,9 @@ namespace SecRandom.Services;
 ///     `version` is what makes it a version report; it must not carry a usage container (`metrics`/`delta`/…) or a
 ///     `field_key`+`value` pair, because the earlier judgment rules would claim it.
 ///     The API asks for one report per start, so this runs exactly once per process: no polling, no retry storm,
-///     and no state to keep. Unlike the online-status and usage-counter channels it is deliberately **not** gated by
-///     <c>PrivacySettings.OnlineStatusMode</c> — the version mix is the project's own release baseline, which is
-///     also why its payload stays minimal. Reporting is always best-effort and runs on the thread pool, so neither
+///     and no state to keep. Like the online-status and usage-counter channels it is gated by
+///     <c>PrivacySettings.OnlineStatusMode</c>: when reporting is off this service sends nothing and does not
+///     even create the device UUID file. Reporting is always best-effort and runs on the thread pool, so neither
 ///     a statistics failure nor the statistics work itself can reach startup, a draw, or the account flow.
 /// </summary>
 public sealed class PlatformVersionReportService : BackgroundService
@@ -28,15 +30,18 @@ public sealed class PlatformVersionReportService : BackgroundService
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private readonly MainConfigHandler _configHandler;
     private readonly DeviceUuidStore _deviceUuidStore;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<PlatformVersionReportService> _logger;
 
     public PlatformVersionReportService(
+        MainConfigHandler configHandler,
         DeviceUuidStore deviceUuidStore,
         IHttpClientFactory httpClientFactory,
         ILogger<PlatformVersionReportService> logger)
     {
+        _configHandler = configHandler;
         _deviceUuidStore = deviceUuidStore;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
@@ -53,6 +58,12 @@ public sealed class PlatformVersionReportService : BackgroundService
 
     private async Task ReportOnceAsync(CancellationToken cancellationToken)
     {
+        if (IsReportingDisabled())
+        {
+            _logger.LogDebug("Version report skipped: reporting is disabled by privacy settings.");
+            return;
+        }
+
         VersionUsageReportPayload payload;
         try
         {
@@ -60,7 +71,8 @@ public sealed class PlatformVersionReportService : BackgroundService
                 PlatformStatsApi.PlatformId,
                 // 版本号保留构建产物自带的 v 前缀：控制台按这个字符串归并人数，不要改成 Tag 或去掉前缀
                 GlobalConstants.Version,
-                _deviceUuidStore.GetOrCreate().ToString("D"));
+                _deviceUuidStore.GetOrCreate().ToString("D"),
+                _configHandler.Data.General.PrivacySettings.OnlineStatusMode == OnlineStatusMode.Anonymous ? false : null);
         }
         catch (ArgumentException exception)
         {
@@ -94,4 +106,7 @@ public sealed class PlatformVersionReportService : BackgroundService
             _logger.LogDebug(exception, "版本使用人数上报失败");
         }
     }
+
+    private bool IsReportingDisabled() =>
+        _configHandler.Data.General.PrivacySettings.OnlineStatusMode == OnlineStatusMode.Off;
 }

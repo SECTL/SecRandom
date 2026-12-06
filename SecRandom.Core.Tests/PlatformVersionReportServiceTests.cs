@@ -16,8 +16,8 @@ namespace SecRandom.Core.Tests;
 
 /// <summary>
 ///     Version-usage reporting is one best-effort request per start: it carries the build version plus the device
-///     UUID (never an account id), it is not gated by the online-status privacy switch, and it must not run on the
-///     thread that starts the application.
+///     UUID (never an account id), it is gated by the online-status privacy switch (off sends nothing), and it
+///     must not run on the thread that starts the application.
 /// </summary>
 public sealed class PlatformVersionReportServiceTests : IDisposable
 {
@@ -66,19 +66,19 @@ public sealed class PlatformVersionReportServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task OnlineStatusOffStillReportsTheVersion()
+    public async Task OnlineStatusOffSkipsTheVersionReport()
     {
-        // 版本人数是项目自身的发布基线，刻意不随 OnlineStatusMode 开关关闭
+        // 「停止上报」必须完全关闭：版本上报一条不发，也不创建设备 UUID 文件
         var config = new MainConfigModel();
         config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
         var reports = new ConcurrentQueue<string>();
-        var reported = new TaskCompletionSource();
-        var service = CreateService(reports, reported, config);
+        var service = CreateService(reports, reported: null, config);
 
         await service.StartAsync(TestContext.Current.CancellationToken);
         try
         {
-            await reported.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            // 给后台任务足够的时间；如果它违规上报，这里就会捕获到
+            await Task.Delay(500, TestContext.Current.CancellationToken);
         }
         finally
         {
@@ -86,8 +86,7 @@ public sealed class PlatformVersionReportServiceTests : IDisposable
             service.Dispose();
         }
 
-        JsonElement body = JsonDocument.Parse(Assert.Single(reports)).RootElement;
-        Assert.Equal(GlobalConstants.Version, body.GetProperty("version").GetString());
+        Assert.Empty(reports);
     }
 
     [Fact]

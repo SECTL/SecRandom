@@ -143,7 +143,8 @@ public sealed class OnlineStatusService : BackgroundService
         OnlineStatusPayload payload = OnlineStatusPayload.Create(
             PlatformStatsApi.PlatformId,
             _deviceUuidStore.GetOrCreate(),
-            OnlineStatusDeviceType.Detect());
+            OnlineStatusDeviceType.Detect(),
+            _privacySettings.OnlineStatusMode == OnlineStatusMode.Anonymous ? false : null);
 
         try
         {
@@ -232,14 +233,20 @@ public sealed class OnlineStatusService : BackgroundService
         [property: JsonPropertyName("device_uuid")]
         string DeviceUuid,
         [property: JsonPropertyName("device_type")]
-        string DeviceType)
+        string DeviceType,
+        [property: JsonPropertyName("anonymous")]
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        bool? Anonymous = null)
     {
-        public static OnlineStatusPayload Create(string platformId, Guid deviceId, string deviceType)
+        public const string AnonymousFieldName = "anonymous";
+
+        public static OnlineStatusPayload Create(string platformId, Guid deviceId, string deviceType, bool? anonymous = null)
         {
             return new OnlineStatusPayload(
                 platformId,
                 deviceId.ToString("D").ToLowerInvariant(),
-                deviceType);
+                deviceType,
+                anonymous);
         }
     }
 
