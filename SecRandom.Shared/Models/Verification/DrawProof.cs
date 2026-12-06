@@ -76,6 +76,16 @@ public sealed record class DrawProof
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DrawProofContext? Context { get; init; }
 
+    /// <summary>
+    ///     The recorded spin animation: one entry per playback frame, each a list of 0-based indexes into the
+    ///     payload's candidate order. Recording the frames keeps every viewer (desktop replay and the web
+    ///     verifier) watching the identical animation instead of each side re-deriving its own, and the proof
+    ///     hash makes the recording tamper-evident. Absent in proofs exported before this field existed.
+    /// </summary>
+    [JsonPropertyName("playbackFrames")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<IReadOnlyList<int>>? PlaybackFrames { get; init; }
+
     [JsonPropertyName("result")]
     public DrawProofResult Result { get; init; } = new();
 

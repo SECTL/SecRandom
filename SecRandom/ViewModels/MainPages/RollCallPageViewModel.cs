@@ -1414,7 +1414,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     public async Task PlayProofPlaybackAsync(
         IReadOnlyList<ProofPlaybackCandidate> candidates,
         IReadOnlyList<ProofPlaybackResult> results,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<IReadOnlyList<int>>? playbackFrames = null)
     {
         IsDrawing = true;
         var previousIdPadWidth = _studentIdPadWidth;
@@ -1428,10 +1429,21 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             var finalFrame = results.Take(playbackCount)
                 .Select(CreatePlaybackStudent)
                 .ToList();
+            var recordedFrames = ResolveRecordedFrames(candidates, playbackFrames, playbackCount);
             for (var iteration = 0; iteration < 16; iteration++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                _lastResultStudents = BuildPlaybackFrame(pool, playbackCount, iteration, finalFrame);
+                if (recordedFrames is not null)
+                {
+                    _lastResultStudents = recordedFrames[iteration]
+                        .Select(index => CreatePlaybackStudent(candidates[index]))
+                        .ToList();
+                }
+                else
+                {
+                    _lastResultStudents = BuildPlaybackFrame(pool, playbackCount, iteration, finalFrame);
+                }
+
                 RefreshResultItems();
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
@@ -1453,6 +1465,26 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             _studentIdPadWidth = previousIdPadWidth;
             IsDrawing = false;
         }
+    }
+
+    /// <summary>
+    ///     Accepts the proof's recorded spin frames only when they are fully usable: exactly the playback
+    ///     frame count, every index inside the candidate list, and every frame at the playback count —
+    ///     otherwise the playback falls back to deriving the rotation locally (pre-recording proofs).
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<int>>? ResolveRecordedFrames(
+        IReadOnlyList<ProofPlaybackCandidate> candidates,
+        IReadOnlyList<IReadOnlyList<int>>? playbackFrames,
+        int playbackCount)
+    {
+        if (playbackFrames is null || playbackFrames.Count == 0 || candidates.Count == 0)
+            return null;
+
+        return playbackFrames.All(frame =>
+            frame.Count == playbackCount &&
+            frame.All(index => index >= 0 && index < candidates.Count))
+            ? playbackFrames
+            : null;
     }
 
     private static bool IsPlayableCandidate(ProofPlaybackCandidate candidate) =>

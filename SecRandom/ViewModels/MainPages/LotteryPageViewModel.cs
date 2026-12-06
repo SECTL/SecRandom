@@ -1580,22 +1580,34 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     public async Task PlayProofPlaybackAsync(
         IReadOnlyList<ProofPlaybackCandidate> candidates,
         IReadOnlyList<ProofPlaybackResult> results,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<IReadOnlyList<int>>? playbackFrames = null)
     {
         IsDrawing = true;
         try
         {
             var pool = candidates.Where(IsPlayableCandidate).ToArray();
             var playbackCount = Math.Max(1, results.Count);
+            var recordedFrames = ResolveRecordedFrames(candidates, playbackFrames, playbackCount);
             for (var iteration = 0; iteration < 16; iteration++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var offset = pool.Length == 0 ? 0 : iteration % pool.Length;
-                var frame = pool.Length == 0
-                    ? results.Take(playbackCount).Select(CreatePlaybackPrize).ToArray()
-                    : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount)
-                        .Select(CreatePlaybackPrize).ToArray();
-                ReplaceResults(frame);
+                if (recordedFrames is not null)
+                {
+                    ReplaceResults(recordedFrames[iteration]
+                        .Select(index => CreatePlaybackPrize(candidates[index]))
+                        .ToArray());
+                }
+                else
+                {
+                    var offset = pool.Length == 0 ? 0 : iteration % pool.Length;
+                    var frame = pool.Length == 0
+                        ? results.Take(playbackCount).Select(CreatePlaybackPrize).ToArray()
+                        : pool.Skip(offset).Concat(pool.Take(offset)).Take(playbackCount)
+                            .Select(CreatePlaybackPrize).ToArray();
+                    ReplaceResults(frame);
+                }
+
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
                 await Task.Delay(90, cancellationToken).ConfigureAwait(true);
@@ -1612,6 +1624,26 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         {
             IsDrawing = false;
         }
+    }
+
+    /// <summary>
+    ///     Accepts the proof's recorded spin frames only when they are fully usable: exactly the playback
+    ///     frame count, every index inside the candidate list, and every frame at the playback count —
+    ///     otherwise the playback falls back to deriving the rotation locally (pre-recording proofs).
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<int>>? ResolveRecordedFrames(
+        IReadOnlyList<ProofPlaybackCandidate> candidates,
+        IReadOnlyList<IReadOnlyList<int>>? playbackFrames,
+        int playbackCount)
+    {
+        if (playbackFrames is null || playbackFrames.Count == 0 || candidates.Count == 0)
+            return null;
+
+        return playbackFrames.All(frame =>
+            frame.Count == playbackCount &&
+            frame.All(index => index >= 0 && index < candidates.Count))
+            ? playbackFrames
+            : null;
     }
 
     private static bool IsPlayableCandidate(ProofPlaybackCandidate candidate) =>

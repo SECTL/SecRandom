@@ -40,6 +40,13 @@ public sealed class ProofPlaybackDocument
     public required int RequestedCount { get; init; }
     public required IReadOnlyList<ProofPlaybackCandidate> Candidates { get; init; }
     public required IReadOnlyList<ProofPlaybackResult> Results { get; init; }
+
+    /// <summary>
+    ///     The spin animation recorded in the proof (0-based indexes into <see cref="Candidates" />), or
+    ///     null for proofs exported before recording existed — those fall back to the derived rotation.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<int>>? PlaybackFrames { get; init; }
+
     public required bool IsLocallyVerified { get; init; }
     public string? VerificationError { get; init; }
 }
@@ -140,6 +147,7 @@ public sealed class ProofPlaybackService(
                 Results = replay.Winners
                     .Select(winner => CreateResult(winner, identities))
                     .ToArray(),
+                PlaybackFrames = proof.PlaybackFrames,
                 IsLocallyVerified = verified,
                 VerificationError = verified
                     ? null

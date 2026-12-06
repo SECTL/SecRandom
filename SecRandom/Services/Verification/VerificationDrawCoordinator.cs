@@ -607,9 +607,35 @@ public sealed class VerificationDrawCoordinator(
             Payload = WitnessClient.ToBase64Url(payload),
             AuditPayload = WitnessClient.ToBase64Url(input.AuditPayload),
             Context = context,
+            PlaybackFrames = BuildPlaybackFrames(input.Candidates.Count, result.Winners.Count),
             Result = new DrawProofResult { WinnerRecordIds = result.Winners.Select(winner => winner.RecordId).ToList() },
             Witness = witness
         };
+    }
+
+    /// <summary>
+    ///     Records the exact spin animation the playback pages show: 16 frames, each rotating the payload's
+    ///     candidate order by one step and taking the first <paramref name="playbackCount" /> candidates —
+    ///     the same rule the draw pages use when re-deriving frames, now frozen into the proof so every
+    ///     viewer replays the identical animation.
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<int>>? BuildPlaybackFrames(int candidateCount, int winnerCount)
+    {
+        if (candidateCount <= 0)
+            return null;
+
+        var playbackCount = Math.Clamp(Math.Max(0, winnerCount), 1, candidateCount);
+        var frames = new List<IReadOnlyList<int>>(16);
+        for (var iteration = 0; iteration < 16; iteration++)
+        {
+            var offset = iteration % candidateCount;
+            var frame = new List<int>(playbackCount);
+            for (var index = 0; index < playbackCount; index++)
+                frame.Add((offset + index) % candidateCount);
+            frames.Add(frame);
+        }
+
+        return frames;
     }
 
     private static Guid GetRecordId<TCandidate>(TCandidate candidate) where TCandidate : class

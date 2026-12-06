@@ -162,7 +162,8 @@ public partial class ProofPlaybackSettingsPage : UserControl, INotifyPropertyCha
                     await lotteryPage.ViewModel.PlayProofPlaybackAsync(
                         document.Candidates,
                         document.Results,
-                        cancellation.Token);
+                        cancellation.Token,
+                        document.PlaybackFrames);
                 }
                 else if (MainView.Current?.ActivePage is RollCallPage rollCallPage)
                 {
@@ -174,7 +175,8 @@ public partial class ProofPlaybackSettingsPage : UserControl, INotifyPropertyCha
                     await rollCallPage.ViewModel.PlayProofPlaybackAsync(
                         document.Candidates,
                         document.Results,
-                        cancellation.Token);
+                        cancellation.Token,
+                        document.PlaybackFrames);
                 }
 
                 // Keep the completed result on screen before restoring the previous application state.
