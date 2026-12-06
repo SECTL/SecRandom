@@ -32,10 +32,12 @@
                          起止标签不占内容列，而是落在面板另一侧 36px 的留白里 -->
                     <StackPanel Width="180" Spacing="6"
                                 HorizontalAlignment="{Binding ControlPanelContentAlignment}">
-                    <Button Content="{x:Static langs:Resources.C_Reset}"
+                    <Button x:Name="TutRollCallReset"
+                            Content="{x:Static langs:Resources.C_Reset}"
                             IsVisible="{Binding MoreSettings.RollCallResetButton}"
                             Command="{Binding ResetDrawHistoryCommand}" />
-                    <Grid HorizontalAlignment="Stretch" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Grid x:Name="TutRollCallCount"
+                          HorizontalAlignment="Stretch" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Grid.Styles>
                             <Style Selector="Grid > Button">
                                 <Setter Property="Width" Value="{DynamicResource SizeBase}" />
@@ -54,10 +56,12 @@
                                                       IsEnabled="{Binding CanIncreaseCount}"
                                                       Command="{Binding IncreaseCountCommand}" />
                     </Grid>
-                    <Button Classes="accent" Content="{Binding DrawButtonText}"
+                    <Button x:Name="TutRollCallStart"
+                            Classes="accent" Content="{Binding DrawButtonText}"
                             IsVisible="{Binding MoreSettings.RollCallStartButton}"
                             IsEnabled="{Binding CanStartDraw}" Command="{Binding StartDrawCommand}" />
-                    <ComboBox IsVisible="{Binding MoreSettings.RollCallListSelector}"
+                    <ComboBox x:Name="TutRollCallListSelector"
+                              IsVisible="{Binding MoreSettings.RollCallListSelector}"
                               ItemsSource="{Binding StudentListNames}" SelectedItem="{Binding SelectedStudentListName}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
@@ -146,7 +150,7 @@
                 IsVisible="{Binding IsControlPanelOnLeft}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RollCallControlPanelTemplate}" />
         </Border>
-        <local:RollCallResultPresenter Grid.Column="1" DataContext="{Binding}" />
+        <local:RollCallResultPresenter x:Name="TutRollCallResult" Grid.Column="1" DataContext="{Binding}" />
         <Border Grid.Column="2" Margin="0,0,24,24" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 IsVisible="{Binding IsControlPanelOnRight}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource RollCallControlPanelTemplate}" />

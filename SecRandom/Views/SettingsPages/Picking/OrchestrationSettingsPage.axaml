@@ -66,7 +66,7 @@
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <fa:FACommandBar DefaultLabelPosition="Right">
+            <fa:FACommandBar x:Name="TutOrchestrationToolbar" DefaultLabelPosition="Right">
                 <fa:FACommandBar.PrimaryCommands>
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ClipboardBulletListFilled}}"
                                            Label="{Binding CurrentLabel}"

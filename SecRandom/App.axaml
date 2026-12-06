@@ -15,6 +15,17 @@
         <Style Selector=":is(Window)">
             <Setter Property="Icon" Value="/Assets/AppLogo.png" />
         </Style>
+
+        <!-- 托盘弹窗（Avalonia 的 TrayPopupRoot，窗口名 = "AvaloniaTrayPopupRoot_" + TrayIcon 的
+             ToolTipText）里的菜单项模板把「子菜单箭头」放在整个菜单共享宽度的列里
+             （SharedSizeGroup="MenuItemChevron"）：只要菜单里有一个带子菜单的项（如「教程」），
+             箭头的左边距就会把每一行都撑宽。托盘菜单不需要这点留白，只在这个窗口内把
+             MenuFlyoutItemChevronMargin 清零恢复原有宽度；应用内其它右键菜单不受影响。 -->
+        <Style Selector="Window#AvaloniaTrayPopupRoot_SecRandom">
+            <Style.Resources>
+                <Thickness x:Key="MenuFlyoutItemChevronMargin">0,0,0,0</Thickness>
+            </Style.Resources>
+        </Style>
     </Application.Styles>
 
     <Application.Resources>
@@ -22,6 +33,8 @@
         <FontFamily x:Key="AppFontFamily">avares://SecRandom/Assets/Fonts/MiSans/#MiSans</FontFamily>
         <FontFamily x:Key="ContentControlThemeFontFamily">avares://SecRandom/Assets/Fonts/MiSans/#MiSans</FontFamily>
         <FontFamily x:Key="MiSansFont">avares://SecRandom/Assets/Fonts/MiSans/#MiSans</FontFamily>
+        <!-- 中文欢迎与完成字形都在 Macintosh 字体内；日文未收录的字由内置手写字体补齐 -->
+        <FontFamily x:Key="OobeGreetingFontFamily">avares://SecRandom/Assets/Fonts/MacintoshSkeletal/MacintoshSkeletalFilled.otf#Macintosh Skeletal Filled, avares://SecRandom/Assets/Fonts/OobeHandwriting/OobeHandwriting.ttf#SecRandom Oobe Handwriting</FontFamily>
         <FontWeight x:Key="AppFontWeight">Normal</FontWeight>
 
         <NativeMenu x:Key="AppMenu">
@@ -31,6 +44,21 @@
                         <On Content="{x:Null}" Options="macOS" />
                     </OnPlatform>
                 </NativeMenuItem.Icon>
+            </NativeMenuItem>
+
+            <NativeMenuItem Header="{x:Static langs:Resources.Menu_Tutorial}">
+                <NativeMenuItem.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="{x:Static langs:Resources.Menu_TutorialGuide}"
+                                        Click="MenuItemTutorialGuide_OnClick" />
+
+                        <NativeMenuItem Header="{x:Static langs:Resources.Menu_TutorialDocs}"
+                                        Click="MenuItemTutorialDocs_OnClick" />
+
+                        <NativeMenuItem Header="{x:Static langs:Resources.Menu_TutorialVideos}"
+                                        Click="MenuItemTutorialVideos_OnClick" />
+                    </NativeMenu>
+                </NativeMenuItem.Menu>
             </NativeMenuItem>
 
             <NativeMenuItemSeparator />

@@ -31,6 +31,30 @@
     <data name="Menu_ShowMainWindow" xml:space="preserve">
         <value>显示主窗口</value>
     </data>
+    <data name="Menu_Tutorial" xml:space="preserve">
+        <value>教程</value>
+    </data>
+    <data name="Menu_TutorialGuide" xml:space="preserve">
+        <value>引导教学</value>
+    </data>
+    <data name="Menu_TutorialDocs" xml:space="preserve">
+        <value>在线文档</value>
+    </data>
+    <data name="Menu_TutorialVideos" xml:space="preserve">
+        <value>视频教程</value>
+    </data>
+    <data name="Splash_Starting" xml:space="preserve">
+        <value>正在启动</value>
+    </data>
+    <data name="Splash_LoadingCore" xml:space="preserve">
+        <value>正在加载核心服务</value>
+    </data>
+    <data name="Splash_PreparingInterface" xml:space="preserve">
+        <value>正在准备界面</value>
+    </data>
+    <data name="Splash_Ready" xml:space="preserve">
+        <value>准备就绪</value>
+    </data>
     <data name="Menu_ShowFloatingWindow" xml:space="preserve">
         <value>显示浮窗</value>
     </data>
@@ -197,5 +221,11 @@
     </data>
     <data name="Feat_Starting" xml:space="preserve">
         <value>启动中</value>
+    </data>
+    <data name="Guide_BarrierMessage" xml:space="preserve">
+        <value>教学正在进行中，先跟完这一段吧</value>
+    </data>
+    <data name="Guide_BarrierSkip" xml:space="preserve">
+        <value>跳过教学</value>
     </data>
 </root>

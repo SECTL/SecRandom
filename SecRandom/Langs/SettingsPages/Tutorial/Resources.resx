@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+    <resheader name="version"><value>2.0</value></resheader>
+    <data name="Page_Title" xml:space="preserve">
+        <value>教程</value>
+    </data>
+    <data name="C_UsingSecRandom" xml:space="preserve">
+        <value>使用 SecRandom</value>
+    </data>
+    <data name="C_Settings" xml:space="preserve">
+        <value>设置指南</value>
+    </data>
+    <data name="C_Play" xml:space="preserve">
+        <value>开始学习</value>
+    </data>
+    <data name="C_Previous" xml:space="preserve"><value>上一条</value></data>
+</root>

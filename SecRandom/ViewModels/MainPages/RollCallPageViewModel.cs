@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
@@ -498,7 +499,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task StartDrawAsync()
+    private Task StartDrawAsync() => StartDrawFromSourceAsync(pushTutorialEvent: true);
+
+    private async Task StartDrawFromSourceAsync(bool pushTutorialEvent)
     {
         if (IsDrawing)
         {
@@ -511,10 +514,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 () => Task.CompletedTask,
                 onBlocked: ShowDrawAuthorizationNotice))
             return;
-        await StartDrawCoreAsync();
+        await StartDrawCoreAsync(pushTutorialEvent);
     }
 
-    private async Task StartDrawCoreAsync()
+    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false)
     {
         if (IsDrawing)
             return;
@@ -523,7 +526,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         if (IsNumberMode)
         {
-            await StartNumberDrawCoreAsync();
+            await StartNumberDrawCoreAsync(pushTutorialEvent);
             return;
         }
 
@@ -629,6 +632,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
             IsResultVisible = ResultItems.Count > 0;
             TriggerResultAnimation();
+            // 只有主界面上的本地点名会推进教学。结果先准备好，再切到结果提示。
+            if (pushTutorialEvent)
+                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
             await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(false);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
@@ -712,7 +718,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     ///         权重、证明发布、事务提交），这里只做界面编排，结果处理与名单抽取保持一致。
     ///     </para>
     /// </remarks>
-    private async Task StartNumberDrawCoreAsync()
+    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent)
     {
         RefreshCounts();
         ResetForNewRoundIfExhausted();
@@ -734,6 +740,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         var count = Math.Clamp(DrawCount, 1, Math.Min(RemainingCount, frozenCandidates.Count));
         var historyGroup = CurrentHistoryGroup;
+
         SetDrawCommandRunning(true);
         IReadOnlyList<FullscreenResultItem> fullscreenPool = [];
         try
@@ -806,6 +813,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
             IsResultVisible = ResultItems.Count > 0;
             TriggerResultAnimation();
+            if (pushTutorialEvent)
+                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
             await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(false);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
@@ -936,7 +945,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         // 抽完才换引用：失败路径不清空上一轮结果，因此不能用"结果非空"判断这次是否成功。
         var previousResult = _lastResultStudents;
-        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(operations, StartDrawCoreAsync, cancellationToken)
+        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(
+                operations,
+                () => StartDrawCoreAsync(),
+                cancellationToken)
             .ConfigureAwait(true);
 
         if (!authorized)
@@ -948,7 +960,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return RemoteDrawOutcome.DrawnFrom(ControlDrawnMembers.FromStudents(_lastResultStudents), listName);
     }
 
-    public Task ToggleDrawFromShortcutAsync() => StartDrawAsync();
+    public Task ToggleDrawFromShortcutAsync() => StartDrawFromSourceAsync(pushTutorialEvent: false);
 
     public Task<bool> ResetProtocolDrawAsync(bool protectLinkage = false) => _linkageDrawCoordinator.AuthorizeAsync(
         protectLinkage ? [SecurityOperation.RollCallReset, SecurityOperation.LinkageAction] : [SecurityOperation.RollCallReset],

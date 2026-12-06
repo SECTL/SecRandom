@@ -30,17 +30,10 @@
                 </StackPanel>
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Spacing="8">
-                <ListBox MinHeight="120"
-                         ItemsSource="{Binding PrizeListNames}"
-                         SelectedItem="{Binding SelectedPrizeListName, Mode=TwoWay}"
-                         SelectionChanged="PrizeListListBox_OnSelectionChanged" />
-
-                <TextBlock IsVisible="{Binding !HasAnyList}"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           Text="{x:Static lr:Resources.C_NoList_D}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+            <ListBox Grid.Row="1" MinHeight="120"
+                     ItemsSource="{Binding PrizeListNames}"
+                     SelectedItem="{Binding SelectedPrizeListName, Mode=TwoWay}"
+                     SelectionChanged="PrizeListListBox_OnSelectionChanged" />
         </Grid>
     </UserControl.Resources>
 
@@ -50,7 +43,7 @@
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <fa:FACommandBar DefaultLabelPosition="Right">
+            <fa:FACommandBar x:Name="TutPrizeToolbar" DefaultLabelPosition="Right">
                 <fa:FACommandBar.PrimaryCommands>
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
                                            Label="{Binding CurrentListLabel}"

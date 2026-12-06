@@ -21,7 +21,7 @@
 </div>
 
 > [!NOTE]
-> SecRandom is released under GNU GPLv3. You may modify and redistribute the source, but derivative redistributions must also use GNU GPLv3.
+> SecRandom is released under GNU GPLv3. You may modify and redistribute the source, but derivative redistributions must also use GNU GPLv3. Character artwork and the character's persona are outside that grant — see "License and third-party notices" below.
 
 ## SecRandom
 
@@ -78,6 +78,7 @@ A proof helps review the recorded process. It cannot establish that a roster was
 ## License and third-party notices
 
 - SecRandom is released under [GNU GPLv3](../LICENSE).
+- **Character asset exception**: Liyou, the mascot that guides the onboarding tour, is an original character of SECTL (思拓创联). Her artwork (such as `SecRandom/Assets/Guides/liyou-avatar.png`) and her character persona — temperament, voice, and speaking style — are **not covered by the GPLv3 grant**; they are the property of SECTL and carry no GPLv3 rights. When redistributing this project or a derivative work, remove or replace the character artwork and persona expression, or obtain a separate license from SECTL.
 - See [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) for third-party components, copyright information, and distribution-review notes.
 - History-balanced weights and candidate filters help reduce repeat selections and improve long-term distribution. They do not replace management of real-world rosters, rules, or processes, and SecRandom does not claim to verify those conditions.
 

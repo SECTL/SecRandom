@@ -7,6 +7,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Markup.Xaml.Styling;
@@ -14,6 +15,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentAvalonia.Styling;
 using FluentAvalonia.UI.Controls;
 using HotAvalonia;
@@ -123,6 +125,7 @@ using SecRandom.Views.MainPages;
 using SecRandom.Views.SettingsPages;
 using SecRandom.Views.SettingsPages.About;
 using SecRandom.Views.SettingsPages.Announcements;
+using SecRandom.Views.SettingsPages.Tutorial;
 using SecRandom.Views.SettingsPages.General;
 using SecRandom.Views.SettingsPages.History;
 using SecRandom.Views.SettingsPages.Linkage;
@@ -216,6 +219,12 @@ public partial class App : Application
     private StyleInclude? _reducedMotionStyles;
     private FloatingWindowSettingsConfig? _observedFloatingWindowSettings;
     private bool _observesFloatingWindowConfigHandler;
+
+    /// <summary>
+    ///     <see cref="Initialize" /> 里读到的启动期配置快照。Host 还没构建时（重复实例提示、
+    ///     启动画面这类窗口）只能靠它判断外观与启动行为，不能在 BuildHost 之前去拿 <c>MainConfigHandler</c>。
+    /// </summary>
+    private MainConfigModel? _startupSettings;
     public new static App Current => (Application.Current as App)!;
     internal bool IsStopping => _isStopping;
     public static bool IsDesktop;
@@ -269,6 +278,26 @@ public partial class App : Application
     public event EventHandler? AppStarted;
     public event EventHandler? AppStopping;
 
+    /// <summary>
+    ///     移植自 ClassIsland #1676 的 TeachingTip Popup 修复：
+    ///     空 Popup（0x0 子内容）弹出时把宿主窗口设为透明，避免 Linux 下屏幕左上角出现空白窗口。
+    /// </summary>
+    private static void OnEmptyPopupOpened(Popup popup, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (!popup.IsOpen)
+            return;
+
+        // 只允许作用于独立的弹层窗口（PopupRoot）。TeachingTip 打开瞬间其内容元素可能仍挂在
+        // 主窗口的可视树里（GetVisualRoot 解析到主窗口），这时若照搬 ClassIsland 原版直接把
+        // "宿主窗口"设为透明，主窗口就会被整窗透明化而表现为纯黑——Windows 下必现。
+        if (popup.Child is not { Width: 0, Height: 0 } child ||
+            child.FindAncestorOfType<PopupRoot>() is not { } popupRoot)
+            return;
+
+        popupRoot.TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
+        popupRoot.Background = Brushes.Transparent;
+    }
+
     public override void Initialize()
     {
         TouchInputModeAssist.Initialize();
@@ -285,6 +314,7 @@ public partial class App : Application
         var settings = isDataRootMigration || _desktopDataRootPreparation is { IsWritable: false }
             ? mainConfig
             : LoadStartupSettings(mainConfig);
+        _startupSettings = settings;
         var culture = settings.Basic.Language switch
         {
             LanguageMode.ChineseSimplified => @"zh-Hans",
@@ -301,6 +331,10 @@ public partial class App : Application
 
         // 在 XAML 资源加载完成后立即应用外观设置（早于 BuildHost，确保启动期窗口——例如重复实例提示、便携目录故障提示——也能跟随主题）
         ApplyStartupAppearance(settings.Appearance);
+
+        // HACK（移植自 ClassIsland #1676）：Linux 等平台上空的 Popup 会变成一个 300x200 的空白窗口，
+        // 教学 TeachingTip 出现时屏幕左上角会跟着出现一个空白浮窗。把空 Popup 的宿主窗口设为透明来缓解。
+        Popup.IsOpenProperty.Changed.AddClassHandler<Popup>(OnEmptyPopupOpened);
 
         // 低配模式必须早于任何视图创建：入场动画策略要在面板首次附加到可视树之前生效
         ApplyPerformanceSettings(settings.General.PerformanceSettings);
@@ -370,6 +404,17 @@ public partial class App : Application
             // 正常启动：注册 IPC 命令处理，再构建主机
             SingleInstanceService.Instance.CommandReceived += OnIpcCommandReceived;
             SingleInstanceService.Instance.RequestReceived += OnIpcRequestReceived;
+
+            // 启动画面（默认开启）：它把"构建 Host"这一段挪到分发器循环里执行，
+            // 这样窗口真的能画出来，进度也是真的在报进度，而不是先黑着等两秒。
+            if (TryShowStartupSplash(desktop) is { } splash)
+            {
+                Dispatcher.UIThread.Post(
+                    () => StartDesktopWithSplash(desktop, startupProtocolUri, splash),
+                    DispatcherPriority.Background);
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
 
             // 启动服务主机
             try
@@ -639,6 +684,137 @@ public partial class App : Application
     {
         System.Diagnostics.Debug.WriteLine(exception);
         (PlatformStartupContext.Current as MobilePlatformServiceRoot)?.StartupErrorLogger?.Invoke(exception);
+    }
+
+    /// <summary>
+    ///     按设置尝试弹出启动画面。返回 null 表示这次启动不显示启动画面，
+    ///     调用方必须走原来那条完全同步的启动路径（两条路的差别只有"窗口"这一件事）。
+    /// </summary>
+    private StartupSplashWindow? TryShowStartupSplash(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (_startupSettings is not { } settings || !settings.Basic.ShowStartupSplash)
+            return null;
+
+        try
+        {
+            var splash = new StartupSplashWindow();
+            desktop.MainWindow = splash;
+            splash.Show();
+            WriteDesktopStartupDiagnostic("Startup splash shown.");
+            return splash;
+        }
+        catch (Exception exception)
+        {
+            // 启动画面本身是装饰性的：透明窗口在个别合成器/远程会话里可能建不出来，
+            // 这时宁可静默启动，也不能让一个"可选"的东西把应用挡在门外。
+            WriteDesktopStartupDiagnostic("Startup splash could not be shown.", exception);
+            desktop.MainWindow = null;
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     带启动画面的桌面启动：分阶段执行，并在每个阶段之间让出一次渲染，
+    ///     让启动画面上的进度条跟着真实步骤走（构建 Host → 读安全设置 → 进引导或主界面）。
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         之所以要拆成异步：<see cref="BuildHost" /> 是同步重活，如果它跑在
+    ///         <see cref="OnFrameworkInitializationCompleted" /> 里，分发器还没进入循环，
+    ///         启动画面连第一帧都画不出来——那样它只是个"晚两秒才消失的黑框"。
+    ///     </para>
+    ///     <para>
+    ///         关掉"启动窗口"设置时完全不会走到这里，同步路径一个字节都没变。
+    ///     </para>
+    /// </remarks>
+    private async void StartDesktopWithSplash(
+        IClassicDesktopStyleApplicationLifetime desktop,
+        string? startupProtocolUri,
+        StartupSplashWindow splash)
+    {
+        try
+        {
+            splash.Report(8, CR.Splash_Starting);
+            await StartupSplashWindow.LetRenderAsync();
+
+            WriteDesktopStartupDiagnostic("Building desktop Host.");
+            splash.Report(30, CR.Splash_LoadingCore);
+            await StartupSplashWindow.LetRenderAsync();
+            BuildHost(PlatformStartupContext.Current);
+            WriteDesktopStartupDiagnostic("Desktop Host built.");
+
+            splash.Report(62, CR.Splash_LoadingCore);
+            await StartupSplashWindow.LetRenderAsync();
+
+            // 安全设置住在自己的加密文件里：先把它读起来（含旧版明文设置的一次性迁移），
+            // 后面的启动流程才有可信的防护开关可用。
+            _ = IAppHost.GetService<SecuritySettingsStore>();
+
+            splash.Report(78, CR.Splash_PreparingInterface);
+            await StartupSplashWindow.LetRenderAsync();
+
+            if (IAppHost.GetService<FirstRunOobeService>().IsRequired())
+            {
+                splash.Report(100, CR.Splash_Ready);
+                await StartupSplashWindow.LetRenderAsync();
+                ShowFirstRunOobe(desktop, startupProtocolUri);
+            }
+            else
+            {
+                WriteDesktopStartupDiagnostic("Continuing desktop startup.");
+                ContinueDesktopStartup(desktop, startupProtocolUri);
+                await RevealDesktopShellAsync();
+
+                splash.Report(100, CR.Splash_Ready);
+                await StartupSplashWindow.LetRenderAsync();
+                WriteDesktopStartupDiagnostic("Desktop startup initialized.");
+            }
+
+            CloseStartupSplash(splash);
+        }
+        catch (Exception exception)
+        {
+            WriteDesktopStartupDiagnostic("Desktop startup with splash failed.", exception);
+            CloseStartupSplash(splash);
+
+            // 与同步路径保持一致：让异常继续冒泡到分发器未处理异常，
+            // 交给崩溃恢复处理，而不是把用户丢进一个没有窗口也没有解释的静默退出。
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     补回生命周期原本"无条件显示一次 MainWindow"的那次机会——它被启动画面占用了，
+    ///     所以悬浮窗与主界面的初始可见性必须在这里重新收口，否则关掉启动画面后就一个窗口都没有。
+    /// </summary>
+    private async Task RevealDesktopShellAsync()
+    {
+        // 先让 ApplyFloatingWindowStartupVisibility 排队的收口动作跑完：
+        // 它要么把悬浮窗恢复出来，要么按"启动不显示悬浮窗"把它收回去。
+        await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Loaded);
+
+        if (IAppHost.GetService<MainConfigHandler>().Data.Basic.ShowStartupWindow)
+        {
+            // 主界面走和托盘/协议入口同一条显示路径（含安全闸门与重复显示复用），
+            // 并且要 await 到窗口真的开出来：否则关掉启动画面那一刻窗口数为零，
+            // 生命周期会当成"最后一个窗口关闭"直接把应用退掉。
+            await ShowMainWindowCoreAsync();
+            return;
+        }
+
+        if (_floatingWindow is { IsVisible: false } floating)
+        {
+            // 用户既不要主界面也不要悬浮窗：屏幕上什么都不该出现，
+            // 但生命周期需要一个仍然开着的窗口——显示一次立刻收回，窗口保持打开但不占屏幕。
+            floating.Show();
+            floating.Hide();
+        }
+    }
+
+    private static void CloseStartupSplash(Window splash)
+    {
+        if (splash.IsVisible)
+            splash.Close();
     }
 
     private void ContinueDesktopStartup(IClassicDesktopStyleApplicationLifetime desktop, string? startupProtocolUri)
@@ -1536,6 +1712,9 @@ public partial class App : Application
                 services.AddSingleton<SettingsSearchService>();
                 services.AddSingleton<FirstRunOobeService>();
                 services.AddSingleton<OobeDataSetupService>();
+                // 引导服务：同时注册具体类型，引导中心手动入口（PlayGuide，internal）从具体类型解析
+                services.AddSingleton<Services.Guide.GuideService>();
+                services.AddSingleton<IGuideService>(sp => sp.GetRequiredService<Services.Guide.GuideService>());
                 // 导入后的平台跟进：桌面会重新同步开机启动/URL 协议注册，移动端没有这些集成。
                 if (isMobile)
                     services.AddSingleton<IArchivePostImportHooks, MobileArchivePostImportHooks>();
@@ -1998,6 +2177,8 @@ public partial class App : Application
 
                 // 底部
                 services.AddSettingsPage<AnnouncementsSettingsPage>(Langs.SettingsView.Resources.C_Announcements);
+                if (!isMobile)
+                    services.AddSettingsPage<TutorialSettingsPage>(Langs.SettingsPages.Tutorial.Resources.Page_Title);
                 services.AddSettingsPage<UpdateSettingsPage>(Langs.Common.Resources.Settings_Update);
                 services.AddSettingsPage<AboutSettingsPage>(Langs.Common.Resources.Settings_About);
 
@@ -2137,9 +2318,9 @@ public partial class App : Application
         var menu = this.FindResource(@"AppMenu") as NativeMenu;
         taskBarIconService.MainTaskBarIcon.Menu = menu;
         _floatingWindowMenuItem = FindTrayMenuItem(menu, SecRandom.Langs.Common.Resources.Menu_ShowFloatingWindow)
-                                  ?? menu?.Items.ElementAtOrDefault(3) as NativeMenuItem;
+                                  ?? menu?.Items.ElementAtOrDefault(4) as NativeMenuItem;
         _exitSudoModeMenuItem = FindTrayMenuItem(menu, SecRandom.Langs.Common.Resources.Menu_ExitSudoMode)
-                                ?? menu?.Items.ElementAtOrDefault(9) as NativeMenuItem;
+                                ?? menu?.Items.ElementAtOrDefault(10) as NativeMenuItem;
         if (menu is not null && _exitSudoModeMenuItem is not null)
         {
             // 托盘菜单里的分隔线即使菜单项隐藏也仍然占位，因此按菜单项的实际位置取它，
@@ -2900,11 +3081,26 @@ public partial class App : Application
                 App.IsDesktop ? DesktopViewIds.Main : GetMobileInitialViewId(),
                 new ViewShowOptions { HostId = App.IsDesktop ? DesktopViewIds.Main : null }).ConfigureAwait(true);
             WriteDesktopStartupDiagnostic("Main window view displayed.");
-            // 简洁模式只有点名主页：任何指向其他主页的请求都归一到点名页
+            // 简洁模式只保留白名单主页（点名/历史）：指向其他主页的请求都归一到点名页
             if (IsSimpleModeEnabled())
                 pageId = SimpleModePolicy.NormalizeMainPageId(pageId);
             if (!string.IsNullOrWhiteSpace(pageId))
                 MainView.Current?.SelectNavigationItemById(pageId);
+
+            // 主界面显示完成后触发欢迎引导（自动播放，只播未完成步骤；受全局禁用开关控制）
+            if (App.IsDesktop)
+            {
+                try
+                {
+                    IAppHost.GetService<IGuideService>().BeginNotCompletedGuides(
+                        "welcome/ask");
+                }
+                catch (Exception ex)
+                {
+                    // 教学触发失败不应影响主界面本身
+                    IAppHost.TryGetService<ILogger<App>>()?.LogWarning(ex, "欢迎教学触发失败，已忽略。");
+                }
+            }
             transaction?.Finish(SpanStatus.Ok);
         }
         catch (Exception ex)
@@ -3074,6 +3270,17 @@ public partial class App : Application
         }
 
         Current.RefreshTrayWindowMenuItems();
+    }
+
+    internal static void ShowFloatingWindowForGuide()
+    {
+        ObserveTask(IAppHost.GetService<ISecurityService>().AuthorizeAsync(
+            SecurityOperation.ToggleFloatingWindow,
+            () =>
+            {
+                SetFloatingWindowVisibility("show");
+                return Task.CompletedTask;
+            }), "Floating window tutorial authorization failed.");
     }
 
     public static void ShowSettingsWindow() => ShowSettingsWindow(null);
@@ -3767,6 +3974,22 @@ public partial class App : Application
     private void MenuItemAbout_OnClick(object? sender, EventArgs e)
     {
         ShowSettingsWindow(@"settings.about");
+    }
+
+    private void MenuItemTutorialGuide_OnClick(object? sender, EventArgs e)
+    {
+        IAppHost.GetService<IGuideService>().StopGuide();
+        ShowSettingsWindow(TutorialSettingsPage.PageId);
+    }
+
+    private void MenuItemTutorialDocs_OnClick(object? sender, EventArgs e)
+    {
+        IAppHost.GetService<IExternalLauncher>().TryOpenUri(@"https://secrandom.sectl.cn/doc/overview.html");
+    }
+
+    private void MenuItemTutorialVideos_OnClick(object? sender, EventArgs e)
+    {
+        IAppHost.GetService<IExternalLauncher>().TryOpenUri(TutorialVideosUrl);
     }
 
     private void MenuItemOpenMainWindow_OnClick(object? sender, EventArgs e)

@@ -1,4 +1,4 @@
-# SecRandom/Views/SettingsPages/ AGENTS.md
+﻿# SecRandom/Views/SettingsPages/ AGENTS.md
 
 <!--
 Settings-page supplement to ../../AGENTS.md. Update this file when settings page folders,
@@ -25,6 +25,7 @@ SecRandom/Views/SettingsPages/
 |-- Linkage/                              # settings.linkage: linkage settings
 |-- More/                                 # settings.more: more settings
 |-- Plugins/                              # settings.plugin: local SRPX plugin management
+|-- Tutorial/                             # settings.tutorial: desktop guided lesson catalog, above Update
 |-- Update/                               # settings.update: shared update settings
 |-- LogViewer/                            # settings.logs: hidden log viewer
 ```
@@ -57,6 +58,7 @@ Fullscreen text-library management and roster/pool association are in `Notificat
 | Linkage settings | `Linkage/LinkageSettingsPage.axaml(.cs)`, `Linkage/CourseRosterSettingsPage.axaml(.cs)` | Top-level `settings.linkage` entry. Its first card owns the break ban (`S_External_InstantDrawDisable` → `LinkageSettingsConfig.InstantDrawDisable`, off by default) and its exemption switch (`S_External_VerificationRequired`: on = verify then continue, off = block with the `M_ClassTimeDrawBlocked*` toast); the strict-restriction row (`S_External_RestrictWhenUnavailable` → `LinkageSettingsConfig.RestrictWhenUnavailable`, off by default) suppresses that exemption for an unavailable source, so it must keep stating that an unavailable or unknown source is only blocked while the user has explicitly turned that row on. Its descriptions must not claim that an unavailable source is never blocked. When a data source is selected, the mapping card opens hidden page `settings.linkage.courseRoster`; it reads source courses, permits custom subjects, and maps each subject independently to roll-call, Quick Draw, and lottery lists. Empty mappings fall back to the draw page's configured default without rewriting it. The SDK notification channels card opens the desktop-only hidden page `settings.linkage.integrationChannels` (`Linkage/IntegrationChannelsSettingsPage.axaml(.cs)`), which owns scanning and channel delivery, linkage, rename, and removal controls. Copy lives in `Langs/SettingsPages/Linkage/` in all three languages, and runtime strings are read through `Resources.ResourceManager.GetString(key, Resources.Culture)` so `Resources.Designer.cs` stays generated. |
 | More settings | `More/MoreSettingsPage.axaml(.cs)` | `settings.more` top-level entry. When the desktop control-node feature is disabled, this page exposes the independent remote-draw sidebar switch normally hosted by control settings. Its 概览数据 card uses a nested `MenuFlyout`: 清空全部, 点名, 抽奖, and 随机数; 点名/抽奖 expand to 清空全部 or one named list/pool. It never clears profile history. |
 | Plugins | `Plugins/PluginsSettingsPage.axaml(.cs)` | Desktop-only `settings.plugin` page; left list splits into 已安装/市场, stages local `.srpx` packages, shows load status, toggles plugin enablement, and uninstalls selected plugins for the next restart (config directory preserved). Plugin README renders through Core `MarkdownConvertHelper` + `Styles/RichTextStyles.axaml`. |
+| Tutorial catalog | `Tutorial/TutorialSettingsPage.axaml(.cs)` | Desktop bottom entry `settings.tutorial` before Update. Populated by GuideService from ShowInCatalog steps and available registered pages; lessons use the existing settings groups. Tray opens this page. Manual selection plays one lesson independently, including completed lessons. Localization under `Langs/SettingsPages/Tutorial/`. |
 | Update settings | `Update/UpdateSettingsPage.axaml(.cs)` | Shared `settings.update` bottom-nav entry for desktop and mobile. |
 | Account access | `../../Services/Auth/SectlAuthService.cs`, `../SettingsView.axaml(.cs)` | Desktop settings title bar shows the signed-in account and keeps OAuth PKCE sign-in/sign-out in the account flyout. |
 | Notification settings | `Notification/VoiceSettingsPage.axaml(.cs)` etc. | Voice/music and notification channel entries under `settings.notification`. |

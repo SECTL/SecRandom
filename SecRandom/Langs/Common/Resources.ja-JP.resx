@@ -27,8 +27,16 @@
 
     <data name="Feat_Settings" xml:space="preserve"><value>設定</value></data>
     <data name="Menu_ShowMainWindow" xml:space="preserve"><value>メインウィンドウを表示</value></data>
+    <data name="Splash_Starting" xml:space="preserve"><value>起動しています</value></data>
+    <data name="Splash_LoadingCore" xml:space="preserve"><value>コアサービスを読み込み中</value></data>
+    <data name="Splash_PreparingInterface" xml:space="preserve"><value>画面を準備しています</value></data>
+    <data name="Splash_Ready" xml:space="preserve"><value>準備完了</value></data>
     <data name="Menu_ShowFloatingWindow" xml:space="preserve"><value>フローティングウィンドウを表示</value></data>
     <data name="Menu_HideFloatingWindow" xml:space="preserve"><value>フローティングウィンドウを非表示</value></data>
+    <data name="Menu_Tutorial" xml:space="preserve"><value>チュートリアル</value></data>
+    <data name="Menu_TutorialGuide" xml:space="preserve"><value>ガイド付きチュートリアル</value></data>
+    <data name="Menu_TutorialDocs" xml:space="preserve"><value>オンラインドキュメント</value></data>
+    <data name="Menu_TutorialVideos" xml:space="preserve"><value>動画チュートリアル</value></data>
     <data name="Feat_RollCall" xml:space="preserve"><value>点呼</value></data>
     <data name="Feat_QuickDraw" xml:space="preserve"><value>クイック抽選</value></data>
     <data name="Feat_Timer" xml:space="preserve"><value>タイマー</value></data>
@@ -99,5 +107,11 @@
     <data name="Menu_ExitSudoMode" xml:space="preserve"><value>Sudo モードを終了</value></data>
     <data name="Feat_Starting" xml:space="preserve">
         <value>起動中</value>
+    </data>
+    <data name="Guide_BarrierMessage" xml:space="preserve">
+        <value>チュートリアルが進行中です。まずこのステップを終えましょう</value>
+    </data>
+    <data name="Guide_BarrierSkip" xml:space="preserve">
+        <value>チュートリアルをスキップ</value>
     </data>
 </root>

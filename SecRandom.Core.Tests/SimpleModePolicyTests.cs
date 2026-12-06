@@ -4,20 +4,20 @@ using SecRandom.Core.Services.SimpleMode;
 namespace SecRandom.Core.Tests;
 
 /// <summary>
-///     Page policy of the simple mode: only roll call stays reachable on the main window, the settings window keeps
-///     the basic/appearance/roster/privacy/update/about pages, and every other id is normalized away instead of
-///     being silently navigated to. The policy is pure so the app layer only has to ask it, and hidden features are
-///     deliberately not represented here — they are gated by <c>IFeatureAvailabilityService</c>.
+///     Page policy of the simple mode: only roll call and history stay reachable on the main window, the settings
+///     window keeps the basic/appearance/roster/privacy/update/about pages, and every other id is normalized away
+///     instead of being silently navigated to. The policy is pure so the app layer only has to ask it, and hidden
+///     features are deliberately not represented here — they are gated by <c>IFeatureAvailabilityService</c>.
 /// </summary>
 public sealed class SimpleModePolicyTests
 {
     [Theory]
     [InlineData("main.rollCall", true)]
+    [InlineData("main.history", true)]
     [InlineData("main.lottery", false)]
-    [InlineData("main.history", false)]
     [InlineData("main.remoteDraw", false)]
     [InlineData("plugin.somePage", false)]
-    public void MainPageWhitelist_KeepsOnlyRollCall(string pageId, bool expected)
+    public void MainPageWhitelist_KeepsOnlyRollCallAndHistory(string pageId, bool expected)
     {
         Assert.Equal(expected, SimpleModePolicy.IsMainPageAllowed(pageId));
     }
@@ -37,6 +37,7 @@ public sealed class SimpleModePolicyTests
     [InlineData("settings.personalized.appearance", true)]
     [InlineData("settings.listManagement.rollCallList", true)]
     [InlineData("settings.general.privacy", true)]
+    [InlineData("settings.tutorial", true)]
     [InlineData("settings.update", true)]
     [InlineData("settings.about", true)]
     [InlineData("settings.more", false)]
@@ -55,7 +56,6 @@ public sealed class SimpleModePolicyTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("main.lottery")]
-    [InlineData("main.history")]
     [InlineData("main.remoteDraw")]
     public void NormalizeMainPageId_FallsBackToRollCall(string? pageId)
     {
@@ -63,10 +63,11 @@ public sealed class SimpleModePolicyTests
     }
 
     [Fact]
-    public void NormalizeMainPageId_KeepsRollCall()
+    public void NormalizeMainPageId_KeepsWhitelistedPages()
     {
         Assert.Equal(SimpleModePolicy.DefaultMainPageId,
             SimpleModePolicy.NormalizeMainPageId(SimpleModePolicy.DefaultMainPageId));
+        Assert.Equal("main.history", SimpleModePolicy.NormalizeMainPageId("main.history"));
     }
 
     [Fact]

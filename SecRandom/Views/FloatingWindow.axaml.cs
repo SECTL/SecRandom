@@ -28,6 +28,7 @@ using SecRandom.Core.Services.FloatingWindow;
 using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Helpers;
 using SecRandom.Services.FloatingWindow;
+using SecRandom.Services.Guide;
 using SecRandom.Services.Linkage;
 using SecRandom.Services;
 using SecRandom.Services.Platform;
@@ -68,6 +69,8 @@ public partial class FloatingWindow : Window
     private bool _pinnedOnLeft;
     private readonly CourseLinkageService _linkageService = IAppHost.GetService<CourseLinkageService>();
     private readonly IFeatureAvailabilityService _featureAvailability = IAppHost.GetService<IFeatureAvailabilityService>();
+    private GuideService? _guideService;
+    private bool _isGuideCompletionSubscribed;
     private bool _hiddenByCourseLinkage;
     private bool _wasVisibleBeforeCourseLinkage;
     private bool _userWantsVisible = true;
@@ -99,6 +102,8 @@ public partial class FloatingWindow : Window
 
     /// <summary>首次呈现时的定位只判断一次：之后窗口再显示不应该重新被当成"上次是收纳态"。</summary>
     private bool _startupPositionRestored;
+    private bool _tutorialTriggered;
+    private bool _guideKeepsExpanded;
 
     /// <summary>
     ///     首次呈现时按"上次是收纳球"处理：在 <see cref="OnLoaded" /> 里先把窗口透明，
@@ -157,6 +162,11 @@ public partial class FloatingWindow : Window
             PropertyChanged -= OnWindowPropertyChanged;
             SizeChanged -= OnWindowSizeChanged;
             _featureAvailability.Changed -= FeatureAvailabilityOnChanged;
+            if (_isGuideCompletionSubscribed && _guideService is not null)
+            {
+                _guideService.GuideStepCompleted -= GuideStepCompleted;
+                _isGuideCompletionSubscribed = false;
+            }
             if (buttonRegistry is not null)
                 buttonRegistry.Changed -= FloatingWindowButtonRegistry_OnChanged;
             if (Application.Current is { } closedApplication)
@@ -191,6 +201,9 @@ public partial class FloatingWindow : Window
         if (IsVisible)
         {
             Dispatcher.UIThread.Post(ReassertNativeTopmost, DispatcherPriority.Render);
+
+            Dispatcher.UIThread.Post(BeginFloatingGuideIfReady, DispatcherPriority.Render);
+
             return;
         }
 
@@ -211,6 +224,7 @@ public partial class FloatingWindow : Window
         if (!IsVisible
             || _isClosed
             || _isDocked
+            || _guideKeepsExpanded
             || _isDockTransitioning
             || _isMovingDockHandle
             || IsQuickPickActive
@@ -218,6 +232,42 @@ public partial class FloatingWindow : Window
             return;
 
         _ = CollapseToDockAsync();
+    }
+
+    /// <summary>暂停自动收纳，并等待展开态和首帧布局就绪后再显示教学。</summary>
+    internal bool PrepareForGuide()
+    {
+        if (!_guideKeepsExpanded)
+        {
+            _guideKeepsExpanded = true;
+            ++_dockRevision;
+        }
+
+        if (!IsVisible
+            || !IsLoaded
+            || !_startupPositionRestored
+            || _isDockTransitioning
+            || IsQuickPickActive
+            || Opacity == 0)
+            return false;
+
+        if (_isDocked)
+        {
+            RestoreFromDock();
+            return false;
+        }
+
+        return ExpandedContent.IsVisible;
+    }
+
+    internal void FinishGuide()
+    {
+        if (!_guideKeepsExpanded)
+            return;
+
+        _guideKeepsExpanded = false;
+        if (IsVisible && !_isClosed)
+            ScheduleDockIfAtEdge();
     }
 
     /// <summary>
@@ -242,6 +292,7 @@ public partial class FloatingWindow : Window
     }
 
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
+    internal bool AllowsGuideActivation => !EffectiveFloatingWindowSettings.DoNotStealFocus;
     public bool CanClose { get; set; } = false;
     public bool UserWantsVisible => _userWantsVisible;
     public bool IsHiddenByCourseLinkage => _hiddenByCourseLinkage;
@@ -413,6 +464,47 @@ public partial class FloatingWindow : Window
         }
 
         UpdateButtonsPanelWidth(settings);
+        Dispatcher.UIThread.Post(BeginFloatingGuideIfReady, DispatcherPriority.Render);
+    }
+
+    private void GuideStepCompleted(string path)
+    {
+        if (path is "rollCall/basics" or "lottery/basics")
+            Dispatcher.UIThread.Post(BeginFloatingGuideIfReady, DispatcherPriority.Background);
+    }
+
+    private void BeginFloatingGuideIfReady()
+    {
+        if (_tutorialTriggered || !IsVisible ||
+            !ButtonsPanel.Children.OfType<Button>().Any(button => button.Name == "QuickDrawButton"))
+            return;
+
+        var guide = ResolveGuideService();
+        if (guide is null || guide.IsGuideRunning ||
+            !(guide.GetIsGuideCompleted("rollCall/basics") || guide.GetIsGuideCompleted("lottery/basics")))
+            return;
+
+        _tutorialTriggered = true;
+        try
+        {
+            guide.BeginNotCompletedGuides("floating/intro");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"悬浮窗引导启动失败：{ex.Message}");
+        }
+    }
+
+    private GuideService? ResolveGuideService()
+    {
+        _guideService ??= IAppHost.TryGetService<GuideService>();
+        if (_guideService is not null && !_isGuideCompletionSubscribed)
+        {
+            _guideService.GuideStepCompleted += GuideStepCompleted;
+            _isGuideCompletionSubscribed = true;
+        }
+
+        return _guideService;
     }
 
     private void AddCustomButtons(FloatingWindowSettingsConfig settings)
@@ -1585,7 +1677,7 @@ public partial class FloatingWindow : Window
 
     private void ScheduleDock()
     {
-        if (IsQuickPickActive)
+        if (IsQuickPickActive || _guideKeepsExpanded)
             return;
 
         var seconds = Math.Clamp(EffectiveFloatingWindowSettings.StickToEdgeRecoverSeconds, 0, 60);
@@ -1597,6 +1689,7 @@ public partial class FloatingWindow : Window
         {
             if (dockRevision == _dockRevision
                 && !_isDocked
+                && !_guideKeepsExpanded
                 && !IsQuickPickActive
                 && EffectiveFloatingWindowSettings.StickToEdge)
                 _ = CollapseToDockAsync();
@@ -1605,7 +1698,7 @@ public partial class FloatingWindow : Window
 
     private void ScheduleDockIfAtEdge()
     {
-        if (IsQuickPickActive || _isDocked || !EffectiveFloatingWindowSettings.StickToEdge)
+        if (IsQuickPickActive || _isDocked || _guideKeepsExpanded || !EffectiveFloatingWindowSettings.StickToEdge)
             return;
 
         var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
@@ -1628,6 +1721,7 @@ public partial class FloatingWindow : Window
     {
         if (_isDocked
             || _isDockTransitioning
+            || _guideKeepsExpanded
             || IsQuickPickActive
             || !EffectiveFloatingWindowSettings.StickToEdge)
             return;

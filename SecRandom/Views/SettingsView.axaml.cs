@@ -1121,6 +1121,8 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         }
 
         CloseDrawer();
+        if (!_isMobile)
+            IAppHost.TryGetService<SecRandom.Services.Guide.GuideService>()?.NotifySettingsPageChanged(info.Id);
     }
 
     public void SelectNavigationItemById(string id, bool isBack = false)
@@ -1162,6 +1164,8 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
             debugSeparator.IsHide = true;
         BuildNavigationMenuItems();
     }
+
+    internal void OpenNavigationForGuide() => NavigationView.IsPaneOpen = true;
 
     public void NavigateToPage(string id)
     {

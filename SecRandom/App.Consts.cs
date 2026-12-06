@@ -6,6 +6,8 @@ namespace SecRandom;
 
 public partial class App
 {
+    public const string TutorialVideosUrl = "https://space.bilibili.com/3546966199897009/lists/9732805";
+
     public static bool IsMicaSupported { get; } =
         OperatingSystem.IsWindows()
         && Environment.OSVersion.Version >= new Version(10, 0, 22000, 0)

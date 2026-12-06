@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fa="using:FluentAvalonia.UI.Controls"
+             xmlns:local="using:SecRandom.Views.SettingsPages.Tutorial"
+             xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Tutorial"
+             x:Class="SecRandom.Views.SettingsPages.Tutorial.TutorialSettingsPage"
+             x:DataType="local:TutorialSettingsPage">
+    <ScrollViewer>
+        <StackPanel Classes="page-container" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
+                           Text="{x:Static lr:Resources.C_UsingSecRandom}" />
+                <StackPanel x:Name="AppLessons" Spacing="4" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
+                           Text="{x:Static lr:Resources.C_Settings}" />
+                <StackPanel x:Name="SettingsLessons" Spacing="4" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

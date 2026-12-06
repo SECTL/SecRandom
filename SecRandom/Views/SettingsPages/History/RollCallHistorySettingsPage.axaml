@@ -17,7 +17,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" Classes="page-container">
         <Grid Grid.Row="0" ColumnDefinitions="* * Auto Auto Auto Auto Auto" ColumnSpacing="4">
-            <ComboBox Grid.Column="0"
+            <ComboBox x:Name="TutHistoryRoster" Grid.Column="0"
                       HorizontalAlignment="Stretch"
                       PlaceholderText="{x:Static langs:Resources.C_SelectClass}"
                       ItemsSource="{Binding ClassNames}"

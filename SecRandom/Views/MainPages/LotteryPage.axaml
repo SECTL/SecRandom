@@ -32,10 +32,12 @@
                          起止标签不占内容列，而是落在面板另一侧 36px 的留白里 -->
                     <StackPanel Width="180" Spacing="6"
                                 HorizontalAlignment="{Binding ControlPanelContentAlignment}">
-                    <Button Content="{x:Static langs:Resources.C_Reset}"
+                    <Button x:Name="TutLotteryReset"
+                            Content="{x:Static langs:Resources.C_Reset}"
                             IsVisible="{Binding MoreSettings.LotteryResetButton}"
                             Command="{Binding ResetDisplayCommand}" />
-                    <Grid HorizontalAlignment="Stretch" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Grid x:Name="TutLotteryCount"
+                          HorizontalAlignment="Stretch" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Grid.Styles>
                             <Style Selector="Grid > Button">
                                 <Setter Property="Width" Value="{DynamicResource SizeBase}" />
@@ -54,10 +56,12 @@
                                                       IsEnabled="{Binding CanIncreaseCount}"
                                                       Command="{Binding IncreaseCountCommand}" />
                     </Grid>
-                    <Button Classes="accent" Content="{Binding DrawButtonText}"
+                    <Button x:Name="TutLotteryStart"
+                            Classes="accent" Content="{Binding DrawButtonText}"
                             IsVisible="{Binding MoreSettings.LotteryStartButton}"
                             IsEnabled="{Binding CanStartDraw}" Command="{Binding StartDrawCommand}" />
-                    <ComboBox IsVisible="{Binding MoreSettings.LotteryListSelector}"
+                    <ComboBox x:Name="TutLotteryListSelector"
+                              IsVisible="{Binding MoreSettings.LotteryListSelector}"
                               ItemsSource="{Binding PrizeListNames}" SelectedItem="{Binding SelectedPrizeListName}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
@@ -150,7 +154,7 @@
                 IsVisible="{Binding IsControlPanelOnLeft}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LotteryControlPanelTemplate}" />
         </Border>
-        <local:LotteryResultPresenter Grid.Column="1" Margin="28,0,12,28" DataContext="{Binding}" />
+        <local:LotteryResultPresenter x:Name="TutLotteryResult" Grid.Column="1" Margin="28,0,12,28" DataContext="{Binding}" />
         <Border Grid.Column="2" Margin="0,0,24,24" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 IsVisible="{Binding IsControlPanelOnRight}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LotteryControlPanelTemplate}" />

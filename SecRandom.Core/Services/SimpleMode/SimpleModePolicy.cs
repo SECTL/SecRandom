@@ -14,7 +14,7 @@ namespace SecRandom.Core.Services.SimpleMode;
 /// </remarks>
 public static class SimpleModePolicy
 {
-    /// <summary>简洁模式下唯一可见的主页面。</summary>
+    /// <summary>简洁模式下的默认主页面。</summary>
     public const string DefaultMainPageId = @"main.rollCall";
 
     /// <summary>设置窗口的默认页面。</summary>
@@ -22,7 +22,8 @@ public static class SimpleModePolicy
 
     private static readonly HashSet<string> AllowedMainPages = new(StringComparer.Ordinal)
     {
-        DefaultMainPageId
+        DefaultMainPageId,
+        @"main.history"
     };
 
     private static readonly HashSet<string> AllowedSettingsPages = new(StringComparer.Ordinal)
@@ -32,6 +33,7 @@ public static class SimpleModePolicy
         @"settings.personalized.appearance",
         @"settings.listManagement.rollCallList",
         @"settings.general.privacy",
+        @"settings.tutorial",
         @"settings.update",
         @"settings.about"
     };

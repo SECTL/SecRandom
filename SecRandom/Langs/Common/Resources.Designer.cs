@@ -189,6 +189,27 @@ namespace SecRandom.Langs.Common {
         /// <summary>
         ///   Looks up a localized string similar to 启动中.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to 教学正在进行中，先跟完这一段吧.
+        /// </summary>
+        public static string Guide_BarrierMessage {
+            get {
+                return ResourceManager.GetString("Guide_BarrierMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 跳过教学.
+        /// </summary>
+        public static string Guide_BarrierSkip {
+            get {
+                return ResourceManager.GetString("Guide_BarrierSkip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 启动中.
+        /// </summary>
         public static string Feat_Starting {
             get {
                 return ResourceManager.GetString("Feat_Starting", resourceCulture);
@@ -319,6 +340,66 @@ namespace SecRandom.Langs.Common {
         public static string Menu_ShowMainWindow {
             get {
                 return ResourceManager.GetString("Menu_ShowMainWindow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 教程.
+        /// </summary>
+        public static string Menu_Tutorial {
+            get {
+                return ResourceManager.GetString("Menu_Tutorial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 引导教学.
+        /// </summary>
+        public static string Menu_TutorialGuide {
+            get {
+                return ResourceManager.GetString("Menu_TutorialGuide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 在线文档.
+        /// </summary>
+        public static string Menu_TutorialDocs {
+            get {
+                return ResourceManager.GetString("Menu_TutorialDocs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 视频教程.
+        /// </summary>
+        public static string Menu_TutorialVideos {
+            get {
+                return ResourceManager.GetString("Menu_TutorialVideos", resourceCulture);
+            }
+        }
+        
+        public static string Splash_Starting {
+            get {
+                return ResourceManager.GetString("Splash_Starting", resourceCulture);
+            }
+        }
+        
+        public static string Splash_LoadingCore {
+            get {
+                return ResourceManager.GetString("Splash_LoadingCore", resourceCulture);
+            }
+        }
+        
+        public static string Splash_PreparingInterface {
+            get {
+                return ResourceManager.GetString("Splash_PreparingInterface", resourceCulture);
+            }
+        }
+        
+        public static string Splash_Ready {
+            get {
+                return ResourceManager.GetString("Splash_Ready", resourceCulture);
             }
         }
         

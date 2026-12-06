@@ -26,7 +26,7 @@
                           ColumnDefinitions="*, Auto, Auto, Auto"
                           ColumnSpacing="4"
                           VerticalAlignment="Center">
-                        <TabStrip Grid.Column="0"
+                        <TabStrip x:Name="TutPluginsSidebar" Grid.Column="0"
                                   Classes="compact"
                                   ItemsSource="{Binding FilterChips}"
                                   SelectedItem="{Binding SelectedFilterChip}">

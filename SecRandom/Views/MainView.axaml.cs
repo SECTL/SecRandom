@@ -196,7 +196,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
     private void BuildNavigationMenuItems()
     {
         var isSimpleMode = IsSimpleMode;
-        var applySampleNav = !isSimpleMode && (App.IsDesktop || OperatingSystem.IsBrowser() || UseDesktopUI);
+        var applySampleNav = App.IsDesktop || OperatingSystem.IsBrowser() || UseDesktopUI;
 
         var mainPages = isSimpleMode
             ? PagesRegistryService.MainItems.Where(info => SimpleModePolicy.IsMainPageAllowed(info.Id)).ToList()
@@ -209,7 +209,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         // 运行时能力开关不得增删导航项：FluentAvalonia 在 FooterMenuItemsSource 集合变化时会重建
         // 内部选择源，从而丢弃页脚选中项并以 null 触发 ItemInvoked，最终在 RaiseItemInvoked 抛
         // NullReferenceException。因此抽奖入口始终存在，只由 ApplyFeatureAvailability 控制显隐。
-        // 简洁模式是需要重启才生效的固定形态，重建导航本身是安全的，因此在那里直接过滤成单页面。
+        // 简洁模式是需要重启才生效的固定形态，重建导航本身是安全的，因此在那里按白名单过滤页面。
         ViewModel.NavigationViewItems
             .AddRange(mainPages
                 .Where(info => info.Location == PageLocation.Top)
@@ -238,33 +238,17 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
                     return x;
                 }));
 
-        if (!isSimpleMode)
+        var settingsItem = CreateSettingsNavigationItem();
+        if (applySampleNav)
         {
-            var settingsItem = CreateSettingsNavigationItem();
-            if (applySampleNav)
-            {
-                settingsItem.Classes.Add(@"SampleAppNav");
-            }
-
-            ViewModel.NavigationViewFooterItems.Add(settingsItem);
+            settingsItem.Classes.Add(@"SampleAppNav");
         }
+
+        ViewModel.NavigationViewFooterItems.Add(settingsItem);
 
         ApplyFeatureAvailability();
 
-        if (isSimpleMode)
-        {
-            // 简洁模式：主窗口就是点名单页面，既没有侧栏也没有折叠按钮。
-            if (_navigationView is not null)
-            {
-                _navigationView.Classes.Remove(@"SampleAppNav");
-                _navigationView.PaneDisplayMode = FANavigationViewPaneDisplayMode.LeftMinimal;
-                _navigationView.IsPaneOpen = false;
-                _navigationView.IsPaneToggleButtonVisible = false;
-            }
-
-            ViewModel.IsNavPaneToggleButtonVisible = false;
-        }
-        else if (applySampleNav)
+        if (applySampleNav)
         {
             _navigationView?.Classes.Add(@"SampleAppNav");
         }
@@ -337,6 +321,12 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         return settingsItem;
     }
 
+    internal void OpenNavigationForGuide()
+    {
+        if (_navigationView is not null)
+            _navigationView.IsPaneOpen = true;
+    }
+
     public void SelectNavigationItemById(string id)
     {
         if (IsSimpleMode && !SimpleModePolicy.IsMainPageAllowed(id))
@@ -350,7 +340,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
     private bool IsPageAvailable(PageInfo info)
     {
         if (IsSimpleMode)
-            return info.Id == SimpleModePolicy.DefaultMainPageId;
+            return SimpleModePolicy.IsMainPageAllowed(info.Id);
 
         if (info.Id == RemoteDrawPageId && !IsRemoteDrawEntryVisible())
             return false;
@@ -428,6 +418,24 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         if (_navigationFrame is not null)
             UiMotion.NavigateFromObject(_navigationFrame, info);
         CloseDrawer();
+
+        // 导航感知：引导步骤绑定了页面而用户切到别页时，引导自动结束（气泡不滞留）
+        if (App.IsDesktop)
+            IAppHost.TryGetService<IGuideService>()?.NotifyMainPageChanged(info.Id);
+
+        // 首次进入点名/抽奖页时触发对应引导：只播未完成步骤，已在播放时内部自动跳过
+        if (App.IsDesktop && IAppHost.TryGetService<IGuideService>() is { } guide &&
+            guide.GetIsGuideCompleted("welcome/main"))
+        {
+            var guidePath = info.Id switch
+            {
+                DefaultMainPageId => "rollCall/basics",
+                LotteryPageId => "lottery/basics",
+                _ => null
+            };
+            if (guidePath is not null)
+                guide.BeginNotCompletedGuides(guidePath);
+        }
     }
 
     private void NavigationView_OnItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)

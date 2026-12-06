@@ -16,7 +16,7 @@
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Grid x:Name="TutTextLibraryToolbar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                 <ComboBox Grid.Column="0"
                           MinWidth="200"
                           MaxWidth="320"
