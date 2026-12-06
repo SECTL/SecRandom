@@ -20,6 +20,21 @@ public interface ISpeechAudioPlayer
         int volume,
         int playbackSpeed,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Plays several audio files one after another. Implementations that own a playback device
+    /// should keep it open for the whole sequence, so a cached multi-member announcement does not
+    /// reopen the device between segments.
+    /// </summary>
+    async Task PlaySequenceAsync(
+        IReadOnlyList<string> paths,
+        int volume,
+        int playbackSpeed,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var path in paths)
+            await PlayAsync(path, volume, playbackSpeed, cancellationToken).ConfigureAwait(false);
+    }
 }
 
 public sealed record VoiceOption(string Id, string DisplayName, string Description = "");

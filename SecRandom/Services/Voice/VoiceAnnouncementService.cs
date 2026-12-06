@@ -28,6 +28,15 @@ public sealed class VoiceAnnouncementService(
 {
     private const int VoiceNamePrefixLength = 48;
     private const int TextPrefixLength = 96;
+    private const int CacheKeyLength = 32;
+    private const int TextHashLength = 12;
+
+    /// <summary>
+    /// Audio containers the cache may hold. The lookup never trusts the engine's predicted
+    /// extension: a provider may answer with a different container than the configured one.
+    /// </summary>
+    private static readonly string[] CacheAudioExtensions = [".mp3", ".wav"];
+
     private readonly IReadOnlyDictionary<int, ISpeechProvider> _speechProviders = speechProviders
         .GroupBy(provider => provider.Engine)
         .ToDictionary(group => group.Key, group => group.First());
@@ -52,12 +61,7 @@ public sealed class VoiceAnnouncementService(
         if (string.IsNullOrWhiteSpace(text) || !configHandler.Data.VoiceSettings.VoiceEnable)
             return Task.CompletedTask;
 
-        var task = SpeakCoreAsync(text, cancellationToken);
-        if (waitForCompletion || configHandler.Data.VoiceSettings.VoiceWaitComplete)
-            return ObserveAsync(task);
-
-        _ = ObserveAsync(task);
-        return Task.CompletedTask;
+        return SpeakSegmentsAsync([text.Trim()], waitForCompletion, cancellationToken);
     }
 
     public Task PreviewAsync(string text, CancellationToken cancellationToken = default)
@@ -65,7 +69,7 @@ public sealed class VoiceAnnouncementService(
         if (configHandler.Data.SimpleModeEnabled || string.IsNullOrWhiteSpace(text))
             return Task.CompletedTask;
 
-        return SpeakCoreAsync(text, cancellationToken);
+        return SpeakCoreAsync([text.Trim()], cancellationToken);
     }
 
     public Task SpeakStudentsAsync(
@@ -74,10 +78,11 @@ public sealed class VoiceAnnouncementService(
         CancellationToken cancellationToken = default)
     {
         var settings = configHandler.Data.VoiceSettings;
-        var text = string.Join("，", students
+        var segments = students
             .Select(student => BuildAnnouncementText(settings, GetSpecificSettings(student), student.Id, student.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value)));
-        return SpeakAsync(text, waitForCompletion, cancellationToken);
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToList();
+        return SpeakSegmentsAsync(segments, waitForCompletion, cancellationToken);
     }
 
     public Task SpeakPrizesAsync(
@@ -86,10 +91,11 @@ public sealed class VoiceAnnouncementService(
         CancellationToken cancellationToken = default)
     {
         var settings = configHandler.Data.VoiceSettings;
-        var text = string.Join("，", prizes
+        var segments = prizes
             .Select(prize => BuildAnnouncementText(settings, GetSpecificSettings(prize), prize.Id, prize.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value)));
-        return SpeakAsync(text, waitForCompletion, cancellationToken);
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToList();
+        return SpeakSegmentsAsync(segments, waitForCompletion, cancellationToken);
     }
 
     /// <summary>
@@ -168,7 +174,7 @@ public sealed class VoiceAnnouncementService(
     /// <summary>Deletes every cached voice audio file (all engines share the same directory).</summary>
     public int ClearVoiceCache()
     {
-        var cacheDirectory = Utils.GetDirectoryPath("audio", "voice");
+        var cacheDirectory = GetCacheDirectory();
         if (!Directory.Exists(cacheDirectory))
             return 0;
 
@@ -193,25 +199,35 @@ public sealed class VoiceAnnouncementService(
     {
         var settings = configHandler.Data.VoiceSettings;
         var voiceId = ResolveVoiceId(settings, settings.VoiceEngine);
-        var cachedPaths = texts
+        var baseNames = texts
             .Where(text => !string.IsNullOrWhiteSpace(text))
-            .Select(text => GetCachedAudioPath(settings, settings.VoiceEngine, voiceId, text.Trim()))
+            .Select(text => text.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .SelectMany(text => new[]
+            {
+                BuildCacheBaseName(voiceId, settings.VoiceEngine, text),
+                BuildLegacyCacheBaseName(voiceId, settings.VoiceEngine, text)
+            })
             .Distinct(StringComparer.OrdinalIgnoreCase);
 
         var removed = 0;
-        foreach (var path in cachedPaths)
+        foreach (var baseName in baseNames)
         {
-            if (!File.Exists(path))
-                continue;
+            foreach (var extension in CacheAudioExtensions)
+            {
+                var path = Path.Combine(GetCacheDirectory(), baseName + extension);
+                if (!File.Exists(path))
+                    continue;
 
-            try
-            {
-                File.Delete(path);
-                removed++;
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "Failed to delete voice cache file: {Path}.", path);
+                try
+                {
+                    File.Delete(path);
+                    removed++;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(exception, "Failed to delete voice cache file: {Path}.", path);
+                }
             }
         }
 
@@ -224,9 +240,9 @@ public sealed class VoiceAnnouncementService(
         var voiceId = ResolveVoiceId(settings, settings.VoiceEngine);
         return texts
             .Where(text => !string.IsNullOrWhiteSpace(text))
-            .Select(text => GetCachedAudioPath(settings, settings.VoiceEngine, voiceId, text.Trim()))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Any(IsUsableCacheFile);
+            .Select(text => text.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .Any(text => FindCachedAudio(voiceId, settings.VoiceEngine, text) is not null);
     }
 
     private static bool IsUsableCacheFile(string path)
@@ -236,6 +252,10 @@ public sealed class VoiceAnnouncementService(
             return File.Exists(path) && new FileInfo(path).Length > 0;
         }
         catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
         {
             return false;
         }
@@ -264,15 +284,14 @@ public sealed class VoiceAnnouncementService(
             var generated = 0;
             var skipped = 0;
             List<string> failedTexts = [];
+            var voiceId = ResolveVoiceId(settings, provider.Engine);
             for (var index = 0; index < texts.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var text = texts[index];
                 progress?.Report(new VoiceBatchProgress(index + 1, texts.Count, text));
 
-                var voiceId = ResolveVoiceId(settings, provider.Engine);
-                var path = GetCachedAudioPath(settings, provider.Engine, voiceId, text);
-                if (File.Exists(path) && new FileInfo(path).Length > 0)
+                if (FindCachedAudio(voiceId, provider.Engine, text) is not null)
                 {
                     skipped++;
                     continue;
@@ -283,7 +302,8 @@ public sealed class VoiceAnnouncementService(
                     var audio = await provider.SynthesizeAsync(
                         new SpeechSynthesisRequest(text, voiceId),
                         cancellationToken).ConfigureAwait(false);
-                    await WriteAudioAsync(path, audio, cancellationToken).ConfigureAwait(false);
+                    await WriteAudioAsync(GetCachedAudioPath(settings, provider.Engine, voiceId, text), audio, cancellationToken)
+                        .ConfigureAwait(false);
                     generated++;
                 }
                 catch (Exception exception)
@@ -301,53 +321,158 @@ public sealed class VoiceAnnouncementService(
         }
     }
 
-    private async Task SpeakCoreAsync(string text, CancellationToken cancellationToken)
+    private Task SpeakSegmentsAsync(
+        IReadOnlyList<string> segments,
+        bool waitForCompletion,
+        CancellationToken cancellationToken)
+    {
+        if (configHandler.Data.SimpleModeEnabled)
+            return Task.CompletedTask;
+
+        if (segments.Count == 0 || !configHandler.Data.VoiceSettings.VoiceEnable)
+            return Task.CompletedTask;
+
+        var task = SpeakCoreAsync(segments, cancellationToken);
+        if (waitForCompletion || configHandler.Data.VoiceSettings.VoiceWaitComplete)
+            return ObserveAsync(task);
+
+        _ = ObserveAsync(task);
+        return Task.CompletedTask;
+    }
+
+    private async Task SpeakCoreAsync(IReadOnlyList<string> segments, CancellationToken cancellationToken)
     {
         await _speakGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var settings = configHandler.Data.VoiceSettings;
-            if (!_speechProviders.TryGetValue(settings.VoiceEngine, out var provider) ||
-                provider.Engine == SystemSpeechProvider.SystemEngine && !OperatingSystem.IsWindows())
+            var paths = await ResolveAudioPathsAsync(settings, segments, cancellationToken).ConfigureAwait(false);
+            if (paths.Count == 0)
             {
-                if (!_speechProviders.TryGetValue(EdgeTtsSpeechProvider.EdgeEngine, out provider))
-                {
-                    logger.LogWarning("Unsupported voice engine: {VoiceEngine}.", settings.VoiceEngine);
-                    return;
-                }
-
-                logger.LogWarning("System TTS is unavailable on this platform. Falling back to Edge TTS.");
-            }
-            else if (provider.Engine == OmniTtsSpeechProvider.OmniEngine &&
-                     omniTtsCredentialStore is not null &&
-                     !omniTtsCredentialStore.HasKey(settings.OmniTtsProvider, settings.OmniTtsApiBaseUrl))
-            {
-                if (!_speechProviders.TryGetValue(EdgeTtsSpeechProvider.EdgeEngine, out provider))
-                {
-                    logger.LogWarning("OmniTTS API key is not configured and Edge TTS is unavailable.");
-                    return;
-                }
-
-                logger.LogWarning("OmniTTS API key is not configured. Falling back to Edge TTS.");
+                logger.LogWarning(
+                    "Voice announcement skipped: the speech source is unavailable and no cached audio matched ({SegmentCount} segment(s)).",
+                    segments.Count);
+                return;
             }
 
-            var voiceId = ResolveVoiceId(settings, provider.Engine);
-            var path = GetCachedAudioPath(settings, provider.Engine, voiceId, text);
-            if (!File.Exists(path) || new FileInfo(path).Length == 0)
-            {
-                var audio = await provider.SynthesizeAsync(
-                    new SpeechSynthesisRequest(text, voiceId),
-                    cancellationToken).ConfigureAwait(false);
-                path = await WriteAudioAsync(path, audio, cancellationToken).ConfigureAwait(false);
-            }
-
-            await audioPlayer.PlayAsync(path, settings.VolumeSize, settings.SpeechRate, cancellationToken)
+            await audioPlayer.PlaySequenceAsync(paths, settings.VolumeSize, settings.SpeechRate, cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
         {
             _speakGate.Release();
         }
+    }
+
+    /// <summary>
+    /// Resolves the audio to play, cache first: a hit never touches the network and never needs
+    /// a usable engine, so a cleared API key or an unreachable provider still plays cached audio.
+    /// Only a miss reaches the provider, and a failed synthesis falls back to whatever cached
+    /// audio exists for the same text.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> ResolveAudioPathsAsync(
+        VoiceSettingsConfig settings,
+        IReadOnlyList<string> segments,
+        CancellationToken cancellationToken)
+    {
+        var joinedText = string.Join("，", segments);
+        var configuredVoiceId = ResolveVoiceId(settings, settings.VoiceEngine);
+
+        if (FindCachedAudio(configuredVoiceId, settings.VoiceEngine, joinedText) is { } joinedPath)
+            return [joinedPath];
+
+        // 逐条点名/抽奖文本各自都缓存过时整段离线播放，这正是批量生成缓存承诺的行为：
+        // 多成员播报的整句文本不会预先缓存，只有每个成员的片段会。
+        var segmentPaths = new string?[segments.Count];
+        var allSegmentsCached = true;
+        for (var index = 0; index < segments.Count; index++)
+        {
+            segmentPaths[index] = FindCachedAudio(configuredVoiceId, settings.VoiceEngine, segments[index]);
+            allSegmentsCached &= segmentPaths[index] is not null;
+        }
+
+        if (allSegmentsCached)
+            return segmentPaths!;
+
+        var provider = ResolveProvider(settings);
+        if (provider is not null)
+        {
+            var providerVoiceId = ResolveVoiceId(settings, provider.Engine);
+            var synthesizedPath = FindCachedAudio(providerVoiceId, provider.Engine, joinedText);
+            if (synthesizedPath is null)
+            {
+                try
+                {
+                    var audio = await provider.SynthesizeAsync(
+                        new SpeechSynthesisRequest(joinedText, providerVoiceId),
+                        cancellationToken).ConfigureAwait(false);
+                    synthesizedPath = await WriteAudioAsync(
+                            GetCachedAudioPath(settings, provider.Engine, providerVoiceId, joinedText),
+                            audio,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(exception, "Voice synthesis failed. Falling back to cached audio.");
+                }
+            }
+
+            if (synthesizedPath is not null)
+                return [synthesizedPath];
+        }
+
+        // 源连不上：能播多少播多少，先当前引擎与音色，再其他引擎/音色缓存过的同一段文本
+        List<string> fallbackPaths = [];
+        for (var index = 0; index < segments.Count; index++)
+        {
+            var path = segmentPaths[index] ?? FindAnyVoiceCachedAudio(segments[index]);
+            if (path is not null)
+                fallbackPaths.Add(path);
+        }
+
+        if (fallbackPaths.Count > 0)
+            logger.LogWarning(
+                "Voice source is unavailable. Playing {CachedCount}/{SegmentCount} cached segment(s).",
+                fallbackPaths.Count,
+                segments.Count);
+
+        return fallbackPaths;
+    }
+
+    private ISpeechProvider? ResolveProvider(VoiceSettingsConfig settings)
+    {
+        if (!_speechProviders.TryGetValue(settings.VoiceEngine, out var provider) ||
+            provider.Engine == SystemSpeechProvider.SystemEngine && !OperatingSystem.IsWindows())
+        {
+            if (!_speechProviders.TryGetValue(EdgeTtsSpeechProvider.EdgeEngine, out provider))
+            {
+                logger.LogWarning("Unsupported voice engine: {VoiceEngine}.", settings.VoiceEngine);
+                return null;
+            }
+
+            logger.LogWarning("System TTS is unavailable on this platform. Falling back to Edge TTS.");
+            return provider;
+        }
+
+        if (provider.Engine == OmniTtsSpeechProvider.OmniEngine &&
+            omniTtsCredentialStore is not null &&
+            !omniTtsCredentialStore.HasKey(settings.OmniTtsProvider, settings.OmniTtsApiBaseUrl))
+        {
+            if (!_speechProviders.TryGetValue(EdgeTtsSpeechProvider.EdgeEngine, out provider))
+            {
+                logger.LogWarning("OmniTTS API key is not configured and Edge TTS is unavailable.");
+                return null;
+            }
+
+            logger.LogWarning("OmniTTS API key is not configured. Falling back to Edge TTS.");
+        }
+
+        return provider;
     }
 
     private static SpecificAnnouncementAttachedSettings? GetSpecificSettings(Student student) => student
@@ -404,20 +529,91 @@ public sealed class VoiceAnnouncementService(
         return settings.SystemTtsVoiceName;
     }
 
+    private static string GetCacheDirectory() => Utils.GetDirectoryPath("audio", "voice");
+
+    /// <summary>
+    /// Cache file name: <c>voice_text_cacheKey_textHash</c>. The trailing text hash makes the
+    /// audio of one text findable again under a different engine or voice, which is what keeps
+    /// an announcement playable after the configured voice changes and the source is offline.
+    /// </summary>
+    private static string BuildCacheBaseName(string voiceId, int engine, string text) =>
+        $"{GetSafeCacheFileNamePart(voiceId, VoiceNamePrefixLength)}_"
+        + $"{GetSafeCacheFileNamePart(text, TextPrefixLength)}_"
+        + $"{GetCacheKey(engine, voiceId, text)}_"
+        + GetTextHash(text);
+
+    /// <summary>Pre-text-hash naming, still readable so an existing cache keeps working.</summary>
+    private static string BuildLegacyCacheBaseName(string voiceId, int engine, string text) =>
+        $"{GetSafeCacheFileNamePart(voiceId, VoiceNamePrefixLength)}_"
+        + $"{GetSafeCacheFileNamePart(text, TextPrefixLength)}_"
+        + GetCacheKey(engine, voiceId, text);
+
     private static string GetCachedAudioPath(
         VoiceSettingsConfig settings,
         int engine,
         string voiceId,
-        string text)
+        string text) =>
+        Path.Combine(
+            GetCacheDirectory(),
+            BuildCacheBaseName(voiceId, engine, text) + GetAudioExtension(settings, engine));
+
+    private static string? FindCachedAudio(string voiceId, int engine, string text) =>
+        FindCachedAudioByName(BuildCacheBaseName(voiceId, engine, text))
+        ?? FindCachedAudioByName(BuildLegacyCacheBaseName(voiceId, engine, text));
+
+    private static string? FindCachedAudioByName(string baseName)
     {
-        var cacheDirectory = Utils.GetDirectoryPath("audio", "voice");
-        var cacheKey = Convert.ToHexString(SHA256.HashData(
-            Encoding.UTF8.GetBytes($"{engine}\0{voiceId}\0{text}")))[..32];
-        return Path.Combine(
-            cacheDirectory,
-            $"{GetSafeCacheFileNamePart(voiceId, VoiceNamePrefixLength)}_"
-            + $"{GetSafeCacheFileNamePart(text, TextPrefixLength)}_{cacheKey}{GetAudioExtension(settings, engine)}");
+        var directory = GetCacheDirectory();
+        foreach (var extension in CacheAudioExtensions)
+        {
+            var candidate = Path.Combine(directory, baseName + extension);
+            if (IsUsableCacheFile(candidate))
+                return candidate;
+        }
+
+        return null;
     }
+
+    /// <summary>
+    /// Finds cached audio for <paramref name="text"/> produced by any engine or voice. Used only
+    /// after synthesis failed, so a changed voice never silently replaces a fresh synthesis.
+    /// </summary>
+    private static string? FindAnyVoiceCachedAudio(string text)
+    {
+        var directory = GetCacheDirectory();
+        if (!Directory.Exists(directory))
+            return null;
+
+        var suffix = $"_{GetTextHash(text)}";
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directory))
+            {
+                if (!Path.GetFileNameWithoutExtension(file).EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (IsUsableCacheFile(file))
+                    return file;
+            }
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        return null;
+    }
+
+    private static string GetCacheKey(int engine, string voiceId, string text) =>
+        Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{engine}\0{voiceId}\0{text}")))[..CacheKeyLength];
+
+    private static string GetTextHash(string text) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..TextHashLength];
 
     private static string GetSafeCacheFileNamePart(string value, int maximumBytes)
     {

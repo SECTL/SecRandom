@@ -172,7 +172,7 @@
     <value>音声キャッシュを一括生成</value>
   </data>
   <data name="S_OmniTts_BatchGenerate_D">
-    <value>現在のモデルと音声で読み上げ音声を事前生成、抽選時にオフライン再生可能</value>
+    <value>現在のモデルと音声で読み上げ音声を事前生成、ローカルキャッシュを優先して再生するため、音声ソースに接続できない場合も読み上げ可能</value>
   </data>
   <data name="O_OmniTtsBatchSource_Students">
     <value>点名リスト</value>
