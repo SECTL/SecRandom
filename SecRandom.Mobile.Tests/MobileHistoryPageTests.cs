@@ -422,9 +422,9 @@ public sealed class MobileHistoryPageTests
         // History record groups (#294): the mobile history page never moves records between groups,
         // so the fake answers "nothing moved" and stays a pure read-only double.
         public int MoveStudentHistoryGroup(string profileName, IReadOnlyCollection<string> recordIds, string targetGroup,
-            string? sourceGroup = null) => 0;
+            string? sourceGroup = null, IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null) => 0;
         public int MovePrizeHistoryGroup(string profileName, IReadOnlyCollection<string> recordIds, string targetGroup,
-            string? sourceGroup = null) => 0;
+            string? sourceGroup = null, IReadOnlyDictionary<string, IReadOnlySet<int>>? recordOrdinals = null) => 0;
     }
 
     private sealed class EmptyProfileService : IProfileService
