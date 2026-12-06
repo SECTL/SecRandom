@@ -245,6 +245,8 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         RefreshStudentLists(listName);
         _logger.LogInformation("已创建点名名单：名单={ListName}。", listName);
         this.ShowSuccessToast(string.Format(LR.M_AddListSuccess, listName));
+        // 名单管理教学：名单真的建出来了，教学才继续往下讲
+        IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.created");
     }
 
     private async void DeleteListButton_OnClick(object? sender, RoutedEventArgs e)
@@ -635,6 +637,8 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         SettingsView.Current?.CloseDrawer();
         _logger.LogInformation("已导入点名名单：目标名单={ListName}，导入数量={Count}。", SelectedStudentListName, students.Count);
         this.ShowSuccessToast(string.Format(LR.M_ImportSuccess, students.Count, SelectedStudentListName));
+        // 名单导入教学：数据真的写进名单了，教学才继续
+        IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.done");
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

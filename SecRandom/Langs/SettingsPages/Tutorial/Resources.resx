@@ -15,6 +15,7 @@
         <value>开始学习</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>上一条</value></data>
+    <data name="C_Next" xml:space="preserve"><value>下一条</value></data>
     <data name="C_MoreResources" xml:space="preserve">
         <value>更多教学资源</value>
     </data>
@@ -30,12 +31,15 @@
     </data>
     <data name="C_Reset" xml:space="preserve"><value>重置</value></data>
     <data name="C_ResetProgress_Done" xml:space="preserve"><value>已重置引导记录</value></data>
-    <data name="C_DisableTutorials" xml:space="preserve">
-        <value>完全禁用教程</value>
+    <data name="C_DisplayMode" xml:space="preserve">
+        <value>教程显示模式</value>
     </data>
-    <data name="C_DisableTutorials_D" xml:space="preserve">
-        <value>开启后不再自动弹出任何引导（含欢迎引导和首次进入页面时的引导）；此处手动播放章节不受影响</value>
+    <data name="C_DisplayMode_D" xml:space="preserve">
+        <value>完全显示（默认）：看板娘与内容都显示；仅显示内容：隐藏看板娘形象，只显示文本；完全关闭教程：不再自动弹出任何引导，此页手动播放不受影响</value>
     </data>
+    <data name="C_DisplayMode_Full" xml:space="preserve"><value>完全显示</value></data>
+    <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>仅显示内容</value></data>
+    <data name="C_DisplayMode_Disabled" xml:space="preserve"><value>完全关闭教程</value></data>
     <data name="M_ResetProgress_Confirm" xml:space="preserve">
         <value>将清除所有引导章节的完成记录，欢迎引导和页面自动引导会重新播放。确定要重置吗？</value>
     </data>

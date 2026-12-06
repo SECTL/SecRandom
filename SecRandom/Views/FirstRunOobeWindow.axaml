@@ -82,17 +82,17 @@
         </Style>
     </faWindowing:FAAppWindow.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto">
         <!--
             首屏与收尾页是整窗的品牌页：底色只用「窗口底色 + 强调色薄罩」两层推导，
             所以浅色/深色主题和自定义主题色下都自动成立，不需要为它维护第二套配色。
             中间的配置页保持原来的 Mica 透底（这两层只在品牌页显示）。
         -->
-        <Border Grid.RowSpan="5"
+        <Border Grid.RowSpan="4"
                 IsHitTestVisible="False"
                 IsVisible="{Binding ViewModel.IsBrandStep}"
                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
-        <Border Grid.RowSpan="5"
+        <Border Grid.RowSpan="4"
                 IsHitTestVisible="False"
                 IsVisible="{Binding ViewModel.IsBrandStep}"
                 Opacity="0.055"
@@ -119,55 +119,13 @@
         </StackPanel>
 
         <!--
-            步骤栏只放进度：窗口标题栏已经写了应用名并带图标，页面里再重复一遍品牌名和 logo
-            就是同一句话出现两次（截图里最扎眼的那条）。所以这里左侧留空，右侧只有
-            步骤胶囊 + 「步骤 x/6」（已完成 / 当前 / 未到达），一眼看出还差几步；
-            纯「仅隐私政策」流程没有整轮步骤，只留步骤文字。
+            步骤进度不再占用顶部：以前顶部那一行只挂着「步骤胶囊 + 步骤 x/6」，
+            整行除了进度什么也没有，等于在每页顶部留了一条空横带。
+            现在进度挪到左下角底栏（见底栏注释），顶部这一行整个撤掉，
+            内容页因此多出一段高度；欢迎页的问候语也不再被这条横带往下顶。
         -->
-        <Grid Grid.Row="1" Margin="32 16 32 8" ColumnDefinitions="*,Auto"
-              IsVisible="{Binding ViewModel.IsStepBarVisible}">
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
-                        VerticalAlignment="Center">
-                <ItemsControl ItemsSource="{Binding ViewModel.StepMarks}"
-                              IsVisible="{Binding ViewModel.IsFullSetup}"
-                              VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="6" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.Styles>
-                        <Style Selector="Border.step">
-                            <Setter Property="Width" Value="16" />
-                            <Setter Property="Height" Value="4" />
-                            <Setter Property="CornerRadius" Value="2" />
-                            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            <Setter Property="Opacity" Value="0.16" />
-                        </Style>
-                        <Style Selector="Border.step.done">
-                            <Setter Property="Opacity" Value="0.45" />
-                        </Style>
-                        <Style Selector="Border.step.current">
-                            <Setter Property="Width" Value="24" />
-                            <Setter Property="Opacity" Value="1" />
-                        </Style>
-                    </ItemsControl.Styles>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:OobeStepMark">
-                            <Border Classes="step"
-                                    Classes.done="{Binding IsDone}"
-                                    Classes.current="{Binding IsCurrent}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="{Binding ViewModel.StepProgress}"
-                           VerticalAlignment="Center"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
-        </Grid>
 
-        <sr:DrawerHost x:Name="ImportDrawerHost" Grid.Row="2" DrawerPlacement="Right">
+        <sr:DrawerHost x:Name="ImportDrawerHost" Grid.Row="1" DrawerPlacement="Right">
             <Carousel Classes="animated" SelectedIndex="{Binding ViewModel.SelectedStep}">
                 <!--
                     欢迎页：把「从一整个名单里随机选中一个」这句话画成画面——
@@ -921,17 +879,22 @@
         </sr:DrawerHost>
 
         <!-- 底栏分界线整轮常驻：欢迎页也显示，避免翻页时分隔线突然出现造成跳动。 -->
-        <Separator Grid.Row="3" />
+        <Separator Grid.Row="2" />
 
-        <Grid Grid.Row="4" Margin="24 16"  ColumnDefinitions="Auto,*,Auto">
-            <Grid>
-                <TextBlock Text="{Binding ViewModel.StatusMessage}"
-                           IsVisible="{Binding ViewModel.IsStatusVisible}"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <StackPanel Orientation="Horizontal"
-                            Spacing="8"
+        <!--
+            底栏三列：左下角 / 弹性列 / 主操作。
+            左下角这一格在欢迎页和流程页放不同的东西，二者互斥、不会同时出现：
+            欢迎页放语言选择（地球图标 + 下拉框），流程页放步骤进度（胶囊条 + 「步骤 x/6」）。
+            欢迎页不显示「步骤 0/6」——还没开始走流程就报进度没有意义，那一格让给语言更实在。
+            纯「仅隐私政策」流程没有整轮步骤，左下角留空（只有欢迎页的语言选择）。
+            条款入口放在弹性列里：它的文案长短随语言变化（日文最长），
+            固定宽度会把主按钮挤出窗口，放弹性列就只会自己换行。
+        -->
+        <Grid Grid.Row="3" Margin="24 16" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+            <!-- 左下角：欢迎页是语言选择，流程页是步骤进度 -->
+            <Grid Grid.Column="0" VerticalAlignment="Center">
+                <!-- 语言选择：只在欢迎页出现，带地球图标，图标上挂语言提示 -->
+                <StackPanel Orientation="Horizontal" Spacing="8"
                             VerticalAlignment="Center"
                             IsVisible="{Binding ViewModel.IsWelcomeStep}">
                     <sr:FluentIcon Glyph="{sr:Fi GlobeFilled}"
@@ -939,7 +902,9 @@
                                    Height="20"
                                    VerticalAlignment="Center"
                                    ToolTip.Tip="{x:Static langs:Resources.C_Language}" />
-                    <ComboBox Width="150"
+                    <ComboBox Width="120"
+                              Height="36"
+                              CornerRadius="8"
                               SelectedIndex="{Binding ViewModel.Basic.Language, Mode=OneWay}"
                               SelectionChanged="Language_OnChanged">
                         <ComboBoxItem Content="简体中文" />
@@ -947,39 +912,87 @@
                         <ComboBoxItem Content="日本語" />
                     </ComboBox>
                 </StackPanel>
+
+                <!-- 步骤进度：只在流程页出现 -->
+                <StackPanel Orientation="Horizontal" Spacing="12"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding ViewModel.IsStepBarVisible}">
+                    <ItemsControl ItemsSource="{Binding ViewModel.StepMarks}"
+                                  VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.Styles>
+                            <Style Selector="Border.step">
+                                <Setter Property="Width" Value="16" />
+                                <Setter Property="Height" Value="4" />
+                                <Setter Property="CornerRadius" Value="2" />
+                                <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter Property="Opacity" Value="0.16" />
+                            </Style>
+                            <Style Selector="Border.step.done">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Style>
+                            <Style Selector="Border.step.current">
+                                <Setter Property="Width" Value="24" />
+                                <Setter Property="Opacity" Value="1" />
+                            </Style>
+                        </ItemsControl.Styles>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OobeStepMark">
+                                <Border Classes="step"
+                                        Classes.done="{Binding IsDone}"
+                                        Classes.current="{Binding IsCurrent}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding ViewModel.StepProgress}"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
             </Grid>
-            
+
+            <!--
+                弹性列：流程页放状态提示（导入结果 / 失败原因，靠左），欢迎页放条款入口（靠右）。
+                两者互斥，不会同时出现。
+            -->
+            <Grid Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ViewModel.StatusMessage}"
+                           IsVisible="{Binding ViewModel.IsStatusVisible}"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <!-- 条款入口：直接打开官网政策页 -->
+                <Button Classes="external-link"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        IsVisible="{Binding ViewModel.IsWelcomeStep}"
+                        Content="{x:Static langs:Resources.C_WelcomeLegalLink}" Click="WelcomePolicy_OnClick" />
+            </Grid>
+
+            <!--
+                主操作：欢迎页是「开始」/「完成」，流程页是「上一步 / 下一步 / 完成」。
+                两者互斥，共享同一个最右列，按钮尺寸一致（120×36 圆角 8），翻页时按钮不跳。
+            -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
-                        IsVisible="{Binding ViewModel.IsCompletionActionVisible}">
+                        VerticalAlignment="Center">
                 <Button Content="{x:Static langs:Resources.C_Previous}" IsVisible="{Binding ViewModel.HasPrevious}"
                         Width="120" MinHeight="36" CornerRadius="8"
                         HorizontalContentAlignment="Center"
                         Click="Previous_OnClick" />
                 <Button Classes="accent" Content="{Binding ViewModel.NextButtonText}"
+                        IsVisible="{Binding ViewModel.IsCompletionActionVisible}"
                         Width="120" MinHeight="36" CornerRadius="8"
                         HorizontalContentAlignment="Center"
                         IsEnabled="{Binding ViewModel.CanContinue}" Click="Next_OnClick" />
-            </StackPanel>
-
-            <!--
-                欢迎页的主操作放在底栏右下角：左边是条款入口（直接打开官网政策页），右边是「开始」/「完成」。
-                应用里不再内嵌条款正文、也不再单独占一页——按下这个按钮即视为已阅读并同意合并后的条款，
-                三份文档由官网政策页里的切换控件选择。
-            -->
-            <Grid Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto"
-                  ColumnSpacing="14" Margin="14,0,0,0" VerticalAlignment="Center"
-                  IsVisible="{Binding ViewModel.IsWelcomeStep}">
-                <Button Classes="external-link"
-                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Content="{x:Static langs:Resources.C_WelcomeLegalLink}" Click="WelcomePolicy_OnClick" />
-                <!-- 与流程页右下角的按钮保持同一尺寸（120×36 圆角 8），翻页时按钮不跳 -->
-                <Button Grid.Column="1" Classes="accent"
-                        Content="{Binding ViewModel.NextButtonText}"
-                        Width="120" MinHeight="36"
-                        CornerRadius="8"
+                <Button Classes="accent" Content="{Binding ViewModel.NextButtonText}"
+                        IsVisible="{Binding ViewModel.IsWelcomeStep}"
+                        Width="120" MinHeight="36" CornerRadius="8"
                         HorizontalContentAlignment="Center"
                         Click="Start_OnClick" />
-            </Grid>
+            </StackPanel>
         </Grid>
     </Grid>
 </faWindowing:FAAppWindow>

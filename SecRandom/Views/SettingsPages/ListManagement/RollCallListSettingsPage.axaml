@@ -24,7 +24,7 @@
                            Text="{x:Static lr:Resources.C_CurrentList_D}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Button Content="{x:Static lr:Resources.C_AddList}" Click="AddListButton_OnClick" />
+                    <Button Name="TutRosterAddList" Content="{x:Static lr:Resources.C_AddList}" Click="AddListButton_OnClick" />
                     <Button Content="{x:Static lr:Resources.C_RenameList}" Click="RenameListButton_OnClick" />
                     <Button Content="{x:Static lr:Resources.C_DeleteList}" Click="DeleteListButton_OnClick" />
                 </StackPanel>
@@ -47,6 +47,7 @@
                 <fa:FACommandBar.PrimaryCommands>
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
                                            Label="{Binding CurrentListLabel}"
+                                           Name="TutRosterCurrentList"
                                            ToolTip.Tip="{x:Static lr:Resources.C_CurrentList_D}"
                                            Click="ChangeCurrentListButton_OnClick" />
 
@@ -62,6 +63,7 @@
 
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleAddFilled}}"
                                            Label="{x:Static lr:Resources.C_ImportList}"
+                                           Name="TutRosterImportButton"
                                            Click="ImportButton_OnClick" />
 
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}"

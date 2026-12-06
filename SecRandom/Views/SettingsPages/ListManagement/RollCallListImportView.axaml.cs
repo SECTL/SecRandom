@@ -14,6 +14,7 @@ using FluentAvalonia.UI.Controls;
 using MiniExcelLibs;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 using SecRandom.Services.RosterTransfer;
@@ -508,6 +509,9 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
                     ? string.Format(LR.M_FileLoaded, _table.Rows.Count)
                     : LR.M_SelectRequiredColumns;
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPreview)));
+        // 名单导入教学：预览真的渲染出来了，教学才继续讲列映射
+        if (HasPreview)
+            IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.preview");
     }
 
     private ImportPreviewRow CreatePreviewRow(IReadOnlyDictionary<string, string> row)

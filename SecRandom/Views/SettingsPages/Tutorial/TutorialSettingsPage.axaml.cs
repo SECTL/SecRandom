@@ -1,6 +1,5 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using FluentAvalonia.UI.Controls;
@@ -8,6 +7,7 @@ using System.Linq;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums;
+using SecRandom.Core.Enums.Guide;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Services.Desktop;
@@ -27,12 +27,7 @@ public partial class TutorialSettingsPage : UserControl
     {
         InitializeComponent();
         var guide = IAppHost.GetService<GuideService>();
-        DisableTutorialsToggle.IsChecked = guide.IsAutoPlayDisabled;
-        DisableTutorialsToggle.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == ToggleButton.IsCheckedProperty)
-                guide.IsAutoPlayDisabled = DisableTutorialsToggle.IsChecked == true;
-        };
+        DisplayModeComboBox.SelectedIndex = (int)guide.DisplayMode;
         var lessons = guide.GetLessons();
         foreach (var lesson in lessons.Where(lesson => !lesson.IsSettings))
             AppLessons.Children.Add(CreateLessonRow(guide, lesson));
@@ -72,6 +67,10 @@ public partial class TutorialSettingsPage : UserControl
 
     private void OpenVideosLink_OnClick(object? sender, RoutedEventArgs e) =>
         IAppHost.GetService<IExternalLauncher>().TryOpenUri(App.TutorialVideosUrl);
+
+    private void DisplayModeComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
+        IAppHost.GetService<GuideService>().DisplayMode =
+            (TutorialDisplayMode)DisplayModeComboBox.SelectedIndex;
 
     private async void ResetGuideProgress_OnClick(object? sender, RoutedEventArgs e)
     {

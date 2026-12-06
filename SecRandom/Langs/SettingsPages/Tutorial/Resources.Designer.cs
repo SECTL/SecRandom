@@ -17,6 +17,7 @@ public static class Resources
     public static string C_Settings => ResourceManager.GetString(nameof(C_Settings), Culture)!;
     public static string C_Play => ResourceManager.GetString(nameof(C_Play), Culture)!;
     public static string C_Previous => ResourceManager.GetString(nameof(C_Previous), Culture)!;
+    public static string C_Next => ResourceManager.GetString(nameof(C_Next), Culture)!;
     public static string C_MoreResources => ResourceManager.GetString(nameof(C_MoreResources), Culture)!;
     public static string C_MoreResources_D => ResourceManager.GetString(nameof(C_MoreResources_D), Culture)!;
     public static string C_VideosLink => ResourceManager.GetString(nameof(C_VideosLink), Culture)!;
@@ -24,8 +25,11 @@ public static class Resources
     public static string C_ResetProgress_D => ResourceManager.GetString(nameof(C_ResetProgress_D), Culture)!;
     public static string C_Reset => ResourceManager.GetString(nameof(C_Reset), Culture)!;
     public static string C_ResetProgress_Done => ResourceManager.GetString(nameof(C_ResetProgress_Done), Culture)!;
-    public static string C_DisableTutorials => ResourceManager.GetString(nameof(C_DisableTutorials), Culture)!;
-    public static string C_DisableTutorials_D => ResourceManager.GetString(nameof(C_DisableTutorials_D), Culture)!;
+    public static string C_DisplayMode => ResourceManager.GetString(nameof(C_DisplayMode), Culture)!;
+    public static string C_DisplayMode_D => ResourceManager.GetString(nameof(C_DisplayMode_D), Culture)!;
+    public static string C_DisplayMode_Full => ResourceManager.GetString(nameof(C_DisplayMode_Full), Culture)!;
+    public static string C_DisplayMode_ContentOnly => ResourceManager.GetString(nameof(C_DisplayMode_ContentOnly), Culture)!;
+    public static string C_DisplayMode_Disabled => ResourceManager.GetString(nameof(C_DisplayMode_Disabled), Culture)!;
     public static string M_ResetProgress_Confirm => ResourceManager.GetString(nameof(M_ResetProgress_Confirm), Culture)!;
     public static string C_Cancel => ResourceManager.GetString(nameof(C_Cancel), Culture)!;
 }

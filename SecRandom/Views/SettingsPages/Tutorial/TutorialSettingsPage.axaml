@@ -22,10 +22,15 @@
                         </StackPanel>
                     </fa:FASettingsExpander.Footer>
                 </fa:FASettingsExpander>
-                <fa:FASettingsExpander Header="{x:Static lr:Resources.C_DisableTutorials}"
-                                       Description="{x:Static lr:Resources.C_DisableTutorials_D}">
+                <fa:FASettingsExpander Header="{x:Static lr:Resources.C_DisplayMode}"
+                                       Description="{x:Static lr:Resources.C_DisplayMode_D}">
                     <fa:FASettingsExpander.Footer>
-                        <ToggleSwitch x:Name="DisableTutorialsToggle" />
+                        <ComboBox x:Name="DisplayModeComboBox" MinWidth="160"
+                                  SelectionChanged="DisplayModeComboBox_OnSelectionChanged">
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Full}" />
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_ContentOnly}" />
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Disabled}" />
+                        </ComboBox>
                     </fa:FASettingsExpander.Footer>
                 </fa:FASettingsExpander>
                 <fa:FASettingsExpander Header="{x:Static lr:Resources.C_ResetProgress}"

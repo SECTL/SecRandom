@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -91,9 +92,15 @@ public partial class GuideService : ObservableObject, IGuideService
 
         var configService = IAppHost.GetService<ConfigServiceBase>();
         _state = configService.LoadConfig(new GuideStateConfig());
+        // 旧版布尔开关迁移：AutoPlayDisabled=true 的老配置归入「完全关闭教程」模式
+        if (_state.AutoPlayDisabled && _state.DisplayMode == TutorialDisplayMode.Full)
+            _state.DisplayMode = TutorialDisplayMode.Disabled;
     }
 
     public bool IsGuideRunning => CurrentStep is not null || CurrentLine is not null;
+
+    /// <summary>当前引导挂载的宿主窗口；未播放时为 null</summary>
+    public TopLevel? AttachedHost => _attachedTopLevel;
 
     private static Bitmap? LoadAvatar()
     {
@@ -149,17 +156,26 @@ public partial class GuideService : ObservableObject, IGuideService
     private void SaveState() =>
         IAppHost.GetService<ConfigServiceBase>().SaveConfig(_state);
 
-    public bool IsAutoPlayDisabled
+    /// <summary>教程显示模式：完全显示 / 仅显示内容（隐藏看板娘）/ 完全关闭教程。持久化。</summary>
+    public TutorialDisplayMode DisplayMode
     {
-        get => _state.AutoPlayDisabled;
+        get => _state.DisplayMode;
         set
         {
-            if (_state.AutoPlayDisabled == value)
+            if (_state.DisplayMode == value)
                 return;
 
-            _state.AutoPlayDisabled = value;
+            _state.DisplayMode = value;
+            _state.AutoPlayDisabled = value == TutorialDisplayMode.Disabled;
             SaveState();
         }
+    }
+
+    /// <summary>是否全局禁用自动播放（由 <see cref="DisplayMode"/> 派生，供接口与埋点判断使用）。</summary>
+    public bool IsAutoPlayDisabled
+    {
+        get => DisplayMode == TutorialDisplayMode.Disabled;
+        set => DisplayMode = value ? TutorialDisplayMode.Disabled : TutorialDisplayMode.Full;
     }
 
     internal sealed record Lesson(string Path, string Title, string Description, string? SettingsGroup, bool IsSettings);
@@ -230,11 +246,13 @@ public partial class GuideService : ObservableObject, IGuideService
 
     /// <summary>
     ///     用户进入某个设置页时自动播放对应章节：只在该章节未完成时触发，
-    ///     需先完成欢迎引导（避免拒绝欢迎引导的用户仍被打扰），且受全局禁用开关控制。
+    ///     需先回答过欢迎引导（避免还没见过引导的用户被打扰），且受全局禁用开关控制。
+    ///     注意以 welcome/ask 为门槛而非 welcome/main：即使用户选择了「今天不太想」，
+    ///     后续的首次进页引导依旧可用。
     /// </summary>
     public void BeginGuideForSettingsPage(string pageId)
     {
-        if (!GetIsGuideCompleted("welcome/main"))
+        if (!GetIsGuideCompleted("welcome/ask"))
             return;
 
         var path = IGuideService.RegisteredGuidePacks.SelectMany(pack => pack.Topics)
@@ -606,27 +624,13 @@ public partial class GuideService : ObservableObject, IGuideService
 
     internal Border CreateTeachingCard(GuideLine line)
     {
-        var close = new Button { Content = "×", MinWidth = 28, Padding = new Thickness(6, 2) };
-        AutomationProperties.SetName(close, Langs.Common.Resources.C_Close);
-        ToolTip.SetTip(close, Langs.Common.Resources.C_Close);
-        close.Click += (_, _) => StopGuide();
-        DockPanel.SetDock(close, Dock.Top);
-        close.HorizontalAlignment = HorizontalAlignment.Right;
-
         var card = new Border
         {
             MaxWidth = 500,
-            Padding = new Thickness(14, 6, 14, 14),
+            Padding = new Thickness(14),
             CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(1),
-            Child = new DockPanel
-            {
-                Children =
-                {
-                    close,
-                    new ScrollViewer { Content = BuildTipContent(line) }
-                }
-            }
+            Child = new ScrollViewer { Content = BuildTipContent(line) }
         };
         card.Bind(Border.BackgroundProperty, new DynamicResourceExtension("SolidBackgroundFillColorBaseBrush"));
         card.Bind(Border.BorderBrushProperty, new DynamicResourceExtension("ControlElevationBorderBrush"));
@@ -642,8 +646,8 @@ public partial class GuideService : ObservableObject, IGuideService
         var localization = ResolveLineLocalization(line);
         var root = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), MaxWidth = 420, ColumnSpacing = 12 };
 
-        // 左列：立绘整张展示，按高度等比缩放，不做任何裁切
-        if (_avatar is not null)
+        // 左列：立绘整张展示，按高度等比缩放，不做任何裁切；「仅显示内容」模式下隐藏
+        if (_avatar is not null && DisplayMode != TutorialDisplayMode.ContentOnly)
         {
             var avatar = new Image
             {
@@ -667,22 +671,24 @@ public partial class GuideService : ObservableObject, IGuideService
         var title = ResolveLocalizedText(localization?.Title, line.Title);
         if (!string.IsNullOrEmpty(title))
             header.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-        if (CurrentStep is not null && _lineIndex >= 0)
+        if (CurrentStep is not null && _lineIndex >= 0 && _lines.Length > 1)
         {
-            header.Children.Add(new TextBlock
+            // 进度行：左侧「第几条 / 共几条」，右侧环形进度（单行提示无进度可言，不显示）
+            var progressRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            progressRow.Children.Add(new TextBlock
             {
                 Text = $"{_lineIndex + 1} / {_lines.Length}",
                 FontSize = 11,
-                Opacity = 0.65
+                Opacity = 0.65,
+                VerticalAlignment = VerticalAlignment.Center
             });
-            header.Children.Add(new ProgressBar
-            {
-                Minimum = 0,
-                Maximum = _lines.Length,
-                Value = _lineIndex + 1,
-                Height = 3,
-                Margin = new Thickness(0, 4, 0, 2)
-            });
+            progressRow.Children.Add(CreateProgressRing((double)(_lineIndex + 1) / _lines.Length));
+            header.Children.Add(progressRow);
         }
         content.Children.Add(header);
 
@@ -690,19 +696,28 @@ public partial class GuideService : ObservableObject, IGuideService
         if (!string.IsNullOrEmpty(text))
             content.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
 
-        // 按钮行：跳过在左，命令在右
+        // 按钮行：跳过在左（询问步骤不显示），命令在右
         var buttonRow = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
-        var skip = new Button
+        if (CurrentStep is not { HideSkip: true })
         {
-            Content = Langs.Common.Resources.Guide_BarrierSkip,
-            Padding = new Thickness(8, 4, 8, 4),
-            HorizontalAlignment = HorizontalAlignment.Left
-        };
-        skip.Click += (_, _) => SkipGuide();
-        buttonRow.Children.Add(skip);
+            var skip = new Button
+            {
+                Content = Langs.Common.Resources.Guide_BarrierSkip,
+                Padding = new Thickness(8, 4, 8, 4),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            skip.Click += (_, _) => SkipGuide();
+            buttonRow.Children.Add(skip);
+        }
 
         var commandButtons = line.Commands.Select((command, index) => (command, index))
             .Where(entry => CanShowCommand(entry.command)).ToArray();
+        // 强调色按钮：优先用数据声明的 AccentCommand 序号，默认最后一个
+        var accentPosition = line.AccentCommand >= 0
+            ? Array.FindIndex(commandButtons, entry => entry.index == line.AccentCommand)
+            : -1;
+        if (accentPosition < 0)
+            accentPosition = commandButtons.Length - 1;
         if (_lineIndex > 0 && !commandButtons.Any(entry => entry.command.Kind == GuideCommandKind.Previous))
         {
             var previous = new Button
@@ -719,13 +734,20 @@ public partial class GuideService : ObservableObject, IGuideService
         }
         for (var i = 0; i < commandButtons.Length; i++)
         {
-            var (_, index) = commandButtons[i];
+            var (command, index) = commandButtons[i];
+            var label = ResolveCommandLabel(localization, line, index);
+            // 防线：非末行的 next 必定只是前进一条，标签强制为「下一条」，
+            // 避免引导包数据错标「完成」误导用户（真实完成只出现在末行）。
+            // 等待事件的句子例外：那里的 next 是"跳过这次动手"，按数据给的标签显示。
+            if (command.Kind == GuideCommandKind.Next && _lineIndex < _lines.Length - 1 &&
+                string.IsNullOrEmpty(line.WaitEvent))
+                label = Langs.SettingsPages.Tutorial.Resources.C_Next;
             var button = new Button
             {
-                Content = ResolveCommandLabel(localization, line, index),
+                Content = label,
                 Padding = new Thickness(12, 5, 12, 5)
             };
-            if (i == commandButtons.Length - 1)
+            if (i == accentPosition)
                 button.Classes.Add("accent");
             button.Click += (_, _) => ExecuteLabeledCommand(line, index);
             buttonRow.Children.Add(button);
@@ -734,6 +756,67 @@ public partial class GuideService : ObservableObject, IGuideService
         content.Children.Add(buttonRow);
         root.Children.Add(content);
         return root;
+    }
+
+    /// <summary>
+    ///     环形进度指示器：淡色轨道圆 + 强调色进度弧（从顶部顺时针），
+    ///     颜色绑定主题 SystemAccentColor，不做主题硬编码。
+    /// </summary>
+    internal static Control CreateProgressRing(double progress, double size = 14)
+    {
+        const double strokeThickness = 2.5;
+        var panel = new Panel { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+
+        var accentBrush = new SolidColorBrush();
+        accentBrush.Bind(SolidColorBrush.ColorProperty, new DynamicResourceExtension("SystemAccentColor"));
+
+        if (progress >= 1)
+        {
+            panel.Children.Add(new Ellipse
+            {
+                Width = size,
+                Height = size,
+                StrokeThickness = strokeThickness,
+                Stroke = accentBrush
+            });
+            return panel;
+        }
+
+        panel.Children.Add(new Ellipse
+        {
+            Width = size,
+            Height = size,
+            StrokeThickness = strokeThickness,
+            Stroke = accentBrush,
+            Opacity = 0.25
+        });
+
+        if (progress <= 0)
+            return panel;
+
+        var radius = (size - strokeThickness) / 2;
+        var center = size / 2;
+        var angle = 360 * progress;
+        var radians = (angle - 90) * Math.PI / 180;
+        var start = new Point(center, center - radius);
+        var end = new Point(center + radius * Math.Cos(radians), center + radius * Math.Sin(radians));
+        var geometry = new StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            context.BeginFigure(start, false);
+            context.ArcTo(end, new Size(radius, radius), 0, angle > 180, SweepDirection.Clockwise);
+            context.EndFigure(false);
+        }
+
+        panel.Children.Add(new Avalonia.Controls.Shapes.Path
+        {
+            Width = size,
+            Height = size,
+            StrokeThickness = strokeThickness,
+            Stroke = accentBrush,
+            Data = geometry
+        });
+        return panel;
     }
 
     private static GuideLineLocalization? ResolveLineLocalization(GuideLine line)

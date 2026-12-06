@@ -423,9 +423,11 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         if (App.IsDesktop)
             IAppHost.TryGetService<IGuideService>()?.NotifyMainPageChanged(info.Id);
 
-        // 首次进入点名/抽奖页时触发对应引导：只播未完成步骤，已在播放时内部自动跳过
+        // 首次进入点名/抽奖页时触发对应引导：只播未完成步骤，已在播放时内部自动跳过。
+        // 门槛是 welcome/ask（回答过欢迎询问）而非 welcome/main——选了「今天不太想」的用户
+        // 之后进入页面时依旧能收到引导。
         if (App.IsDesktop && IAppHost.TryGetService<IGuideService>() is { } guide &&
-            guide.GetIsGuideCompleted("welcome/main"))
+            guide.GetIsGuideCompleted("welcome/ask"))
         {
             var guidePath = info.Id switch
             {

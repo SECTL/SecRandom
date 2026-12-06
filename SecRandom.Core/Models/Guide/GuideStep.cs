@@ -22,8 +22,18 @@ public class GuideStep
     /// <summary>是否列在设置的教程目录中。</summary>
     public bool ShowInCatalog { get; set; }
 
+    /// <summary>隐藏气泡中的「跳过引导」按钮（用于第一步的询问弹窗，只保留选项按钮）。</summary>
+    public bool HideSkip { get; set; }
+
     /// <summary>启用屏障时放行的等待事件 Id 列表：命中时用户可以点真实控件</summary>
     public List<string> GateTags { get; set; } = [];
+
+    /// <summary>
+    ///     屏障开启时仍然放行的控件选择器（"#控件名" 或控件 Class）。
+    ///     与 <see cref="GateTags" /> 的分工：GateTags 命中会整块解除屏障，
+    ///     GateControls 只放行指定控件，屏幕其余部分依旧拦截。
+    /// </summary>
+    public List<string> GateControls { get; set; } = [];
 
     /// <summary>是否启用屏障，拦截引导之外的输入</summary>
     public bool Barrier { get; set; }

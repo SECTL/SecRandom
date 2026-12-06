@@ -20,11 +20,16 @@ namespace SecRandom.Controls.Guide;
 ///     引导屏障。包在界面区域外层：教学段落启用屏障时，用 Tunnel 方式拦截所有
 ///     输入事件，防止用户在教学进行中点别的功能；当前句的 Tag 命中
 ///     <see cref="GateTags" /> 时放行，让"来真的"交互步骤可以点真实控件。
+///     <para>
+///         <c>GuideStep.GateControls</c> 是更细的一层：屏障继续拦着屏幕其余部分，
+///         只放行指定控件，用户在动手句里点不到别的按钮（比如抽屉里的"删除名单"）。
+///     </para>
 /// </summary>
 public class GuideBarrier : ContentControl
 {
     private FAInfoBar? _barrierTip;
     private bool _isBlocked;
+    private readonly Dictionary<string, Control?> _gateControlCache = [];
 
     public static readonly StyledProperty<IList<string>?> GateTagsProperty =
         AvaloniaProperty.Register<GuideBarrier, IList<string>?>(nameof(GateTags));
@@ -113,11 +118,38 @@ public class GuideBarrier : ContentControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private bool IsBarrierEnabled =>
-        GuideService.CurrentStep is { Barrier: true } step
-        && (step.Host is "" or "MainWindow")
-        && !(GuideService.CurrentLine is { WaitEvent.Length: > 0 } line &&
-             (step.GateTags.Contains(line.WaitEvent) || GateTags?.Contains(line.WaitEvent) == true));
+    /// <summary>
+    ///     屏障是否生效。生效需要同时满足：步骤声明了屏障、这个屏障所在窗口正是
+    ///     引导挂载的窗口、当前句没有命中整块放行的 GateTags。
+    /// </summary>
+    private bool IsBarrierEnabled
+    {
+        get
+        {
+            if (GuideService.CurrentStep is not { Barrier: true } step)
+                return false;
+
+            if (!IsGuideHostWindow())
+                return false;
+
+            // 命中 gateTags 的句子要整块放行：这一句就是要用户动手，允许他在窗口里自由操作
+            if (GuideService.CurrentLine is { WaitEvent.Length: > 0 } line &&
+                (step.GateTags.Contains(line.WaitEvent) || GateTags?.Contains(line.WaitEvent) == true))
+                return false;
+
+            return true;
+        }
+    }
+
+    /// <summary>这个屏障是否就位于引导当前挂载的窗口里。</summary>
+    private bool IsGuideHostWindow()
+    {
+        var host = GuideService.AttachedHost;
+        if (host is null)
+            return false;
+
+        return ReferenceEquals(host, TopLevel.GetTopLevel(this));
+    }
 
     private void UpdateBlockedState()
     {
@@ -126,6 +158,7 @@ public class GuideBarrier : ContentControl
             return;
 
         _isBlocked = blocked;
+        _gateControlCache.Clear();
         if (!blocked && _barrierTip is not null)
         {
             _barrierTip.IsVisible = false;
@@ -145,7 +178,7 @@ public class GuideBarrier : ContentControl
 
     private void OnInputEvent(object? sender, RoutedEventArgs e)
     {
-        if (!ShouldBlock() || IsBarrierTipEvent(e))
+        if (!ShouldBlock(e) || IsBarrierTipEvent(e))
             return;
 
         e.Handled = true;
@@ -154,7 +187,7 @@ public class GuideBarrier : ContentControl
 
     private void OnPointerMove(object? sender, RoutedEventArgs e)
     {
-        if (!ShouldBlock() || IsBarrierTipEvent(e))
+        if (!ShouldBlock(e) || IsBarrierTipEvent(e))
             return;
 
         e.Handled = true;
@@ -162,14 +195,91 @@ public class GuideBarrier : ContentControl
 
     private void OnGotFocus(object? sender, RoutedEventArgs e)
     {
-        if (!ShouldBlock() || e.Source == this || IsBarrierTipEvent(e))
+        if (!ShouldBlock(e) || e.Source == this || IsBarrierTipEvent(e))
             return;
 
         e.Handled = true;
         MoveFocusOutOfContentIfNeeded();
     }
 
-    private bool ShouldBlock() => GuideService.IsGuideRunning && IsBarrierEnabled;
+    private bool ShouldBlock(RoutedEventArgs e) =>
+        GuideService.IsGuideRunning && IsBarrierEnabled && !IsAllowedTarget(e.Source as Visual);
+
+    /// <summary>屏障当前是否生效。</summary>
+    internal bool IsBarrierActive => GuideService.IsGuideRunning && IsBarrierEnabled;
+
+    /// <summary>
+    ///     判断目标是否落在本步骤声明的放行控件里。放行控件由
+    ///     <see cref="GuideStep.GateControls" /> 指定，可以按控件名（"#名字"）或
+    ///     控件类名查找。
+    /// </summary>
+    internal bool IsAllowedTarget(Visual? source)
+    {
+        if (source is null)
+            return false;
+
+        if (GuideService.CurrentStep is not { GateControls.Count: > 0 } step)
+            return false;
+
+        foreach (var selector in step.GateControls)
+        {
+            var control = ResolveGateControl(selector);
+            if (control is null)
+                continue;
+
+            if (ReferenceEquals(source, control) || control.IsVisualAncestorOf(source))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     按选择器解析放行控件。选择器形如 "#控件名"（按 Name 查找）或纯类名
+    ///     （按 Control.Classes 查找）。控件可能随抽屉开合才出现，所以解析结果会缓存，
+    ///     缓存项脱离视觉树或当时没解析到时都会重新查找。
+    /// </summary>
+    private Control? ResolveGateControl(string selector)
+    {
+        if (string.IsNullOrWhiteSpace(selector))
+            return null;
+
+        if (_gateControlCache.TryGetValue(selector, out var cached) && cached is not null &&
+            cached.IsAttachedToVisualTree())
+            return cached;
+
+        var root = TopLevel.GetTopLevel(this);
+        if (root is null)
+            return null;
+
+        Control? control;
+        if (selector.StartsWith('#'))
+            control = FindDescendantByName(root, selector[1..]);
+        else
+            control = root.GetVisualDescendants().OfType<Control>()
+                .FirstOrDefault(x => x.IsEffectivelyVisible && x.Classes.Contains(selector));
+
+        _gateControlCache[selector] = control;
+        return control;
+    }
+
+    private static Control? FindDescendantByName(Visual root, string name)
+    {
+        foreach (var child in root.GetVisualChildren())
+        {
+            if (child is Control { Name: var n } control && n == name)
+            {
+                if (control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0)
+                    return control;
+            }
+
+            var result = FindDescendantByName(child, name);
+            if (result is not null)
+                return result;
+        }
+
+        return null;
+    }
 
     private bool IsBarrierTipEvent(RoutedEventArgs e) =>
         e.Source is Visual source && _barrierTip is { } tip &&

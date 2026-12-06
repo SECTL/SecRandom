@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using SecRandom.Core.Models.Guide;
 
 namespace SecRandom.Core.Abstraction.Services;
@@ -30,6 +31,12 @@ public interface IGuideService
 
     /// <summary>当前提示；未播放时为 null</summary>
     GuideLine? CurrentLine { get; }
+
+    /// <summary>
+    ///     当前引导挂载的宿主窗口；未播放时为 null。
+    ///     屏障据此判断自己是否就是引导所在的窗口，避免同时打开多个窗口时误锁。
+    /// </summary>
+    TopLevel? AttachedHost { get; }
 
     /// <summary>引导状态变化（开始/切句/结束）</summary>
     event EventHandler? GuideStateChanged;

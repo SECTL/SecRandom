@@ -32,6 +32,11 @@ public class GuideLine
     /// <summary>提示的命令按钮（自动追加「跳过引导」）</summary>
     public List<GuideCommand> Commands { get; set; } = [];
 
+    /// <summary>
+    ///     强调色按钮在 <see cref="Commands" />（过滤后）中的序号；-1 表示默认强调最后一个按钮。
+    /// </summary>
+    public int AccentCommand { get; set; } = -1;
+
     /// <summary>本条显示时先执行的动作</summary>
     public List<GuideCommand> Enter { get; set; } = [];
 

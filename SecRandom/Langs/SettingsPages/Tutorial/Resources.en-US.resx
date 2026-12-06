@@ -15,6 +15,7 @@
         <value>Start lesson</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>Previous</value></data>
+    <data name="C_Next" xml:space="preserve"><value>Next</value></data>
     <data name="C_MoreResources" xml:space="preserve">
         <value>More learning resources</value>
     </data>
@@ -30,12 +31,15 @@
     </data>
     <data name="C_Reset" xml:space="preserve"><value>Reset</value></data>
     <data name="C_ResetProgress_Done" xml:space="preserve"><value>Guide progress has been reset</value></data>
-    <data name="C_DisableTutorials" xml:space="preserve">
-        <value>Disable all tutorials</value>
+    <data name="C_DisplayMode" xml:space="preserve">
+        <value>Tutorial display mode</value>
     </data>
-    <data name="C_DisableTutorials_D" xml:space="preserve">
-        <value>When enabled, no guide plays automatically (including the welcome tour and first-visit page guides); manual playback from this page is unaffected</value>
+    <data name="C_DisplayMode_D" xml:space="preserve">
+        <value>Full display (default): mascot and content are both shown; Content only: hide the mascot image and show text only; Disabled: no guide plays automatically — manual playback from this page is unaffected</value>
     </data>
+    <data name="C_DisplayMode_Full" xml:space="preserve"><value>Full display</value></data>
+    <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>Content only</value></data>
+    <data name="C_DisplayMode_Disabled" xml:space="preserve"><value>Disable tutorials</value></data>
     <data name="M_ResetProgress_Confirm" xml:space="preserve">
         <value>This clears the completion records of all guide lessons; the welcome tour and page auto-guides will play again. Reset now?</value>
     </data>

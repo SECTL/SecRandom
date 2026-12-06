@@ -15,6 +15,7 @@
         <value>学習を始める</value>
     </data>
     <data name="C_Previous" xml:space="preserve"><value>前へ</value></data>
+    <data name="C_Next" xml:space="preserve"><value>次へ</value></data>
     <data name="C_MoreResources" xml:space="preserve">
         <value>その他の学習リソース</value>
     </data>
@@ -30,12 +31,15 @@
     </data>
     <data name="C_Reset" xml:space="preserve"><value>リセット</value></data>
     <data name="C_ResetProgress_Done" xml:space="preserve"><value>ガイド記録をリセットしました</value></data>
-    <data name="C_DisableTutorials" xml:space="preserve">
-        <value>すべてのチュートリアルを無効化</value>
+    <data name="C_DisplayMode" xml:space="preserve">
+        <value>チュートリアル表示モード</value>
     </data>
-    <data name="C_DisableTutorials_D" xml:space="preserve">
-        <value>有効にすると、ウェルカムツアーや初回ページ訪問時のガイドを含むすべての自動再生がオフになります。このページからの手動再生は影響を受けません。</value>
+    <data name="C_DisplayMode_D" xml:space="preserve">
+        <value>すべて表示（既定）：マスコットと内容を表示；内容のみ表示：マスコット画像を非表示にしてテキストのみ表示；無効化：自動再生をオフにします。このページからの手動再生は影響を受けません</value>
     </data>
+    <data name="C_DisplayMode_Full" xml:space="preserve"><value>すべて表示</value></data>
+    <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>内容のみ表示</value></data>
+    <data name="C_DisplayMode_Disabled" xml:space="preserve"><value>チュートリアルを無効化</value></data>
     <data name="M_ResetProgress_Confirm" xml:space="preserve">
         <value>すべてのガイド章の完了記録を消去し、ウェルカムツアーとページの自動ガイドが再び再生されます。リセットしますか？</value>
     </data>

@@ -6,8 +6,10 @@ using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Icons;
+using SecRandom.Core.Models.Guide;
 using SecRandom.Core.Services;
 using SecRandom.Core.Views;
 using SecRandom.Mobile;
@@ -219,8 +221,31 @@ public sealed class MobileSettingsViewTests
         services.AddSingleton<IMobileSettingsNavigator, MobileSettingsNavigator>();
         services.AddSingleton<SingleViewHostProvider>();
         services.AddSingleton<IViewHostProvider>(provider => provider.GetRequiredService<SingleViewHostProvider>());
+        // SettingsView 的 XAML 里包了一层 GuideBarrier，其构造解析 IGuideService；
+        // 本测试容器没有完整 Host，注册一个空实现避免初始化崩溃。
+        services.AddSingleton<IGuideService, NoopGuideService>();
         services.AddViewEngine().AddView<SettingsView>(MobilePageIds.Settings);
         return services.BuildServiceProvider();
+    }
+
+    private sealed class NoopGuideService : IGuideService
+    {
+        public bool IsGuideRunning => false;
+        public bool IsAutoPlayDisabled { get; set; }
+        public GuideStep? CurrentStep => null;
+        public GuideLine? CurrentLine => null;
+        public Avalonia.Controls.TopLevel? AttachedHost => null;
+
+        public event EventHandler? GuideStateChanged { add { } remove { } }
+
+        public void BeginNotCompletedGuides(params string[] paths) { }
+        public void StopGuide() { }
+        public void SkipGuide() { }
+        public void PushEvent(string eventId) { }
+        public bool GetIsGuideCompleted(string stepPath) => false;
+        public void SetIsGuideCompleted(string stepPath, bool completed) { }
+        public void ResetGuideProgress() { }
+        public void NotifyMainPageChanged(string pageId) { }
     }
 
     private sealed class TestHost(IServiceProvider services) : IHost

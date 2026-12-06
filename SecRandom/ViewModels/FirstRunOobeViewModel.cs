@@ -99,8 +99,8 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public bool HasPrevious => IsFullSetup && SelectedStep > 0;
 
     /// <summary>
-    ///     顶部步骤栏与底栏状态文字只在完整引导里出现：欢迎页没有「还差几步」，
-    ///     条款重确认流程也没有步骤可数。
+    ///     底栏状态文字只在流程页出现（欢迎页没有「上一步」，也就没有要汇报的结果）；
+    ///     条款重确认流程同样没有步骤可数。
     /// </summary>
     public bool IsStatusVisible => HasPrevious;
     public bool IsCompletionActionVisible => HasPrevious;
@@ -112,11 +112,10 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public bool IsBrandStep => IsWelcomeStep || (IsFullSetup && SelectedStep == StepCount - 1);
 
     /// <summary>
-    ///     顶部步骤栏从欢迎页起就常驻（完整引导时）：如果欢迎页收起这一行、翻到第一步再展开，
-    ///     顶部高度会突然变大把内容整体往下顶。常驻能让欢迎页 → 第一步的切换完全不动布局。
-    ///     欢迎页上「步骤 0/6」同时也是对整个流程长度的预告。
+    ///     左下角的步骤指示器只在流程页出现：欢迎页那一格让给语言选择（还没开始走流程，
+    ///     报「步骤 0/6」没有意义），「仅隐私政策」流程则根本没有整轮步骤可数。
     /// </summary>
-    public bool IsStepBarVisible => IsFullSetup;
+    public bool IsStepBarVisible => IsFullSetup && !IsWelcomeStep;
     public bool IsFinalStep => IsTermsOnly || SelectedStep == StepCount - 1;
 
     /// <summary>
@@ -159,7 +158,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public string PageTitle => LR.C_Title;
 
     /// <summary>
-    ///     顶部步骤条的段落集合：第 0 步是欢迎页（品牌页，没有顶部栏），
+    ///     左下角步骤指示器的段落集合：第 0 步是欢迎页（品牌页，没有单独的进度段），
     ///     所以段数取 <c>StepCount - 1</c>，与 <see cref="StepProgress" /> 的「步骤 x/6」分母一致。
     /// </summary>
     public IReadOnlyList<OobeStepMark> StepMarks { get; private set; } = [];
@@ -208,6 +207,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(IsWelcomeStep));
         OnPropertyChanged(nameof(IsBrandStep));
+        OnPropertyChanged(nameof(IsStepBarVisible));
         OnPropertyChanged(nameof(HasPrevious));
         OnPropertyChanged(nameof(IsFinalStep));
         OnPropertyChanged(nameof(IsStatusVisible));

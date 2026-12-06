@@ -146,7 +146,8 @@ public sealed class MainViewLotteryNavigationTests
     public void DrawPageTutorialCanStartAfterTheWelcomeTour()
     {
         var guide = new NoopGuideService();
-        guide.CompletedSteps.Add("welcome/main");
+        // 门槛是 welcome/ask：回答过欢迎询问（无论选哪一项）之后进入页面就会收到引导
+        guide.CompletedSteps.Add("welcome/ask");
         using var harness = new MainViewHarness(new FakeFeatureAvailabilityService(), guide);
 
         Assert.Contains("rollCall/basics", guide.BegunPaths);
@@ -214,7 +215,6 @@ public sealed class MainViewLotteryNavigationTests
             var buttons = controls.OfType<Button>().ToArray();
             Assert.Contains(buttons, b => Equals(b.Content, "开始引导"));
             Assert.Contains(buttons, b => Equals(b.Content, "今天不太想"));
-            Assert.Contains(buttons, b => Equals(b.Content, "×"));
             foreach (var child in controls.Where(x => x is Image or TextBlock or Button))
                 AssertInside(child, card);
         }
@@ -477,6 +477,7 @@ public sealed class MainViewLotteryNavigationTests
         public bool IsAutoPlayDisabled { get; set; }
         public GuideStep? CurrentStep => null;
         public GuideLine? CurrentLine => null;
+        public Avalonia.Controls.TopLevel? AttachedHost => null;
         public event EventHandler? GuideStateChanged { add { } remove { } }
         public void BeginNotCompletedGuides(params string[] paths) => BegunPaths.AddRange(paths);
         public void StopGuide() { }

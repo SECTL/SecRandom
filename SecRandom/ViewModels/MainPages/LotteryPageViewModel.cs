@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
@@ -467,7 +468,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task StartDrawAsync()
+    private async Task StartDrawAsync() => await StartDrawFromSourceAsync(pushTutorialEvent: true);
+
+    private async Task StartDrawFromSourceAsync(bool pushTutorialEvent)
     {
         if (!_featureAvailability.IsLotteryEnabled)
         {
@@ -491,10 +494,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             ShowDrawUnavailableToast(SR.M_LotteryDisabled);
             return;
         }
-        await StartDrawCoreAsync();
+        await StartDrawCoreAsync(pushTutorialEvent);
     }
 
-    private async Task StartDrawCoreAsync()
+    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false)
     {
         if (IsDrawing)
             return;
@@ -503,7 +506,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         if (IsNumberPrizeMode)
         {
-            await StartNumberDrawCoreAsync();
+            await StartNumberDrawCoreAsync(pushTutorialEvent);
             return;
         }
 
@@ -630,6 +633,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             ReplaceResults(_lastResultPrizes);
             IsResultVisible = true;
             TriggerResultAnimation();
+            // 只有主界面上的本地抽奖会推进教学。结果先准备好，再切到结果提示。
+            if (pushTutorialEvent)
+                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.lottery.start");
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
             ResetExhaustedTemporaryRecords();
@@ -682,7 +688,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     ///     数字范围抽取：奖池由 <see cref="NumberTickets" /> 现场生成，不读取任何奖池档案；
     ///     指派了成员名单时，获奖成员仍由抽奖服务用同一套公平抽取挑出，并写入证明。
     /// </summary>
-    private async Task StartNumberDrawCoreAsync()
+    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent = false)
     {
         EnsureActiveProfilesMatchSelection();
 
@@ -787,6 +793,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             ReplaceResults(_lastResultPrizes);
             IsResultVisible = true;
             TriggerResultAnimation();
+            // 号码抽奖同样推进教学，结果先准备好再切到结果提示。
+            if (pushTutorialEvent)
+                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.lottery.start");
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
             ResetExhaustedTemporaryRecords();
@@ -892,7 +901,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return authorized && started;
     }
 
-    public Task ToggleDrawFromShortcutAsync() => StartDrawAsync();
+    public Task ToggleDrawFromShortcutAsync() => StartDrawFromSourceAsync(pushTutorialEvent: false);
 
     /// <summary>
     ///     集控 / 手机端远程抽奖：在指定奖池抽一次，结果留在这一页上给课堂看。
@@ -987,7 +996,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         // 抽完才换引用：失败路径不清空上一轮结果，因此不能用"结果非空"判断这次是否成功。
         var previousResult = _lastResultPrizes;
-        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(operations, StartDrawCoreAsync, cancellationToken)
+        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(operations, () => StartDrawCoreAsync(), cancellationToken)
             .ConfigureAwait(true);
 
         if (!authorized)

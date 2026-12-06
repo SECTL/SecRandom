@@ -161,6 +161,7 @@ public sealed class PlatformVersionReportServiceTests : IDisposable
             return new HttpResponseMessage(HttpStatusCode.OK);
         }));
         return new PlatformVersionReportService(
+            configHandler,
             deviceUuidStore,
             new StubHttpClientFactory(client),
             NullLogger<PlatformVersionReportService>.Instance);
