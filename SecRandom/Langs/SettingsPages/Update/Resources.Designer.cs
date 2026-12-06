@@ -437,5 +437,17 @@ namespace SecRandom.Langs.SettingsPages.Update {
                 return ResourceManager.GetString("M_UnknownPackageKind", resourceCulture);
             }
         }
+
+        public static string S_ReleaseNotes {
+            get {
+                return ResourceManager.GetString("S_ReleaseNotes", resourceCulture);
+            }
+        }
+
+        public static string S_ReleaseNotes_D {
+            get {
+                return ResourceManager.GetString("S_ReleaseNotes_D", resourceCulture);
+            }
+        }
     }
 }

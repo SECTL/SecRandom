@@ -60,6 +60,10 @@ public sealed class UpdateManifest
     public string Version { get; init; } = string.Empty;
     public DateTimeOffset PublishedAt { get; init; }
     public string? NotesUrl { get; init; }
+
+    // 发布时由 CI 从 CHANGELOG/**/CHANGELOG.md 嵌入的原始 Markdown；
+    // 展示前需经 ReleaseNotesSanitizer 清洗。该字段随清单一起通过 Ed25519 验签。
+    public string? ReleaseNotes { get; init; }
     public List<UpdateArtifact> Artifacts { get; init; } = [];
 }
 

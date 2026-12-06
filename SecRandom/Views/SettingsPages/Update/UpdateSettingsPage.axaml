@@ -5,6 +5,7 @@
              xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Update"
              xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.Update"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              mc:Ignorable="d"
              d:DesignWidth="800"
@@ -43,6 +44,7 @@
                         Click="InstallUpdate"
                         IsVisible="{Binding UpdateCenter.CanApplyUpdate}" />
             </StackPanel>
+
             <sr:IconText x:Name="S_Strategy"
                          Text="{x:Static lsp:Resources.S_Strategy}"
                          Glyph="{sr:Fi ArrowSyncFilled}"
@@ -92,6 +94,16 @@
                         <ComboBoxItem Content="{x:Static lsp:Resources.O_UpdateSource_GitHub}" />
                     </ComboBox>
                 </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_ReleaseNotes"
+                                   IsVisible="{Binding UpdateCenter.HasReleaseNotes}"
+                                   Header="{x:Static lsp:Resources.S_ReleaseNotes}"
+                                   Description="{x:Static lsp:Resources.S_ReleaseNotes_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi DocumentBulletListFilled}}"
+                                   IsExpanded="True">
+                <md:MarkdownRenderer
+                    MarkdownBuilder="{Binding UpdateCenter.ReleaseNotes, Converter={x:Static md:ValueConverters.ToObservableStringBuilder}}" />
             </fa:FASettingsExpander>
         </StackPanel>
     </ScrollViewer>

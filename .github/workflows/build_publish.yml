@@ -164,6 +164,13 @@ jobs:
             throw "Light desktop publish failed with exit code $LASTEXITCODE."
           }
 
+      - name: Verify bundled OOBE fonts
+        shell: pwsh
+        env:
+          RID: ${{ matrix.os == 'windows' && format('win-{0}', matrix.arch) || (matrix.os == 'linux' && format('linux-{0}', matrix.arch) || format('osx-{0}', matrix.arch)) }}
+        run: |
+          ./scripts/verify-oobe-fonts.ps1 -PublishDirectories @("artifacts/release/publish/full/$env:RID", "artifacts/release/publish/light/$env:RID")
+
       - name: Verify bundled audio runtime
         shell: pwsh
         env:
@@ -353,6 +360,7 @@ jobs:
             Write-Warning "Windows code-signing secrets are unavailable; building the installer without the UIAccess manifest."
           }
 
+          ./scripts/verify-oobe-fonts.ps1 -PublishDirectories @($outDir)
           @{ schemaVersion = 1; product = 'SecRandom'; rid = $env:RID; packageKind = 'windows-exe'; runtimeKind = 'self-contained' } |
             ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $outDir 'SecRandom.package.json') -Encoding utf8NoBOM
           $setupOutput = 'artifacts/release/setup'
@@ -901,6 +909,24 @@ jobs:
             $releaseTag = $env:RELEASE_TAG
             $channel = '${{ steps.release_metadata.outputs.channel }}'
             $releaseOutput = './artifacts/release/output'
+
+            # Embed the raw changelog of this release so the update page can show release notes
+            # without a second, unauthenticated fetch. The client sanitizes the text
+            # (ReleaseNotesSanitizer) before rendering.Kept as-is here: filtering belongs to one
+            # place, and the manifest size stays far below the 4 MB client limit.
+            $changelogFile = Get-ChildItem './CHANGELOG' -Recurse -Filter CHANGELOG.md |
+              Where-Object { $_.Directory.Name -eq $releaseTag } |
+              Select-Object -First 1
+            if ($changelogFile) {
+              $releaseNotes = Get-Content -LiteralPath $changelogFile.FullName -Raw
+              if ([Text.Encoding]::UTF8.GetByteCount($releaseNotes) -gt 64KB) {
+                throw "CHANGELOG.md of $releaseTag exceeds the 64 KB release-notes budget."
+              }
+            } else {
+              $releaseNotes = $null
+              Write-Warning "No CHANGELOG.md found for $releaseTag; the update page will show no release notes."
+            }
+
             $artifacts = Get-ChildItem $releaseOutput -File | ForEach-Object {
               $name = $_.Name
               $kind, $runtimeKind, $os, $arch = if ($name -match '^SecRandom-v.+-(?<rid>(?<os>win|linux|osx)-(?<arch>x64|x86|arm64))-portable-(?<runtime>full|light)\.zip$') {
@@ -939,6 +965,7 @@ jobs:
               tag = $releaseTag
               version = $releaseTag.TrimStart('v')
               publishedAt = [DateTimeOffset]::UtcNow.ToString('O')
+              releaseNotes = $releaseNotes
               artifacts = @($artifacts)
             }
             $manifestPath = "$releaseOutput/SecRandom-update-manifest.json"

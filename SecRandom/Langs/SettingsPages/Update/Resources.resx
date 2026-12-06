@@ -99,6 +99,12 @@
   <data name="S_Strategy_LastCheckTime_D" xml:space="preserve">
     <value>显示最近一次检查更新的时间</value>
   </data>
+  <data name="S_ReleaseNotes" xml:space="preserve">
+    <value>更新日志</value>
+  </data>
+  <data name="S_ReleaseNotes_D" xml:space="preserve">
+    <value>当前通道最新发布版本的更新内容</value>
+  </data>
   <data name="M_StatusNotChecked" xml:space="preserve"><value>尚未检查更新</value></data>
   <data name="M_StatusChecking" xml:space="preserve"><value>正在检查更新</value></data>
   <data name="M_StatusUpToDate" xml:space="preserve"><value>当前已是最新版本</value></data>

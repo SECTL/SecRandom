@@ -51,6 +51,7 @@ public sealed class UpdateCenterService(
     private string _statusMessage = Text("M_StatusNotChecked");
     private UpdateManifest? _manifest;
     private UpdateArtifact? _selectedArtifact;
+    private string? _releaseNotes;
     private UpdateSource _activeSource;
     private string? _downloadedPackagePath;
     private UpdateArtifact? _downloadedArtifact;
@@ -85,6 +86,19 @@ public sealed class UpdateCenterService(
     public string CurrentVersion => GlobalConstants.Version;
     public string AvailableVersion => _manifest?.Version ?? string.Empty;
     public string NotesUrl => _manifest?.NotesUrl ?? string.Empty;
+
+    /// <summary>当前通道最新发布的更新日志（已清洗为可展示的 Markdown）。</summary>
+    public string? ReleaseNotes
+    {
+        get => _releaseNotes;
+        private set
+        {
+            if (SetField(ref _releaseNotes, value))
+                OnPropertyChanged(nameof(HasReleaseNotes));
+        }
+    }
+
+    public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(_releaseNotes);
     public UpdateArtifact? SelectedArtifact
     {
         get => _selectedArtifact;
@@ -115,6 +129,7 @@ public sealed class UpdateCenterService(
         _manifest = null;
         SelectedArtifact = null;
         AvailableArtifacts.Clear();
+        ReleaseNotes = null;
         OnPropertyChanged(nameof(AvailableVersion));
         OnPropertyChanged(nameof(NotesUrl));
         OnStateChanged();
@@ -130,6 +145,8 @@ public sealed class UpdateCenterService(
                 configHandler.Data.UpdateSettings.UpdateSource, force, cancellationToken);
             var (source, manifest) = await GetManifestAsync(channel, cancellationToken);
             _activeSource = source;
+            // 无论是否需要更新，都展示最新发布版的更新日志。
+            ReleaseNotes = ReleaseNotesSanitizer.Sanitize(manifest.ReleaseNotes);
             if (!force && !UpdateVersionComparer.IsNewer(manifest.Version, GlobalConstants.Version))
             {
                 Phase = UpdateOperationPhase.UpToDate;
@@ -278,6 +295,16 @@ public sealed class UpdateCenterService(
     }
 
     public void CancelCurrentOperation() => _operationCancellation?.Cancel();
+
+#if DEBUG
+    /// <summary>
+    /// 仅供本地 UI 调试：跳过网络下载与 Ed25519 验签，直接注入一段原始 CHANGELOG Markdown
+    /// 并走真实的 <see cref="ReleaseNotesSanitizer.Sanitize"/> 清洗。Release 构建不编译。
+    /// 注意：点「检查更新」会重置并走真实流程，注入内容随之被覆盖或清空。
+    /// </summary>
+    public void DebugSetReleaseNotes(string? rawMarkdown) => ReleaseNotes = ReleaseNotesSanitizer.Sanitize(rawMarkdown);
+#endif
+
 
     private void RecordCheckAttempt()
     {

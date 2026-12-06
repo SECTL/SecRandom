@@ -148,6 +148,9 @@ try {
         tag           = $manifest.tag
         version       = $manifest.version
         publishedAt   = $manifest.publishedAt
+        # Optional descriptive fields must survive the rebuild, or the iOS refresh job would
+        # silently strip the release notes the update page displays.
+        releaseNotes  = $manifest.releaseNotes
         artifacts     = @($ordered)
     }
 
