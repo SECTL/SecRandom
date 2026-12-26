@@ -164,7 +164,17 @@ public sealed class DrawCommitCoordinatorTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.None));
         services.AddCoreRuntimeServices();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+
+        catalog.CreateStudentList("students");
+        catalog.CreatePrizeList("prizes");
+        profile.LoadStudentProfile("students", saveCurrent: false);
+        profile.LoadPrizeProfile("prizes", saveCurrent: false);
+        catalog.SetDefaultStudentList("students");
+        catalog.SetDefaultPrizePool("prizes");
+        return provider;
     }
 
     private static void ConfigureDataRootForTests(string dataRoot)

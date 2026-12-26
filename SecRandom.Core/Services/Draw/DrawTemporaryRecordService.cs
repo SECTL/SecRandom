@@ -2,14 +2,21 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services.Draw;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
+using SecRandom.Shared.DataRoot;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services;
 
+internal interface ITemporaryRecordLayout
+{
+    Action MoveLayout(DrawListKey from, DrawListKey to);
+}
+
 public static partial class CoreRuntimeServiceCollectionExtensions
 {
-    private sealed class DrawTemporaryRecordService(ILogger<DrawTemporaryRecordService> logger) : IDrawTemporaryRecordService, IDrawTemporaryRecordCompensation
+    private sealed partial class DrawTemporaryRecordService(ILogger<DrawTemporaryRecordService> logger) : IDrawTemporaryRecordService, IDrawTemporaryRecordCompensation, ITemporaryRecordLayout
     {
     private const string PrizeScopeKey = "prizes";
     // Student temporary records are per list, not per (gender, group) filter: the draw scope only narrows
@@ -97,6 +104,30 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         }
     }
 
+    public void ClearGroupMembers(string listName, IEnumerable<string> groups) =>
+        RemoveEntries(listName, groups, state => state.GroupCounts);
+
+    public void ClearStudentMembers(string listName, IEnumerable<string> recordIds) =>
+        RemoveEntries(listName, recordIds, state => state.Scopes.GetValueOrDefault(ListScopeKey)?.Records);
+
+    private void RemoveEntries<T>(string listName, IEnumerable<string> keys,
+        Func<TemporaryRecordState, Dictionary<string, T>?> select)
+    {
+        lock (_gate)
+        {
+            var state = LoadStudentState(listName);
+            if (select(state) is not { } entries)
+                return;
+            var changed = false;
+            foreach (var key in keys)
+                changed |= entries.Remove(key);
+            if (!changed)
+                return;
+            state.UpdatedAt = DateTimeOffset.Now;
+            SaveStudentState(listName, state);
+        }
+    }
+
     public void ClearStudentScope(string listName, string gender, string group)
     {
         lock (_gate)
@@ -137,7 +168,7 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     {
         lock (_gate)
         {
-            var key = NormalizeFileComponent(listName);
+            var key = DrawFileMigration.RecordName(listName);
             if (_clearedStudentLists.Add(key))
                 ClearStudentList(listName);
         }
@@ -212,9 +243,89 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     {
         lock (_gate)
         {
-            var key = NormalizeFileComponent(listName);
+            var key = DrawFileMigration.RecordName(listName);
             if (_clearedPrizeLists.Add(key))
                 ClearPrizeList(listName);
+        }
+    }
+
+    public void MoveList(string sourceName, bool sourceIsPrize, string targetName, bool targetIsPrize)
+    {
+        if (string.IsNullOrWhiteSpace(sourceName) || string.IsNullOrWhiteSpace(targetName))
+            throw new ArgumentException("名单名称不能为空。", nameof(sourceName));
+
+        lock (_gate)
+        {
+            var sourcePath = sourceIsPrize ? GetPrizePath(sourceName) : GetStudentPath(sourceName);
+            var targetPath = targetIsPrize ? GetPrizePath(targetName) : GetStudentPath(targetName);
+            if (!File.Exists(sourcePath))
+                return;
+            if (File.Exists(targetPath))
+                throw new IOException($"目标临时抽取记录已存在：{targetName}");
+
+            var state = sourceIsPrize
+                ? LoadPrizeState(sourceName)
+                : LoadStudentState(sourceName);
+            if (sourceIsPrize != targetIsPrize)
+            {
+                var sourceScope = sourceIsPrize ? PrizeScopeKey : ListScopeKey;
+                var targetScope = targetIsPrize ? PrizeScopeKey : ListScopeKey;
+                if (state.Scopes.TryGetValue(sourceScope, out var scope))
+                {
+                    state.Scopes.Remove(sourceScope);
+                    state.Scopes[targetScope] = scope;
+                }
+                else
+                {
+                    state.Scopes.Remove(sourceScope);
+                }
+            }
+
+            state.ListName = targetName;
+            state.UpdatedAt = DateTimeOffset.Now;
+            SaveState(targetPath, state);
+            File.Delete(sourcePath);
+            _clearedStudentLists.Remove(sourceName);
+            _clearedPrizeLists.Remove(sourceName);
+            if (targetIsPrize) _clearedPrizeLists.Remove(targetName);
+            else _clearedStudentLists.Remove(targetName);
+        }
+    }
+
+    public Action MoveLayout(DrawListKey from, DrawListKey to)
+    {
+        lock (_gate)
+        {
+            var source = from.IsPrize ? GetPrizePath(from.Name) : GetStudentPath(from.Name);
+            var target = to.IsPrize ? GetPrizePath(to.Name) : GetStudentPath(to.Name);
+            if (File.Exists(target)) throw new IOException("目标名称已有临时记录");
+            var original = File.Exists(source) ? File.ReadAllBytes(source) : null;
+            if (original is not null)
+            {
+                var state = JsonSerializer.Deserialize<TemporaryRecordState>(original, JsonOptions)
+                    ?? throw new InvalidDataException("无法读取名单临时记录");
+                MergeStudentScopes(state);
+                if (to.IsPrize && state.Scopes.Remove(ListScopeKey, out var records)) state.Scopes.Add(PrizeScopeKey, records);
+                state.ListName = to.Name;
+                SaveState(target, state);
+                try { File.Delete(source); }
+                catch { File.Delete(target); throw; }
+            }
+            var oldSet = from.IsPrize ? _clearedPrizeLists : _clearedStudentLists;
+            var newSet = to.IsPrize ? _clearedPrizeLists : _clearedStudentLists;
+            var removed = oldSet.Remove(DrawFileMigration.RecordName(from.Name));
+            var added = newSet.Add(DrawFileMigration.RecordName(to.Name));
+            return () =>
+            {
+                lock (_gate)
+                {
+                    if (removed) oldSet.Add(DrawFileMigration.RecordName(from.Name));
+                    if (added) newSet.Remove(DrawFileMigration.RecordName(to.Name));
+                    if (original is null) return;
+                    File.WriteAllBytes(source, original);
+                    File.Delete(target);
+                }
+            };
         }
     }
 
@@ -223,8 +334,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         lock (_gate)
         {
             var directory = Utils.GetDirectoryPath("TEMP");
-            foreach (var file in Directory.GetFiles(directory, "roll_call_record_*.json")
-                         .Concat(Directory.GetFiles(directory, "roll_call_record__*.json"))
+            foreach (var file in Directory.GetFiles(directory, DrawStorage.RecordPrefix + "*.json")
+                         .Concat(Directory.GetFiles(directory, "roll_call_record_*.json"))
                          .Concat(Directory.GetFiles(directory, "lottery_record_*.json")))
                 File.Delete(file);
         }
@@ -314,60 +425,10 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     }
 
     private static string GetStudentPath(string listName) =>
-        Utils.GetFilePath("TEMP", $"roll_call_record_{NormalizeFileComponent(listName)}.json");
+        DrawFileMigration.RecordPath(listName, false);
 
     private static string GetPrizePath(string listName) =>
-        Utils.GetFilePath("TEMP", $"lottery_record_{NormalizeFileComponent(listName)}.json");
-
-    /// <summary>
-    ///     Collapses the legacy per-(gender, group) buckets into the single per-list scope, summing counts so
-    ///     an upgraded install keeps every recorded draw instead of silently restarting the repeat limit.
-    /// </summary>
-    private static void MergeStudentScopes(TemporaryRecordState state)
-    {
-        if (state.Scopes.Count == 0 || (state.Scopes.Count == 1 && state.Scopes.ContainsKey(ListScopeKey)))
-            return;
-
-        var merged = new TemporaryRecordScope();
-        foreach (var scope in state.Scopes.Values)
-        {
-            foreach (var (recordId, record) in scope.Records)
-            {
-                if (!merged.Records.TryGetValue(recordId, out var existing))
-                {
-                    merged.Records[recordId] = new TemporaryRecordItem
-                    {
-                        Name = record.Name,
-                        Id = record.Id,
-                        Count = record.Count,
-                        LastDrawnTime = record.LastDrawnTime
-                    };
-                    continue;
-                }
-
-                existing.Count = existing.Count > int.MaxValue - record.Count
-                    ? int.MaxValue
-                    : existing.Count + record.Count;
-                if (record.LastDrawnTime > existing.LastDrawnTime)
-                {
-                    existing.LastDrawnTime = record.LastDrawnTime;
-                    existing.Name = record.Name;
-                    existing.Id = record.Id;
-                }
-            }
-        }
-
-        state.Scopes.Clear();
-        state.Scopes[ListScopeKey] = merged;
-    }
-
-    private static string NormalizeFileComponent(string value)
-    {
-        var text = string.IsNullOrWhiteSpace(value) ? "default" : value.Trim();
-        foreach (var invalid in Path.GetInvalidFileNameChars())
-            text = text.Replace(invalid, '_');
-        return text.Replace(' ', '_');
-    }
+        DrawFileMigration.RecordPath(listName, true);
 
     private sealed class TemporaryRecordState
     {

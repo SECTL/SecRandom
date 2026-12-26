@@ -76,6 +76,27 @@ public sealed class OverviewStatisticsServiceTests : IDisposable
     }
 
     [Fact]
+    public void ClearListStatisticsPublishesOneChangeAndPreservesNumberRanges()
+    {
+        var service = CreateService();
+        var random = (IRandomNumberStatisticsService)service;
+        service.RecordStudentDraw("同名", 2, DateTime.Now);
+        service.RecordPrizeDraw("同名", 1, DateTime.Now);
+        random.Record("roll_call", 1, 10, [3, 5]);
+        var changes = 0;
+        service.Changed += (_, _) => changes++;
+
+        service.ClearListStatistics();
+
+        Assert.Equal(1, changes);
+        var snapshot = CreateService().Load();
+        Assert.Empty(snapshot.RollCall);
+        Assert.Empty(snapshot.Lottery);
+        Assert.Equal(2, random.Load().TotalDrawnCount);
+        Assert.Equal(1, Assert.Single(random.Load().Ranges).DrawCount);
+    }
+
+    [Fact]
     public void ProfileClearOnlyRemovesThatProfilesOverview()
     {
         var service = CreateService();

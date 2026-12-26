@@ -28,7 +28,11 @@ public sealed record StudentDrawCommit(
     string? HistoryGroup = null,
     string? RecordGroup = null,
     IReadOnlyList<string>? GroupWinners = null,
-    bool IncludeGroupMember = false);
+    bool IncludeGroupMember = false)
+{
+    /// <summary>For a full-list no-repeat draw spanning two rounds, only this suffix belongs to the new round.</summary>
+    public int? NextRoundStart { get; init; }
+}
 
 /// <summary>
 ///     One logical lottery draw. Prizes and their assigned students share a single DrawRoundId so history

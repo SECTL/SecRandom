@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Helpers;
 using SecRandom.Shared;
 
 namespace SecRandom.Core.Services.Stats;
@@ -68,7 +69,7 @@ public interface IRandomNumberStatisticsService
 ///     Atomic JSON store for <see cref="RandomNumberStatistics" />. A draw is best-effort: a statistics write
 ///     failure must never surface to the draw that has already committed.
 /// </summary>
-public sealed class RandomNumberStatisticsService : IRandomNumberStatisticsService
+public sealed partial class RandomNumberStatisticsService : IRandomNumberStatisticsService
 {
     private readonly ILogger<RandomNumberStatisticsService> _logger;
     private readonly string _filePath;
@@ -183,30 +184,7 @@ public sealed class RandomNumberStatisticsService : IRandomNumberStatisticsServi
     private RandomNumberStatistics LoadDocument()
     {
         if (!File.Exists(_filePath))
-        {
-            if (string.IsNullOrWhiteSpace(_legacyFilePath) || !File.Exists(_legacyFilePath))
-                return new RandomNumberStatistics();
-
-            try
-            {
-                var legacy = LoadFromPath(_legacyFilePath);
-                Save(legacy);
-                try
-                {
-                    File.Move(_legacyFilePath, _legacyFilePath + ".migrated", overwrite: true);
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogWarning(exception, "随机数统计已迁移，但无法改名旧文件：{Path}", _legacyFilePath);
-                }
-                return legacy;
-            }
-            catch (Exception exception) when (exception is not OutOfMemoryException)
-            {
-                _logger.LogWarning(exception, "迁移旧版随机数统计失败：{Path}", _legacyFilePath);
-                return new RandomNumberStatistics();
-            }
-        }
+            return MigrateLegacyStatistics();
 
         try
         {
@@ -223,7 +201,7 @@ public sealed class RandomNumberStatisticsService : IRandomNumberStatisticsServi
     private RandomNumberStatistics LoadFromPath(string path)
     {
         var document = JsonSerializer.Deserialize<RandomNumberStatistics>(
-            File.ReadAllText(path), ConfigServiceBase.JsonOptions);
+            SharedFileReader.ReadAllText(path), ConfigServiceBase.JsonOptions);
         if (document is null
             || !string.Equals(document.Format, RandomNumberStatistics.CurrentFormat, StringComparison.Ordinal))
             throw new InvalidDataException("Unsupported random-number statistics format.");

@@ -1,9 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
-using SecRandom.Core.Enums;
-using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.HistoryStore;
+using SecRandom.Core.Helpers;
 using SecRandom.Shared;
 
 namespace SecRandom.Core.Services.Stats;
@@ -47,18 +45,21 @@ public interface IOverviewStatisticsService
     void RecordStudentDraw(string profileName, int count, DateTime drawTime);
     void RecordPrizeDraw(string profileName, int count, DateTime drawTime);
     void Clear();
+    void ClearListStatistics();
     void ClearStudentStatistics(string? profileName = null);
     void ClearPrizeStatistics(string? profileName = null);
     void ClearRandomNumberStatistics();
     void RenameStudent(string oldName, string newName);
     void RenamePrize(string oldName, string newName);
+    void MoveStudentToPrize(string oldName, string newName) { }
+    void MovePrizeToStudent(string oldName, string newName) { }
     void RemoveStudent(string profileName);
     void RemovePrize(string profileName);
     event EventHandler? Changed;
 }
 
-/// <summary>Atomic JSON storage for <see cref="OverviewStatistics" /> under <c>data/config</c>.</summary>
-public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRandomNumberStatisticsService
+/// <summary>Atomic JSON storage for <see cref="OverviewStatistics" /> under <c>data/database/config</c>.</summary>
+public sealed partial class OverviewStatisticsService : IOverviewStatisticsService, IRandomNumberStatisticsService
 {
     private readonly ILogger<OverviewStatisticsService> _logger;
     private readonly string _filePath;
@@ -107,6 +108,18 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
         }
     }
 
+    public void ClearListStatistics()
+    {
+        lock (_gate)
+        {
+            var document = LoadDocument();
+            document.RollCall.Clear();
+            document.Lottery.Clear();
+            Save(document);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public void ClearStudentStatistics(string? profileName = null) =>
         ClearProfileStatistics(profileName, student: true);
 
@@ -135,6 +148,10 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
     public void RenameStudent(string oldName, string newName) => Rename(oldName, newName, student: true);
 
     public void RenamePrize(string oldName, string newName) => Rename(oldName, newName, student: false);
+
+    public void MoveStudentToPrize(string oldName, string newName) => MoveKind(oldName, newName, studentToPrize: true);
+
+    public void MovePrizeToStudent(string oldName, string newName) => MoveKind(oldName, newName, studentToPrize: false);
 
     public void RemoveStudent(string profileName) => Remove(profileName, student: true);
 
@@ -182,6 +199,22 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
             }
         }
     }
+
+    internal void MoveLayout(string oldName, string newName, bool toStock)
+    {
+        lock (_gate)
+        {
+            var document = LoadDocument();
+            var source = toStock ? document.RollCall : document.Lottery;
+            var target = toStock ? document.Lottery : document.RollCall;
+            if (target.ContainsKey(newName)) throw new IOException("目标名称已有关联统计");
+            if (!source.Remove(oldName, out var statistics)) return;
+            target.Add(newName, statistics);
+            Save(document);
+        }
+    }
+
+    internal void NotifyLayoutChanged() => Changed?.Invoke(this, EventArgs.Empty);
 
     private void Rename(string oldName, string newName, bool student)
     {
@@ -233,29 +266,28 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
         }
     }
 
-    private void MigrateLegacyHistory(ConfigServiceBase configService)
+    private void MoveKind(string oldName, string newName, bool studentToPrize)
     {
+        if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName))
+            return;
+
         lock (_gate)
         {
-            var document = LoadDocument();
-            var changed = false;
-            if (!document.LegacyHistoryMigrated)
+            try
             {
-                MigrateStudentHistory(document, configService);
-                MigratePrizeHistory(document, configService);
-                document.LegacyHistoryMigrated = true;
-                changed = true;
-            }
-
-            if (!document.LegacyRandomNumberMigrated)
-            {
-                MigrateLegacyRandomNumbers(document);
-                document.LegacyRandomNumberMigrated = true;
-                changed = true;
-            }
-
-            if (changed)
+                var document = LoadDocument();
+                var source = studentToPrize ? document.RollCall : document.Lottery;
+                var target = studentToPrize ? document.Lottery : document.RollCall;
+                if (!source.Remove(oldName, out var statistics))
+                    return;
+                target[newName] = statistics;
                 Save(document);
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "名单已处理，但概览数据迁移失败：{ProfileName}", oldName);
+            }
         }
     }
 
@@ -337,94 +369,6 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
         }
     }
 
-    private void MigrateLegacyRandomNumbers(OverviewStatistics document)
-    {
-        var legacyPath = Utils.GetFilePath("history", "random-number", "stats.json");
-        if (!File.Exists(legacyPath))
-            return;
-
-        try
-        {
-            var legacy = JsonSerializer.Deserialize<RandomNumberStatistics>(
-                File.ReadAllText(legacyPath), ConfigServiceBase.JsonOptions);
-            if (legacy is not null && string.Equals(legacy.Format, RandomNumberStatistics.CurrentFormat,
-                    StringComparison.Ordinal))
-            {
-                document.RandomNumbers = NormalizeRandomNumbers(legacy);
-            }
-
-            File.Move(legacyPath, legacyPath + ".migrated", overwrite: true);
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            _logger.LogWarning(exception, "迁移旧版随机数概览数据失败：{Path}", legacyPath);
-        }
-    }
-
-    private void MigrateStudentHistory(OverviewStatistics document, ConfigServiceBase configService)
-    {
-        foreach (var name in ProfileHistoryPaths.EnumerateProfileNames(HistoryGroupKind.RollCall))
-        {
-            try
-            {
-                var config = new StudentHistoryConfig(name, _logger, configService);
-                var history = config.Data;
-                if (history.TotalRounds <= 0 && history.TotalStats <= 0)
-                    continue;
-
-                if (!document.RollCall.ContainsKey(name))
-                {
-                    document.RollCall[name] = new OverviewProfileStatistics
-                    {
-                        TotalRounds = Math.Max(0, history.TotalRounds),
-                        TotalDrawnCount = Math.Max(0, history.TotalStats),
-                        LastDrawAt = GetLastDrawAt(history.Students.Values.Select(item => item.LastDrawnTime))
-                    };
-                }
-
-                history.TotalRounds = 0;
-                history.TotalStats = 0;
-                config.Save();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogWarning(exception, "迁移点名概览数据失败：名单={ProfileName}。", name);
-            }
-        }
-    }
-
-    private void MigratePrizeHistory(OverviewStatistics document, ConfigServiceBase configService)
-    {
-        foreach (var name in ProfileHistoryPaths.EnumerateProfileNames(HistoryGroupKind.Lottery))
-        {
-            try
-            {
-                var config = new PrizeHistoryConfig(name, _logger, configService);
-                var history = config.Data;
-                if (history.TotalRounds <= 0 && history.TotalStats <= 0)
-                    continue;
-
-                if (!document.Lottery.ContainsKey(name))
-                {
-                    document.Lottery[name] = new OverviewProfileStatistics
-                    {
-                        TotalRounds = Math.Max(0, history.TotalRounds),
-                        TotalDrawnCount = Math.Max(0, history.TotalStats),
-                        LastDrawAt = GetLastDrawAt(history.Prizes.Values.Select(item => item.LastDrawnTime))
-                    };
-                }
-
-                history.TotalRounds = 0;
-                history.TotalStats = 0;
-                config.Save();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogWarning(exception, "迁移抽奖概览数据失败：奖池={ProfileName}。", name);
-            }
-        }
-    }
-
     private OverviewStatistics LoadDocument()
     {
         if (!File.Exists(_filePath))
@@ -433,7 +377,7 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
         try
         {
             var document = JsonSerializer.Deserialize<OverviewStatistics>(
-                File.ReadAllText(_filePath), ConfigServiceBase.JsonOptions);
+                SharedFileReader.ReadAllText(_filePath), ConfigServiceBase.JsonOptions);
             if (document is null || !string.Equals(document.Format, OverviewStatistics.CurrentFormat, StringComparison.Ordinal))
                 throw new InvalidDataException("Unsupported overview statistics format.");
 
@@ -501,12 +445,6 @@ public sealed class OverviewStatisticsService : IOverviewStatisticsService, IRan
 
     private static OverviewProfileStatisticsSnapshot ToSnapshot(OverviewProfileStatistics statistics) =>
         new(statistics.TotalRounds, statistics.TotalDrawnCount, statistics.LastDrawAt);
-
-    private static DateTime? GetLastDrawAt(IEnumerable<DateTime> times)
-    {
-        var last = times.Where(time => time != DateTime.MinValue).DefaultIfEmpty().Max();
-        return last == DateTime.MinValue ? null : last;
-    }
 
     private static RandomNumberStatistics NormalizeRandomNumbers(RandomNumberStatistics? document)
     {
