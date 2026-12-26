@@ -52,7 +52,7 @@
                                    IconSource="{sr:FluentIconSource {sr:Fi ArrowClockwiseFilled}}">
                 <fa:FASettingsExpander.Footer>
                     <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <NumericUpDown Value="{Binding Settings.AutoMiniWindowAfterSeconds}"
+                        <NumericUpDown x:Name="TutTimerDelay" Value="{Binding Settings.AutoMiniWindowAfterSeconds}"
                                        Minimum="{Binding MinimumAutoMiniWindowSeconds}"
                                        Maximum="{Binding MaximumAutoMiniWindowSeconds}"
                                        Increment="1"

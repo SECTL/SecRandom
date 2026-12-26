@@ -2,12 +2,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Personalized"
+             xmlns:music="clr-namespace:SecRandom.Services.Music"
              xmlns:lm="clr-namespace:SecRandom.Langs.SettingsPages.Personalized.Music"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              x:Class="SecRandom.Views.SettingsPages.Personalized.MusicSettingsPage"
              x:DataType="local:MusicSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
+            <fa:FASettingsExpander x:Name="S_AutomaticEffects" IsVisible="{Binding SupportsEffects}"
+                                   Header="{x:Static lm:Resources.S_AutomaticEffects}"
+                                   Description="{x:Static lm:Resources.S_AutomaticEffects_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi Speaker2Filled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch Classes="silentClick" IsChecked="{Binding AutomaticEffects, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+                <fa:FASettingsExpanderItem x:Name="S_ButtonClick" Content="{x:Static lm:Resources.S_ButtonClick}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="ButtonClick" Width="200" SelectionChanged="Binding_OnChanged"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_DrawAnimation" Content="{x:Static lm:Resources.S_DrawAnimation}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="DrawAnimation" Width="200" SelectionChanged="Binding_OnChanged"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_DrawResult" Content="{x:Static lm:Resources.S_DrawResult}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="DrawResult" Width="200" SelectionChanged="Binding_OnChanged"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_TimerTick" Content="{x:Static lm:Resources.S_TimerTick}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="TimerTick" Width="200" SelectionChanged="Binding_OnChanged"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_TimerEnd" Content="{x:Static lm:Resources.S_TimerEnd}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="TimerEnd" Width="200" SelectionChanged="Binding_OnChanged"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_EffectVolume" IsVisible="{Binding SupportsEffects}"
+                                   Header="{x:Static lm:Resources.S_EffectVolume}"
+                                   Description="{x:Static lm:Resources.S_EffectVolume_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi Speaker2Filled}}">
+                <fa:FASettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Width="150"
+                                Value="{Binding EffectVolume, Mode=TwoWay}" />
+                        <TextBlock VerticalAlignment="Center" Width="42" TextAlignment="Right"
+                                   Text="{Binding EffectVolume, StringFormat={}{0}%}" />
+                    </StackPanel>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Effects" IsVisible="{Binding SupportsEffects}" IsExpanded="True"
+                                   Header="{x:Static lm:Resources.S_Effects}"
+                                   Description="{x:Static lm:Resources.S_Effects_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi MusicNote2Filled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Button Click="ImportEffect_OnClick">
+                        <sr:IconText Text="{x:Static lm:Resources.C_ImportEffect}" Glyph="{sr:Fi AddFilled}" />
+                    </Button>
+                </fa:FASettingsExpander.Footer>
+                <fa:FASettingsExpanderItem>
+                    <fa:FASettingsExpanderItem.Content>
+                        <ComboBox x:Name="EffectPicker" SelectionChanged="EffectPicker_OnChanged" Width="190" HorizontalAlignment="Left"
+                                  DisplayMemberBinding="{Binding DisplayName, x:DataType=music:MusicSelection}" />
+                    </fa:FASettingsExpanderItem.Content>
+                    <fa:FASettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Button Classes="silentClick" Click="PreviewEffect_OnClick">
+                                <sr:IconText Text="{x:Static lm:Resources.C_Preview}" Glyph="{sr:Fi PlayFilled}" />
+                            </Button>
+                            <Button Classes="silentClick" Click="StopEffect_OnClick" Content="{x:Static lm:Resources.C_Stop}" />
+                            <Button x:Name="DeleteEffect" IsEnabled="False"
+                                    Click="DeleteEffect_OnClick" Content="{x:Static lm:Resources.C_Delete}" />
+                        </StackPanel>
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
+
             <fa:FASettingsExpander x:Name="S_Library"
                                    Header="{x:Static lm:Resources.S_Library}"
                                    Description="{x:Static lm:Resources.S_Library_D}"
@@ -42,12 +121,12 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Theme="{StaticResource TransparentButton}" Click="Preview_OnClick"
+                                        <Button Theme="{StaticResource TransparentButton}" Classes="silentClick" Click="Preview_OnClick"
                                                 CommandParameter="{Binding}">
                                             <sr:IconText Text="{x:Static lm:Resources.C_Preview}"
                                                          Glyph="{sr:Fi PlayFilled}" />
                                         </Button>
-                                        <Button Theme="{StaticResource TransparentButton}" Click="StopPreview_OnClick">
+                                        <Button Theme="{StaticResource TransparentButton}" Classes="silentClick" Click="StopPreview_OnClick">
                                             <sr:IconText Text="{x:Static lm:Resources.C_Stop}"
                                                          Glyph="{sr:Fi DismissCircleFilled}" />
                                         </Button>

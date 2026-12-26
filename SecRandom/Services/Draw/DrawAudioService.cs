@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Services.Music;
 using SoundFlow.Abstracts;
@@ -15,13 +16,90 @@ using SoundFlow.Structs;
 
 namespace SecRandom.Services.Draw;
 
-public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<DrawAudioService> logger) : IDisposable
+public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<DrawAudioService> logger,
+    bool enableEffects = false) : IDisposable
 {
     private readonly object _gate = new();
     private readonly IPlaybackBackend _backend = new SoundFlowPlaybackBackend();
+
+    internal DrawAudioService(MusicLibraryService library, ILogger<DrawAudioService> log, IPlaybackBackend backend)
+        : this(library, log, enableEffects: true) => _backend = backend;
+
     private PlaybackSession? _activeSession;
     private PlaybackSession? _fadingSession;
+    private PlaybackSession? _effectSession;
+    private int _effectRequest;
     private bool _isDisposed;
+
+    public bool SupportsEffects => enableEffects && musicLibrary is not null;
+
+    public Task<bool> TriggerEffectAsync(SoundEffectEvent trigger)
+    {
+        if (!SupportsEffects || musicLibrary?.EffectSettings is not { Enabled: true } settings)
+            return Task.FromResult(false);
+        var id = settings.GetBinding(trigger);
+        return string.IsNullOrWhiteSpace(id) ? Task.FromResult(false) : PlayEffectAsync(id);
+    }
+
+    // 手动播放和试听也共享音效音量，但不受自动触发开关影响。
+    public Task<bool> PlayEffectAsync(string id)
+    {
+        if (!SupportsEffects || musicLibrary is null || IsSimpleModeEnabled()) return Task.FromResult(false);
+        var volume = musicLibrary.EffectSettings.Volume;
+        if (volume == 0) return Task.FromResult(true);
+        var request = Interlocked.Increment(ref _effectRequest);
+        return Task.Run(() =>
+        {
+            try
+            {
+                lock (_gate)
+                {
+                    // 连按时跳过已被下一次点击替代的请求，不触碰音乐和淡出会话。
+                    if (_isDisposed) return false;
+                    if (request != _effectRequest) return true;
+                    var stream = musicLibrary.OpenEffect(id);
+                    if (stream is null) return false;
+                    var handle = _backend.Create(stream, volume / 100f, false);
+                    var session = new PlaybackSession(PlaybackKind.Effect, handle);
+                    handle.PlaybackEnded += (_, _) => _ = Task.Run(() => CompleteSession(session));
+                    DisposeSession(_effectSession);
+                    _effectSession = session;
+                    try { handle.Play(); }
+                    catch
+                    {
+                        _effectSession = null;
+                        DisposeSession(session);
+                        throw;
+                    }
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "音效播放失败：{Effect}。", id);
+                return false;
+            }
+        });
+    }
+
+    public void StopEffect()
+    {
+        Interlocked.Increment(ref _effectRequest);
+        lock (_gate)
+        {
+            DisposeSession(_effectSession);
+            _effectSession = null;
+        }
+    }
+
+    internal static bool IsShortEffect(string path)
+    {
+        using var engine = new MiniAudioEngine();
+        using var stream = File.OpenRead(path);
+        using var source = new StreamDataProvider(engine, AudioFormat.DvdHq, stream);
+        using var player = new SoundPlayer(engine, AudioFormat.DvdHq, source);
+        return player.Duration is > 0 and <= 10;
+    }
 
     // 简洁模式隐藏了音乐相关设置页，抽取音乐按默认设置关闭（不播放），
     // 这里在播放入口直接短路，用户已有的音乐配置不会被改写。
@@ -33,6 +111,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         if (IsSimpleModeEnabled())
             return Task.CompletedTask;
 
+        _ = TriggerEffectAsync(SoundEffectEvent.DrawAnimation);
         StartSession(PlaybackKind.Animation, selection, volume, fadeIn, 0, loop);
         return Task.CompletedTask;
     }
@@ -67,6 +146,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         if (IsSimpleModeEnabled())
             return Task.CompletedTask;
 
+        _ = TriggerEffectAsync(SoundEffectEvent.DrawResult);
         PlaybackSession? animationSession;
         PlaybackSession? fadingSession;
 
@@ -180,7 +260,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
 
             try
             {
-                var handle = _backend.Create(path, Math.Clamp(volume, 0, 100) / 100f, loop);
+                var handle = _backend.Create(File.OpenRead(path), Math.Clamp(volume, 0, 100) / 100f, loop);
                 session = new PlaybackSession(kind, handle);
                 handle.PlaybackEnded += (_, _) => CompleteSession(session);
                 _activeSession = session;
@@ -277,6 +357,12 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
     {
         lock (_gate)
         {
+            if (ReferenceEquals(_effectSession, session))
+            {
+                _effectSession = null;
+                DisposeSession(session);
+                return;
+            }
             if (ReferenceEquals(_activeSession, session))
                 _activeSession = null;
             if (ReferenceEquals(_fadingSession, session))
@@ -295,11 +381,11 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         try
         {
             session.Handle.Stop();
-            session.Handle.Dispose();
         }
         finally
         {
             session.Cancellation.Dispose();
+            session.Handle.Dispose();
         }
     }
 
@@ -309,6 +395,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
             return;
 
         _isDisposed = true;
+        StopEffect();
         StopAsync().GetAwaiter().GetResult();
         _backend.Dispose();
     }
@@ -317,6 +404,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
     {
         Animation,
         Result,
+        Effect,
         Preview
     }
 
@@ -328,12 +416,12 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         public int IsDisposed;
     }
 
-    private interface IPlaybackBackend : IDisposable
+    internal interface IPlaybackBackend : IDisposable
     {
-        IPlaybackHandle Create(string path, float volume, bool loop);
+        IPlaybackHandle Create(Stream stream, float volume, bool loop);
     }
 
-    private interface IPlaybackHandle : IDisposable
+    internal interface IPlaybackHandle : IDisposable
     {
         event EventHandler<EventArgs> PlaybackEnded;
         float Volume { get; set; }
@@ -348,24 +436,29 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         private MiniAudioEngine? _engine;
         private AudioPlaybackDevice? _device;
 
-        public IPlaybackHandle Create(string path, float volume, bool loop)
+        public IPlaybackHandle Create(Stream stream, float volume, bool loop)
         {
-            _engine ??= new MiniAudioEngine();
-            _device ??= _engine.InitializePlaybackDevice(null, _format);
-            if (!_device.IsRunning)
-                _device.Start();
-
-            var provider = new StreamDataProvider(
-                _engine,
-                _format,
-                new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
-            var player = new SoundPlayer(_engine, _format, provider)
+            try
             {
-                Volume = volume,
-                IsLooping = loop
-            };
-            _device.MasterMixer.AddComponent(player);
-            return new SoundFlowPlaybackHandle(_device, player);
+                _engine ??= new MiniAudioEngine();
+                _device ??= _engine.InitializePlaybackDevice(null, _format);
+                if (!_device.IsRunning)
+                    _device.Start();
+
+                var provider = new StreamDataProvider(_engine, _format, stream);
+                var player = new SoundPlayer(_engine, _format, provider)
+                {
+                    Volume = volume,
+                    IsLooping = loop
+                };
+                _device.MasterMixer.AddComponent(player);
+                return new SoundFlowPlaybackHandle(_device, player, stream);
+            }
+            catch
+            {
+                stream.Dispose();
+                throw;
+            }
         }
 
         public void Dispose()
@@ -378,7 +471,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         }
     }
 
-    private sealed class SoundFlowPlaybackHandle(AudioPlaybackDevice device, SoundPlayer player) : IPlaybackHandle
+    private sealed class SoundFlowPlaybackHandle(AudioPlaybackDevice device, SoundPlayer player, Stream stream) : IPlaybackHandle
     {
         public event EventHandler<EventArgs> PlaybackEnded
         {
@@ -402,6 +495,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         {
             device.MasterMixer.RemoveComponent(player);
             player.Dispose();
+            stream.Dispose();
         }
     }
 }

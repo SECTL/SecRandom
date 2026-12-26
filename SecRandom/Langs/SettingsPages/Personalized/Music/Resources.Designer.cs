@@ -247,5 +247,153 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
                 return ResourceManager.GetString("S_Library_D", resourceCulture);
             }
         }
+
+        public static string Page_Audio {
+            get {
+                return ResourceManager.GetString("Page_Audio", resourceCulture);
+            }
+        }
+
+        public static string S_Effects {
+            get {
+                return ResourceManager.GetString("S_Effects", resourceCulture);
+            }
+        }
+
+        public static string S_Effects_D {
+            get {
+                return ResourceManager.GetString("S_Effects_D", resourceCulture);
+            }
+        }
+
+        public static string S_AutomaticEffects {
+            get {
+                return ResourceManager.GetString("S_AutomaticEffects", resourceCulture);
+            }
+        }
+
+        public static string S_AutomaticEffects_D {
+            get {
+                return ResourceManager.GetString("S_AutomaticEffects_D", resourceCulture);
+            }
+        }
+
+        public static string S_EffectVolume {
+            get {
+                return ResourceManager.GetString("S_EffectVolume", resourceCulture);
+            }
+        }
+
+        public static string S_EffectVolume_D {
+            get {
+                return ResourceManager.GetString("S_EffectVolume_D", resourceCulture);
+            }
+        }
+
+        public static string S_ButtonClick {
+            get {
+                return ResourceManager.GetString("S_ButtonClick", resourceCulture);
+            }
+        }
+
+        public static string S_DrawAnimation {
+            get {
+                return ResourceManager.GetString("S_DrawAnimation", resourceCulture);
+            }
+        }
+
+        public static string S_DrawResult {
+            get {
+                return ResourceManager.GetString("S_DrawResult", resourceCulture);
+            }
+        }
+
+        public static string S_TimerTick {
+            get {
+                return ResourceManager.GetString("S_TimerTick", resourceCulture);
+            }
+        }
+
+        public static string S_TimerEnd {
+            get {
+                return ResourceManager.GetString("S_TimerEnd", resourceCulture);
+            }
+        }
+
+        public static string C_ImportEffect {
+            get {
+                return ResourceManager.GetString("C_ImportEffect", resourceCulture);
+            }
+        }
+
+        public static string C_Silent {
+            get {
+                return ResourceManager.GetString("C_Silent", resourceCulture);
+            }
+        }
+
+        public static string C_Click {
+            get {
+                return ResourceManager.GetString("C_Click", resourceCulture);
+            }
+        }
+
+        public static string C_Tick {
+            get {
+                return ResourceManager.GetString("C_Tick", resourceCulture);
+            }
+        }
+
+        public static string C_Chime {
+            get {
+                return ResourceManager.GetString("C_Chime", resourceCulture);
+            }
+        }
+
+        public static string C_Bell {
+            get {
+                return ResourceManager.GetString("C_Bell", resourceCulture);
+            }
+        }
+
+        public static string M_EffectFailed {
+            get {
+                return ResourceManager.GetString("M_EffectFailed", resourceCulture);
+            }
+        }
+
+        public static string M_SaveFailed => ResourceManager.GetString("M_SaveFailed", resourceCulture);
+
+        public static string M_EffectImportFailed => ResourceManager.GetString("M_EffectImportFailed", resourceCulture);
+
+        public static string M_EffectImported {
+            get {
+                return ResourceManager.GetString("M_EffectImported", resourceCulture);
+            }
+        }
+
+        public static string M_EffectSkipped {
+            get {
+                return ResourceManager.GetString("M_EffectSkipped", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteEffect {
+            get {
+                return ResourceManager.GetString("M_DeleteEffect", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteEffectContent {
+            get {
+                return ResourceManager.GetString("M_DeleteEffectContent", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteEffectFailed {
+            get {
+                return ResourceManager.GetString("M_DeleteEffectFailed", resourceCulture);
+            }
+        }
     }
 }

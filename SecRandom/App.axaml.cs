@@ -306,6 +306,13 @@ public partial class App : Application
         // HACK（移植自 ClassIsland #1676）：Linux 等平台上空的 Popup 会变成一个 300x200 的空白窗口，
         // 教学 TeachingTip 出现时屏幕左上角会跟着出现一个空白浮窗。把空 Popup 的宿主窗口设为透明来缓解。
         Popup.IsOpenProperty.Changed.AddClassHandler<Popup>(OnEmptyPopupOpened);
+        if (!isMobile)
+            Button.ClickEvent.AddClassHandler<Button>((button, e) =>
+            {
+                if (button == e.Source && button is not RepeatButton && !button.Classes.Contains("silentClick") &&
+                    IAppHost.TryGetService<MainConfigHandler>()?.Data.SoundEffects.Enabled == true)
+                    _ = IAppHost.TryGetService<DrawAudioService>()?.TriggerEffectAsync(SoundEffectEvent.ButtonClick);
+            });
 
         // 低配模式必须早于任何视图创建：入场动画策略要在面板首次附加到可视树之前生效
         ApplyPerformanceSettings(settings.General.PerformanceSettings);
@@ -2025,8 +2032,9 @@ public partial class App : Application
                             .Resources.Page_Title);
                 }
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
-                    services.AddSettingsPage<MusicSettingsPage>(Langs.SettingsPages.Personalized.Music.Resources
-                        .Page_Title);
+                    services.AddSettingsPage<MusicSettingsPage>(isMobile
+                        ? Langs.SettingsPages.Personalized.Music.Resources.Page_Title
+                        : Langs.SettingsPages.Personalized.Music.Resources.Page_Audio);
                 services.AddGroup(new PageGroupInfo(
                     Langs.Common.Resources.Settings_Linkage, "settings.linkage", FluentIcons.LinkFilled));
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.CourseLinkage))

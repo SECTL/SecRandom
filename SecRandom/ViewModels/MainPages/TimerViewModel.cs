@@ -6,6 +6,8 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Services.Draw;
 using SecRandom.Core.Icons;
 using R = SecRandom.Langs.MainPages.Timer.Resources;
 
@@ -38,8 +40,11 @@ public sealed partial class TimerViewModel : ObservableObject, IDisposable
     /// <summary>页面上最后一次操作发生在哪一刻（_clock 的毫秒数）；打开页面本身算一次操作。</summary>
     private long _lastActivityAt;
 
-    public TimerViewModel(MainConfigHandler configHandler)
+    private readonly DrawAudioService? _audio;
+
+    public TimerViewModel(MainConfigHandler configHandler, DrawAudioService? audio = null)
     {
+        _audio = audio;
         _configHandler = configHandler;
         LoadRecentPresets();
         _refreshHandler = (_, _) => Refresh();
@@ -511,7 +516,10 @@ public sealed partial class TimerViewModel : ObservableObject, IDisposable
 
         if (IsCountdownMode)
         {
+            var before = _remaining;
             _remaining = TimeSpan.FromMilliseconds(Math.Max(0, _deadline - _clock.ElapsedMilliseconds));
+            if (CountdownEffect(before, _remaining) is { } trigger)
+                _ = _audio?.TriggerEffectAsync(trigger);
             if (_remaining > TimeSpan.Zero)
                 return;
 
@@ -523,6 +531,18 @@ public sealed partial class TimerViewModel : ObservableObject, IDisposable
             _elapsed += TimeSpan.FromMilliseconds(Math.Max(0, _clock.ElapsedMilliseconds - _startedAt));
             _startedAt = _clock.ElapsedMilliseconds;
         }
+    }
+
+    internal static SoundEffectEvent? CountdownEffect(TimeSpan before, TimeSpan remaining)
+    {
+        var seconds = Math.Ceiling(remaining.TotalSeconds);
+        if (seconds >= Math.Ceiling(before.TotalSeconds)) return null;
+        return seconds switch
+        {
+            0 => SoundEffectEvent.TimerEnd,
+            <= 3 => SoundEffectEvent.TimerTick,
+            _ => null
+        };
     }
 
     private static string FormatTime(TimeSpan value) => value.TotalHours >= 1

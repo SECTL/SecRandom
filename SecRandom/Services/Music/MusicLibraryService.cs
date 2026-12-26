@@ -8,6 +8,8 @@ using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Enums;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
@@ -18,12 +20,13 @@ using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Services.Music;
 
-public sealed class MusicLibraryService(
+public sealed partial class MusicLibraryService(
     MainConfigHandler configHandler,
     ILogger<MusicLibraryService> logger,
     string? musicDirectory = null,
     IProfileService? attachedSettingsProfileService = null,
-    IProfileCatalogManager? profileCatalogManager = null)
+    IProfileCatalogManager? profileCatalogManager = null,
+    string? effectDirectory = null)
 {
     public const string NoMusicTrackId = "$none";
     public const string RandomTrackId = "$random";
@@ -35,29 +38,13 @@ public sealed class MusicLibraryService(
 
     public ObservableCollection<MusicTrack> Tracks { get; } = [];
     public ObservableCollection<MusicSelection> Selections { get; } = [];
-    public string MusicDirectory { get; } = musicDirectory ?? Utils.GetDirectoryPath("audio", "music");
+    public string MusicDirectory { get; } = musicDirectory ?? Utils.GetPath("audio", "music");
 
     public void Refresh()
     {
         NormalizeNoMusicSelections();
 
-        List<MusicTrack> tracks;
-        try
-        {
-            Directory.CreateDirectory(MusicDirectory);
-            tracks = Directory.EnumerateFiles(MusicDirectory)
-                .Where(path => SupportedExtensions.Contains(Path.GetExtension(path)))
-                .OrderBy(Path.GetFileName, StringComparer.CurrentCultureIgnoreCase)
-                .Select(path => new MusicTrack(Path.GetFileName(path), Path.GetFileNameWithoutExtension(path),
-                    new FileInfo(path).Length))
-                .ToList();
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "刷新音乐库失败。");
-            tracks = [];
-        }
-
+        var tracks = ReadTracks(MusicDirectory);
         Tracks.Clear();
         foreach (var track in tracks)
             Tracks.Add(track);
@@ -69,6 +56,25 @@ public sealed class MusicLibraryService(
             Selections.Add(new MusicSelection(track.Id, track.DisplayName));
 
         AddLegacySelections();
+    }
+
+    private List<MusicTrack> ReadTracks(string directory)
+    {
+        try
+        {
+            if (!Directory.Exists(directory)) return [];
+            return Directory.EnumerateFiles(directory)
+                .Where(path => SupportedExtensions.Contains(Path.GetExtension(path)))
+                .OrderBy(Path.GetFileName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(path => new MusicTrack(Path.GetFileName(path), Path.GetFileNameWithoutExtension(path),
+                    new FileInfo(path).Length))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "刷新音频库失败。");
+            return [];
+        }
     }
 
     public IReadOnlyList<MusicTrack> Import(IEnumerable<string> sourcePaths)
@@ -115,51 +121,63 @@ public sealed class MusicLibraryService(
 
     public async Task<IReadOnlyList<MusicTrack>> ImportAsync(IEnumerable<IStorageFile> sourceFiles)
     {
+        var imported = await ImportFilesAsync(sourceFiles, MusicDirectory);
+        Refresh();
+        return imported;
+    }
+
+    private async Task<List<MusicTrack>> ImportFilesAsync(IEnumerable<IStorageFile> files, string directory,
+        Func<string, bool>? validate = null)
+    {
         var imported = new List<MusicTrack>();
         try
         {
-            Directory.CreateDirectory(MusicDirectory);
+            Directory.CreateDirectory(directory);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "创建音乐库目录失败。");
+            logger.LogWarning(ex, "创建音频库目录失败。");
             return imported;
         }
 
-        foreach (var sourceFile in sourceFiles)
+        foreach (var file in files)
         {
-            var extension = Path.GetExtension(sourceFile.Name).ToLowerInvariant();
-            if (!SupportedExtensions.Contains(extension))
-                continue;
-
+            var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+            if (!SupportedExtensions.Contains(extension)) continue;
+            var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
             try
             {
-                var baseName = Path.GetFileNameWithoutExtension(sourceFile.Name);
-                var destinationName = $"{baseName}{extension}";
+                var baseName = Path.GetFileNameWithoutExtension(file.Name);
+                var name = baseName + extension;
                 var index = 2;
-                while (File.Exists(Path.Combine(MusicDirectory, destinationName)))
-                    destinationName = $"{baseName} ({index++}){extension}";
+                while (File.Exists(Path.Combine(directory, name)))
+                    name = $"{baseName} ({index++}){extension}";
 
-                var destinationPath = Path.Combine(MusicDirectory, destinationName);
-                await using var source = await sourceFile.OpenReadAsync();
-                await using var destination = File.Create(destinationPath);
-                await source.CopyToAsync(destination);
-                imported.Add(new MusicTrack(destinationName, Path.GetFileNameWithoutExtension(destinationName),
-                    new FileInfo(destinationPath).Length));
+                await using (var source = await file.OpenReadAsync())
+                await using (var destination = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                    await source.CopyToAsync(destination);
+
+                if (validate is not null && !await Task.Run(() => validate(temporary))) continue;
+                var path = Path.Combine(directory, name);
+                File.Move(temporary, path);
+                imported.Add(new MusicTrack(name, Path.GetFileNameWithoutExtension(name), new FileInfo(path).Length));
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "导入音乐失败：文件={FileName}。", sourceFile.Name);
+                logger.LogWarning(ex, "导入音频失败：文件={FileName}。", file.Name);
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (Exception ex) { logger.LogWarning(ex, "清理音频临时文件失败。"); }
             }
         }
-
-        Refresh();
         return imported;
     }
 
     public bool Delete(MusicTrack track)
     {
-        var path = ResolveManagedPath(track.Id);
+        var path = ResolveManagedPath(MusicDirectory, track.Id);
         if (path is null)
             return false;
 
@@ -197,15 +215,10 @@ public sealed class MusicLibraryService(
         if (Path.IsPathRooted(selection))
             return SupportedExtensions.Contains(Path.GetExtension(selection)) && File.Exists(selection) ? selection : null;
 
-        var fileName = Path.GetFileName(selection);
-        if (!string.Equals(fileName, selection, StringComparison.Ordinal) || !SupportedExtensions.Contains(Path.GetExtension(fileName)))
-            return null;
-
-        var path = Path.Combine(MusicDirectory, fileName);
-        return File.Exists(path) ? path : null;
+        return ResolveManagedPath(MusicDirectory, selection);
     }
 
-    private string? ResolveManagedPath(string trackId)
+    private static string? ResolveManagedPath(string directory, string trackId)
     {
         if (string.IsNullOrWhiteSpace(trackId) || Path.IsPathRooted(trackId))
             return null;
@@ -214,7 +227,7 @@ public sealed class MusicLibraryService(
         if (!string.Equals(fileName, trackId, StringComparison.Ordinal) || !SupportedExtensions.Contains(Path.GetExtension(fileName)))
             return null;
 
-        var path = Path.Combine(MusicDirectory, fileName);
+        var path = Path.Combine(directory, fileName);
         return File.Exists(path) ? path : null;
     }
 
@@ -323,7 +336,7 @@ public sealed class MusicLibraryService(
 
         if (profileService.StudentListConfig is { } studentListConfig)
         {
-            foreach (var name in GetListNames("roll_call_list"))
+            foreach (var name in GetListNames(ProfileRosterKind.RollCall))
             {
                 if (name == studentListConfig.Name)
                     continue;
@@ -335,7 +348,7 @@ public sealed class MusicLibraryService(
 
         if (profileService.PrizeListConfig is { } prizeListConfig)
         {
-            foreach (var name in GetListNames("lottery_list"))
+            foreach (var name in GetListNames(ProfileRosterKind.Lottery))
             {
                 if (name == prizeListConfig.Name)
                     continue;
@@ -359,7 +372,7 @@ public sealed class MusicLibraryService(
 
         if (profileService.StudentListConfig is { } studentListConfig)
         {
-            foreach (var name in GetListNames("roll_call_list"))
+            foreach (var name in GetListNames(ProfileRosterKind.RollCall))
             {
                 if (name != studentListConfig.Name)
                     changed |= TryClearStudentListReferences(trackId, name);
@@ -368,7 +381,7 @@ public sealed class MusicLibraryService(
 
         if (profileService.PrizeListConfig is { } prizeListConfig)
         {
-            foreach (var name in GetListNames("lottery_list"))
+            foreach (var name in GetListNames(ProfileRosterKind.Lottery))
             {
                 if (name != prizeListConfig.Name)
                     changed |= TryClearPrizeListReferences(trackId, name);
@@ -378,40 +391,14 @@ public sealed class MusicLibraryService(
         return changed;
     }
 
-    private IEnumerable<string> GetListNames(string directoryName)
+    private IEnumerable<string> GetListNames(ProfileRosterKind kind)
     {
-        // 优先走名单目录管理器；未注入时（如测试桩）退回目录枚举。
         if (profileCatalogManager is not null)
-            return directoryName == "roll_call_list"
+            return kind == ProfileRosterKind.RollCall
                 ? profileCatalogManager.GetStudentListNames()
                 : profileCatalogManager.GetPrizeListNames();
 
-        try
-        {
-            var directory = Utils.GetDirectoryPath("list", directoryName);
-            if (!Directory.Exists(directory))
-                return [];
-
-            return Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly)
-                .Select(Path.GetFileName)
-                .OfType<string>()
-                .Where(name => !string.IsNullOrWhiteSpace(name) &&
-                               !name.EndsWith(Utils.RosterLegacyBackupExtension, StringComparison.OrdinalIgnoreCase) &&
-                               (name.EndsWith(Utils.RosterDatabaseExtension, StringComparison.OrdinalIgnoreCase) ||
-                                name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
-                .Select(name => name.EndsWith(Utils.RosterDatabaseExtension, StringComparison.OrdinalIgnoreCase)
-                    ? name[..^Utils.RosterDatabaseExtension.Length]
-                    : Path.GetFileNameWithoutExtension(name))
-                .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Cast<string>()
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "枚举音乐引用名单失败：目录={DirectoryName}。", directoryName);
-            return [];
-        }
+        return ProfileRosterPaths.EnumerateProfileNames(kind);
     }
 
     private bool TryClearStudentListReferences(string trackId, string name)
