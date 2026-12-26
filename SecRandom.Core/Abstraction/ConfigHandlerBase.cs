@@ -1,9 +1,29 @@
 using System;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using SecRandom.Shared.Abstraction;
 
 namespace SecRandom.Core.Abstraction;
+
+// 读取失败的占位对象只供界面展示，不能作为空档案写回。按对象标识，不影响同路径的正常重载。
+internal static class ConfigReadGuard
+{
+    private static readonly ConditionalWeakTable<ConfigBase, object> Failed = new();
+
+    internal static T MarkFailed<T>(T fallback) where T : ConfigBase
+    {
+        Failed.GetOrCreateValue(fallback);
+        return fallback;
+    }
+
+    internal static bool IsFailed(ConfigBase data) => Failed.TryGetValue(data, out _);
+
+    internal static void EnsureWritable(ConfigBase data)
+    {
+        if (IsFailed(data)) throw new IOException("上次读取失败，请重新加载后再保存。");
+    }
+}
 
 public abstract class ConfigHandlerBase<T> where T : ConfigBase
 {
@@ -55,9 +75,11 @@ public abstract class ConfigHandlerBase<T> where T : ConfigBase
 
     public virtual void Reload()
     {
-        Data.PropertyChanged -= Data_OnPropertyChanged;
         Logger.LogInformation("Reloading config file.");
-        Data = LoadData();
+        var loaded = LoadData();
+        if (ConfigReadGuard.IsFailed(loaded)) return;
+        Data.PropertyChanged -= Data_OnPropertyChanged;
+        Data = loaded;
         Data.PropertyChanged += Data_OnPropertyChanged;
         Reloaded?.Invoke(this, EventArgs.Empty);
     }
@@ -84,7 +106,7 @@ public abstract class ConfigHandlerBase<T> where T : ConfigBase
 
     protected virtual void Data_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_autoSaveSuspensionDepth > 0)
+        if (_autoSaveSuspensionDepth > 0 || ConfigReadGuard.IsFailed(Data))
             return;
 
         Save();

@@ -85,7 +85,7 @@ internal static partial class ProfileRosterDatabase
     internal static StudentList LoadStudentList(string profileName, ILogger logger)
     {
         var list = new StudentList(profileName);
-        var snapshot = LoadSnapshot(profileName, ProfileRosterKind.RollCall, logger);
+        var snapshot = LoadSnapshot(profileName, ProfileRosterKind.RollCall, logger, list);
         if (snapshot is null)
             return list;
 
@@ -100,7 +100,7 @@ internal static partial class ProfileRosterDatabase
     internal static PrizeList LoadPrizeList(string profileName, ILogger logger)
     {
         var list = new PrizeList(profileName);
-        var snapshot = LoadSnapshot(profileName, ProfileRosterKind.Lottery, logger);
+        var snapshot = LoadSnapshot(profileName, ProfileRosterKind.Lottery, logger, list);
         if (snapshot is null)
             return list;
 
@@ -115,6 +115,7 @@ internal static partial class ProfileRosterDatabase
     internal static void SaveStudentList(StudentList list, ILogger logger,
         RosterChangeSource source = RosterChangeSource.ManualEdit, long? relatedVersionId = null, bool writeHistory = true)
     {
+        ConfigReadGuard.EnsureWritable(list);
         ProfileRecordIdentity.Normalize(list);
         WriteSnapshot(list.Name, ProfileRosterKind.RollCall,
             list.Students.Select(WriteStudent).ToArray(), list.AttachedObjects, logger, source, relatedVersionId, writeHistory);
@@ -123,6 +124,7 @@ internal static partial class ProfileRosterDatabase
     internal static void SavePrizeList(PrizeList list, ILogger logger,
         RosterChangeSource source = RosterChangeSource.ManualEdit, long? relatedVersionId = null, bool writeHistory = true)
     {
+        ConfigReadGuard.EnsureWritable(list);
         ProfileRecordIdentity.Normalize(list);
         WriteSnapshot(list.Name, ProfileRosterKind.Lottery,
             list.Prizes.Select(WritePrize).ToArray(), list.AttachedObjects, logger, source, relatedVersionId, writeHistory);
@@ -399,7 +401,7 @@ internal static partial class ProfileRosterDatabase
             """, ("$old", source), ("$new", target));
     }
 
-    private static RosterSnapshot? LoadSnapshot(string profileName, ProfileRosterKind kind, ILogger logger)
+    private static RosterSnapshot? LoadSnapshot(string profileName, ProfileRosterKind kind, ILogger logger, SecRandom.Shared.Abstraction.ProfileConfigBase fallback)
     {
         ProfileConfigNameIsValid(profileName);
         TryMergeSplitDatabase(kind, logger);
@@ -417,6 +419,7 @@ internal static partial class ProfileRosterDatabase
             catch (Exception exception)
             {
                 logger.LogWarning(exception, "读取名单数据库失败，本次按空名单处理：{Path}", databasePath);
+                ConfigReadGuard.MarkFailed(fallback);
                 return null;
             }
         }
@@ -430,6 +433,7 @@ internal static partial class ProfileRosterDatabase
             // A damaged legacy database must not prevent the application from starting. Keep it in place for
             // recovery and expose an empty in-memory list until the user imports or repairs it.
             logger.LogWarning(exception, "读取旧版名单失败，本次按空名单处理并保留原文件：{ProfileName} ({Kind})", profileName, kind);
+            ConfigReadGuard.MarkFailed(fallback);
             return null;
         }
         if (!File.Exists(databasePath))
@@ -442,6 +446,7 @@ internal static partial class ProfileRosterDatabase
         catch (Exception exception)
         {
             logger.LogWarning(exception, "读取迁移后的名单数据库失败，本次按空名单处理：{Path}", databasePath);
+            ConfigReadGuard.MarkFailed(fallback);
             return null;
         }
     }

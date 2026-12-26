@@ -562,7 +562,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         ++_navigationRevision;
-        IAppHost.TryGetService<MainConfigHandler>()?.Save();
+        IAppHost.TryGetService<MainConfigHandler>()?.TrySave();
     }
 
     private static void RefreshMobileDrawSessions()

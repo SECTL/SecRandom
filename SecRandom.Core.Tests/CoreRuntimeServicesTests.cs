@@ -5,7 +5,9 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Helpers;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
@@ -71,6 +73,69 @@ public sealed class CoreRuntimeServicesTests : IDisposable
 
         Assert.Same(fallback, loaded);
         Assert.Equal(encryptedEnvelope, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void FileConfigService_BlockedReplacementPreservesSettingsAndCleansUpBeforeNextSave()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        using var provider = CreateProvider();
+        var handler = provider.GetRequiredService<MainConfigHandler>();
+        var path = handler.Data.ConfigFilePath;
+        var original = SharedFileReader.ReadAllText(path);
+        var saved = 0;
+        handler.Saved += (_, _) => saved++;
+        handler.Data.NotificationSettings.Default.NotificationServiceTargets = [NotificationChannelSettings.ClassIslandTarget];
+
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.True(Record.Exception(handler.Save) is UnauthorizedAccessException or IOException);
+            Assert.Equal(0, saved);
+            Assert.Equal(original, SharedFileReader.ReadAllText(path));
+            Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "settings.json.*.tmp"));
+        }
+
+        Assert.True(handler.TrySave());
+        Assert.Equal(1, saved);
+        handler.Reload();
+        Assert.Equal([NotificationChannelSettings.ClassIslandTarget], handler.Data.NotificationSettings.Default.NotificationServiceTargets);
+    }
+
+    [Fact]
+    public void FileConfigService_RetriesAfterReaderReleasesSettings()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        using var provider = CreateProvider();
+        var handler = provider.GetRequiredService<MainConfigHandler>();
+        var path = handler.Data.ConfigFilePath;
+        handler.Data.NotificationSettings.Default.DisplayDuration = 11;
+        using var reader = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var savingThread = Thread.CurrentThread;
+
+        // 在首次替换被拒绝后释放读句柄，避免依赖计时器和测试机调度速度。
+        void ReleaseReader(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs args)
+        {
+            if (Thread.CurrentThread == savingThread && args.Exception is UnauthorizedAccessException or IOException)
+                reader.Dispose();
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += ReleaseReader;
+        try
+        {
+            handler.Save();
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= ReleaseReader;
+        }
+
+        Assert.False(reader.CanRead);
+        handler.Reload();
+        Assert.Equal(11, handler.Data.NotificationSettings.Default.DisplayDuration);
     }
 
     [Fact]

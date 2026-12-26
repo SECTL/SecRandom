@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
 using SecRandom.Shared.Models.Profile;
 
@@ -35,8 +36,8 @@ internal static partial class ProfileHistoryDatabase
     /// <summary>读取点名历史；没有数据库也没有旧 JSON 时返回空档案（不落盘，等第一次保存再建库）。</summary>
     internal static StudentHistory LoadStudentHistory(string profileName, ILogger logger)
     {
-        var snapshot = LoadSnapshot(profileName, HistoryGroupKind.RollCall, logger);
         var history = new StudentHistory(profileName);
+        var snapshot = LoadSnapshot(profileName, HistoryGroupKind.RollCall, logger, history);
         if (snapshot is null)
             return history;
 
@@ -56,8 +57,8 @@ internal static partial class ProfileHistoryDatabase
     /// <summary>读取抽奖历史；语义同 <see cref="LoadStudentHistory" />。</summary>
     internal static PrizeHistory LoadPrizeHistory(string profileName, ILogger logger)
     {
-        var snapshot = LoadSnapshot(profileName, HistoryGroupKind.Lottery, logger);
         var history = new PrizeHistory(profileName);
+        var snapshot = LoadSnapshot(profileName, HistoryGroupKind.Lottery, logger, history);
         if (snapshot is null)
             return history;
 
@@ -76,11 +77,13 @@ internal static partial class ProfileHistoryDatabase
 
     internal static void SaveStudentHistory(StudentHistory history, ILogger logger)
     {
+        ConfigReadGuard.EnsureWritable(history);
         WriteSnapshot(history.Name, HistoryGroupKind.RollCall, SnapshotOf(history), logger);
     }
 
     internal static void SavePrizeHistory(PrizeHistory history, ILogger logger)
     {
+        ConfigReadGuard.EnsureWritable(history);
         WriteSnapshot(history.Name, HistoryGroupKind.Lottery, SnapshotOf(history), logger);
     }
 
@@ -92,15 +95,16 @@ internal static partial class ProfileHistoryDatabase
         StorageIndexes.TryRemove(ProfileHistoryPaths.DatabasePath(profileName, kind), out _);
     }
 
-    private static HistorySnapshot? LoadSnapshot(string profileName, HistoryGroupKind kind, ILogger logger)
+    private static HistorySnapshot? LoadSnapshot(string profileName, HistoryGroupKind kind, ILogger logger, SecRandom.Shared.Abstraction.ProfileConfigBase fallback)
     {
         var databasePath = ProfileHistoryPaths.DatabasePath(profileName, kind);
         if (!File.Exists(databasePath))
         {
             var legacyPath = ProfileHistoryPaths.LegacyJsonPath(profileName, kind);
-            return File.Exists(legacyPath)
-                ? ImportLegacyJson(profileName, kind, legacyPath, logger)
-                : null;
+            if (!File.Exists(legacyPath)) return null;
+            var imported = ImportLegacyJson(profileName, kind, legacyPath, logger);
+            if (imported is null) ConfigReadGuard.MarkFailed(fallback);
+            return imported;
         }
 
         try
@@ -109,7 +113,7 @@ internal static partial class ProfileHistoryDatabase
         }
         catch (Exception exception)
         {
-            // 库损坏或不是本程序写的：保持文件原样，本次按空历史处理，下一次保存会重建成完整结构。
+            ConfigReadGuard.MarkFailed(fallback);
             logger.LogWarning(exception, "读取历史记录数据库失败，本次按空历史处理：{Path}", databasePath);
             return null;
         }

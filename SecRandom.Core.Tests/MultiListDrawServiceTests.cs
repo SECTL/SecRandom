@@ -20,7 +20,7 @@ using SecRandom.ViewModels.MainPages;
 
 namespace SecRandom.Core.Tests;
 
-public sealed class MultiListDrawServiceTests : IDisposable
+public sealed partial class MultiListDrawServiceTests : IDisposable
 {
     private readonly DataRootTestEnvironment _root = new();
     private readonly ServiceProvider _provider;

@@ -194,23 +194,27 @@ internal sealed class HistoryGroupCatalog(
         lock (_gate)
         {
             var view = ResolveKind(kind, profileName);
-            if (view is null)
-                return;
+            if (view is null) throw new IOException(HistoryGroupName.ErrorProfileUnavailable);
 
-            // Records are never deleted with a group: they fall back to the implicit default group, so deleting a
-            // group can never lose a draw record.
-            var changed = RewriteRecords(view.Records, name, string.Empty);
-            if (view.Groups.Remove(name))
-                changed++;
+            var affected = view.Records.Values.SelectMany(record => record.Histories)
+                .Where(item => string.Equals(item.HistoryGroup, name, StringComparison.Ordinal)).ToArray();
+            var registered = view.Groups.TryGetValue(name, out var info);
+            if (!registered && affected.Length == 0) return;
 
-            if (changed == 0)
-                return;
-
-            logger.LogInformation("已删除历史记录组：类型={Kind}，名称={GroupName}，影响项={ChangedCount}。",
-                kind, name, changed);
-
-            if (!TrySave(view, "delete", name, out var error))
-                logger.LogWarning("历史记录组删除后保存失败：类型={Kind}，名称={GroupName}，错误={Error}。", kind, name, error);
+            foreach (var item in affected) item.HistoryGroup = string.Empty;
+            view.Groups.Remove(name);
+            try
+            {
+                view.Save();
+            }
+            catch
+            {
+                if (registered) view.Groups[name] = info!;
+                foreach (var item in affected) item.HistoryGroup = name;
+                throw;
+            }
+            logger.LogInformation("已删除历史记录组：类型={Kind}，名称={GroupName}，移回默认组={Count}。",
+                kind, name, affected.Length);
         }
     }
 
@@ -251,7 +255,7 @@ internal sealed class HistoryGroupCatalog(
             case HistoryGroupKind.RollCall:
             {
                 var history = profileService.CurrentStudentHistory;
-                return history is null
+                return history is null || ConfigReadGuard.IsFailed(history)
                     ? null
                     : new KindView(history.HistoryGroups, history.Students, SaveStudentHistory);
             }
@@ -259,7 +263,7 @@ internal sealed class HistoryGroupCatalog(
             case HistoryGroupKind.Lottery:
             {
                 var history = profileService.CurrentPrizeHistory;
-                return history is null
+                return history is null || ConfigReadGuard.IsFailed(history)
                     ? null
                     : new KindView(history.HistoryGroups, history.Prizes, SavePrizeHistory);
             }
@@ -289,12 +293,14 @@ internal sealed class HistoryGroupCatalog(
                 case HistoryGroupKind.RollCall:
                 {
                     var config = new StudentHistoryConfig(profileName, logger, configService);
+                    if (ConfigReadGuard.IsFailed(config.Data)) return null;
                     return new KindView(config.Data.HistoryGroups, config.Data.Students, config.Save);
                 }
 
                 case HistoryGroupKind.Lottery:
                 {
                     var config = new PrizeHistoryConfig(profileName, logger, configService);
+                    if (ConfigReadGuard.IsFailed(config.Data)) return null;
                     return new KindView(config.Data.HistoryGroups, config.Data.Prizes, config.Save);
                 }
 

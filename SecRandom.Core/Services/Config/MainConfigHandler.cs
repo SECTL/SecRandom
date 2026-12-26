@@ -10,4 +10,18 @@ public class MainConfigHandler : ConfigHandlerBase<MainConfigModel>
         : base(logger, configService, () => new MainConfigModel())
     {
     }
+
+    internal bool TrySave()
+    {
+        try
+        {
+            Save();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.LogWarning(ex, "主配置写入失败，本次修改仍保留在内存中");
+            return false;
+        }
+    }
 }

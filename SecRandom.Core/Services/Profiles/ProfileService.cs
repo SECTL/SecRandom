@@ -81,8 +81,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
         if (saveCurrent)
         {
-            StudentListConfig?.Save();
-            StudentHistoryConfig?.Save();
+            SaveLoaded(StudentListConfig);
+            SaveLoaded(StudentHistoryConfig);
         }
 
         StudentListConfig = CreateStudentListConfig(name);
@@ -114,8 +114,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
         if (saveCurrent)
         {
-            PrizeListConfig?.Save();
-            PrizeHistoryConfig?.Save();
+            SaveLoaded(PrizeListConfig);
+            SaveLoaded(PrizeHistoryConfig);
         }
 
         PrizeListConfig = CreatePrizeListConfig(name);
@@ -127,14 +127,19 @@ public static partial class CoreRuntimeServiceCollectionExtensions
             CurrentPrizeList?.Prizes.Count ?? 0);
     }
 
+    private static void SaveLoaded<T>(ConfigHandlerBase<T>? handler) where T : ConfigBase
+    {
+        if (handler is not null && !ConfigReadGuard.IsFailed(handler.Data)) handler.Save();
+    }
+
     public void SaveProfile()
     {
         try
         {
-            StudentListConfig?.Save();
-            StudentHistoryConfig?.Save();
-            PrizeListConfig?.Save();
-            PrizeHistoryConfig?.Save();
+            SaveLoaded(StudentListConfig);
+            SaveLoaded(StudentHistoryConfig);
+            SaveLoaded(PrizeListConfig);
+            SaveLoaded(PrizeHistoryConfig);
 
             _logger.LogInformation(
                 "档案已保存：学生名单={StudentListName}，奖品池={PrizeListName}。",
@@ -214,8 +219,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
         if (saveCurrent)
         {
-            StudentListConfig?.Save();
-            StudentHistoryConfig?.Save();
+            SaveLoaded(StudentListConfig);
+            SaveLoaded(StudentHistoryConfig);
         }
 
         StudentListConfig = null;
@@ -231,8 +236,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
         if (saveCurrent)
         {
-            PrizeListConfig?.Save();
-            PrizeHistoryConfig?.Save();
+            SaveLoaded(PrizeListConfig);
+            SaveLoaded(PrizeHistoryConfig);
         }
 
         PrizeListConfig = null;
