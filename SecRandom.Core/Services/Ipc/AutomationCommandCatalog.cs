@@ -51,7 +51,7 @@ public static class AutomationCommandCatalog
         new("draw.rollCall.start", "2.0", [AutomationScopes.WriteDraw], "-", "{target,state}"),
         new("draw.rollCall.stop", "2.0", [AutomationScopes.WriteDraw], "-", "{target,state}"),
         new("draw.rollCall.reset", "2.0", [AutomationScopes.WriteDraw], "-", "{target,state}"),
-        new("draw.quick.trigger", "2.0", [AutomationScopes.WriteDraw], "-", "{target,count,list,drawn}"),
+        new("draw.quick.trigger", "2.0", [AutomationScopes.WriteDraw], "{count?}", "{target,count,list,drawn}"),
         new("draw.lottery.trigger", "2.0", [AutomationScopes.WriteDraw], "{list?,count?,conditions?}", "{target,count,list,drawn}"),
         new("draw.lottery.configure", "2.0", [AutomationScopes.WriteDraw], "{list?,count?,gender?,group?}", "{target,list,count,gender,group}"),
         new("draw.lottery.start", "2.0", [AutomationScopes.WriteDraw], "-", "{target,state}"),

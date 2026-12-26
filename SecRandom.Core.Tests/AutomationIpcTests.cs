@@ -160,6 +160,7 @@ public class AutomationIpcTests
 
     [Theory]
     [InlineData("roster.read", "{roster_kind?,list_name?,include_disabled?}", "{roster_kind,lists}")]
+    [InlineData("draw.quick.trigger", "{count?}", "{target,count,list,drawn}")]
     [InlineData("draw.await", "{target?,timeout_ms?}", "{target,students|prizes|student}")]
     [InlineData("history.summary", "{kind?,name}", "{kind,name,rounds,count}")]
     public void CommandCatalog_DescribesWireFields(string method, string parameters, string result)
