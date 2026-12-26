@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+    body { margin:0; overflow:hidden; background:#070e21; user-select:none; color:white; font:clamp(14px,1.4vw,24px) 'Microsoft YaHei',sans-serif }
+    canvas { display:block; width:100vw; height:100vh }
+    aside { position:fixed; inset:0; pointer-events:none; background:linear-gradient(#0005,transparent 14%,transparent 85%,#0007); text-shadow:0 1px 6px #0009 }
+    span { position:absolute; bottom:3vh; left:3vw }
+    #hint { left:auto; right:3vw; font-size:.78em; opacity:.85 }
+    #countdown { top:3vh; bottom:auto; left:auto; right:3vw; background:#0006; padding:.3em .7em; border-radius:.7em }
+    #countdown:empty, #progress[hidden] { display:none }
+    #progress { position:absolute; inset:0; background:linear-gradient(currentColor 0 0) top left / var(--left) 6px,
+        linear-gradient(currentColor 0 0) bottom right / var(--left) 6px,
+        linear-gradient(currentColor 0 0) top left / 6px var(--left), linear-gradient(currentColor 0 0) bottom right / 6px var(--left);
+        background-repeat:no-repeat }
+</style>
+<main></main><aside><span id="remaining"></span><span id="hint"></span><span id="countdown"></span><div id="progress" hidden></div></aside>
+<script>
+    'use strict';
+    const webKit = typeof window.invokeCSharpAction === 'function';
+    const bridge = webKit ? window.invokeCSharpAction : message => window.chrome.webview.postMessage(message);
+    const main = document.querySelector('main'), remaining = document.querySelector('#remaining');
+    const hint = document.querySelector('#hint');
+    const countdown = document.querySelector('#countdown'), progress = document.querySelector('#progress');
+    let worker, session, state, workerUrl, timer;
+    function startCountdown(seconds, format) {
+        cancelAnimationFrame(timer);
+        countdown.textContent = '';
+        progress.hidden = !(seconds > 0);
+        if (progress.hidden) return;
+        const end = performance.now() + seconds * 1000;
+        function tick() {
+            const left = Math.max(0, (end - performance.now()) / 1000);
+            const text = format.replace('{0}', Math.ceil(left));
+            if (text !== countdown.textContent) countdown.textContent = text;
+            progress.style.setProperty('--left', left / seconds * 100 + '%');
+            if (left > 0) timer = requestAnimationFrame(tick);
+        }
+        tick();
+    }
+    const send = type => { if (session) bridge(session + '/' + type); };
+    const size = () => [Math.max(1, innerWidth), Math.max(1, innerHeight), devicePixelRatio];
+    function releaseUrl() {
+        if (workerUrl) URL.revokeObjectURL(workerUrl);
+        workerUrl = null;
+    }
+    function reset() {
+        startCountdown(0);
+        worker?.terminate();
+        releaseUrl();
+        worker = session = null;
+        main.replaceChildren();
+        remaining.textContent = hint.textContent = '';
+    }
+    function fail() {
+        send('failed');
+        reset();
+    }
+    function begin(data) {
+        reset();
+        session = data.session;
+        state = 'loading';
+        hint.textContent = data.hint;
+        remaining.textContent = data.remaining;
+        const canvas = document.createElement('canvas');
+        main.append(canvas);
+        const surface = data.preview ? new OffscreenCanvas(1, 1) : canvas.transferControlToOffscreen();
+        const output = data.captureFinal ? document.createElement('canvas') : canvas;
+        let preview;
+        if (data.preview) {
+            const [w, h] = data.preview, scale = Math.min(960 / w, 640 / h, 1);
+            preview = [Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale))];
+        }
+        workerUrl = URL.createObjectURL(new Blob([data.script], { type:'text/javascript' }));
+        worker = new Worker(workerUrl);
+        worker.onerror = worker.onmessageerror = e => { if (worker === e.target) fail(); };
+        worker.onmessage = e => {
+            if (worker !== e.target) return;
+            if (e.data === 'ready' && state === 'loading') { releaseUrl(); state = 'idle'; send('ready'); }
+            else if (e.data === 'done' && state === 'revealing') { state = 'done'; send('done'); }
+            else if ((preview || data.captureFinal) && state === 'revealing' && e.data instanceof ImageBitmap) {
+                try {
+                    const frame = e.data;
+                    if (frame.width > 2560 || frame.height > 1600) throw new Error('Frame too large');
+                    if (output.width !== frame.width) output.width = frame.width;
+                    if (output.height !== frame.height) output.height = frame.height;
+                    const c = output.getContext('2d'), w = output.width, h = output.height;
+                    c.drawImage(frame, 0, 0);
+                    const shade = c.createLinearGradient(0, 0, 0, h);
+                    shade.addColorStop(0, '#0005'); shade.addColorStop(.14, 'transparent');
+                    shade.addColorStop(.85, 'transparent'); shade.addColorStop(1, '#0007');
+                    c.fillStyle = shade; c.fillRect(0, 0, w, h);
+                    send('frame/' + output.toDataURL('image/jpeg', .92).split(',')[1]);
+                } catch { fail(); }
+                finally { e.data.close(); }
+            }
+            else if (e.data === 'failed') fail();
+        };
+        worker.postMessage({type:'begin', canvas:surface, size:data.preview || size(), preview, captureFinal:data.captureFinal, renderer:data.renderer,
+            pool:data.pool, label:data.label, reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}, [surface]);
+    }
+    function receive(data) {
+        try {
+            if (data.type === 'begin') begin(data);
+            else if (data.session !== session) return;
+            else if (data.type === 'reset') reset();
+            else if (data.type === 'countdown' && state === 'done') startCountdown(data.seconds, data.format);
+            else if (data.type === 'reveal' && state === 'idle') {
+                state = 'revealing';
+                remaining.textContent = data.remaining;
+                worker.postMessage({type:'reveal', results:data.results, duration:data.duration});
+            }
+        } catch { fail(); }
+    }
+    if (webKit) {
+        window.secRandomReceive = receive;
+        bridge('hostReady');
+    } else window.chrome.webview.addEventListener('message', ({data}) => receive(data));
+    addEventListener('pagehide', reset);
+    addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('resize', () => worker?.postMessage({type:'resize', size:size()}));
+    addEventListener('pointerdown', e => { if (e.isTrusted && e.button === 0) send('press'); });
+    addEventListener('keydown', e => { if (e.isTrusted && e.key === 'Escape') send('escape'); });
+</script>

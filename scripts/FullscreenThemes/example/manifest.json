@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "collectionId": "example.festival",
+  "themes": [
+    {
+      "id": "example.festival.aurora",
+      "name": "极光雪夜",
+      "version": "1.0.0",
+      "description": "雪峰之上，极光随风掠过夜空，星光聚拢后揭晓结果",
+      "renderer": "aurora.js"
+    }
+  ]
+}

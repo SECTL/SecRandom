@@ -1,4 +1,6 @@
+using Avalonia.Platform;
 using SecRandom.Platforms.Abstractions;
+using SecRandom.Platforms.WebKit;
 
 namespace SecRandom.Platforms.Linux;
 
@@ -33,6 +35,11 @@ public sealed class LinuxPlatformServiceRoot : IPlatformServiceRoot
         new LinuxRemovableStorageBindingMarker();
 
     public IPlatformCameraDeviceCatalog CameraDevices { get; } = new LinuxCameraDeviceCatalog();
+
+    public IFullscreenAnimationRuntime FullscreenAnimations { get; } = new WebKitFullscreenAnimationRuntime(
+        parent => parent is { IsValid: true, Descriptor: "XID" }
+            ? [WebViewAdapterType.WebKitGtk, WebViewAdapterType.WpeWebKit]
+            : [WebViewAdapterType.WpeWebKit]);
 
     public IScreenLuminanceSampler ScreenLuminance => UnsupportedScreenLuminanceSampler.Instance;
 

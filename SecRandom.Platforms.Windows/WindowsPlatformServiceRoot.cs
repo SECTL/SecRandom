@@ -39,4 +39,6 @@ public sealed class WindowsPlatformServiceRoot : IPlatformServiceRoot
     public IScreenLuminanceSampler ScreenLuminance { get; } = new WindowsScreenLuminanceSampler();
 
     public IPlatformApplicationIconExtractor ApplicationIcons { get; } = new WindowsApplicationIconExtractor();
+
+    public IFullscreenAnimationRuntime FullscreenAnimations { get; } = new WindowsFullscreenAnimationRuntime();
 }

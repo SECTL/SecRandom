@@ -445,6 +445,7 @@ jobs:
           Section: utils
           Priority: optional
           Architecture: ${deb_arch}
+          Recommends: libwebkit2gtk-4.1-0
           Maintainer: SECTL
           Description: SecRandom
           EOF

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle fill=%27%234bbff4%27 cx=%2750%27 cy=%2750%27 r=%2742%27/%3E%3C/svg%3E">
+<title>SecRandom · 动画包示例</title>
+<style>
+* { box-sizing: border-box }
+:root { font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif; color: white; background: #060d24 }
+body { margin: 0; overflow: hidden; --ui: white; --panel: #0e1529b8; --accent: #252e50; --line: #ffffff28 }
+body[data-theme=aurora] { --panel: #041f32c4; --accent: #063442 }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none }
+button { border: 0; font: inherit; background: none; color: inherit; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; justify-content: center; border-radius: 11px; white-space: nowrap; height: 42px; padding: 0 15px; transition: background .2s, transform .18s; -webkit-tap-highlight-color: transparent }
+button:hover { background: #80808032 }
+button:active { transform: scale(.96) }
+button:focus-visible { outline: solid 2px #629cf0; outline-offset: 3px }
+button[aria-pressed=true] { background: #ffffff26; color: #fff }
+svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+header, footer { position: fixed; left: 0; right: 0; display: flex; align-items: center; transition: opacity .28s; color: var(--ui); font-size: 15px }
+header { top: 0; justify-content: space-between; padding: clamp(16px, 3.7vh, 40px) 3.1vw }
+.brand, .tools, .glass { display: flex; align-items: center }
+.brand { gap: 12px; font-size: 14px; letter-spacing: .045em }
+strong { font-size: 21px; font-weight: 650; letter-spacing: -.035em }
+.brand img { width: 33px; height: 33px; border-radius: 9px }
+.brand span { margin-left: 4px; padding-left: 16px; border-left: 1px solid var(--line); opacity: .85 }
+.tools { gap: 10px }
+.glass { background: var(--panel); backdrop-filter: blur(23px); border: 1px solid var(--line); box-shadow: 0 4px 24px #04050e14; padding: 5px; border-radius: 17px }
+.tools button { height: 36px; font-size: 14px; padding: 0 14px }
+.tools .icon { width: 48px; height: 48px; padding: 0; justify-content: center }
+footer { bottom: max(4.6vh, 24px); justify-content: center; flex-direction: column; gap: 14px }
+footer small { color: white; text-shadow: 0 1px 4px #02040f88; opacity: .8; font-size: 13px; letter-spacing: .07em }
+.dock { padding: 8px; gap: 10px; border-radius: 21px }
+#play { order: 2; background: #fff; color: var(--accent); font-weight: 600; border-radius: 14px; height: 48px; min-width: 140px; padding: 0 20px }
+#play:hover { transform: translateY(-1px); box-shadow: 0 1px 17px #ffffff26 }
+#play:disabled { cursor: default; opacity: .8 }
+[hidden] { display: none }
+#readout { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%) }
+.clean header, .clean footer { pointer-events: none; opacity: 0 }
+.clean { cursor: none }
+@media (max-width: 820px) {
+    .brand span { display: none }
+    .brand { gap: 7px }
+    .brand img { width: 27px; height: 27px }
+    strong { font-size: 17px }
+    .tools { gap: 5px }
+    .tools button { padding: 0 9px; height: 32px; font-size: 13px }
+    .tools .icon { height: 44px; width: 44px }
+    footer small { display: none }
+    .dock { gap: 6px; padding: 5px }
+    #play { min-width: 144px; height: 42px; font-size: 14px }
+    #play svg { width: 16px }
+    footer { bottom: max(18px, env(safe-area-inset-bottom)) }
+}
+@media (max-width: 460px) {
+    .dock { flex-wrap: wrap; justify-content: center; max-width: 96vw }
+    #play { width: 100% }
+}
+@media (max-width: 390px) { strong { display: none } }
+@media (max-height: 550px) { header { padding-top: 8px } footer { bottom: 8px } footer small { display: none } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body data-theme="aurora">
+<canvas aria-label="全屏通知动画" id="stage"></canvas>
+<header>
+    <div class="brand"><img src="../../SecRandom/Assets/AppLogo.png" alt=""><strong>SecRandom</strong><span>动画包示例</span></div>
+    <div class="tools">
+        <div class="glass" role="group" aria-label="示例人数">
+            <button data-count="1" aria-pressed="true">单人</button>
+            <button data-count="3" aria-pressed="false">3 人</button>
+            <button data-count="6" aria-pressed="false">6 人</button>
+            <button data-count="12" aria-pressed="false">12 人</button>
+        </div>
+        <button class="glass icon" id="full" aria-label="全屏" title="全屏 (F)">
+            <svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+        </button>
+    </div>
+</header>
+<footer>
+    <small>极光雪夜　·　示例名单　·　空格播放</small>
+    <div class="glass dock">
+        <button id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5Q6 3 8 4L20 11Q21 12 20 13L8 20Q6 21 6 19Z"/></svg><span>揭晓结果</span></button>
+    </div>
+</footer>
+<output id="readout" aria-live="polite"></output>
+<script src="../../SecRandom/Assets/FullscreenThemes/stage.js"></script>
+<script src="example/aurora.js"></script>
+<script>
+'use strict';
+const pool = '叶星河 方晓 陈景安 杨牧 周知远 李欣然 林初夏 许乐 张雨桐 沈书言 程予安 吴越 蓝云帆 郑一诺 袁望舒 徐可 孙茉 季闻溪 白清越 唐昭 何小满 刘思齐 宋佳宁 夏天 秦若水 温以辰 罗新月 黄悦 王子涵 顾南风 石竹 郭青禾 韩宇 田安然 林墨 杜雨珊'.split(' ');
+const winners = ['林初夏', '周知远', '许乐', '唐昭', '陈景安', '郭青禾', '杨牧', '沈书言', '白清越', '季闻溪', '温以辰', '顾南风'];
+const canvas = document.querySelector('canvas'), play = document.querySelector('#play');
+const full = document.querySelector('#full'), readout = document.querySelector('#readout');
+const counts = [...document.querySelectorAll('[data-count]')];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let count = 1, current, replay = false, timeout;
+function reset() {
+    current?.dispose();
+    counts.forEach(button => button.setAttribute('aria-pressed', String(+button.dataset.count === count)));
+    current = SecRandomThemes.mount(canvas, 'aurora', {pool, label: '入选', reducedMotion: reduced.matches});
+    replay = false;
+    play.disabled = false;
+    play.lastElementChild.textContent = '揭晓结果';
+    readout.textContent = '极光雪夜，' + count + ' 人示例';
+}
+async function reveal() {
+    if (play.disabled) return;
+    const again = replay;
+    if (again) reset();
+    play.disabled = true;
+    play.lastElementChild.textContent = '揭晓中…';
+    const scene = current;
+    if (again && !reduced.matches) await new Promise(done => setTimeout(done, 1100));
+    const items = winners.slice(0, count);
+    if (current !== scene || !await scene.reveal(items) || current !== scene) return;
+    readout.textContent = '示例结果，' + items.join('、');
+    play.lastElementChild.textContent = '重新播放';
+    play.disabled = false;
+    replay = true;
+}
+function wake() {
+    clearTimeout(timeout);
+    document.body.classList.remove('clean');
+    if (document.fullscreenElement) timeout = setTimeout(() => document.body.classList.add('clean'), 1900);
+}
+async function fullscreen() {
+    if (!document.fullscreenEnabled) return;
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+}
+full.hidden = !document.fullscreenEnabled;
+full.onclick = fullscreen;
+document.onfullscreenchange = () => {
+    full.setAttribute('aria-label', document.fullscreenElement ? '退出全屏' : '全屏');
+    full.title = full.getAttribute('aria-label') + ' (F)';
+    wake();
+};
+document.onpointermove = wake;
+document.onpointerdown = wake;
+document.onkeydown = event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Tab') wake();
+    if (event.repeat) return;
+    if (event.code === 'KeyF') fullscreen();
+    if (event.code === 'Space') {
+        event.preventDefault();
+        reveal();
+    }
+};
+counts.forEach(button => button.onclick = () => { count = +button.dataset.count; reset(); });
+play.onclick = reveal;
+canvas.onclick = reveal;
+reduced.onchange = reset;
+reset();
+</script>
+</body>
+</html>

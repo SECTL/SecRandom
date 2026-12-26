@@ -19,6 +19,8 @@ public static class PlatformServiceCollectionExtensions
         services.AddSingleton<IRemovableStorageBindingMarker>(root.RemovableStorageBindingMarker);
         services.AddSingleton<IPlatformCameraDeviceCatalog>(root.CameraDevices);
         services.AddSingleton<IPlatformApplicationIconExtractor>(root.ApplicationIcons);
+        if (root.FullscreenAnimations is { } animations)
+            services.AddSingleton<IFullscreenAnimationRuntime>(_ => animations);
         return services;
     }
 }

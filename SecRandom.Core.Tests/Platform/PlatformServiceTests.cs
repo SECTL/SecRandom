@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using SecRandom.Platforms;
 using SecRandom.Platforms.Abstractions;
+using SecRandom.Platforms.Linux;
+using SecRandom.Platforms.MacOs;
+using SecRandom.Platforms.Windows;
 using System.Diagnostics;
 
 namespace SecRandom.Core.Tests.Platform;
@@ -55,8 +58,21 @@ public class PlatformServiceTests
         Assert.Same(root.RemovableStorageBindingMarker,
             provider.GetRequiredService<IRemovableStorageBindingMarker>());
         Assert.Same(root.Capabilities, provider.GetRequiredService<PlatformCapabilities>());
+        Assert.Null(provider.GetService<IFullscreenAnimationRuntime>());
         Assert.Equal(PlatformKind.Unknown, root.Kind);
         Assert.False(root.Capabilities.SupportsSingleView);
+    }
+
+    [Fact]
+    public void AllDesktopRootsRegisterFullscreenAnimationWithoutOpeningAWebView()
+    {
+        IPlatformServiceRoot[] roots = [new WindowsPlatformServiceRoot(), new LinuxPlatformServiceRoot(),
+            new MacOsPlatformServiceRoot()];
+        foreach (var root in roots)
+        {
+            using var provider = new ServiceCollection().AddPlatformServices(root).BuildServiceProvider();
+            Assert.Same(root.FullscreenAnimations, provider.GetRequiredService<IFullscreenAnimationRuntime>());
+        }
     }
 
     [Fact]

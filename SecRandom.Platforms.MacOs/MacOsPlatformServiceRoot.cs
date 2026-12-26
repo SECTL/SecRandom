@@ -1,4 +1,6 @@
+using Avalonia.Platform;
 using SecRandom.Platforms.Abstractions;
+using SecRandom.Platforms.WebKit;
 
 namespace SecRandom.Platforms.MacOs;
 
@@ -30,6 +32,9 @@ public sealed class MacOsPlatformServiceRoot : IPlatformServiceRoot
         new MacOsRemovableStorageBindingMarker();
 
     public IPlatformCameraDeviceCatalog CameraDevices { get; } = new MacOsCameraDeviceCatalog();
+
+    public IFullscreenAnimationRuntime FullscreenAnimations { get; } = new WebKitFullscreenAnimationRuntime(
+        _ => [WebViewAdapterType.WkWebView]);
 
     public IScreenLuminanceSampler ScreenLuminance => UnsupportedScreenLuminanceSampler.Instance;
 

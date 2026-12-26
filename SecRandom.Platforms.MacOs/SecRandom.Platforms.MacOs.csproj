@@ -10,5 +10,10 @@
         <ProjectReference Include="..\SecRandom.Platforms.Abstractions\SecRandom.Platforms.Abstractions.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Controls.WebView" Version="$(AvaloniaVersion)" />
+        <Compile Include="..\SecRandom.Platforms.WebKit\WebKitFullscreenAnimationRuntime.cs" Link="WebKitFullscreenAnimationRuntime.cs" />
+    </ItemGroup>
+
     <Import Project="..\Global.props" />
 </Project>

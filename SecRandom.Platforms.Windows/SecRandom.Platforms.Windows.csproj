@@ -12,6 +12,11 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+        <!-- 只使用 Core 控制器，避免 SDK 的 WPF / WinForms 构建目标传递到 Avalonia 宿主。 -->
+        <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50"
+                          GeneratePathProperty="true" ExcludeAssets="build;buildTransitive" />
+        <Reference Include="Microsoft.Web.WebView2.Core"
+                   HintPath="$(PkgMicrosoft_Web_WebView2)/lib_manual/netcoreapp3.0/Microsoft.Web.WebView2.Core.dll" />
     </ItemGroup>
 
     <Import Project="..\Global.props" />
