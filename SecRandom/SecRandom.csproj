@@ -44,6 +44,14 @@
         </None>
     </ItemGroup>
 
+    <!-- Only this project bundles app assets. Forwarding the head's override builds Core twice
+         against the same Avalonia intermediate and reference assemblies. -->
+    <ItemDefinitionGroup>
+        <ProjectReference>
+            <GlobalPropertiesToRemove>%(GlobalPropertiesToRemove);SecRandomBundleAssetsInAssembly</GlobalPropertiesToRemove>
+        </ProjectReference>
+    </ItemDefinitionGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\SECTL-SDK\src\SECTL.Sdk\SECTL.Sdk.csproj" />
         <ProjectReference Include="..\SecRandom.Core\SecRandom.Core.csproj" />
