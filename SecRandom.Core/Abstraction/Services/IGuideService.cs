@@ -50,7 +50,7 @@ public interface IGuideService
     /// <summary>结束并清理当前引导（不标记完成）</summary>
     void StopGuide();
 
-    /// <summary>跳过引导：把当前步骤标记为完成后结束</summary>
+    /// <summary>跳过引导：记录跳过状态并结束，不重复自动播放，也不撤销已完成记录。</summary>
     void SkipGuide();
 
     /// <summary>

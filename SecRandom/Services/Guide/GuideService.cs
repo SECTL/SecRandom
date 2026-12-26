@@ -42,7 +42,8 @@ public partial class GuideService : ObservableObject, IGuideService
     /// <summary>内置引导包资源路径。加新引导包时在这里登记。</summary>
     private static readonly Uri[] GuidePackUris =
     [
-        new("avares://SecRandom/Assets/Guides/secrandom.onboarding.json")
+        new("avares://SecRandom/Assets/Guides/secrandom.onboarding.json"),
+        new("avares://SecRandom/Assets/Guides/secrandom.advanced.json")
     ];
 
     private const string AvatarResourceUri = "avares://SecRandom/Assets/Guides/liyou-avatar.png";
@@ -83,6 +84,7 @@ public partial class GuideService : ObservableObject, IGuideService
 
     public event EventHandler? GuideStateChanged;
     internal event Action<string>? GuideStepCompleted;
+    internal event Action? ProgressReset;
 
     public GuideService(ILogger<GuideService> logger)
     {
@@ -92,6 +94,7 @@ public partial class GuideService : ObservableObject, IGuideService
 
         var configService = IAppHost.GetService<ConfigServiceBase>();
         _state = configService.LoadConfig(new GuideStateConfig());
+        MergeLessonProgress(_state);
         // 旧版布尔开关迁移：AutoPlayDisabled=true 的老配置归入「完全关闭教程」模式
         if (_state.AutoPlayDisabled && _state.DisplayMode == TutorialDisplayMode.Full)
             _state.DisplayMode = TutorialDisplayMode.Disabled;
@@ -174,8 +177,12 @@ public partial class GuideService : ObservableObject, IGuideService
     /// <summary>是否全局禁用自动播放（由 <see cref="DisplayMode"/> 派生，供接口与埋点判断使用）。</summary>
     public bool IsAutoPlayDisabled
     {
-        get => DisplayMode == TutorialDisplayMode.Disabled;
-        set => DisplayMode = value ? TutorialDisplayMode.Disabled : TutorialDisplayMode.Full;
+        get => DisplayMode == TutorialDisplayMode.Disabled || SnoozedToday;
+        set
+        {
+            if (!value) SnoozedToday = false;
+            DisplayMode = value ? TutorialDisplayMode.Disabled : TutorialDisplayMode.Full;
+        }
     }
 
     internal sealed record Lesson(string Path, string Title, string Description, string? SettingsGroup, bool IsSettings);
@@ -223,8 +230,8 @@ public partial class GuideService : ObservableObject, IGuideService
 
         foreach (var path in paths)
         {
-            if (ParseStepPath(path) is not { } entry || !IsStepAvailable(entry.Step) ||
-                GetIsGuideCompleted($"{entry.Topic.Id}/{entry.Step.Id}"))
+            if (ParseStepPath(path) is not { } entry || entry.Step.ManualOnly || !IsStepAvailable(entry.Step) ||
+                GetLessonStatus($"{entry.Topic.Id}/{entry.Step.Id}") != "new")
                 continue;
 
             StartStep(entry.Topic, entry.Step);
@@ -247,25 +254,26 @@ public partial class GuideService : ObservableObject, IGuideService
     /// <summary>
     ///     用户进入某个设置页时自动播放对应章节：只在该章节未完成时触发，
     ///     需先回答过欢迎引导（避免还没见过引导的用户被打扰），且受全局禁用开关控制。
-    ///     注意以 welcome/ask 为门槛而非 welcome/main：即使用户选择了「今天不太想」，
-    ///     后续的首次进页引导依旧可用。
+    ///     欢迎询问只需回答一次，当日静音由 IsAutoPlayDisabled 单独判断。
     /// </summary>
     public void BeginGuideForSettingsPage(string pageId)
     {
-        if (!GetIsGuideCompleted("welcome/ask"))
+        if (IsAutoPlayDisabled || IsGuideRunning || !GetIsGuideCompleted("welcome/ask"))
             return;
 
         var path = IGuideService.RegisteredGuidePacks.SelectMany(pack => pack.Topics)
             .SelectMany(topic => topic.Steps
-                .Where(step => step.Host == "SettingsView" && step.Page == pageId && IsStepAvailable(step))
+                .Where(step => !step.ManualOnly && step.Host == "SettingsView" && step.Page == pageId && IsStepAvailable(step))
                 .Select(step => $"{topic.Id}/{step.Id}"))
-            .FirstOrDefault(candidate => !GetIsGuideCompleted(candidate));
+            .FirstOrDefault(candidate => GetLessonStatus(candidate) == "new");
         if (path is not null)
             BeginNotCompletedGuides(path);
     }
 
     public void StopGuide()
     {
+        RememberPosition();
+        _route.Clear();
         CleanupCurrentLine();
         SetGuideHost(null);
         _currentTopic = null;
@@ -279,16 +287,28 @@ public partial class GuideService : ObservableObject, IGuideService
 
     public void SkipGuide()
     {
-        if (CurrentStep is { } step)
-            SetIsGuideCompleted($"{_currentTopic?.Id}/{step.Id}", true);
+        if (CurrentStep is { } step && _currentTopic is { } topic)
+            FinishProgress($"{topic.Id}/{step.Id}", skipped: step.ShowInCatalog);
         StopGuide();
     }
 
     public void PushEvent(string eventId)
     {
-        if (_isExecutingCommands || string.IsNullOrWhiteSpace(eventId) || CurrentLine?.WaitEvent != eventId)
+        if (_isExecutingCommands || string.IsNullOrWhiteSpace(eventId) || CurrentLine is not { } line)
             return;
 
+        // 通用抽取课允许临时切到随机数。按实际成功的操作决定后续是否查看名单历史。
+        if (line.WaitEvent == "tut.rollcall.start" && eventId is "tut.rollcall.start" or "tut.rollcall.numbers")
+        {
+            _numberDrawn = eventId == "tut.rollcall.numbers";
+            // 从结果退回开始按钮后可以重选抽取方式，按本次结果重新计算剩余提示。
+            _lines = CurrentStep!.Lines.Where(IsLineAvailable).ToArray();
+            _lineIndex = Array.IndexOf(_lines, line);
+        }
+        else if (line.WaitEvent != eventId)
+            return;
+
+        _missedActions.Remove(CurrentStep!.Lines.IndexOf(line));
         AdvanceLine();
     }
 
@@ -310,10 +330,13 @@ public partial class GuideService : ObservableObject, IGuideService
         }
     }
 
-    public bool GetIsGuideCompleted(string stepPath) => _state.CompletedSteps.Contains(stepPath);
+    public bool GetIsGuideCompleted(string stepPath) => _state.CompletedSteps.Contains(LessonPath(stepPath));
 
     public void SetIsGuideCompleted(string stepPath, bool completed)
     {
+        stepPath = LessonPath(stepPath);
+        ClearResumePosition(stepPath);
+        _state.SkippedSteps.Remove(stepPath);
         if (completed)
         {
             if (!_state.CompletedSteps.Contains(stepPath))
@@ -329,8 +352,14 @@ public partial class GuideService : ObservableObject, IGuideService
 
     public void ResetGuideProgress()
     {
+        if (IsGuideRunning) StopGuide();
         _state.CompletedSteps.Clear();
+        _state.ResumeLines.Clear();
+        _state.ResumeRollCallAsNumbers = false;
+        _state.SkippedSteps.Clear();
+        _state.SnoozedOn = null;
         SaveState();
+        ProgressReset?.Invoke();
         GuideStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -338,6 +367,18 @@ public partial class GuideService : ObservableObject, IGuideService
 
     private void StartStep(GuideTopic topic, GuideStep step)
     {
+        if (!IsStepAvailable(step))
+        {
+            StopGuide();
+            return;
+        }
+        if (topic.Id == "rosterImport" && HasNoRosters() &&
+            ParseStepPath("rosters/basics") is { } create && IsStepAvailable(create.Step))
+        {
+            _route.Insert(0, "rosterImport/basics");
+            (topic, step) = create;
+        }
+
         var keepHost = _attachedTopLevel is not null && CurrentStep?.Host == step.Host;
         CleanupCurrentLine(preserveOverlay: keepHost);
         if (!keepHost)
@@ -345,8 +386,12 @@ public partial class GuideService : ObservableObject, IGuideService
         _currentTopic = topic;
         CurrentStep = step;
         CurrentLine = null;
-        _lines = step.Lines.Where(line => line.Anchor != "nav:main.lottery" || IsLotteryAvailable()).ToArray();
-        _lineIndex = _lines.Length > 0 ? 0 : -1;
+        _progressFinalized = false;
+        _numberDrawn = topic.Id == "rollCall" && step.Id == "basics" &&
+                       _state.ResumeRollCallAsNumbers && _state.ResumeLines.ContainsKey("rollCall/basics");
+        _missedActions.Clear();
+        _lines = step.Lines.Where(IsLineAvailable).ToArray();
+        _lineIndex = ResumeIndex(topic, step);
 
         ExecuteCommands(step.Enter);
         if (!ReferenceEquals(CurrentStep, step))
@@ -359,6 +404,7 @@ public partial class GuideService : ObservableObject, IGuideService
         }
 
         PrepareStepHost(step);
+        if (!ReferenceEquals(CurrentStep, step)) return;
 
         // 宿主窗口可能在触发瞬间还没挂进可视树/生命周期（如启动画面关闭前后），
         // 与锚点控件选择器一样做短重试，窗口就绪后再播第一条
@@ -373,7 +419,7 @@ public partial class GuideService : ObservableObject, IGuideService
                 SetGuideHost(topLevel);
                 if (topLevel is not Views.FloatingWindow floating || floating.PrepareForGuide())
                 {
-                    StartLine(_lines[0]);
+                    StartLine(_lines[_lineIndex]);
                     return;
                 }
             }
@@ -396,7 +442,7 @@ public partial class GuideService : ObservableObject, IGuideService
                 break;
             case "SettingsView" when FindHost(step.Host) is not null:
                 // Keep the current settings session, including its security preview state.
-                Views.SettingsView.Current?.SelectNavigationItemById(step.Page);
+                if (!IsOnStepPage(step)) Views.SettingsView.Current?.SelectNavigationItemById(step.Page);
                 break;
             case "SettingsView":
                 App.ShowSettingsWindow(step.Page);
@@ -412,8 +458,19 @@ public partial class GuideService : ObservableObject, IGuideService
             ? Views.SettingsView.Current?.ViewModel.SelectedPageInfo?.Id
             : Views.MainView.Current?.ViewModel.SelectedPageInfo?.Id);
 
-    private static bool IsLotteryAvailable() =>
-        IAppHost.TryGetService<IFeatureAvailabilityService>() is { IsLotteryEnabled: true, IsSimpleModeEnabled: false };
+    /// <summary>按抽取结果与当前可用入口筛选提示。</summary>
+    private bool IsLineAvailable(GuideLine line)
+    {
+        if (line.Condition == "listDraw" && _numberDrawn) return false;
+        if (line.Condition == "fullMode" && IAppHost.TryGetService<IFeatureAvailabilityService>()?.IsSimpleModeEnabled == true)
+            return false;
+        if (!line.Anchor.StartsWith("nav:main.", StringComparison.Ordinal))
+            return true;
+
+        var pageId = line.Anchor["nav:".Length..];
+        var simple = IAppHost.TryGetService<IFeatureAvailabilityService>()?.IsSimpleModeEnabled == true;
+        return !simple || SimpleModePolicy.IsMainPageAllowed(pageId);
+    }
 
     private static bool IsStepAvailable(GuideStep step)
     {
@@ -422,8 +479,7 @@ public partial class GuideService : ObservableObject, IGuideService
         {
             "SettingsView" => (!simple || SimpleModePolicy.IsSettingsPageAllowed(step.Page)) &&
                               PagesRegistryService.SettingsItems.Any(page => page.Id == step.Page),
-            "MainWindow" => (!simple || SimpleModePolicy.IsMainPageAllowed(step.Page)) &&
-                             (step.Page != "main.lottery" || IsLotteryAvailable()),
+            "MainWindow" => !simple || SimpleModePolicy.IsMainPageAllowed(step.Page),
             "FloatingWindow" when step.ShowInCatalog => !simple || App.FloatingWindowForNotice is not null,
             _ => true
         };
@@ -461,6 +517,10 @@ public partial class GuideService : ObservableObject, IGuideService
         if (!ReferenceEquals(CurrentLine, line))
             return;
 
+        // 动手步骤留下的抽屉会遮住工具栏锚点：需要回主体的行先把它收起来。
+        if (line.CloseDrawer && CurrentStep.Host == "SettingsView")
+            Views.SettingsView.Current?.CloseDrawer();
+
         var anchor = line.Anchor;
         if (string.IsNullOrWhiteSpace(anchor))
         {
@@ -486,7 +546,7 @@ public partial class GuideService : ObservableObject, IGuideService
         // 锚点控件（如刚导航到的页面内容）可能还没挂到树上，短暂重试后再判断是否可显示。
         var attempts = 0;
         _targetRetryTimer?.Stop();
-        _targetRetryTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) =>
+        _targetRetryTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(75), DispatcherPriority.Background, (_, _) =>
         {
             var found = ResolveAnchor(anchor);
             if (found is not null)
@@ -498,13 +558,15 @@ public partial class GuideService : ObservableObject, IGuideService
                 return;
             }
 
-            if (++attempts >= 20)
+            if (++attempts >= (line.OptionalAnchor ? 6 : 40))
             {
                 _targetRetryTimer?.Stop();
                 _targetRetryTimer = null;
                 if (CurrentLine == line)
                 {
-                    if (line.OptionalAnchor)
+                    if (line.SkipIfMissing && _lines.Length > 1)
+                        RemoveMissingLine();
+                    else if (line.OptionalAnchor)
                         RenderLine(line, null);
                     else
                     {
@@ -523,12 +585,14 @@ public partial class GuideService : ObservableObject, IGuideService
             return;
 
         var root = host.Content as Control ?? host;
+        // 可在本条提示内改选名单、范围或补全映射，暂时禁用时仍须保留操作说明。
+        _anchoredTarget = target;
         var card = _currentCard = CreateTeachingCard(line);
         if (target is not null)
         {
-            _anchoredTarget = target;
             target.DetachedFromVisualTree += AnchorOnDetached;
             target.BringIntoView();
+            ObserveAction(target, line);
         }
 
         if (line.Spotlight)
@@ -693,6 +757,8 @@ public partial class GuideService : ObservableObject, IGuideService
         content.Children.Add(header);
 
         var text = ResolveLocalizedText(localization?.Text, line.Text);
+        if (line.WaitEvent.Length > 0 && _anchoredTarget is null && ReferenceEquals(CurrentLine, line))
+            text += Environment.NewLine + TutorialText("C_Unavailable");
         if (!string.IsNullOrEmpty(text))
             content.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
 
@@ -700,13 +766,19 @@ public partial class GuideService : ObservableObject, IGuideService
         var buttonRow = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
         if (CurrentStep is not { HideSkip: true })
         {
+            if (CurrentStep is { ShowInCatalog: true })
+            {
+                var pause = new Button { Content = TutorialText("C_Pause"), Padding = new Thickness(8, 4, 8, 4) };
+                pause.Click += (_, _) => { if (ReferenceEquals(CurrentLine, line)) StopGuide(); };
+                buttonRow.Children.Add(pause);
+            }
             var skip = new Button
             {
                 Content = Langs.Common.Resources.Guide_BarrierSkip,
                 Padding = new Thickness(8, 4, 8, 4),
                 HorizontalAlignment = HorizontalAlignment.Left
             };
-            skip.Click += (_, _) => SkipGuide();
+            skip.Click += (_, _) => { if (ReferenceEquals(CurrentLine, line)) SkipGuide(); };
             buttonRow.Children.Add(skip);
         }
 
@@ -736,6 +808,8 @@ public partial class GuideService : ObservableObject, IGuideService
         {
             var (command, index) = commandButtons[i];
             var label = ResolveCommandLabel(localization, line, index);
+            if (command.Kind == GuideCommandKind.Stop && _route.Any(ShouldOfferLesson))
+                label = TutorialText("C_ContinueTask");
             // 防线：非末行的 next 必定只是前进一条，标签强制为「下一条」，
             // 避免引导包数据错标「完成」误导用户（真实完成只出现在末行）。
             // 等待事件的句子例外：那里的 next 是"跳过这次动手"，按数据给的标签显示。
@@ -838,9 +912,9 @@ public partial class GuideService : ObservableObject, IGuideService
 
     private bool CanShowCommand(GuideCommand command) => !string.IsNullOrEmpty(command.Label) &&
         (command.Kind != GuideCommandKind.Previous || _lineIndex > 0) &&
-        (!_manual || command.Kind is not (GuideCommandKind.Navigate or GuideCommandKind.Jump)) &&
-        (command is not { Kind: GuideCommandKind.Navigate, Page: "main.lottery" } ||
-         IsLotteryAvailable());
+        (_route.Count == 0 || command.Kind is not (GuideCommandKind.Navigate or GuideCommandKind.Jump)) &&
+        (command.Kind != GuideCommandKind.Jump || (ShouldOfferLesson(command.Target) && IsAvailablePath(command.Target))) &&
+        (command.Kind != GuideCommandKind.Route || CanStartRoute(command.Target));
 
     /// <summary>
     ///     执行点击的命令及其后续的「续接命令」（不带 Label 的命令，如按钮跳转后衔接下一步骤）。
@@ -895,6 +969,7 @@ public partial class GuideService : ObservableObject, IGuideService
         // 步骤播完：标记完成并尝试下一步骤
         TryMarkCurrentStepCompleted();
         var stepIdx = _currentTopic.Steps.IndexOf(CurrentStep);
+        if (ContinueRoute()) return;
         if (!_manual && _currentTopic.Steps.Count > stepIdx + 1)
             StartStep(_currentTopic, _currentTopic.Steps[++stepIdx]);
         else
@@ -907,13 +982,7 @@ public partial class GuideService : ObservableObject, IGuideService
             return;
 
         var path = $"{_currentTopic.Id}/{CurrentStep.Id}";
-        if (!_state.CompletedSteps.Contains(path))
-        {
-            _state.CompletedSteps.Add(path);
-            SaveState();
-            if (!_manual)
-                GuideStepCompleted?.Invoke(path);
-        }
+        FinishProgress(path, skipped: _missedActions.Count > 0);
     }
 
     // ---- 指令执行 ----
@@ -941,6 +1010,8 @@ public partial class GuideService : ObservableObject, IGuideService
                 break;
 
             case GuideCommandKind.Next:
+                if (CurrentLine is { WaitEvent.Length: > 0 } skipped && CurrentStep is { } current)
+                    _missedActions.Add(current.Lines.IndexOf(skipped));
                 AdvanceLine();
                 break;
 
@@ -949,9 +1020,13 @@ public partial class GuideService : ObservableObject, IGuideService
                 break;
 
             case GuideCommandKind.Jump:
-                if (ParseStepPath(command.Target) is { } parsed)
+                if (ParseStepPath(command.Target) is { } parsed && IsStepAvailable(parsed.Step))
                 {
-                    TryMarkCurrentStepCompleted();
+                    if (CurrentLine is not null && CurrentStep is { } currentStep &&
+                        currentStep.Lines.Skip(currentStep.Lines.IndexOf(CurrentLine)).Any(l => l.WaitEvent.Length > 0))
+                        RememberPosition(); // 先去准备名单，不等于已经完成了抽取。
+                    else
+                        TryMarkCurrentStepCompleted();
                     StartStep(parsed.Topic, parsed.Step);
                 }
 
@@ -959,7 +1034,21 @@ public partial class GuideService : ObservableObject, IGuideService
 
             case GuideCommandKind.Stop:
                 TryMarkCurrentStepCompleted();
+                if (!ContinueRoute()) StopGuide();
+                break;
+
+            case GuideCommandKind.Snooze:
+            case GuideCommandKind.Disable:
+                TryMarkCurrentStepCompleted();
+                if (command.Kind == GuideCommandKind.Snooze) SnoozedToday = true;
+                else DisplayMode = TutorialDisplayMode.Disabled;
                 StopGuide();
+                break;
+
+            case GuideCommandKind.Route:
+                if (!CanStartRoute(command.Target)) break;
+                TryMarkCurrentStepCompleted();
+                StartRoute(command.Target);
                 break;
 
             case GuideCommandKind.Navigate:
@@ -1065,7 +1154,7 @@ public partial class GuideService : ObservableObject, IGuideService
         if (string.IsNullOrWhiteSpace(path))
             return null;
 
-        var parts = path.Split('/', 2);
+        var parts = LessonPath(path).Split('/', 2);
         var topic = IGuideService.RegisteredGuidePacks
             .SelectMany(x => x.Topics)
             .FirstOrDefault(x => x.Id == parts[0]);
@@ -1093,6 +1182,8 @@ public partial class GuideService : ObservableObject, IGuideService
 
     private void CleanupCurrentLine(bool preserveOverlay = false)
     {
+        _detachAction?.Invoke();
+        _detachAction = null;
         _targetRetryTimer?.Stop();
         _targetRetryTimer = null;
         _hostRetryTimer?.Stop();

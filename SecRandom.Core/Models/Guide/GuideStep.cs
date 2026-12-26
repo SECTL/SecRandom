@@ -22,6 +22,9 @@ public class GuideStep
     /// <summary>是否列在设置的教程目录中。</summary>
     public bool ShowInCatalog { get; set; }
 
+    /// <summary>进阶课程由用户选择或任务路线进入，不在首次进入页面时主动播放。</summary>
+    public bool ManualOnly { get; set; }
+
     /// <summary>隐藏气泡中的「跳过引导」按钮（用于第一步的询问弹窗，只保留选项按钮）。</summary>
     public bool HideSkip { get; set; }
 

@@ -27,4 +27,13 @@ public enum GuideCommandKind
 
     /// <summary>打开指定 Uri（Uri 字段）</summary>
     Open,
+
+    /// <summary>在本地日期变更前暂停自动教学。</summary>
+    Snooze,
+
+    /// <summary>关闭自动教学，仍可在目录手动学习。</summary>
+    Disable,
+
+    /// <summary>从欢迎页选择任务路线（Target 字段）。</summary>
+    Route,
 }

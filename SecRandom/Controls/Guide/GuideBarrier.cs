@@ -21,15 +21,13 @@ namespace SecRandom.Controls.Guide;
 ///     输入事件，防止用户在教学进行中点别的功能；当前句的 Tag 命中
 ///     <see cref="GateTags" /> 时放行，让"来真的"交互步骤可以点真实控件。
 ///     <para>
-///         <c>GuideStep.GateControls</c> 是更细的一层：屏障继续拦着屏幕其余部分，
-///         只放行指定控件，用户在动手句里点不到别的按钮（比如抽屉里的"删除名单"）。
+///         <c>GuideLine.GateControls</c> 可逐句替换步骤的放行列表。屏障继续拦着屏幕其余部分，
+///         用户在动手句里点不到别的按钮（比如抽屉里的"删除名单"）。
 ///     </para>
 /// </summary>
 public class GuideBarrier : ContentControl
 {
     private FAInfoBar? _barrierTip;
-    private bool _isBlocked;
-    private readonly Dictionary<string, Control?> _gateControlCache = [];
 
     public static readonly StyledProperty<IList<string>?> GateTagsProperty =
         AvaloniaProperty.Register<GuideBarrier, IList<string>?>(nameof(GateTags));
@@ -56,15 +54,17 @@ public class GuideBarrier : ContentControl
 
     private void BuildTemplate()
     {
+        // 提示条贴在右下角：引导气泡卡是挂在 AdornerLayer 上的（层级高于本控件模板），
+        // 顶部居中容易被气泡卡或页面工具栏压住，右下角离气泡卡常驻的锚点最远。
         _barrierTip = new FAInfoBar
         {
             IsClosable = false,
             Severity = FAInfoBarSeverity.Warning,
             IsVisible = false,
-            MaxWidth = 420,
-            Margin = new Thickness(0, 48, 0, 0),
-            HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center,
-            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Top
+            MaxWidth = 360,
+            Margin = new Thickness(0, 0, 20, 20),
+            HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right,
+            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom
         };
 
         Template = new FuncControlTemplate<GuideBarrier>((_, scope) =>
@@ -132,8 +132,8 @@ public class GuideBarrier : ContentControl
             if (!IsGuideHostWindow())
                 return false;
 
-            // 命中 gateTags 的句子要整块放行：这一句就是要用户动手，允许他在窗口里自由操作
-            if (GuideService.CurrentLine is { WaitEvent.Length: > 0 } line &&
+            // 旧包按事件整块放行；新包显式声明的逐句白名单（含空列表）始终优先。
+            if (GuideService.CurrentLine is { GateControls: null, WaitEvent.Length: > 0 } line &&
                 (step.GateTags.Contains(line.WaitEvent) || GateTags?.Contains(line.WaitEvent) == true))
                 return false;
 
@@ -154,12 +154,8 @@ public class GuideBarrier : ContentControl
     private void UpdateBlockedState()
     {
         var blocked = GuideService.IsGuideRunning && IsBarrierEnabled;
-        if (blocked == _isBlocked)
-            return;
-
-        _isBlocked = blocked;
-        _gateControlCache.Clear();
-        if (!blocked && _barrierTip is not null)
+        // 连续两句都启用屏障时，允许操作的控件也可能已变。不要沿用上一句的焦点和错误提示。
+        if (_barrierTip is not null)
         {
             _barrierTip.IsVisible = false;
             // 提示条不常驻模板：解除屏障时把整条从视觉树摘下，恢复正常的导航重布局。
@@ -209,76 +205,38 @@ public class GuideBarrier : ContentControl
     internal bool IsBarrierActive => GuideService.IsGuideRunning && IsBarrierEnabled;
 
     /// <summary>
-    ///     判断目标是否落在本步骤声明的放行控件里。放行控件由
-    ///     <see cref="GuideStep.GateControls" /> 指定，可以按控件名（"#名字"）或
-    ///     控件类名查找。
+    ///     直接检查事件源到屏障的祖先链，避免在整棵视觉树里命中另一侧的同名抽取面板，
+    ///     也不会缓存已经关闭或重新创建的抽屉。支持控件名（"#名字"）或 Classes。
     /// </summary>
     internal bool IsAllowedTarget(Visual? source)
     {
-        if (source is null)
+        if (source is not { IsEffectivelyVisible: true } || !IsInThisVisualTree(source))
             return false;
 
-        if (GuideService.CurrentStep is not { GateControls.Count: > 0 } step)
+        var selectors = GuideService.CurrentLine?.GateControls ?? GuideService.CurrentStep?.GateControls;
+        if (selectors is not { Count: > 0 })
             return false;
 
-        foreach (var selector in step.GateControls)
+        for (var node = source; node is not null && node != this; node = node.GetVisualParent())
         {
-            var control = ResolveGateControl(selector);
-            if (control is null)
+            if (node is not Control control)
                 continue;
 
-            if (ReferenceEquals(source, control) || control.IsVisualAncestorOf(source))
+            // 允许完成新建、覆盖确认和抽取验证等对话框，不放行对话框背后的页面。
+            if (control is FAContentDialog)
                 return true;
+            foreach (var selector in selectors)
+            {
+                if (string.IsNullOrWhiteSpace(selector))
+                    continue;
+                if (selector[0] == '#'
+                    ? control.Name is { Length: > 0 } name && selector.AsSpan(1).SequenceEqual(name.AsSpan())
+                    : control.Classes.Contains(selector))
+                    return true;
+            }
         }
 
         return false;
-    }
-
-    /// <summary>
-    ///     按选择器解析放行控件。选择器形如 "#控件名"（按 Name 查找）或纯类名
-    ///     （按 Control.Classes 查找）。控件可能随抽屉开合才出现，所以解析结果会缓存，
-    ///     缓存项脱离视觉树或当时没解析到时都会重新查找。
-    /// </summary>
-    private Control? ResolveGateControl(string selector)
-    {
-        if (string.IsNullOrWhiteSpace(selector))
-            return null;
-
-        if (_gateControlCache.TryGetValue(selector, out var cached) && cached is not null &&
-            cached.IsAttachedToVisualTree())
-            return cached;
-
-        var root = TopLevel.GetTopLevel(this);
-        if (root is null)
-            return null;
-
-        Control? control;
-        if (selector.StartsWith('#'))
-            control = FindDescendantByName(root, selector[1..]);
-        else
-            control = root.GetVisualDescendants().OfType<Control>()
-                .FirstOrDefault(x => x.IsEffectivelyVisible && x.Classes.Contains(selector));
-
-        _gateControlCache[selector] = control;
-        return control;
-    }
-
-    private static Control? FindDescendantByName(Visual root, string name)
-    {
-        foreach (var child in root.GetVisualChildren())
-        {
-            if (child is Control { Name: var n } control && n == name)
-            {
-                if (control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0)
-                    return control;
-            }
-
-            var result = FindDescendantByName(child, name);
-            if (result is not null)
-                return result;
-        }
-
-        return null;
     }
 
     private bool IsBarrierTipEvent(RoutedEventArgs e) =>
@@ -309,7 +267,7 @@ public class GuideBarrier : ContentControl
             return;
 
         // 焦点若在教学内容里，把它挪回屏障自身，避免键盘输入落到被拦截的控件上
-        if (IsInThisVisualTree(focused))
+        if (IsInThisVisualTree(focused) && !IsAllowedTarget(focused))
             Focus();
     }
 

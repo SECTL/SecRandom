@@ -20,6 +20,15 @@ public class GuideLine
     /// <summary>用户隐藏可选控件时，仍允许显示本条说明。</summary>
     public bool OptionalAnchor { get; set; }
 
+    /// <summary>当前提示的放行控件；null 继承步骤配置，空数组则拦截全部页面操作。</summary>
+    public List<string>? GateControls { get; set; }
+
+    /// <summary>播放本条所需的运行时条件；空值代表不限制。</summary>
+    public string Condition { get; set; } = string.Empty;
+
+    /// <summary>锚点不存在时跳过本条，而非显示无锚点的说明。</summary>
+    public bool SkipIfMissing { get; set; }
+
     /// <summary>气泡是否指向锚点控件</summary>
     public bool Point { get; set; } = true;
 
@@ -39,6 +48,12 @@ public class GuideLine
 
     /// <summary>本条显示时先执行的动作</summary>
     public List<GuideCommand> Enter { get; set; } = [];
+
+    /// <summary>
+    ///     显示本条前先收起设置页右侧抽屉：用于接管动手步骤之后、
+    ///     需要回到工具栏/页面主体继续讲解的场合，避免气泡被抽屉遮住。
+    /// </summary>
+    public bool CloseDrawer { get; set; }
 
     /// <summary>
     ///     等待外部事件推进（业务代码调用 <c>IGuideService.PushEvent</c> 并传入同一 Id）。

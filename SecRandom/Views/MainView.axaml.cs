@@ -441,16 +441,15 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         if (App.IsDesktop)
             IAppHost.TryGetService<IGuideService>()?.NotifyMainPageChanged(info.Id);
 
-        // 首次进入点名/抽奖页时触发对应引导：只播未完成步骤，已在播放时内部自动跳过。
-        // 门槛是 welcome/ask（回答过欢迎询问）而非 welcome/main——选了「今天不太想」的用户
-        // 之后进入页面时依旧能收到引导。
-        if (App.IsDesktop && IAppHost.TryGetService<IGuideService>() is { } guide &&
+        // 只在可见的抽取和历史页自动教学，避免旧抽奖入口触发统一抽取教学并切走回放页面。
+        if (App.IsDesktop && !App.IsMainWindowInProofPlayback &&
+            IAppHost.TryGetService<IGuideService>() is { } guide &&
             guide.GetIsGuideCompleted("welcome/ask"))
         {
             var guidePath = info.Id switch
             {
                 DefaultMainPageId => "rollCall/basics",
-                LotteryPageId => "lottery/basics",
+                "main.history" => "rollHistory/basics",
                 _ => null
             };
             if (guidePath is not null)

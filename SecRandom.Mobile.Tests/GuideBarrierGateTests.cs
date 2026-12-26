@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -48,6 +52,76 @@ public sealed class GuideBarrierGateTests
         Assert.True(barrier.IsBarrierActive);
         Assert.True(barrier.IsAllowedTarget(allowed));
         Assert.False(barrier.IsAllowedTarget(blocked));
+    }
+
+    [AvaloniaFact]
+    public void LineGatesReplaceDefaultsWithoutReleasingTheWholeWindow()
+    {
+        var guide = new ConfigurableGuideService();
+        using var harness = new BarrierHarness(guide);
+        var (barrier, first, second) = harness.CreateBarrier();
+        guide.Step = new GuideStep { Barrier = true, GateTags = ["legacy"], GateControls = ["#AllowedButton"] };
+        guide.Line = new GuideLine();
+        guide.Host = harness.Window;
+        guide.Running = true;
+        guide.RaiseStateChanged();
+        var firstClicks = 0;
+        var secondClicks = 0;
+        first.Click += (_, _) => firstClicks++;
+        second.Click += (_, _) => secondClicks++;
+
+        void Click(Button button)
+        {
+            Dispatcher.UIThread.RunJobs();
+            var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2),
+                harness.Window)!.Value;
+            harness.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+            harness.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        }
+
+        Click(first);
+        Click(second);
+        Assert.Equal((1, 0), (firstClicks, secondClicks));
+
+        guide.Line = new GuideLine { WaitEvent = "legacy", GateControls = ["#BlockedButton"] };
+        guide.RaiseStateChanged();
+        Assert.True(barrier.IsBarrierActive);
+        Click(second);
+        Click(first);
+        Assert.Equal((1, 1), (firstClicks, secondClicks));
+
+        guide.Line = new GuideLine { GateControls = [] };
+        guide.RaiseStateChanged();
+        Assert.False(barrier.IsAllowedTarget(first));
+        Assert.False(barrier.IsAllowedTarget(second));
+
+        guide.Line = new GuideLine { WaitEvent = "legacy" };
+        guide.RaiseStateChanged();
+        Assert.False(barrier.IsBarrierActive);
+    }
+
+    [AvaloniaFact]
+    public void ImportBodyAllowsNestedControlsAndNotItsConfirmSibling()
+    {
+        var guide = new ConfigurableGuideService();
+        using var harness = new BarrierHarness(guide);
+        var mapping = new ComboBox();
+        var confirm = new Button { Name = "Confirm" };
+        var panel = new StackPanel
+        {
+            Children = { new ScrollViewer { Name = "ImportBody", Content = mapping }, confirm }
+        };
+        var barrier = new GuideBarrier { Content = panel };
+        harness.Window.Content = barrier;
+        guide.Step = new GuideStep { Barrier = true };
+        guide.Line = new GuideLine { GateControls = ["#ImportBody"] };
+        guide.Host = harness.Window;
+        guide.Running = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(barrier.IsAllowedTarget(mapping));
+        Assert.False(barrier.IsAllowedTarget(confirm));
+        panel.Children.RemoveAt(0);
+        Assert.False(barrier.IsAllowedTarget(mapping));
     }
 
     [AvaloniaFact]

@@ -1,0 +1,2123 @@
+{
+  "id": "secrandom.advanced",
+  "topics": [
+    {
+      "id": "repeatLimits",
+      "title": "一轮里能抽几次",
+      "description": "区分重复、半重复与不重复",
+      "order": 100,
+      "localizations": {
+        "en": {
+          "title": "Repeat limits in a round",
+          "text": "Compare the three repeat policies"
+        },
+        "ja": {
+          "title": "一巡で何回選ばれるか",
+          "text": "重複可・制限付き・重複なしの使い分け"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.listManagement.rollCallList",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "设置重复规则",
+              "text": "选中名单，点「编辑名单」\n每人一轮只抽一次选「不重复」，允许再次入选则选「重复」",
+              "anchor": "#TutRosterRules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Set a repeat policy",
+                  "text": "Choose a list and select Edit list. Allow one turn per round with no repeats, or allow repeats to keep previous picks eligible.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "重複ルールを設定する",
+                  "text": "「リストを編集」を押します。一巡につき一度だけなら重複なし、再び選ばれてもよければ重複可を選びます。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "限制一轮内的次数",
+              "text": "选择「半重复」后可填写次数上限\n「按库存抽取」和「编排抽取」会隐藏重复规则",
+              "anchor": "#TutRosterRules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Limit turns per round",
+                  "text": "Select Half Repeat to set a limit. Draw from stock and ordered draws hide the repeat policy.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "一巡の回数を制限する",
+                  "text": "「半重複」で回数の上限を指定できます。在庫からの抽選と順序指定の抽選では重複ルールが非表示になります。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "一轮里能抽几次",
+              "text": "清除的是本轮临时记录，不是学生的长期历史。若课中途重新出现同学，先查清除时机和当前记录组。",
+              "anchor": "#TutRosterRules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Repeat limits in a round",
+                  "text": "Clearing a round does not erase list history. If a student returns early, check the clearing schedule and history group.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "一巡で何回選ばれるか",
+                  "text": "一巡分の記録を消しても長期履歴は残ります。途中で同じ生徒が出るときは消去のタイミングと履歴グループを確認します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fairChoice",
+      "title": "如何选择公平策略",
+      "description": "长期次数差距和随机性的取舍",
+      "order": 101,
+      "localizations": {
+        "en": {
+          "title": "Choosing a fair draw strategy",
+          "text": "Balance long-term counts against randomness"
+        },
+        "ja": {
+          "title": "公平抽出の方針を選ぶ",
+          "text": "長期の回数差とランダム性のバランス"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.listManagement.rollCallList",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "找到公平抽取策略",
+              "text": "选中班级，点「编辑名单」，把抽取方式设为「公平抽取」后就能选择策略\n普通随机抽取不会补偿历史次数差距",
+              "anchor": "#TutRosterRules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Find the fair draw strategy",
+                  "text": "Select the class, choose Edit list and set the method to Fair draw to see the strategy options. Random draws do not adjust for past counts.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "公平抽選の方針を選ぶ",
+                  "text": "クラスを選び「リストを編集」で「公平抽選」にすると方針を選べます。通常のランダム抽選では過去の回数差は考慮されません。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "如何选择公平策略",
+              "text": "均匀优先会限制超过平均线的候选人；随机优先保留更多随机性，但仍限制领先幅度。编排抽取不使用这项策略。",
+              "anchor": "#TutRosterRules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Choosing a fair draw strategy",
+                  "text": "Balance first restricts candidates above the average. Randomness first allows more variation but still caps the lead. A preset order ignores this policy.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "公平抽出の方針を選ぶ",
+                  "text": "均等優先では平均を超える候補を制限します。ランダム優先でも先行幅に上限があります。事前に組んだ順序には適用されません。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "如何选择公平策略",
+              "text": "比较次数前，先确认两次使用了相同名单、课程和记录组。例如晨读与随堂问答可以分开统计。",
+              "anchor": "#TutRosterCurrentList",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Choosing a fair draw strategy",
+                  "text": "Compare counts for the same roster, course and history group. Morning reading and class questions can be tracked separately.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "公平抽出の方針を選ぶ",
+                  "text": "回数を比較する前に名簿、授業、履歴グループをそろえます。朝読書と授業の質問は別々に集計できます。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orderCheck",
+      "title": "编排名单为什么没生效",
+      "description": "核对来源、启用状态与轮次",
+      "order": 102,
+      "localizations": {
+        "en": {
+          "title": "Why is my order not applied?",
+          "text": "Check source, activation and round"
+        },
+        "ja": {
+          "title": "指定した順序にならないとき",
+          "text": "参照元、有効状態、ラウンドを確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.picking.orchestration",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "编排名单为什么没生效",
+              "text": "先确认当前编排名单的来源名单。新增成员后记得同步，来源名单中已删除的成员不会参与。",
+              "anchor": "#TutOrchestrationToolbar",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Why is my order not applied?",
+                  "text": "Check the source list. Sync after adding members. Entries missing from the source do not participate.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "指定した順序にならないとき",
+                  "text": "まず元のリストを確認します。メンバーを追加したら同期してください。元のリストから削除されたメンバーは参加しません。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "编排名单为什么没生效",
+              "text": "启用编排名单，并将来源名单的抽取方式设为「编排抽取」。同一来源只能启用一份编排，没有启用时会回退到随机抽取。",
+              "anchor": "#TutOrchestrationStatus",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Why is my order not applied?",
+                  "text": "Activate the plan and choose orchestrated draws for its source list. Only one plan per source can be active. Without an active plan the draw falls back to random.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "指定した順序にならないとき",
+                  "text": "計画を有効にし、元のリストで計画抽選を選びます。一つのリストに対して有効にできる計画は一つです。有効な計画がない場合はランダム抽選になります。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "编排名单为什么没生效",
+              "text": "若设了多轮，切换到要检查的轮次。只有一轮或尚未创建时可跳过操作。",
+              "anchor": "#TutOrchestrationRound",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.selection",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Why is my order not applied?",
+                  "text": "If you have multiple rounds, switch to the one you want to inspect. Skip this action if there is only one or none.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "指定した順序にならないとき",
+                  "text": "複数ある場合は確認したいラウンドに切り替えます。一つだけ、または未作成ならスキップします。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "编排名单为什么没生效",
+              "text": "最后核对规则开关。「顺序」与「必中」互斥。关掉一条规则只会暂停应用，不会删除已填内容。",
+              "anchor": "#S_Orchestration_Rules",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Why is my order not applied?",
+                  "text": "Check the rule switches. Order and guaranteed picks are mutually exclusive. Turning a rule off keeps its entries.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "指定した順序にならないとき",
+                  "text": "順序と当選確定は同時に有効にできません。ルールをオフにしても入力済みの内容は残ります。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orderCases",
+      "title": "让请假的同学下轮再参加",
+      "description": "区分排斥、延后与顺序",
+      "order": 103,
+      "localizations": {
+        "en": {
+          "title": "Defer an absent student",
+          "text": "Exclusion, deferral and queue order"
+        },
+        "ja": {
+          "title": "欠席者を次回に回す",
+          "text": "除外、延期、順序の違い"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.picking.orchestration",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "让请假的同学下轮再参加",
+              "text": "全程不参加才用排斥，它对所有轮次生效。只缺席一轮，请先确认没有被全局排斥。",
+              "anchor": "#S_Orchestration_Exclude",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Defer an absent student",
+                  "text": "Exclude only for the entire activity. For a one-round absence, check that the student is not globally excluded.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "欠席者を次回に回す",
+                  "text": "全回不参加の場合だけ除外を使います。一回だけ欠席する場合は全体から除外されていないか確認します。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "让请假的同学下轮再参加",
+              "text": "选好当前轮次，在延后名单里勾选缺席者并启用规则。若出现冲突提示，先看哪些轮次的设置会被取消。",
+              "anchor": "#S_Orchestration_Defer",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Defer an absent student",
+                  "text": "Choose the round, mark the absent student in the deferred list and enable the rule. Check any conflicts before confirming changes.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "欠席者を次回に回す",
+                  "text": "対象の回を選び、延期一覧で欠席者を指定してルールを有効にします。競合時は解除される回を確認します。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "让请假的同学下轮再参加",
+              "text": "顺序是队列，不是固定的绝对位置。排在前面的人缺席或已抽过，后面的人就会向前补位。",
+              "anchor": "#S_Orchestration_Order",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Defer an absent student",
+                  "text": "Order is a queue, not fixed seat numbers. If someone ahead is absent or already drawn, the next person moves up.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "欠席者を次回に回す",
+                  "text": "順序は固定番号ではなく待ち行列です。前の人が欠席または抽出済みなら後ろの人が繰り上がります。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weeklyReport",
+      "title": "导出一周抽取记录",
+      "description": "选择名单、时间范围和文件格式",
+      "order": 104,
+      "localizations": {
+        "en": {
+          "title": "Exporting a week of draws",
+          "text": "Choose lists, a date range and a file format"
+        },
+        "ja": {
+          "title": "一週間の抽選履歴を書き出す",
+          "text": "リスト、期間、ファイル形式を選択します"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.history.management",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "导出一周抽取记录",
+              "text": "展开记录导出。默认可能全选了名单，只保留需要的名单；有课程选项时再限定课程。",
+              "anchor": "#S_ExportHistory_RollCall",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Exporting a week of draws",
+                  "text": "Expand history export. All lists may be selected by default. Keep the ones you need and filter by course if available.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "一週間の抽選履歴を書き出す",
+                  "text": "履歴の出力設定を開きます。すべて選択されている場合は必要なリストだけを残し、授業の選択肢があれば絞り込みます。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "导出一周抽取记录",
+              "text": "切换时间范围。要精确统计上周一至周五，选自定义并填起止日期，不要用最近几天代替。",
+              "anchor": "#ExportRollCallRange",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.selection",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Exporting a week of draws",
+                  "text": "Change the date range. For last Monday to Friday, choose custom dates and set both ends rather than a rolling period.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "一週間の抽選履歴を書き出す",
+                  "text": "期間を変更します。先週の月曜から金曜なら直近の日数ではなくカスタムで開始日と終了日を指定します。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "导出一周抽取记录",
+              "text": "需要汇总和条目明细选 Excel，只看流水可选 CSV。多份名单会打包为 ZIP。确认保存位置后再导出。",
+              "anchor": "#ExportRollCallFormat",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Exporting a week of draws",
+                  "text": "Choose Excel for summaries and details, or CSV for raw rows. Multiple lists produce a ZIP. Check the destination before exporting.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "一週間の抽選履歴を書き出す",
+                  "text": "集計と項目別の詳細には Excel、明細だけなら CSV を選びます。複数のリストは ZIP にまとめられます。保存先を確認してから出力してください。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auditClass",
+      "title": "查找某次抽取",
+      "description": "按名单和记录组缩小范围",
+      "order": 105,
+      "localizations": {
+        "en": {
+          "title": "Find a draw",
+          "text": "Narrow results by list and history group"
+        },
+        "ja": {
+          "title": "特定の抽選を探す",
+          "text": "リストと記録グループで絞り込みます"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "main.history",
+          "host": "MainWindow",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "查找某次抽取",
+              "text": "先选抽取时使用的名单。同名条目可能来自不同名单。随机数只累计范围统计，不能在这里查询。",
+              "anchor": "#TutHistoryRoster",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Find a draw",
+                  "text": "Check the list used for the draw. Entries with the same name may belong to different lists. Number draws appear only in range statistics.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "特定の抽選を探す",
+                  "text": "抽選時のリストを確認します。同じ名前でもリストが異なる場合があります。乱数は範囲別の統計にのみ残ります。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "查找某次抽取",
+              "text": "切换查看模式，比较同一份记录在不同视图中的排列。切换视图不改动原始记录。",
+              "anchor": "#TutRollHistoryMode",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.selection",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Find a draw",
+                  "text": "Switch viewing mode to compare how the same data is arranged. This does not edit records.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "特定の抽選を探す",
+                  "text": "表示モードを切り替え、同じ記録の並び方を比較します。元の記録は変わりません。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "查找某次抽取",
+              "text": "如果找不到结果，放宽记录组等筛选条件。历史表显示已保存的结果，当前库存请回到名单管理查看。",
+              "anchor": "#HistoryGrid",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Find a draw",
+                  "text": "If a result is missing, broaden the history group and other filters. History shows saved results. Check current stock in List Management.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "特定の抽選を探す",
+                  "text": "結果が見つからない場合は記録グループなどの条件を緩めます。履歴には保存済みの結果が表示されます。現在の在庫はリスト管理で確認してください。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backupCheck",
+      "title": "换机前检查备份",
+      "description": "确认内容、时间和恢复风险",
+      "order": 107,
+      "localizations": {
+        "en": {
+          "title": "Check backups before moving",
+          "text": "Check contents, date and restore risks"
+        },
+        "ja": {
+          "title": "移行前のバックアップ確認",
+          "text": "内容、日時、復元時の注意"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.general.backup",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "换机前检查备份",
+              "text": "先确认备份包含需要的名单、历史和设置。备份范围的修改不会补进已经生成的旧文件。",
+              "anchor": "#S_Includes",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Check backups before moving",
+                  "text": "Check that rosters, history and settings are included as needed. Changing scope does not update old files.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "移行前のバックアップ確認",
+                  "text": "名簿、履歴、設定など必要な項目を確認します。範囲を変更しても既存のファイルには反映されません。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "换机前检查备份",
+              "text": "点刷新，查看本地备份列表。此操作不会创建新备份，也不会恢复数据。",
+              "anchor": "#TutRefreshBackups",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Check backups before moving",
+                  "text": "Refresh the local backup list. This neither creates a backup nor restores data.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "移行前のバックアップ確認",
+                  "text": "更新を押してローカルの一覧を確認します。作成や復元は行いません。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "换机前检查备份",
+              "text": "核对最近一次备份日期，另存一份到其他设备。恢复可能替换当前内容；这里只核对，不要用正式数据试恢复。",
+              "anchor": "#S_RestoreBackup",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Check backups before moving",
+                  "text": "Check the latest date and keep a copy on another device. Restoring can replace current data. Do not rehearse on live data.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "移行前のバックアップ確認",
+                  "text": "最新の日付を確認し、別の端末にも保管します。復元は現在の内容を置き換える可能性があるので本番で試さないでください。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "previewVoice",
+      "title": "语音没有声音怎么办",
+      "description": "试听并排查音量和等待设置",
+      "order": 108,
+      "localizations": {
+        "en": {
+          "title": "Troubleshoot silent announcements",
+          "text": "Test volume and waiting behavior"
+        },
+        "ja": {
+          "title": "音声が聞こえないとき",
+          "text": "試聴と音量、待機の確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.voiceMusic",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "语音没有声音怎么办",
+              "text": "先检查系统输出设备、静音状态和应用音量。接下来会播放声音，在线引擎可能需要联网。",
+              "anchor": "#S_Playback_Volume",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Troubleshoot silent announcements",
+                  "text": "Check the system output, mute state and app volume. The next step plays sound and online engines may use the network.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "音声が聞こえないとき",
+                  "text": "出力機器、ミュート、アプリ音量を確認します。次に音声が流れ、オンライン音声は通信する場合があります。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "语音没有声音怎么办",
+              "text": "环境允许时点试听。若无声，先试系统语音，再检查所选在线服务是否可用。",
+              "anchor": "#TutVoiceTest",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Troubleshoot silent announcements",
+                  "text": "When appropriate, press Test. If silent, try system speech first, then check the selected online service.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "音声が聞こえないとき",
+                  "text": "音を出せる場合は試聴します。無音ならまずシステム音声を試し、次にオンラインサービスを確認します。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "语音没有声音怎么办",
+              "text": "试听正常但抽取无声，要同时检查语音总开关和对应通道的语音开关。等待播报结束只控制下一次抽取的时机。",
+              "anchor": "#S_Playback_WaitComplete",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Troubleshoot silent announcements",
+                  "text": "If only real draws are silent, check both global and channel speech switches. Waiting for speech only delays the next draw.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "音声が聞こえないとき",
+                  "text": "試聴だけ聞こえる場合は全体と対象チャンネル両方の音声設定を確認します。読み上げ待ちは次の抽出時刻だけに影響します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "projectorCheck",
+      "title": "投影前预览全屏通知",
+      "description": "检查显示内容与可读性",
+      "order": 109,
+      "localizations": {
+        "en": {
+          "title": "Preview projector notifications",
+          "text": "Check content and legibility"
+        },
+        "ja": {
+          "title": "投影前に全画面通知を確認",
+          "text": "内容と読みやすさの確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.fullscreen",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "投影前预览全屏通知",
+              "text": "确认投影上允许显示哪些信息。准备预览前，先关闭不适合公开的字段。",
+              "anchor": "#S_Fullscreen_DisplayContent_Follow",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Preview projector notifications",
+                  "text": "Check what may appear on the projector. Hide private fields before previewing.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "投影前に全画面通知を確認",
+                  "text": "投影してよい情報を確認し、非公開の項目はプレビュー前に隠します。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "在投影上查看示例",
+              "text": "选好示例数量，点「预览全屏效果」\n预览使用内置示例，不会抽取或写入历史\n正在共享屏幕时可以跳过",
+              "anchor": "#TutFullscreenPreview",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Preview on the projector",
+                  "text": "Choose the sample count and select Preview fullscreen. The preview uses built-in examples and does not draw or save history. Skip this step if you are sharing your screen.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "投影先で確認する",
+                  "text": "サンプル件数を選び「全画面表示をプレビュー」を押します。内蔵サンプルを使うため、抽選や履歴の記録は行いません。画面共有中はスキップできます。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "投影前预览全屏通知",
+              "text": "从后排检查文字与背景对比度。若内容拥挤，减少字段或缩短文案，再预览一次。",
+              "anchor": "#S_Fullscreen_Preview",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Preview projector notifications",
+                  "text": "Check contrast from the back row. If crowded, remove fields or shorten the message and preview again.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "投影前に全画面通知を確認",
+                  "text": "後方から文字と背景の差を確認します。窮屈な場合は項目を減らすか文を短くして再確認します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "floatingTest",
+      "title": "通知挡住了课件",
+      "description": "定位小窗并测试倒计时",
+      "order": 110,
+      "localizations": {
+        "en": {
+          "title": "Keep slides visible",
+          "text": "Position and test the floating notice"
+        },
+        "ja": {
+          "title": "教材を隠さない通知",
+          "text": "小窓の位置とカウントダウンを確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.floatingWindow",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "通知挡住了课件",
+              "text": "先选显示器与角落，再用偏移微调，避开课件页码和字幕。这里调整的是通知，不是悬浮工具栏。",
+              "anchor": "#S_FloatingWindow_WindowPosition",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Keep slides visible",
+                  "text": "Choose a monitor and corner, then adjust offsets to avoid captions. This moves notifications, not the toolbar.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "教材を隠さない通知",
+                  "text": "画面と角を選び、字幕を避けて位置を微調整します。対象はツールバーではなく通知です。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "通知挡住了课件",
+              "text": "点测试，在实际显示器上核对位置。此处只测试内置通知窗，不会抽取成员。",
+              "anchor": "#TutFloatingPreview",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Keep slides visible",
+                  "text": "Run the test and check the actual monitor. This tests the built-in notice without drawing a student.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "教材を隠さない通知",
+                  "text": "テストで実際の画面位置を確認します。内蔵通知のみを試し、生徒は抽出しません。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "通知挡住了课件",
+              "text": "自动关闭时可用文字或边框表示剩余时间。背景接近边框颜色时，改用文字更容易看清。",
+              "anchor": "#S_FloatingWindow_CountdownStyle",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Keep slides visible",
+                  "text": "For auto-close, use text or a border countdown. Text is easier to see if the border blends into the background.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "教材を隠さない通知",
+                  "text": "自動終了までの時間は文字または枠で表示できます。背景と枠が近い色なら文字の方が見やすくなります。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "defaultDelivery",
+      "title": "默认通知送达测试",
+      "description": "区分测试请求、外部服务与内置回退",
+      "order": 111,
+      "localizations": {
+        "en": {
+          "title": "Default delivery test",
+          "text": "Distinguish test requests, external delivery and fallback"
+        },
+        "ja": {
+          "title": "既定の通知テスト",
+          "text": "テスト、外部配信、内蔵通知の違い"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.default",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "默认通知送达测试",
+              "text": "先查看默认接收端。多选时可能同时显示多个通知；正式演示前只保留需要的服务。",
+              "anchor": "#S_Default_NotificationServiceType",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Default delivery test",
+                  "text": "Inspect default destinations. Multiple choices can produce several notifications. Keep only the ones needed for a presentation.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "既定の通知テスト",
+                  "text": "既定の送信先を確認します。複数指定すると通知も複数になる場合があるので必要なものに絞ります。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "默认通知送达测试",
+              "text": "点测试会向所选服务发送示例结果，不生成抽取历史。若连接着教室大屏，请确认适合展示再点。",
+              "anchor": "#TutDefaultTest",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Default delivery test",
+                  "text": "Test sends sample results to selected services without recording a draw. Check that classroom displays are ready first.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "既定の通知テスト",
+                  "text": "テストは選択したサービスにサンプルを送り、抽出履歴には残しません。教室の画面に出してよいか確認してから押します。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "默认通知送达测试",
+              "text": "测试按钮只说明发起了请求。只出现内置小窗时，检查外部接收端是否运行以及是否启用了失败回退。",
+              "anchor": "#S_Default_NotificationServiceFailureFallback",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Default delivery test",
+                  "text": "A click only starts the test. If only the built-in window appears, check the external receiver and failure fallback.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "既定の通知テスト",
+                  "text": "ボタンはテストを開始するだけです。内蔵通知しか出ない場合は外部受信側の起動と失敗時の代替設定を確認します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rollDelivery",
+      "title": "抽取通知送达测试",
+      "description": "区分测试请求、外部服务与内置回退",
+      "order": 112,
+      "localizations": {
+        "en": {
+          "title": "Draw delivery test",
+          "text": "Distinguish test requests, external delivery and fallback"
+        },
+        "ja": {
+          "title": "抽選の通知テスト",
+          "text": "テスト、外部配信、内蔵通知の違い"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.rollCall",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "抽取通知送达测试",
+              "text": "先确认本通道是否覆盖默认服务。没有覆盖时，修改默认服务也会影响本通道。",
+              "anchor": "#S_Default_NotificationService",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Draw delivery test",
+                  "text": "Check whether this channel overrides the default service. If not, changes to the default also affect this channel.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "抽選の通知テスト",
+                  "text": "このチャンネルで既定サービスを上書きしているか確認します。上書きしない場合は既定の変更が反映されます。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "抽取通知送达测试",
+              "text": "点测试会向所选服务发送示例结果，不生成抽取历史。若连接着教室大屏，请确认适合展示再点。",
+              "anchor": "#TutChannelTest",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Draw delivery test",
+                  "text": "Test sends sample results to selected services without recording a draw. Check that classroom displays are ready first.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "抽選の通知テスト",
+                  "text": "テストは選択したサービスにサンプルを送り、抽出履歴には残しません。教室の画面に出してよいか確認してから押します。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "抽取通知送达测试",
+              "text": "测试发起后请到接收端确认。测试正常但正式抽取没提示时，检查这个通道是否启用，再核对主窗口通知条件。",
+              "anchor": "#S_Default_Enabled",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Draw delivery test",
+                  "text": "Verify receipt at the destination. If only real draws fail to notify, check this channel switch and the main-window notification conditions.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "抽選の通知テスト",
+                  "text": "送信先で受信を確認します。本番だけ通知されない場合はチャンネルの有効状態とメイン画面の通知条件を確認します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quickDelivery",
+      "title": "闪抽通知送达测试",
+      "description": "区分测试请求、外部服务与内置回退",
+      "order": 113,
+      "localizations": {
+        "en": {
+          "title": "Quick Draw delivery test",
+          "text": "Distinguish test requests, external delivery and fallback"
+        },
+        "ja": {
+          "title": "クイック抽出の通知テスト",
+          "text": "テスト、外部配信、内蔵通知の違い"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.notification.quickDraw",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "闪抽通知送达测试",
+              "text": "先确认本通道是否覆盖默认服务。没有覆盖时，修改默认服务也会影响本通道。",
+              "anchor": "#S_Default_NotificationService",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Quick Draw delivery test",
+                  "text": "Check whether this channel overrides the default service. If not, changes to the default also affect this channel.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "クイック抽出の通知テスト",
+                  "text": "このチャンネルで既定サービスを上書きしているか確認します。上書きしない場合は既定の変更が反映されます。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "闪抽通知送达测试",
+              "text": "点测试会向所选服务发送示例结果，不生成抽取历史。若连接着教室大屏，请确认适合展示再点。",
+              "anchor": "#TutChannelTest",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.click",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Quick Draw delivery test",
+                  "text": "Test sends sample results to selected services without recording a draw. Check that classroom displays are ready first.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "クイック抽出の通知テスト",
+                  "text": "テストは選択したサービスにサンプルを送り、抽出履歴には残しません。教室の画面に出してよいか確認してから押します。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "闪抽通知送达测试",
+              "text": "测试发起后请到接收端确认。测试正常但正式抽取没提示时，检查这个通道是否启用，再核对主窗口通知条件。",
+              "anchor": "#S_Default_Enabled",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Quick Draw delivery test",
+                  "text": "Verify receipt at the destination. If only real draws fail to notify, check this channel switch and the main-window notification conditions.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "クイック抽出の通知テスト",
+                  "text": "送信先で受信を確認します。本番だけ通知されない場合はチャンネルの有効状態とメイン画面の通知条件を確認します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "timerDelay",
+      "title": "计时器何时缩小",
+      "description": "设置并验证空闲时长",
+      "order": 115,
+      "localizations": {
+        "en": {
+          "title": "When does the timer shrink?",
+          "text": "Set and check idle time"
+        },
+        "ja": {
+          "title": "タイマーが縮小する条件",
+          "text": "操作しない時間を設定して確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.personalized.timer",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "计时器何时缩小",
+              "text": "倒计时、正计时和时钟分开设置。先看要用的模式是否开启自动缩小。",
+              "anchor": "#S_AutoMiniWindow_Countdown",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "When does the timer shrink?",
+                  "text": "Countdown, stopwatch and clock have separate switches. Check the one for your mode.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "タイマーが縮小する条件",
+                  "text": "カウントダウン、ストップウォッチ、時計は個別の設定です。使うモードの自動縮小を確認します。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "计时器何时缩小",
+              "text": "记下原值，再用箭头调整等待秒数。改动会保存，不想改变设置就跳过。",
+              "anchor": "#TutTimerDelay",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.value",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "When does the timer shrink?",
+                  "text": "Note the old value and use the arrows to change seconds. Changes are saved; skip to keep the current setting.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "タイマーが縮小する条件",
+                  "text": "元の値を控え、矢印で秒数を変更します。変更は保存されるので維持する場合はスキップします。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "计时器何时缩小",
+              "text": "可以在这里恢复原值。验证时先启动计时，再移开鼠标；操作会重新计时。时钟模式无需先启动。",
+              "anchor": "#S_AutoMiniWindow_Seconds",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "When does the timer shrink?",
+                  "text": "Restore the old value here if needed. Start timing and move the pointer away. Activity restarts the idle period. Clock mode needs no start.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "タイマーが縮小する条件",
+                  "text": "必要なら元の値に戻します。計測を開始しマウスを離します。操作で待機時間がリセットされます。時計は開始不要です。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proofReview",
+      "title": "核验一场抽取",
+      "description": "区别离线复算和在线见证",
+      "order": 116,
+      "localizations": {
+        "en": {
+          "title": "Review a draw proof",
+          "text": "Separate offline replay from online attestation"
+        },
+        "ja": {
+          "title": "抽出の証明を確認",
+          "text": "オフライン再計算とオンライン証明の違い"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.general.verification",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "核验一场抽取",
+              "text": "活动前核对验证模式。如果需要离线复算，必须在抽取前选好可保存复算证明的模式。",
+              "anchor": "#S_VerificationMode",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Review a draw proof",
+                  "text": "Check the mode before the event. For offline verification, select a mode that saves reproducible proofs before drawing.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "抽出の証明を確認",
+                  "text": "イベント前に方式を確認します。オフライン再計算が必要なら抽出前に再計算可能な証明を保存する方式を選びます。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "核验一场抽取",
+              "text": "在“证明演示”中按日期查找该场次，核对完整结果，而不是只看第一位。找不到时先查时间和当时的验证模式。",
+              "anchor": "#S_ProofPlayback",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Review a draw proof",
+                  "text": "In playback, filter by date and review the full result, not just the first entry. If missing, check the date and original mode.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "抽出の証明を確認",
+                  "text": "再生画面で日付を指定し、先頭だけでなく結果全体を確認します。見つからなければ日時と当時の方式を確認します。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "核验一场抽取",
+              "text": "能复算不代表已经收到在线见证回执。需要在线见证时，另查提交状态；待重试时先恢复网络，不要重新抽取。",
+              "anchor": "#S_VerificationMode",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Review a draw proof",
+                  "text": "Offline replay is not an online receipt. Check submission separately. For pending retries, restore connectivity rather than drawing again.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "抽出の証明を確認",
+                  "text": "再計算できてもオンライン証明の受領とは限りません。送信状態を確認し、再試行待ちなら再抽出せず通信を復旧します。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "historyGroups",
+      "title": "晨读与问答分开记",
+      "description": "选择默认记录组并核对归属",
+      "order": 117,
+      "localizations": {
+        "en": {
+          "title": "Separate reading and quiz records",
+          "text": "Choose a default history group and verify the scope"
+        },
+        "ja": {
+          "title": "朝読書と質問の履歴を分ける",
+          "text": "既定の履歴グループと記録先を確認"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.picking.default",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "先选一份默认名单",
+              "text": "在历史记录管理中为名单建好「晨读」和「问答」两个记录组\n在这里选中这份名单，选「随机数」时不显示记录组",
+              "anchor": "#S_DefaultClass",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Select a default list first",
+                  "text": "In History management, create Reading and Q&A record groups for a list. Select that list here. The group selector is hidden when you choose Random numbers.",
+                  "commandLabels": [
+                    "Next"
+                  ]
+                },
+                "ja": {
+                  "title": "既定のリストを選ぶ",
+                  "text": "履歴管理で対象のリストに「朝読書」と「質問」の記録グループを作成し、ここでそのリストを選びます。「乱数」ではグループが表示されません。",
+                  "commandLabels": [
+                    "次へ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "晨读与问答分开记",
+              "text": "切换默认记录组会保存设置。只有默认组或不想改动时可以跳过。",
+              "anchor": "#HistoryGroupSelector",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "ui.selection",
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Separate reading and quiz records",
+                  "text": "Changing the default group saves your selection. Skip if only the default exists or no change is needed.",
+                  "commandLabels": [
+                    "Skip action"
+                  ]
+                },
+                "ja": {
+                  "title": "朝読書と質問の履歴を分ける",
+                  "text": "既定グループの変更は保存されます。既定しかない場合や変更不要ならスキップします。",
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ]
+                }
+              }
+            },
+            {
+              "title": "晨读与问答分开记",
+              "text": "正式抽取前再核对主界面的临时选择。回看记录时同时检查课程和组，切换组不会移动旧记录。",
+              "anchor": "#S_RollCallHistoryGroup",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "title": "Separate reading and quiz records",
+                  "text": "Check the temporary selection in the main window before drawing. Review both course and group later. Switching groups does not move old records.",
+                  "commandLabels": [
+                    "Finish"
+                  ]
+                },
+                "ja": {
+                  "title": "朝読書と質問の履歴を分ける",
+                  "text": "本番前にメイン画面で一時的な選択も確認します。履歴では授業とグループの両方を確認します。切り替えても過去の記録は移動しません。",
+                  "commandLabels": [
+                    "完了"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multiList",
+      "title": "多名单抽取",
+      "description": "用多选配对同学和奖品，调整顺序与筛选范围",
+      "order": 5,
+      "localizations": {
+        "en": {
+          "title": "Draw from multiple lists",
+          "text": "Use Multi-select to pair students with prizes, set the order and check filters"
+        },
+        "ja": {
+          "title": "複数リストで抽選",
+          "text": "複数選択で生徒と景品を組み合わせ、順序と絞り込みを確認します"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "main.rollCall",
+          "host": "MainWindow",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "barrier": true,
+          "gateControls": [
+            "#TutMultiListButton"
+          ],
+          "lines": [
+            {
+              "title": "勾选两份名单",
+              "text": "点「多选」，勾选班级和奖品等至少两份名单\n拖动左侧手柄调整顺序，点「确定」后名单管理也会沿用这个顺序\n名单不足时可以跳过",
+              "anchor": "#TutMultiListButton",
+              "optionalAnchor": true,
+              "highlight": true,
+              "waitEvent": "tut.rollcall.lists",
+              "gateControls": [
+                "#TutMultiListButton"
+              ],
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "跳过操作"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Skip action"
+                  ],
+                  "title": "Check two lists",
+                  "text": "Open Multi-select and check at least two lists, such as a class and prizes. Drag the handles to reorder them. Apply saves the order in List Management too. Skip if you have fewer than two lists."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "操作をスキップ"
+                  ],
+                  "title": "2 つのリストを選ぶ",
+                  "text": "「複数選択」でクラスと景品など 2 つ以上をチェックします。左のハンドルで並べ替え、「決定」を押すと管理画面にも順序が反映されます。リストが足りない場合はスキップできます。"
+                }
+              }
+            },
+            {
+              "title": "数量决定卡片数",
+              "text": "数量设为 2 时，每份名单都要能抽出两项\n分组和性别只筛选第一份勾选的名单，需要筛选同学时请把班级拖到最上方",
+              "anchor": "#TutRollCallCount",
+              "optionalAnchor": true,
+              "highlight": true,
+              "gateControls": [
+                "#TutMultiListButton",
+                "#TutRollCallCount",
+                "#TutRollCallGroup",
+                "#TutRollCallGender"
+              ],
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Next"
+                  ],
+                  "title": "Set the number of cards",
+                  "text": "For 2 cards, each list needs 2 available picks. Group and gender filters apply only to the first checked list. Move the class to the top to filter students."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "次へ"
+                  ],
+                  "title": "カードの枚数を決める",
+                  "text": "2 枚なら各リストから 2 件ずつ抽選できる必要があります。グループと性別の条件は一番上のチェック済みリストだけに適用されます。生徒を絞る場合はクラスを先頭に移動します。"
+                }
+              }
+            },
+            {
+              "title": "一张卡片就是一组",
+              "text": "按勾选顺序，每张卡片各显示一位同学和一件奖品\n本章只设置名单，正式抽取才会记录结果并按库存规则扣减余量",
+              "anchor": "#TutRollCallResult",
+              "optionalAnchor": true,
+              "highlight": true,
+              "gateControls": [],
+              "accentCommand": 0,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                },
+                {
+                  "kind": "jump",
+                  "target": "rollCall/basics",
+                  "label": "继续学抽取"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Finish",
+                    "Learn to draw"
+                  ],
+                  "title": "One pair per card",
+                  "text": "Each card shows one student and one prize in list order. This lesson only sets up the draw. A real draw writes history and uses stock when applicable."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "完了",
+                    "抽選の基本へ"
+                  ],
+                  "title": "カード 1 枚に 1 組",
+                  "text": "選択画面の順で生徒 1 人と景品 1 点が並びます。この章は準備だけです。実際に抽選すると履歴に残り、在庫方式なら残数が減ります。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rosterTools",
+      "title": "名单市场、标签与修改记录",
+      "description": "从市场新建名单，批量调整标签，查找和恢复名单版本",
+      "order": 120,
+      "localizations": {
+        "en": {
+          "title": "List market, tags and change history",
+          "text": "Create a list from the market, update tags in bulk and find earlier versions"
+        },
+        "ja": {
+          "title": "名簿マーケット、タグ、変更履歴",
+          "text": "マーケットからの作成、タグの一括編集、過去のリストの復元を確認します"
+        }
+      },
+      "steps": [
+        {
+          "id": "basics",
+          "page": "settings.listManagement.rollCallList",
+          "host": "SettingsView",
+          "showInCatalog": true,
+          "manualOnly": true,
+          "lines": [
+            {
+              "title": "从名单市场新建",
+              "text": "打开「名单市场」预览内容，选好后再核对名称和抽取方式\n确认新增会生成一份新名单，原来的名单会保留",
+              "anchor": "#TutRosterMarket",
+              "optionalAnchor": true,
+              "highlight": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Next"
+                  ],
+                  "title": "Start from the list market",
+                  "text": "Preview a list in List market. Check the name and draw method before creating it. This adds a new list and keeps your original lists."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "次へ"
+                  ],
+                  "title": "マーケットから作成する",
+                  "text": "「名簿マーケット」で内容を確認します。名前と抽選方法を確認して作成すると、元のリストを残したまま新しいリストが追加されます。"
+                }
+              }
+            },
+            {
+              "title": "一次调整多个标签",
+              "text": "选好名单后点「批量标签」，搜索并勾选要修改的条目\n选择添加或移除，核对实际影响的条目数再确认",
+              "anchor": "#TutRosterTags",
+              "optionalAnchor": true,
+              "highlight": true,
+              "closeDrawer": true,
+              "commands": [
+                {
+                  "kind": "next",
+                  "label": "下一条"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Next"
+                  ],
+                  "title": "Update tags together",
+                  "text": "Select a list and open Bulk tags. Search and check the entries to change. Choose add or remove and review how many entries will change before confirming."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "次へ"
+                  ],
+                  "title": "タグを一括編集する",
+                  "text": "リストを選び「タグの一括編集」で対象を検索してチェックします。追加か削除を選び、変更される件数を確認してから確定します。"
+                }
+              }
+            },
+            {
+              "title": "找回以前的名单",
+              "text": "在「修改记录」中核对时间和变更内容\n恢复旧版本会新增一条版本记录，抽取历史会保留\n这里只需查看，无需恢复",
+              "anchor": "#TutRosterVersions",
+              "optionalAnchor": true,
+              "highlight": true,
+              "closeDrawer": true,
+              "commands": [
+                {
+                  "kind": "stop",
+                  "label": "完成"
+                }
+              ],
+              "localizations": {
+                "en": {
+                  "commandLabels": [
+                    "Finish"
+                  ],
+                  "title": "Find an earlier version",
+                  "text": "Open Change history to check dates and changes. Restoring creates a new version and preserves draw history. You can review the changes without restoring anything."
+                },
+                "ja": {
+                  "commandLabels": [
+                    "完了"
+                  ],
+                  "title": "以前のリストを確認する",
+                  "text": "「変更履歴」で日時と内容を確認します。復元すると新しい版が追加され、抽選履歴は残ります。ここでは確認だけで十分です。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

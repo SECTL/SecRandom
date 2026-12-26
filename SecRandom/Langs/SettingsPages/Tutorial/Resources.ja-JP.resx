@@ -27,7 +27,7 @@
         <value>ガイド記録をリセット</value>
     </data>
     <data name="C_ResetProgress_D" xml:space="preserve">
-        <value>すべてのガイド章の完了記録を消去します。ウェルカムツアーとページの自動ガイドが再び再生されます。</value>
+        <value>完了・学習中・スキップ済みの記録を消して、最初のガイドからやり直します</value>
     </data>
     <data name="C_Reset" xml:space="preserve"><value>リセット</value></data>
     <data name="C_ResetProgress_Done" xml:space="preserve"><value>ガイド記録をリセットしました</value></data>
@@ -35,13 +35,61 @@
         <value>チュートリアル表示モード</value>
     </data>
     <data name="C_DisplayMode_D" xml:space="preserve">
-        <value>すべて表示（既定）：マスコットと内容を表示；内容のみ表示：マスコット画像を非表示にしてテキストのみ表示；無効化：自動再生をオフにします。このページからの手動再生は影響を受けません</value>
+        <value>すべて表示：マスコットとテキストを表示；内容のみ表示：テキストのみ；無効化：自動ガイドを停止、手動再生は可能</value>
     </data>
     <data name="C_DisplayMode_Full" xml:space="preserve"><value>すべて表示</value></data>
     <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>内容のみ表示</value></data>
     <data name="C_DisplayMode_Disabled" xml:space="preserve"><value>チュートリアルを無効化</value></data>
     <data name="M_ResetProgress_Confirm" xml:space="preserve">
-        <value>すべてのガイド章の完了記録を消去し、ウェルカムツアーとページの自動ガイドが再び再生されます。リセットしますか？</value>
+        <value>完了・学習中・スキップ済みを含むすべての学習記録をリセットしますか</value>
     </data>
     <data name="C_Cancel" xml:space="preserve"><value>キャンセル</value></data>
+    <data name="C_Pause" xml:space="preserve"><value>一時停止</value></data>
+    <data name="C_ContinueTask" xml:space="preserve"><value>次のレッスンへ</value></data>
+    <data name="C_Unavailable" xml:space="preserve"><value>この項目は非表示または利用できません。この手順はスキップできます</value></data>
+    <data name="C_Progress" xml:space="preserve"><value>全 {1} 章のうち {0} 章完了</value></data>
+    <data name="C_Completed" xml:space="preserve"><value>完了</value></data>
+    <data name="C_InProgress" xml:space="preserve"><value>学習中</value></data>
+    <data name="C_Skipped" xml:space="preserve"><value>スキップ済み</value></data>
+    <data name="C_New" xml:space="preserve"><value>未学習</value></data>
+    <data name="C_Resume" xml:space="preserve"><value>再開</value></data>
+    <data name="C_Replay" xml:space="preserve"><value>もう一度学ぶ</value></data>
+    <data name="C_ContinueWith" xml:space="preserve"><value>続きから：{0}</value></data>
+    <data name="C_Recommended" xml:space="preserve"><value>おすすめ：{0}</value></data>
+    <data name="C_Tasks" xml:space="preserve"><value>目的別に学ぶ</value></data>
+    <data name="C_Tasks_D" xml:space="preserve"><value>実際の画面で本番データを使うガイドです。本番データを変更せずに試すには、下のサンプル練習を選んでください</value></data>
+    <data name="C_Draw" xml:space="preserve"><value>抽選</value></data>
+    <data name="C_RollCall" xml:space="preserve"><value>メンバーの例</value></data>
+    <data name="C_Lottery" xml:space="preserve"><value>品物の例</value></data>
+    <data name="C_Numbers" xml:space="preserve"><value>乱数</value></data>
+    <data name="C_Quick" xml:space="preserve"><value>クイック抽選</value></data>
+    <data name="C_Snoozed" xml:space="preserve"><value>今日の自動ガイドは一時停止中です</value></data>
+    <data name="C_EndSnooze" xml:space="preserve"><value>一時停止を解除</value></data>
+    <data name="C_Options" xml:space="preserve"><value>表示・リセット・学習リソース</value></data>
+    <data name="C_Search" xml:space="preserve"><value>章・説明・グループを検索</value></data>
+    <data name="C_NoMatches" xml:space="preserve"><value>該当する章がありません。別のキーワードで検索してください</value></data>
+    <data name="C_Practice" xml:space="preserve"><value>サンプル練習</value></data>
+    <data name="C_Practice_D" xml:space="preserve"><value>サンプルのリストや番号で試せます。本番データは変わらず、練習履歴は閉じると消えます</value></data>
+    <data name="C_OpenPractice" xml:space="preserve"><value>練習を始める</value></data>
+    <data name="C_ClosePractice" xml:space="preserve"><value>練習を終える</value></data>
+    <data name="C_CheckColumn" xml:space="preserve"><value>サンプル表で名前の列を選びましょう</value></data>
+    <data name="C_Column" xml:space="preserve"><value>名前の列</value></data>
+    <data name="C_ImportSample" xml:space="preserve"><value>サンプルを取り込む</value></data>
+    <data name="C_WrongColumn" xml:space="preserve"><value>A 列は学籍番号です。名前が入っている B 列を選び直してください</value></data>
+    <data name="C_PracticeRule" xml:space="preserve"><value>毎回 1 件ずつ、重複なしで抽選します。リセットすると練習履歴を残したまま、全件から再び抽選できます</value></data>
+    <data name="C_Remaining" xml:space="preserve"><value>この回の残り：{0} / {1}</value></data>
+    <data name="C_Exhausted" xml:space="preserve"><value>全件を抽選しました。リセットして再開できます</value></data>
+    <data name="C_Ready" xml:space="preserve"><value>準備完了</value></data>
+    <data name="C_DrawOne" xml:space="preserve"><value>1 件抽選</value></data>
+    <data name="C_ResetRound" xml:space="preserve"><value>この回をリセット</value></data>
+    <data name="C_PracticeHistory" xml:space="preserve"><value>練習履歴・直近 6 回</value></data>
+    <data name="C_NoHistory" xml:space="preserve"><value>まだ抽選していません</value></data>
+    <data name="C_Name1" xml:space="preserve"><value>はる</value></data>
+    <data name="C_Name2" xml:space="preserve"><value>あおい</value></data>
+    <data name="C_Name3" xml:space="preserve"><value>ひかり</value></data>
+    <data name="C_Name4" xml:space="preserve"><value>そら</value></data>
+    <data name="C_Prize1" xml:space="preserve"><value>ノート</value></data>
+    <data name="C_Prize2" xml:space="preserve"><value>鉛筆</value></data>
+    <data name="C_Prize3" xml:space="preserve"><value>しおり</value></data>
+    <data name="C_Prize4" xml:space="preserve"><value>シール</value></data>
 </root>

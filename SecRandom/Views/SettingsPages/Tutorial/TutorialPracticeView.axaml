@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Tutorial"
+             xmlns:local="using:SecRandom.Views.SettingsPages.Tutorial"
+             x:Class="SecRandom.Views.SettingsPages.Tutorial.TutorialPracticeView"
+             x:DataType="local:TutorialPracticeView">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer MaxHeight="440" MaxWidth="420" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12">
+            <TextBlock Classes="hint" Text="{x:Static lr:Resources.C_Practice_D}" />
+            <ComboBox x:Name="ModePicker" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{x:Static lr:Resources.C_Practice}">
+                <ComboBoxItem Content="{x:Static lr:Resources.C_RollCall}" />
+                <ComboBoxItem Content="{x:Static lr:Resources.C_Lottery}" />
+                <ComboBoxItem Content="{x:Static lr:Resources.C_Numbers}" />
+            </ComboBox>
+            <StackPanel x:Name="MappingPanel" Spacing="8">
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{x:Static lr:Resources.C_CheckColumn}" />
+                <Border CornerRadius="6" Padding="12,8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                        <TextBlock Text="A" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="B" FontWeight="SemiBold" />
+                        <TextBlock x:Name="SampleIds" Grid.Row="1" />
+                        <TextBlock x:Name="SampleNames" Grid.Row="1" Grid.Column="1" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox x:Name="ColumnPicker" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="{x:Static lr:Resources.C_Column}"
+                              PlaceholderText="{x:Static lr:Resources.C_Column}">
+                        <ComboBoxItem Content="A" />
+                        <ComboBoxItem Content="B" />
+                    </ComboBox>
+                    <Button Grid.Column="1" Content="{x:Static lr:Resources.C_ImportSample}" Click="Import_OnClick" />
+                </Grid>
+                <TextBlock x:Name="MappingHint" IsVisible="False" Classes="hint" Text="{x:Static lr:Resources.C_WrongColumn}" />
+            </StackPanel>
+            <StackPanel x:Name="DrawPanel" Spacing="10" IsVisible="False">
+                <TextBlock Classes="hint" Text="{x:Static lr:Resources.C_PracticeRule}" />
+                <TextBlock x:Name="RemainingLabel" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="Candidates" TextWrapping="Wrap" />
+                <Border Padding="16" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    <TextBlock x:Name="Result" Theme="{StaticResource SubtitleTextBlockStyle}"
+                               HorizontalAlignment="Center" TextWrapping="Wrap" />
+                </Border>
+                <WrapPanel>
+                    <Button x:Name="DrawButton" Classes="accent" Content="{x:Static lr:Resources.C_DrawOne}"
+                            Margin="0,0,8,4" Click="Draw_OnClick" />
+                    <Button x:Name="ResetButton" Content="{x:Static lr:Resources.C_ResetRound}"
+                            Margin="0,0,0,4" Click="Reset_OnClick" />
+                </WrapPanel>
+                <TextBlock Text="{x:Static lr:Resources.C_PracticeHistory}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="History" Classes="hint" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

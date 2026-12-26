@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 /.plans
 /.workbuddy
 /.head-verify
+
+# 「黎悠」人设提示词与教程写作素材：仅本地保留，不随仓库分发
+/docs/tutorials/
+/output
