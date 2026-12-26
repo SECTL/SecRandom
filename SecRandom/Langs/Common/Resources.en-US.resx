@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -62,7 +62,7 @@
         <value>Video Tutorials</value>
     </data>
     <data name="Feat_RollCall" xml:space="preserve">
-        <value>Roll Call</value>
+        <value>Draw</value>
     </data>
     <data name="Feat_QuickDraw" xml:space="preserve">
         <value>Quick Draw</value>
@@ -88,7 +88,7 @@
 Data directory: {0}
 Error: {1}
 
-Check that directory's permissions, or pass --data-root to use another location.</value></data>
+Check that directory's permissions, or pass --data-root to use another location</value></data>
     <data name="M_PortableDataDirectoryUnavailableTitle" xml:space="preserve">
         <value>Portable Data Directory Is Not Writable</value>
     </data>
@@ -122,13 +122,13 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>Notification Settings</value>
     </data>
     <data name="Settings_RollCallNotification" xml:space="preserve">
-        <value>Picking Notification Settings</value>
+        <value>Draw Notification Settings</value>
     </data>
     <data name="Settings_QuickDrawNotification" xml:space="preserve">
         <value>Quick Pick Notification Settings</value>
     </data>
     <data name="Settings_LotteryNotification" xml:space="preserve">
-        <value>Lottery Notification Settings</value>
+        <value>Draw Notification Settings</value>
     </data>
     <data name="Settings_Security" xml:space="preserve">
         <value>Security Settings</value>
@@ -143,10 +143,10 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>History</value>
     </data>
     <data name="Feat_RollCallHistory" xml:space="preserve">
-        <value>Roll Call History</value>
+        <value>Draw History</value>
     </data>
     <data name="Feat_LotteryHistory" xml:space="preserve">
-        <value>Lottery History</value>
+        <value>Draw History</value>
     </data>
     <data name="Settings_HistoryManagement" xml:space="preserve">
         <value>History Management</value>
@@ -155,7 +155,7 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>Update Settings</value>
     </data>
     <data name="Feat_Lottery" xml:space="preserve">
-        <value>Lottery</value>
+        <value>Draw</value>
     </data>
     <data name="Menu_OpenSettings" xml:space="preserve">
         <value>Open Settings</value>
@@ -224,4 +224,16 @@ Move the entire portable package to a writable location, or adjust the directory
     <data name="Guide_BarrierSkip" xml:space="preserve">
         <value>Skip tutorial</value>
     </data>
+    <data name="C_MarketAll" xml:space="preserve"><value>All</value></data>
+    <data name="C_MarketCompatible" xml:space="preserve"><value>Compatible</value></data>
+    <data name="C_MarketFilter" xml:space="preserve"><value>Filter</value></data>
+    <data name="C_MarketRetry" xml:space="preserve"><value>Retry</value></data>
+    <data name="C_MarketStats" xml:space="preserve"><value>{0}  ·  {1} downloads  ·  Requires {2}+</value></data>
+    <data name="C_MarketUpgrade" xml:space="preserve"><value>Update SecRandom</value></data>
+    <data name="C_MarketGetting" xml:space="preserve"><value>Downloading {0}</value></data>
+    <data name="C_MarketAccess" xml:space="preserve"><value>Market unavailable. Check your connection or use an official build with access keys.</value></data>
+    <data name="C_MarketSearchPacks" xml:space="preserve"><value>Search names or descriptions</value></data>
+    <data name="C_MarketInstalled" xml:space="preserve"><value>Installed</value></data>
+    <data name="C_MarketAvailable" xml:space="preserve"><value>Not installed</value></data>
+    <data name="C_MarketNoPacks" xml:space="preserve"><value>No matching packs</value></data>
 </root>

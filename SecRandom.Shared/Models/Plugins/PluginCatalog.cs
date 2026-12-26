@@ -12,7 +12,7 @@ public sealed class PluginIndexDocument
 }
 
 /// <summary>
-///     One plugin-market entry. <see cref="DownloadUrl"/> points at the plugin author's release asset;
+///     One plugin-market entry. <see cref="DownloadUrl"/> points at the official site mirror;
 ///     <see cref="Sha256"/> is verified by the client before staging. <see cref="ApiVersion"/> and
 ///     <see cref="MinimumHostVersion"/> drive compatibility gating.
 /// </summary>
@@ -25,6 +25,7 @@ public sealed class PluginCatalogEntry
     public string Version { get; set; } = string.Empty;
     public string ApiVersion { get; set; } = string.Empty;
     public string MinimumHostVersion { get; set; } = string.Empty;
+    public string[] SupportedPlatforms { get; set; } = [];
     public string DownloadUrl { get; set; } = string.Empty;
     public string Sha256 { get; set; } = string.Empty;
     public long Size { get; set; }

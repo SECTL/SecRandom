@@ -10,6 +10,10 @@
         <SyncApiKey Condition="'$(SyncApiKey)' == ''">$(SECRANDOM_SYNC_API_KEY)</SyncApiKey>
         <VerifyApiKey Condition="'$(VerifyApiKey)' == ''">$(SECRANDOM_VERIFY_API_KEY)</VerifyApiKey>
         <OfflineQrApiKey Condition="'$(OfflineQrApiKey)' == ''">$(SECRANDOM_OFFLINE_QR_API_KEY)</OfflineQrApiKey>
+        <RosterMarketKey Condition="'$(RosterMarketKey)' == ''">$(SECRANDOM_ROSTER_MARKET_KEY)</RosterMarketKey>
+        <PluginMarketApiKey Condition="'$(PluginMarketApiKey)' == ''">$(SECRANDOM_PLUGIN_MARKET_API_KEY)</PluginMarketApiKey>
+        <AnimationMarketApiKey Condition="'$(AnimationMarketApiKey)' == ''">$(SECRANDOM_ANIMATION_MARKET_API_KEY)</AnimationMarketApiKey>
+        <AnimationMarketKey Condition="'$(AnimationMarketKey)' == ''">$(SECRANDOM_ANIMATION_MARKET_KEY)</AnimationMarketKey>
         <!-- These views are created with DI/state constructors and load AXAML into an existing instance. -->
         <NoWarn>$(NoWarn);AVLN3001</NoWarn>
     </PropertyGroup>
@@ -665,7 +669,7 @@
 
     <Target Name="GenerateSecRandomApiKeyMetadata" BeforeTargets="CoreCompile">
         <ReadLinesFromFile File="$(MSBuildProjectDirectory)/../.env"
-                           Condition="'$(SkipSecRandomApiKeyEnvFile)' != 'true' and Exists('$(MSBuildProjectDirectory)/../.env') and ('$(SyncApiKey)' == '' or '$(VerifyApiKey)' == '' or '$(OfflineQrApiKey)' == '')">
+                           Condition="'$(SkipSecRandomApiKeyEnvFile)' != 'true' and Exists('$(MSBuildProjectDirectory)/../.env') and ('$(SyncApiKey)' == '' or '$(VerifyApiKey)' == '' or '$(OfflineQrApiKey)' == '' or '$(RosterMarketKey)' == '' or '$(PluginMarketApiKey)' == '' or '$(AnimationMarketApiKey)' == '' or '$(AnimationMarketKey)' == '')">
             <Output TaskParameter="Lines" ItemName="_SecRandomApiEnvLine" />
         </ReadLinesFromFile>
         <ItemGroup>
@@ -675,6 +679,14 @@
                 Condition="'$(VerifyApiKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_VERIFY_API_KEY='))" />
             <_SecRandomOfflineQrApiKeyLine Include="@(_SecRandomApiEnvLine)"
                 Condition="'$(OfflineQrApiKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_OFFLINE_QR_API_KEY='))" />
+            <_SecRandomRosterMarketKeyLine Include="@(_SecRandomApiEnvLine)"
+                Condition="'$(RosterMarketKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_ROSTER_MARKET_KEY='))" />
+            <_SecRandomPluginMarketApiKeyLine Include="@(_SecRandomApiEnvLine)"
+                Condition="'$(PluginMarketApiKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_PLUGIN_MARKET_API_KEY='))" />
+            <_SecRandomAnimationMarketApiKeyLine Include="@(_SecRandomApiEnvLine)"
+                Condition="'$(AnimationMarketApiKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_ANIMATION_MARKET_API_KEY='))" />
+            <_SecRandomAnimationMarketKeyLine Include="@(_SecRandomApiEnvLine)"
+                Condition="'$(AnimationMarketKey)' == '' and $([System.String]::Copy('%(Identity)').StartsWith('SECRANDOM_ANIMATION_MARKET_KEY='))" />
         </ItemGroup>
         <PropertyGroup Condition="'$(SyncApiKey)' == '' and '@(_SecRandomSyncApiKeyLine)' != ''">
             <_SecRandomSyncApiKeyAssignment>@(_SecRandomSyncApiKeyLine)</_SecRandomSyncApiKeyAssignment>
@@ -688,11 +700,35 @@
             <_SecRandomOfflineQrApiKeyAssignment>@(_SecRandomOfflineQrApiKeyLine)</_SecRandomOfflineQrApiKeyAssignment>
             <OfflineQrApiKey>$([System.String]::Copy('$(_SecRandomOfflineQrApiKeyAssignment)').Replace('SECRANDOM_OFFLINE_QR_API_KEY=', ''))</OfflineQrApiKey>
         </PropertyGroup>
+        <PropertyGroup Condition="'$(RosterMarketKey)' == '' and '@(_SecRandomRosterMarketKeyLine)' != ''">
+            <_SecRandomRosterMarketKeyAssignment>@(_SecRandomRosterMarketKeyLine)</_SecRandomRosterMarketKeyAssignment>
+            <RosterMarketKey>$([System.String]::Copy('$(_SecRandomRosterMarketKeyAssignment)').Replace('SECRANDOM_ROSTER_MARKET_KEY=', ''))</RosterMarketKey>
+        </PropertyGroup>
+        <PropertyGroup Condition="'$(PluginMarketApiKey)' == '' and '@(_SecRandomPluginMarketApiKeyLine)' != ''">
+            <_SecRandomPluginMarketApiKeyAssignment>@(_SecRandomPluginMarketApiKeyLine)</_SecRandomPluginMarketApiKeyAssignment>
+            <PluginMarketApiKey>$([System.String]::Copy('$(_SecRandomPluginMarketApiKeyAssignment)').Replace('SECRANDOM_PLUGIN_MARKET_API_KEY=', ''))</PluginMarketApiKey>
+        </PropertyGroup>
+        <PropertyGroup Condition="'$(AnimationMarketApiKey)' == '' and '@(_SecRandomAnimationMarketApiKeyLine)' != ''">
+            <_SecRandomAnimationMarketApiKeyAssignment>@(_SecRandomAnimationMarketApiKeyLine)</_SecRandomAnimationMarketApiKeyAssignment>
+            <AnimationMarketApiKey>$([System.String]::Copy('$(_SecRandomAnimationMarketApiKeyAssignment)').Replace('SECRANDOM_ANIMATION_MARKET_API_KEY=', ''))</AnimationMarketApiKey>
+        </PropertyGroup>
+        <PropertyGroup Condition="'$(AnimationMarketKey)' == '' and '@(_SecRandomAnimationMarketKeyLine)' != ''">
+            <_SecRandomAnimationMarketKeyAssignment>@(_SecRandomAnimationMarketKeyLine)</_SecRandomAnimationMarketKeyAssignment>
+            <AnimationMarketKey>$([System.String]::Copy('$(_SecRandomAnimationMarketKeyAssignment)').Replace('SECRANDOM_ANIMATION_MARKET_KEY=', ''))</AnimationMarketKey>
+        </PropertyGroup>
+        <Error Condition="'$(RosterMarketKey)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(RosterMarketKey)', '^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$'))"
+               Text="SECRANDOM_ROSTER_MARKET_KEY must encode 32 bytes in unpadded base64url." />
+        <Error Condition="'$(PluginMarketApiKey)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PluginMarketApiKey)', '^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$'))"
+               Text="SECRANDOM_PLUGIN_MARKET_API_KEY must encode 32 bytes in unpadded base64url." />
+        <Error Condition="'$(AnimationMarketApiKey)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AnimationMarketApiKey)', '^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$'))"
+               Text="SECRANDOM_ANIMATION_MARKET_API_KEY must encode 32 bytes in unpadded base64url." />
+        <Error Condition="'$(AnimationMarketKey)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(AnimationMarketKey)', '^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$'))"
+               Text="SECRANDOM_ANIMATION_MARKET_KEY must encode 32 bytes in unpadded base64url." />
         <PropertyGroup>
             <_SecRandomApiKeyMetadataPath>$(IntermediateOutputPath)SecRandomApiKeyMetadata.g.cs</_SecRandomApiKeyMetadataPath>
         </PropertyGroup>
         <WriteLinesToFile File="$(_SecRandomApiKeyMetadataPath)"
-                          Lines="[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomSyncApiKey&quot;, &quot;$(SyncApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomVerifyApiKey&quot;, &quot;$(VerifyApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomOfflineQrApiKey&quot;, &quot;$(OfflineQrApiKey)&quot;)]"
+                          Lines="[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomSyncApiKey&quot;, &quot;$(SyncApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomVerifyApiKey&quot;, &quot;$(VerifyApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomOfflineQrApiKey&quot;, &quot;$(OfflineQrApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomRosterMarketKey&quot;, &quot;$(RosterMarketKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomPluginMarketApiKey&quot;, &quot;$(PluginMarketApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomAnimationMarketApiKey&quot;, &quot;$(AnimationMarketApiKey)&quot;)]&#xA;[assembly: System.Reflection.AssemblyMetadataAttribute(&quot;SecRandomAnimationMarketKey&quot;, &quot;$(AnimationMarketKey)&quot;)]"
                           Overwrite="true" />
         <ItemGroup>
             <Compile Include="$(_SecRandomApiKeyMetadataPath)" />

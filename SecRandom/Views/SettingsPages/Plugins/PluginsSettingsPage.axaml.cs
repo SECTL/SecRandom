@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -252,8 +253,7 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
         {
             var package = PluginManager.ReadLocalPackage(packagePath);
             var manifest = package.Manifest;
-            var details = FormatPluginDetails(manifest.Name, manifest.Id, manifest.Version, manifest.Author);
-            if (!await ConfirmInstallAsync(details, LR.M_InstallLocalSource))
+            if (!await ConfirmInstallAsync(PluginInstallRequest.FromManifest(manifest)))
                 return;
 
             package.Stage();
@@ -302,20 +302,18 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
 
     private async void MarketActionButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (SelectedItem is not PluginMarketItem { Entry: { } entry } || _isMarketRefreshing)
+        if (SelectedItem is not PluginMarketItem { CanInstall: true, Entry: { } entry } || _isMarketRefreshing)
             return;
 
         try
         {
             var plan = _marketService.ResolveInstallPlan(entry);
-            var details = FormatPluginDetails(entry.Name, entry.Id, entry.Version, entry.Author);
-            if (plan.HasDependencies)
-            {
-                details += Environment.NewLine + Environment.NewLine + LR.M_InstallDependencyList + Environment.NewLine
-                    + string.Join(Environment.NewLine, plan.Entries.Take(plan.Entries.Count - 1)
-                        .Select(dependency => FormatPluginDetails(dependency.Name, dependency.Id, dependency.Version, dependency.Author)));
-            }
-            var confirmed = await ConfirmInstallAsync(details, LR.M_InstallMarketSource);
+            var dependencies = plan.Entries.Take(plan.Entries.Count - 1)
+                .Select(dependency => PluginInstallRequest.Single(
+                    dependency.Name, dependency.Id, dependency.Version, dependency.Author, true))
+                .ToArray();
+            var request = new PluginInstallRequest(entry.Name, entry.Id, entry.Version, entry.Author, true, dependencies);
+            var confirmed = await ConfirmInstallAsync(request);
             if (!confirmed)
                 return;
 
@@ -333,27 +331,16 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
         }
     }
 
-    private static string FormatPluginDetails(string name, string id, string version, string author)
-    {
-        static string ValueOrUnknown(string value) => string.IsNullOrWhiteSpace(value) ? LR.C_Unknown : value;
-        return string.Format(LR.M_InstallPluginDetails,
-            ValueOrUnknown(string.IsNullOrWhiteSpace(name) ? id : name), ValueOrUnknown(id),
-            ValueOrUnknown(version), ValueOrUnknown(author));
-    }
-
-    private async Task<bool> ConfirmInstallAsync(string details, string source)
+    private async Task<bool> ConfirmInstallAsync(PluginInstallRequest request)
     {
         var result = await new FAContentDialog
         {
             Title = LR.M_InstallConfirmTitle,
             Content = new ScrollViewer
             {
-                MaxHeight = 360,
-                Content = new TextBlock
-                {
-                    Text = string.Join(Environment.NewLine + Environment.NewLine, details, source, LR.M_InstallSecurityWarning),
-                    TextWrapping = TextWrapping.Wrap
-                }
+                MaxHeight = 540,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new PluginInstallConfirmView(request)
             },
             PrimaryButtonText = LR.C_ConfirmInstall,
             CloseButtonText = SecRandom.Langs.SettingsView.Resources.C_Cancel,
@@ -572,7 +559,7 @@ public sealed class PluginMarketItem : PluginListItemBase
     public bool IsInstalled { get; private init; }
     public bool HasUpdate { get; private init; }
     public bool IsCompatible { get; private init; }
-    public bool CanInstall => !IsInstalled && IsCompatible;
+    public bool CanInstall => (!IsInstalled || HasUpdate) && IsCompatible;
     public string ApiVersion { get; private init; } = string.Empty;
     public string DependencyText { get; private init; } = string.Empty;
     public string ReadmeText { get; private init; } = string.Empty;

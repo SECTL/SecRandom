@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Packages a SecRandom plugin as an .srpx file, computes its SHA-256, and generates the
-    plugins/<id>.yaml metadata for a SecRandom-PluginIndex contribution PR.
+    Computes an existing SecRandom .srpx package digest and writes optional YAML metadata
+    for independent distribution.
 
 .DESCRIPTION
     Build the plugin first (with CreateSrpx=true), then run this script against the produced .srpx.
@@ -11,9 +11,9 @@
       2. .\publish-plugin.ps1 -SrpxPath .\srpx\My.Plugin.srpx -RepoOwner MyGitHub -RepoName my-plugin-repo
       3. Create a GitHub release in my-plugin-repo with the .srpx asset and a release note that
          embeds the SHA-256 block (printed by this script).
-      4. Fork SECTL/SecRandom-PluginIndex, add plugins/<id>.yaml, open a PR.
+      4. Include the supported platforms, minimum host version and matching source code.
 
-    The release note SHA-256 block must be:
+    The official website curates releases separately. The optional digest block is:
         <!-- SECRANDOM_SHA256: <hex> -->
 #>
 [CmdletBinding()]
@@ -44,7 +44,7 @@ if ([IO.Path]::GetExtension($srpxFullPath) -ne '.srpx') {
     throw 'The selected file is not a .srpx package.'
 }
 
-# SHA-256 of the package (used for the release-note block that the index workflow parses).
+# SHA-256 of the package for the release notes.
 $sha256 = (Get-FileHash -LiteralPath $srpxFullPath -Algorithm SHA256).Hash.ToLowerInvariant()
 
 # Read manifest.yml from inside the package (ZIP).
@@ -96,7 +96,7 @@ foreach ($line in $manifestText -split "`n") {
     }
 }
 
-# Build the plugins/<id>.yaml content.
+# Build the standalone <id>.yaml metadata.
 $shaBlock = "<!-- SECRANDOM_SHA256: $sha256 -->"
 $lines = [System.Collections.Generic.List[string]]::new()
 [void]$lines.Add('id: ' + $pluginId)
@@ -129,5 +129,5 @@ Write-Host ''
 Write-Host '1. Create a GitHub release in ' $RepoOwner '/' $RepoName ' with tag v'$pluginVersion '.'
 Write-Host '   Upload the .srpx asset and include this block in the release note:'
 Write-Host '   ' $shaBlock
-Write-Host '2. Fork SECTL/SecRandom-PluginIndex, add ' $yamlPath ' under plugins/, and open a PR.'
-Write-Host '   The index CI rebuilds and signs index.json automatically.'
+Write-Host '2. Include the supported platforms, minimum host version and matching source code.'
+Write-Host '   Official market listings are maintained separately on the SecRandom website.'

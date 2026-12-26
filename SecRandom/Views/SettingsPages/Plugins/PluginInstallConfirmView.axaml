@@ -1,0 +1,184 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Plugins"
+             xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             mc:Ignorable="d"
+             d:DesignWidth="480"
+             x:Class="SecRandom.Views.SettingsPages.Plugins.PluginInstallConfirmView"
+             x:DataType="local:PluginInstallConfirmView">
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="480" Spacing="12">
+        <!-- 插件标识卡：名称、标识与版本作者胶囊 -->
+        <Border Classes="card" Padding="16,14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="48" Height="48" CornerRadius="6" VerticalAlignment="Top"
+                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                    <sr:FluentIcon Glyph="{sr:Fi PuzzlePieceFilled}"
+                                   FontSize="24"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{Binding PluginName}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PluginId}"
+                               Classes="caption"
+                               TextWrapping="Wrap" />
+
+                    <WrapPanel Margin="0,6,0,0">
+                        <Border Classes="chip">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding VersionLabel}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{Binding VersionValue}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="chip">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding AuthorLabel}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{Binding AuthorValue}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 来源：本地文件为提醒色，市场为信息色 -->
+        <fa:FAInfoBar IsOpen="True"
+                      IsClosable="False"
+                      Severity="{Binding SourceSeverity}"
+                      Title="{Binding SourceTitle}"
+                      Message="{Binding SourceDescription}" />
+
+        <!-- 依赖：仅在市场安装解析出依赖时出现 -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasDependencies}">
+            <TextBlock Text="{Binding DependencyHeader}" FontWeight="SemiBold" />
+            <Border Classes="card" Padding="12,10">
+                <ItemsControl ItemsSource="{Binding Dependencies}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:PluginInstallDependencyRow">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="8"
+                                  Margin="0,3">
+                                <Border Width="4"
+                                        Height="4"
+                                        CornerRadius="2"
+                                        VerticalAlignment="Top"
+                                        Margin="0,7,0,0"
+                                        Background="{DynamicResource TextFillColorTertiaryBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding Name}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Meta}"
+                                               Classes="caption"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </StackPanel>
+
+        <!-- 声明权限：本地包清单直接可读 -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasPermissions}">
+            <TextBlock Text="{Binding PermissionsHeader}" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Permissions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:PluginPermissionChip">
+                        <Border Classes="chip">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding PermissionsHint}" Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- 安全提示：整块描红，风险句加重 -->
+        <Border CornerRadius="4"
+                ClipToBounds="True"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource SystemFillColorCriticalBrush}">
+            <Grid>
+                <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.10" />
+
+                <Grid ColumnDefinitions="4,*">
+                    <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.85" />
+
+                    <StackPanel Grid.Column="1" Margin="16,14" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi ShieldErrorFilled}"
+                                           FontSize="16"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SecurityTitle}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SecurityRisk}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                   TextWrapping="Wrap" />
+
+                        <TextBlock Text="{Binding SecurityAdvice}" TextWrapping="Wrap" />
+
+                        <Border Height="1"
+                                Opacity="0.4"
+                                Background="{DynamicResource SystemFillColorCriticalBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi ClockFilled}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SecurityLoadHint}"
+                                       Classes="caption"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

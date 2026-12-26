@@ -1,5 +1,4 @@
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,7 +8,8 @@ using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
 using SecRandom.Core;
 using SecRandom.PluginSdk;
-using SecRandom.Shared;
+using SecRandom.Services.Configuration;
+using SecRandom.Services.Updates;
 using SecRandom.Shared.Models.Plugins;
 using SR = SecRandom.Langs.SettingsPages.Plugins.Overview.Resources;
 
@@ -27,7 +27,7 @@ public sealed record PluginMarketInstallPlan(
 
 /// <summary>
 ///     Client for the signed SecRandom plugin market. The index is Ed25519-signed as a whole (including
-///     each entry's SHA-256), downloaded mirror-first with a GitHub fallback, then every package is
+///     each entry's SHA-256), downloaded from the official site, then every package is
 ///     SHA-256-verified before it is staged. Dependencies are resolved in topological order.
 /// </summary>
 public sealed class PluginMarketService(
@@ -35,14 +35,12 @@ public sealed class PluginMarketService(
     HttpClient httpClient,
     IPluginManager pluginManager)
 {
-    public const string IndexReleaseTag = "generated";
-    private const string IndexRepository = "SECTL/SecRandom-PluginIndex";
+    private const string Origin = MarketCatalog.Root + "plugins/";
     private const string IndexFileName = "index.json";
     private const string SignatureFileName = "index.json.sig";
     private const int MaxIndexBytes = 4 * 1024 * 1024;
     private const int MaxSignatureBytes = 64;
     private const int MaxPackageBytes = 64 * 1024 * 1024;
-    private static readonly Uri GitHubMirrorPrefix = new("https://ghproxy.sectl.cn/");
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -51,7 +49,7 @@ public sealed class PluginMarketService(
     public bool IsBusy { get; private set; }
 
     /// <summary>
-    ///     Refreshes the market index. Fetches mirror-first with a GitHub fallback, verifies the Ed25519
+    ///     Refreshes the market index. Fetches the site catalog, verifies the Ed25519
     ///     signature over the raw index bytes, then replaces <see cref="Entries"/>.
     /// </summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
@@ -69,11 +67,10 @@ public sealed class PluginMarketService(
                 || document.Plugins is null)
                 throw new InvalidDataException(SR.M_IndexInvalid);
 
-            Entries = document.Plugins
-                .Where(entry => !string.IsNullOrWhiteSpace(entry.Id))
-                .GroupBy(entry => entry.Id, StringComparer.Ordinal)
-                .Select(group => group.First())
-                .ToArray();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (document.Plugins.Any(entry => entry == null || !IsOfficialPackage(entry) || !ids.Add(entry.Id)))
+                throw new InvalidDataException(SR.M_IndexInvalid);
+            Entries = document.Plugins.ToArray();
             logger.LogInformation("Plugin market refreshed: {Count} entries.", Entries.Count);
         }
         catch (OperationCanceledException)
@@ -138,6 +135,9 @@ public sealed class PluginMarketService(
     {
         ArgumentNullException.ThrowIfNull(plan);
 
+        if (plan.Entries.Any(entry => !Entries.Contains(entry) || !IsCompatible(entry, GlobalConstants.Version)))
+            throw new InvalidDataException(SR.C_Incompatible);
+
         foreach (var entry in plan.Entries)
         {
             var packagePath = await DownloadPackageAsync(entry, cancellationToken).ConfigureAwait(false);
@@ -163,6 +163,14 @@ public sealed class PluginMarketService(
     /// </summary>
     public static bool IsCompatible(PluginCatalogEntry entry, string currentVersion)
     {
+        if (entry.SupportedPlatforms.Length > 0 && !entry.SupportedPlatforms.Any(platform => platform switch
+            {
+                "windows" => OperatingSystem.IsWindowsVersionAtLeast(10),
+                "linux" => OperatingSystem.IsLinux(),
+                "macos" => OperatingSystem.IsMacOS(),
+                _ => false
+            })) return false;
+
         if (!Version.TryParse(entry.ApiVersion, out var apiVersion)
             || apiVersion.Major < PluginApiVersions.Current.Major)
             return false;
@@ -193,45 +201,50 @@ public sealed class PluginMarketService(
 
     private async Task<(byte[] Index, byte[] Signature)> DownloadIndexAsync(CancellationToken cancellationToken)
     {
-        var indexBytes = await DownloadWithFallbackAsync(
-            $"{IndexRepository}/releases/download/{IndexReleaseTag}/{IndexFileName}",
-            MaxIndexBytes, cancellationToken).ConfigureAwait(false);
-        var signatureBytes = await DownloadWithFallbackAsync(
-            $"{IndexRepository}/releases/download/{IndexReleaseTag}/{SignatureFileName}",
-            MaxSignatureBytes, cancellationToken).ConfigureAwait(false);
-        return (indexBytes, signatureBytes);
+        var index = await DownloadAsync(IndexFileName, MaxIndexBytes, cancellationToken).ConfigureAwait(false);
+        var signature = await DownloadAsync(SignatureFileName, MaxSignatureBytes, cancellationToken).ConfigureAwait(false);
+        return (index, signature);
     }
 
-    private async Task<byte[]> DownloadWithFallbackAsync(string resource, int maxBytes, CancellationToken cancellationToken)
+    internal static bool IsOfficialPackage(PluginCatalogEntry entry) =>
+        entry.Id != null && System.Text.RegularExpressions.Regex.IsMatch(entry.Id, @"\A[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\z") &&
+        entry.DownloadUrl == Origin + entry.Id + ".srpx" && entry.Size is > 0 and <= MaxPackageBytes &&
+        entry.Sha256 is { Length: 64 } && entry.Sha256.All(char.IsAsciiHexDigit) &&
+        entry.SupportedPlatforms != null && entry.Dependencies != null &&
+        (string.IsNullOrEmpty(entry.MinimumHostVersion) || TryParseHostVersion(entry.MinimumHostVersion, out _));
+
+    private async Task<byte[]> DownloadAsync(string file, int limit, CancellationToken cancellationToken)
     {
-        var direct = resource.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-            || resource.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? new Uri(resource)
-            : new Uri($"https://github.com/{resource}");
-        var mirror = new Uri($"{GitHubMirrorPrefix}{direct.AbsoluteUri}");
-        try
-        {
-            return await SecRandom.Services.Updates.BoundedContentReader.GetAsync(httpClient, mirror, maxBytes, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception mirrorException) when (mirrorException is not OperationCanceledException)
-        {
-            logger.LogDebug("Plugin market mirror failed; falling back to GitHub: {Url}", direct);
-            return await SecRandom.Services.Updates.BoundedContentReader.GetAsync(httpClient, direct, maxBytes, cancellationToken).ConfigureAwait(false);
-        }
+        using var request = new HttpRequestMessage(HttpMethod.Get, Origin + file);
+        request.Headers.Add("X-SecRandom-Api-Key", ApiEndpointKeys.PluginMarketApi ??
+            throw new InvalidOperationException(Langs.Common.Resources.C_MarketAccess));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        return await BoundedContentReader.ReadAsync(response.Content, limit, timeout.Token).ConfigureAwait(false);
     }
 
     private async Task<string> DownloadPackageAsync(PluginCatalogEntry entry, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(entry.DownloadUrl))
-            throw new InvalidDataException(string.Format(SR.M_DownloadUrlMissing, entry.Id));
-
-        var bytes = await DownloadWithFallbackAsync(entry.DownloadUrl, MaxPackageBytes, cancellationToken).ConfigureAwait(false);
+        if (!IsOfficialPackage(entry)) throw new InvalidDataException(SR.M_IndexInvalid);
+        var bytes = await DownloadAsync(entry.Id + ".srpx", (int)entry.Size, cancellationToken).ConfigureAwait(false);
+        if (bytes.Length != entry.Size) throw new InvalidDataException(SR.M_InvalidPluginPackage);
 
         var tempDirectory = Path.Combine(Path.GetTempPath(), "SecRandomPluginMarket");
         Directory.CreateDirectory(tempDirectory);
         var packagePath = Path.Combine(tempDirectory, $"{entry.Id}-{Guid.NewGuid():N}.srpx");
-        await File.WriteAllBytesAsync(packagePath, bytes, cancellationToken).ConfigureAwait(false);
-        return packagePath;
+        try
+        {
+            await File.WriteAllBytesAsync(packagePath, bytes, cancellationToken).ConfigureAwait(false);
+            return packagePath;
+        }
+        catch
+        {
+            File.Delete(packagePath);
+            throw;
+        }
     }
 
     private static void VerifyPackageHash(string packagePath, string expectedSha256)

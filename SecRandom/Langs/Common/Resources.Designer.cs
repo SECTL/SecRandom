@@ -636,5 +636,17 @@ namespace SecRandom.Langs.Common {
                 return ResourceManager.GetString("Settings_Voice", resourceCulture);
             }
         }
+        public static string C_MarketAll => ResourceManager.GetString("C_MarketAll", resourceCulture);
+        public static string C_MarketCompatible => ResourceManager.GetString("C_MarketCompatible", resourceCulture);
+        public static string C_MarketFilter => ResourceManager.GetString("C_MarketFilter", resourceCulture);
+        public static string C_MarketRetry => ResourceManager.GetString("C_MarketRetry", resourceCulture);
+        public static string C_MarketStats => ResourceManager.GetString("C_MarketStats", resourceCulture);
+        public static string C_MarketUpgrade => ResourceManager.GetString("C_MarketUpgrade", resourceCulture);
+        public static string C_MarketGetting => ResourceManager.GetString("C_MarketGetting", resourceCulture);
+        public static string C_MarketAccess => ResourceManager.GetString("C_MarketAccess", resourceCulture);
+        public static string C_MarketSearchPacks => ResourceManager.GetString("C_MarketSearchPacks", resourceCulture);
+        public static string C_MarketInstalled => ResourceManager.GetString("C_MarketInstalled", resourceCulture);
+        public static string C_MarketAvailable => ResourceManager.GetString("C_MarketAvailable", resourceCulture);
+        public static string C_MarketNoPacks => ResourceManager.GetString("C_MarketNoPacks", resourceCulture);
     }
 }

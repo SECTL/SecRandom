@@ -36,12 +36,15 @@ jobs:
       SECRANDOM_SYNC_API_KEY: ${{ secrets.SECRANDOM_SYNC_API_KEY }}
       SECRANDOM_VERIFY_API_KEY: ${{ secrets.SECRANDOM_VERIFY_API_KEY }}
       SECRANDOM_OFFLINE_QR_API_KEY: ${{ secrets.SECRANDOM_OFFLINE_QR_API_KEY }}
+      SECRANDOM_ROSTER_MARKET_KEY: ${{ secrets.SECRANDOM_ROSTER_MARKET_KEY }}
+      SECRANDOM_ANIMATION_MARKET_API_KEY: ${{ secrets.SECRANDOM_ANIMATION_MARKET_API_KEY }}
+      SECRANDOM_ANIMATION_MARKET_KEY: ${{ secrets.SECRANDOM_ANIMATION_MARKET_KEY }}
 
     steps:
       - name: Validate embedded API key secrets
         shell: bash
         run: |
-          for name in SECRANDOM_SYNC_API_KEY SECRANDOM_VERIFY_API_KEY SECRANDOM_OFFLINE_QR_API_KEY; do
+          for name in SECRANDOM_SYNC_API_KEY SECRANDOM_VERIFY_API_KEY SECRANDOM_OFFLINE_QR_API_KEY SECRANDOM_ROSTER_MARKET_KEY SECRANDOM_ANIMATION_MARKET_API_KEY SECRANDOM_ANIMATION_MARKET_KEY; do
             value="${!name}"
             if [[ ! "$value" =~ ^[A-Za-z0-9_-]{43,128}$ ]]; then
               echo "::error::$name must be configured as a 43-128 character base64url secret."
