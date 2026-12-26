@@ -20,6 +20,7 @@ using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.Linkage;
 using SecRandom.ViewModels;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.Linkage.Resources;
 
 namespace SecRandom.Views.SettingsPages.Linkage;
@@ -162,16 +163,7 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
             _ = ReloadAsync();
             return;
         }
-        _isRebuilding = true;
-        try
-        {
-            var source = Settings.DataSource;
-            BuildRows(_allCourseNames, _sourceCourseNames, source);
-        }
-        finally
-        {
-            _isRebuilding = false;
-        }
+        BuildRows(_allCourseNames, _sourceCourseNames);
     }
 
     private void BuildRows(IReadOnlyList<string> names, IReadOnlySet<string> sourceNames,
@@ -183,8 +175,11 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
         try
         {
             var source = sourceOverride ?? Settings.DataSource;
-            var studentOptions = BuildOptions(_profileCatalog.GetStudentListNames(), Text("O_CourseRosterDefault"));
-            var prizeOptions = BuildOptions(_profileCatalog.GetPrizeListNames(), Text("O_CourseRosterDefault"));
+            var defaultLabel = Text("O_CourseRosterDefault");
+            CourseRosterListOption[] drawOptions = [new(null, defaultLabel),
+                .. RosterChoice.Load(_profileCatalog, true).Select(item => new CourseRosterListOption(
+                    item.Key, item.WithReservedLabel(defaultLabel).Label))];
+            var quickOptions = drawOptions.Where(option => option.Key?.IsPrize != true).ToArray();
             var assignments = Settings.CourseRosterBindings ?? [];
             Rows.Clear();
             foreach (var courseName in names.Where(name =>
@@ -194,7 +189,7 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
                 var binding = assignments.FirstOrDefault(item =>
                     item.DataSource == source && string.Equals(item.CourseName, courseName, StringComparison.Ordinal));
                 binding ??= new CourseRosterBinding { DataSource = source, CourseName = courseName };
-                var row = new CourseRosterRow(binding, studentOptions, prizeOptions,
+                var row = new CourseRosterRow(binding, drawOptions, quickOptions,
                     sourceNames.Contains(courseName), PersistBindings);
                 Rows.Add(row);
             }
@@ -205,11 +200,6 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
             _isRebuilding = false;
         }
     }
-
-    private static IReadOnlyList<CourseRosterListOption> BuildOptions(
-        IReadOnlyList<string> names,
-        string defaultLabel) =>
-        [new CourseRosterListOption(string.Empty, defaultLabel), .. names.Select(name => new CourseRosterListOption(name, name))];
 
     private void PersistBindings()
     {
@@ -292,7 +282,7 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
     }
 }
 
-public sealed record CourseRosterListOption(string Name, string Label);
+public sealed record CourseRosterListOption(DrawListKey? Key, string Label);
 
 public sealed class CourseRosterRow : INotifyPropertyChanged
 {
@@ -302,15 +292,14 @@ public sealed class CourseRosterRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public CourseRosterRow(CourseRosterBinding binding,
-        IReadOnlyList<CourseRosterListOption> studentListOptions,
-        IReadOnlyList<CourseRosterListOption> prizeListOptions,
+        IReadOnlyList<CourseRosterListOption> drawOptions,
+        IReadOnlyList<CourseRosterListOption> quickOptions,
         bool isAvailable,
         Action persist)
     {
         _binding = binding;
-        StudentListOptions = AddMissingOption(studentListOptions, binding.RollCallStudentListName,
-            binding.QuickDrawStudentListName);
-        PrizeListOptions = AddMissingOption(prizeListOptions, binding.LotteryPrizeListName);
+        DrawListOptions = AddMissingOption(drawOptions, binding.DrawList);
+        StudentListOptions = AddMissingOption(quickOptions, QuickKey);
         IsAvailable = isAvailable;
         _persist = persist;
     }
@@ -319,50 +308,40 @@ public sealed class CourseRosterRow : INotifyPropertyChanged
     public string CourseName => _binding.CourseName;
     public bool IsAvailable { get; }
     public IReadOnlyList<CourseRosterListOption> StudentListOptions { get; }
-    public IReadOnlyList<CourseRosterListOption> PrizeListOptions { get; }
+    public IReadOnlyList<CourseRosterListOption> DrawListOptions { get; }
+    private DrawListKey? QuickKey => RosterSelection.IsUsable(_binding.QuickDrawStudentListName)
+        ? new DrawListKey(_binding.QuickDrawStudentListName, false) : null;
 
-    public CourseRosterListOption SelectedRollCallStudentList
+    public CourseRosterListOption SelectedDrawList
     {
-        get => FindOption(StudentListOptions, _binding.RollCallStudentListName);
-        set => SetName(_binding.RollCallStudentListName, value?.Name, name => _binding.RollCallStudentListName = name,
-            nameof(SelectedRollCallStudentList));
+        get => DrawListOptions.First(option => option.Key == _binding.DrawList);
+        set
+        {
+            if (value is null || value.Key == _binding.DrawList || !DrawListOptions.Contains(value)) return;
+            _binding.DrawList = value.Key;
+            PropertyChanged?.Invoke(this, new(nameof(SelectedDrawList)));
+            _persist();
+        }
     }
 
     public CourseRosterListOption SelectedQuickDrawStudentList
     {
-        get => FindOption(StudentListOptions, _binding.QuickDrawStudentListName);
-        set => SetName(_binding.QuickDrawStudentListName, value?.Name, name => _binding.QuickDrawStudentListName = name,
-            nameof(SelectedQuickDrawStudentList));
+        get => StudentListOptions.First(option => option.Key == QuickKey);
+        set
+        {
+            if (value is null || value.Key == QuickKey || !StudentListOptions.Contains(value)) return;
+            _binding.QuickDrawStudentListName = value.Key?.Name ?? string.Empty;
+            PropertyChanged?.Invoke(this, new(nameof(SelectedQuickDrawStudentList)));
+            _persist();
+        }
     }
-
-    public CourseRosterListOption SelectedLotteryPrizeList
-    {
-        get => FindOption(PrizeListOptions, _binding.LotteryPrizeListName);
-        set => SetName(_binding.LotteryPrizeListName, value?.Name, name => _binding.LotteryPrizeListName = name,
-            nameof(SelectedLotteryPrizeList));
-    }
-
-    private void SetName(string current, string? next, Action<string> assign, string propertyName)
-    {
-        next ??= string.Empty;
-        if (string.Equals(current, next, StringComparison.Ordinal))
-            return;
-        assign(next);
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        _persist();
-    }
-
-    private static CourseRosterListOption FindOption(IReadOnlyList<CourseRosterListOption> options, string name) =>
-        options.FirstOrDefault(option => string.Equals(option.Name, name, StringComparison.Ordinal)) ?? options[0];
 
     private static IReadOnlyList<CourseRosterListOption> AddMissingOption(
         IReadOnlyList<CourseRosterListOption> options,
-        params string[] assignedNames)
+        DrawListKey? assigned)
     {
-        var result = options.ToList();
-        foreach (var name in assignedNames.Where(name => !string.IsNullOrWhiteSpace(name)))
-            if (result.All(option => !string.Equals(option.Name, name, StringComparison.Ordinal)))
-                result.Add(new CourseRosterListOption(name, name + " (missing)"));
-        return result;
+        if (assigned is not { } key || options.Any(option => option.Key == key)) return options;
+        var format = LR.ResourceManager.GetString("M_CourseListMissing", LR.Culture)!;
+        return [.. options, new(key, string.Format(format, key.Name))];
     }
 }

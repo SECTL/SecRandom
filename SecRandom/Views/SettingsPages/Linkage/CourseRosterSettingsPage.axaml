@@ -54,8 +54,8 @@
                                             Header="{x:Static lsp:Resources.C_RollCallList}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="local:CourseRosterRow">
-                                <ComboBox ItemsSource="{Binding StudentListOptions}"
-                                          SelectedItem="{Binding SelectedRollCallStudentList, Mode=TwoWay}"
+                                <ComboBox ItemsSource="{Binding DrawListOptions}"
+                                          SelectedItem="{Binding SelectedDrawList, Mode=TwoWay}"
                                           HorizontalAlignment="Stretch">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="local:CourseRosterListOption">
@@ -72,22 +72,6 @@
                             <DataTemplate x:DataType="local:CourseRosterRow">
                                 <ComboBox ItemsSource="{Binding StudentListOptions}"
                                           SelectedItem="{Binding SelectedQuickDrawStudentList, Mode=TwoWay}"
-                                          HorizontalAlignment="Stretch">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="local:CourseRosterListOption">
-                                            <TextBlock Text="{Binding Label}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Width="*" MinWidth="150"
-                                            Header="{x:Static lsp:Resources.C_LotteryPool}">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate x:DataType="local:CourseRosterRow">
-                                <ComboBox ItemsSource="{Binding PrizeListOptions}"
-                                          SelectedItem="{Binding SelectedLotteryPrizeList, Mode=TwoWay}"
                                           HorizontalAlignment="Stretch">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="local:CourseRosterListOption">

@@ -5,6 +5,7 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Linkage;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Linkage;
+using SecRandom.Core.Services.Profiles;
 
 namespace SecRandom.Services.Linkage;
 
@@ -17,6 +18,13 @@ public sealed class CourseRosterMappingService
     public event EventHandler? SelectionChanged;
 
     public IReadOnlyList<CourseRosterBinding> Bindings => _configHandler.Data.LinkageSettings.CourseRosterBindings;
+
+    public DrawListKey? ResolveDrawList()
+    {
+        var settings = _configHandler.Data.EffectiveLinkageSettings;
+        return CourseRosterBindingResolver.ResolveDrawList(settings.CourseRosterBindings, settings.DataSource,
+            _linkageService.GetCurrentCourseName());
+    }
 
     public string? ResolveStudentList(CourseDrawChannel channel)
     {

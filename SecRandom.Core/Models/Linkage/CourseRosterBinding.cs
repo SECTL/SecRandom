@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SecRandom.Core.Services.Profiles;
 
 namespace SecRandom.Core.Models.Linkage;
 
@@ -11,6 +12,19 @@ public sealed class CourseRosterBinding
     public string RollCallStudentListName { get; set; } = string.Empty;
     public string QuickDrawStudentListName { get; set; } = string.Empty;
     public string LotteryPrizeListName { get; set; } = string.Empty;
+
+    // 旧版可能同时绑定两份名单。只有显式修改统一选择时才清除另一份绑定。
+    [JsonIgnore]
+    public DrawListKey? DrawList
+    {
+        get => RosterSelection.IsUsable(RollCallStudentListName) ? new DrawListKey(RollCallStudentListName, false)
+            : RosterSelection.IsUsable(LotteryPrizeListName) ? new DrawListKey(LotteryPrizeListName, true) : null;
+        set
+        {
+            RollCallStudentListName = value is { IsPrize: false } roster ? roster.Name : string.Empty;
+            LotteryPrizeListName = value is { IsPrize: true } stock ? stock.Name : string.Empty;
+        }
+    }
 
     [JsonIgnore]
     public bool IsConfigured => !string.IsNullOrWhiteSpace(CourseName);

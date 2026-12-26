@@ -11,6 +11,8 @@ runtime, the draw gate, the restriction notice, or the pre-class reset changes.
 抽取授权闸门、课前重置。**课间与课下的抽取禁用就在这一层判定**，页面只问
 `LinkageDrawCoordinator`，不自己读课表状态。
 
+多名单抽取和重置按实际涉及的通道传入去重后的操作集合，统一经过联动闸门并验证各项权限，不可仅授权第一份名单。
+
 ## STRUCTURE
 
 ```
@@ -18,7 +20,7 @@ SecRandom/Services/Linkage/
 |-- ICourseScheduleSource.cs        # 课表源契约：快照 + StateChanged
 |-- CourseScheduleMath.cs           # 纯函数：按课表算当前/上节/下节与倒计时
 |-- CsesScheduleParser.cs           # CSES YAML -> 课程列表（纯解析）
-|-- CsesScheduleStore.cs            # data/CSES/cses_schedule.yml 的读写与校验
+|-- CsesScheduleStore.cs            # data/resources/courses/cses_schedule.yml 的读写与校验
 |-- CsesScheduleSource.cs           # CSES 源：存储变更 -> 快照
 |-- ICsesScheduleStore.cs           # CSES 存储契约（页面只认这个）
 |-- ClassIslandIpcConnection.cs     # 唯一 IPC 管道：课程/档案查询 + 上下课通知 + 重连退避
@@ -63,7 +65,7 @@ SecRandom/Services/Linkage/
   取值走 `Resources.ResourceManager.GetString(key, Resources.Culture)`，不要手改
   `Resources.Designer.cs`。
 - 快照比较排除倒计时，但课前解禁或课后延迟结束导致 `IsConfirmedBreakTime` 翻转时必须通知订阅者；浮窗隐藏与恢复依赖该通知。其他倒计时变化不通知，避免刷新自激（issue #274）。课后延迟为零时不豁免边界时刻。
-- 闪抽授权被拒绝时使用 `DesktopDrawNotice` 的独立小提示条，即使主窗口隐藏也能提示；不能打开闪抽结果窗口，否则会露出旧结果。点名和抽奖仍在主窗口显示提示。
+- 闪抽授权被拒绝时使用 `DesktopDrawNotice` 的独立小提示条，即使主窗口隐藏也能提示；不能打开闪抽结果窗口，否则会露出旧结果。主界面统一抽取使用主窗口提示。
 - ClassIsland 类型只允许出现在 `ClassIslandScheduleSource` 与 `ClassIslandIpcConnection`；
   其他文件接触它就是把 IPC 依赖漏进业务层。
 - The course mapping page is available only when `LinkageSettingsConfig.DataSource` is not Off.
@@ -76,7 +78,7 @@ SecRandom/Services/Linkage/
 
 ## ANTI-PATTERNS
 
-- 不要在页面 ViewModel 里写 `if (在课间) return;`：三个抽取入口（点名/即时抽取/抽奖）
+- 不要在页面 ViewModel 里写 `if (在课间) return;`：主界面名单抽取、闪抽和旧协议入口
   已经全部经过 `LinkageDrawCoordinator`，散写判断迟早漏掉协议与快捷键路径。
 - 不要用 `EvaluateGate` 代替 `AuthorizeAsync` 执行抽取：它只回答"会不会弹验证框"。
 - 不要因为 `PeerConnectionBroken` 就把状态钉成 `Breaking` 或永久禁用；重连退避是

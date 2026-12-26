@@ -1,11 +1,42 @@
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Linkage;
 using SecRandom.Core.Services.Linkage;
+using SecRandom.Core.Services.Profiles;
+using SecRandom.Views.SettingsPages.Linkage;
 
 namespace SecRandom.Core.Tests;
 
 public sealed class CourseRosterBindingResolverTests
 {
+    [Fact]
+    public void UnifiedPickerKeepsLegacyBindingsUntilEditedAndSelectsByFullKey()
+    {
+        var binding = new CourseRosterBinding
+        {
+            DataSource = LinkageDataSource.Cses, CourseName = "Math", RollCallStudentListName = "A",
+            LotteryPrizeListName = "B", QuickDrawStudentListName = "A"
+        };
+        var fallback = new CourseRosterListOption(null, "Default");
+        var ordinary = new CourseRosterListOption(new DrawListKey("A", false), "A1");
+        var stock = new CourseRosterListOption(new DrawListKey("A", true), "A2");
+        var writes = 0;
+        var row = new CourseRosterRow(binding, [fallback, ordinary, stock], [fallback, ordinary], true, () => writes++);
+        DrawListKey? Resolve() => CourseRosterBindingResolver.ResolveDrawList([binding], LinkageDataSource.Cses, "Math");
+        Assert.Equal(ordinary.Key, Resolve());
+        row.SelectedDrawList = null!; // transient ComboBox write on rebind
+        row.SelectedDrawList = ordinary;
+        Assert.Equal(0, writes);
+        Assert.Equal("B", binding.LotteryPrizeListName);
+        row.SelectedDrawList = stock;
+        Assert.Equal(stock.Key, Resolve());
+        Assert.Equal(stock, row.SelectedDrawList);
+        Assert.Null(CourseRosterBindingResolver.ResolveDrawList([binding], LinkageDataSource.ClassIsland, "Math"));
+        row.SelectedDrawList = fallback;
+        Assert.Null(Resolve());
+        Assert.Equal(ordinary, row.SelectedQuickDrawStudentList);
+        Assert.Equal(2, writes);
+    }
+
     [Theory]
     [InlineData(CourseDrawChannel.RollCall, "roll-call")]
     [InlineData(CourseDrawChannel.QuickDraw, "quick-draw")]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Linkage;
+using SecRandom.Core.Services.Profiles;
 
 namespace SecRandom.Core.Services.Linkage;
 
@@ -15,18 +16,20 @@ public enum CourseDrawChannel
 
 public static class CourseRosterBindingResolver
 {
+    private static CourseRosterBinding? Find(IEnumerable<CourseRosterBinding>? bindings,
+        LinkageDataSource source, string? courseName) => string.IsNullOrWhiteSpace(courseName) ? null
+        : bindings?.FirstOrDefault(item => item.DataSource == source && item.CourseName == courseName);
+
+    public static DrawListKey? ResolveDrawList(IEnumerable<CourseRosterBinding>? bindings,
+        LinkageDataSource source, string? courseName) => Find(bindings, source, courseName)?.DrawList;
+
     public static string? Resolve(
         IEnumerable<CourseRosterBinding>? bindings,
         LinkageDataSource dataSource,
         string? courseName,
         CourseDrawChannel channel)
     {
-        if (string.IsNullOrWhiteSpace(courseName) || bindings is null)
-            return null;
-
-        var binding = bindings.FirstOrDefault(item =>
-            item.DataSource == dataSource
-            && string.Equals(item.CourseName, courseName, StringComparison.Ordinal));
+        var binding = Find(bindings, dataSource, courseName);
         if (binding is null)
             return null;
 
