@@ -64,6 +64,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     private readonly SectlAuthService? _auth;
     private Bitmap? _accountAvatar;
     private bool _isAccountBusy;
+    private int _pendingTransfers;
     
     public SettingsView()
     {
@@ -92,6 +93,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         SelectNavigationItemById(_isMobile ? MobilePageIds.Settings : DefaultDesktopPageId);
         Closed += (_, _) =>
         {
+            CloseShortcutSettings();
             ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
             if (_auth is not null)
                 _auth.StateChanged -= AuthOnStateChanged;
@@ -304,10 +306,11 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
         if (metadata.ToString().StartsWith(search, mode)) return true;
 
-        // 按名称搜素
+        // 按名称、说明或设置键搜索
         return metadata.PageName.Contains(search, mode) ||
                metadata.CategoryName.Contains(search, mode) ||
                metadata.Name.Contains(search, mode) ||
+               metadata.Id.Contains(search, mode) ||
                metadata.Description.Contains(search, mode);
     }
 
@@ -341,38 +344,40 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         SearchBox.Focus();
     }
 
-    private void ExecuteSettingsSearch(SettingsMetadata? settings)
+    private async void ExecuteSettingsSearch(SettingsMetadata? settings)
     {
         if (settings == null) return;
 
         if (IsSimpleMode && !SimpleModePolicy.IsSettingsPageAllowed(settings.PageId)) return;
 
         _logger?.LogInformation("跳转到设置 [{PageId}] {Id}", settings.PageId, settings.Id);
-        SelectNavigationItemById(settings.PageId);
+        if (!await SelectNavigationItemByIdAsync(settings.PageId)) return;
         ClearSearch();
 
         if (settings.IsPage) return;
 
-        Control? pageRoot = NavigationFrame.Content as Control;
-
-        var settingsControl = FindSettingsControl(pageRoot, settings.ControlId);
-            _logger?.LogInformation("设置控件: {Control}", settingsControl);
-
-        Control? categoryControl = null;
-        if (!settings.IsCategory)
+        if (settings.PageId == ShortcutSettingsView.Id)
         {
-            categoryControl = FindSettingsControl(pageRoot, settings.CategoryControlId);
-            _logger?.LogInformation("分类控件: {Control}", categoryControl);
+            ShortcutSettingsView.Current?.FocusSetting(settings.ControlId);
+            return;
         }
 
-        // 子设置可能嵌在折叠的展开卡片里：先展开离目标控件最近的 FASettingsExpander，
-        // 否则 BringIntoView 和高亮都落在不可见的控件上
-        var settingsExpander = FindSettingsExpander(settingsControl) ?? FindSettingsExpander(categoryControl);
-        if (settingsExpander is not null) settingsExpander.IsExpanded = true;
+        if (NavigationFrame.Content is not Control pageRoot) return;
+        var settingsControl = FindSettingsControl(pageRoot, settings.ControlId);
+        var categoryControl = settings.IsCategory ? null : FindSettingsControl(pageRoot, settings.CategoryControlId);
+        // 嵌套行在折叠时可能还没有视觉父级。先展开所属卡片，布局完成后再定位。
+        if ((categoryControl ?? settingsControl) is Expander expander) expander.IsExpanded = true;
+        var card = FindSettingsExpander(settingsControl) ?? FindSettingsExpander(categoryControl);
+        if (card is not null) card.IsExpanded = true;
 
         Dispatcher.UIThread.Post(() =>
         {
-            var targetControl = settingsControl ?? categoryControl;
+            if (NavigationFrame.Content != pageRoot) return;
+            settingsControl ??= FindSettingsControl(pageRoot, settings.ControlId);
+            var targetControl = settingsControl is { IsEffectivelyVisible: true } ? settingsControl : categoryControl;
+            // 不自动切换语音引擎；未选中该引擎时定位到选择器。
+            if (targetControl is not { IsEffectivelyVisible: true } && settings.PageId == "settings.notification.voiceMusic")
+                targetControl = FindSettingsControl(pageRoot, "S_Playback_Engine");
             targetControl?.BringIntoView();
             targetControl?.Focus();
 
@@ -384,9 +389,20 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     {
         if (pageRoot is null || string.IsNullOrWhiteSpace(controlId)) return null;
 
-        return pageRoot.FindControl<Control>(controlId)
-               ?? pageRoot.GetVisualDescendants().OfType<Control>()
-                   .FirstOrDefault(control => control.Name == controlId);
+        var direct = pageRoot.FindControl<Control>(controlId);
+        if (direct is not null) return direct;
+
+        // 共享通知和音乐控件有独立的名称作用域，折叠时不能仅靠视觉树找到内部行。
+        var shared = pageRoot switch
+        {
+            SettingsPages.Notification.RollCallNotificationSettingsPage => "S_RollCall",
+            SettingsPages.Notification.QuickDrawNotificationSettingsPage => "S_QuickDraw",
+            SettingsPages.Picking.DefaultDrawSettingsPage or SettingsPages.Picking.QuickDrawSettingsPage => "MusicSettingsExpander",
+            _ => null
+        };
+        var scope = shared is null ? null : pageRoot.FindControl<Control>(shared);
+        return scope?.FindControl<Control>(controlId) ?? pageRoot.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(control => control.Name == controlId);
     }
 
     private static FASettingsExpander? FindSettingsExpander(Control? control) =>
@@ -507,6 +523,20 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     #region Lifecycle
 
+    internal bool HasPendingInteraction => ShortcutSettingsView.Current is not null ||
+        ViewModel.IsDrawerOpen || IsAccountBusy || _pendingTransfers > 0 ||
+        NavigationFrame.Content is SettingsPages.Notification.VoiceSettingsPage { IsBatchRunning: true }
+            or SettingsPages.General.StorageSettingsPage { IsIdle: false }
+            or SettingsPages.General.ControlSettingsPage { ViewModel.IsAccountBusy: true }
+            or SettingsPages.General.ControlSettingsPage { ViewModel.IsEnrolling: true };
+
+    // 系统文件选择器会让设置窗口失焦，且不一定出现在 Avalonia 的 OwnedWindows 中。
+    private IDisposable TrackDataTransfer()
+    {
+        _pendingTransfers++;
+        return System.Reactive.Disposables.Disposable.Create(() => _pendingTransfers--);
+    }
+
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.SelectedPageInfo is null)
@@ -531,6 +561,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
+        ++_navigationRevision;
         IAppHost.TryGetService<MainConfigHandler>()?.Save();
     }
 
@@ -600,21 +631,28 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     {
         if (_isPreviewMode || _isShowingRestartDialog) return;
         _isShowingRestartDialog = true;
+        try
+        {
+            await PromptForRestartAsync(this);
+        }
+        finally
+        {
+            _isShowingRestartDialog = false;
+        }
+    }
 
+    internal static async Task PromptForRestartAsync(Control owner, string? description = null)
+    {
         var r = await new FAContentDialog
         {
             Title = Langs.SettingsView.Resources.M_NeedsRestarting,
-            Content = Langs.SettingsView.Resources.M_NeedsRestarting_D,
+            Content = description ?? Langs.SettingsView.Resources.M_NeedsRestarting_D,
             PrimaryButtonText = Langs.SettingsView.Resources.M_NeedsRestarting_Primary,
             CloseButtonText = Langs.SettingsView.Resources.M_NeedsRestarting_Close,
             DefaultButton = FAContentDialogButton.Primary
-        }.ShowAsync(TopLevel.GetTopLevel(this));
+        }.ShowAsync(TopLevel.GetTopLevel(owner));
 
-        _isShowingRestartDialog = false;
-        if (r != FAContentDialogResult.Primary)
-            return;
-
-        if (_isPreviewMode)
+        if (r != FAContentDialogResult.Primary || owner is SettingsView { _isPreviewMode: true })
             return;
 
         await IAppHost.GetService<ISecurityService>().AuthorizeAsync(
@@ -651,7 +689,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         OpenDirectory(Utils.PackageRoot);
     }
 
-    private void OpenDirectory(string path)
+    internal void OpenDirectory(string path)
     {
         if (!ExternalLauncher.TryOpenPath(path))
             this.ShowErrorToast(GetResource("M_OpenDirectoryFailed"));
@@ -661,6 +699,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     {
         if (!CanTransferData())
             return;
+        using var transfer = TrackDataTransfer();
         var includeExtendedData = await ConfirmDiagnosticExportAsync();
         if (includeExtendedData is null)
             return;
@@ -688,6 +727,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     {
         if (!CanTransferData())
             return;
+        using var transfer = TrackDataTransfer();
         var path = await PickSavePathAsync(
             GetResource("C_ExportSettingsFileTitle"),
             $"SecRandom_{GlobalConstants.Version}_settings.json",
@@ -756,6 +796,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     private async Task OpenTransferExportAsync(SyncTransferContentType contentType, RosterCloudTransferMode mode)
     {
+        using var transfer = TrackDataTransfer();
         try
         {
             var package = await CreateTransferPackageAsync(contentType);
@@ -808,6 +849,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
             return false;
         }
 
+        using var transfer = TrackDataTransfer();
         SyncTransferLimits.EnsurePayloadSize(package.Content.LongLength, "import file");
         var extension = expectedContentType == SyncTransferContentType.Settings ? "json" : "zip";
         var temporaryPath = Path.Combine(Path.GetTempPath(), $"secrandom-transfer-import-{Guid.NewGuid():N}.{extension}");
@@ -853,6 +895,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     {
         if (!CanTransferData())
             return;
+        using var transfer = TrackDataTransfer();
         var path = await PickOpenPathAsync(
             GetResource("C_ImportSettingsFileTitle"),
             "*.json",
@@ -881,10 +924,13 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         }
     }
 
-    private async void ExportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e)
+    private async void ExportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e) => await ExportAllDataAsync();
+
+    internal async Task ExportAllDataAsync()
     {
         if (!CanTransferData())
             return;
+        using var transfer = TrackDataTransfer();
         var path = await PickSavePathAsync(
             GetResource("C_ExportAllDataFileTitle"),
             $"SecRandom_{GlobalConstants.Version}_all_data.zip",
@@ -905,10 +951,13 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         }
     }
 
-    private async void ImportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e)
+    private async void ImportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e) => await ImportAllDataAsync();
+
+    internal async Task ImportAllDataAsync()
     {
         if (!CanTransferData())
             return;
+        using var transfer = TrackDataTransfer();
         var path = await PickOpenPathAsync(
             GetResource("C_ImportAllDataFileTitle"),
             "*.zip",
@@ -1082,9 +1131,48 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
                     .ToNavigationViewItems(ViewModel.FlattenNavigationItems));
     }
 
-    private void CoreNavigate(PageInfo info, bool isBack = false, bool updateNavigationSelection = true)
+    private const string ControlPageId = "settings.general.control";
+    private int _navigationRevision;
+
+    // 隐藏到后台时设置视图仍会驻留，不能在下次显示窗口时直接恢复受保护的页面。
+    internal void OnHiddenForBackground()
     {
-        if (ViewModel.SelectedPageInfo?.Id == info.Id) return;
+        ++_navigationRevision;
+        CloseShortcutSettings();
+        if (ViewModel.SelectedPageInfo?.Id != ControlPageId) return;
+        if (IAppHost.TryGetService<ISecurityService>()?.RequiresVerification(SecurityOperation.OpenControlSettings) == false)
+            return;
+        SelectNavigationItemById(DefaultDesktopPageId, isBack: true);
+    }
+
+    private async Task<bool> CoreNavigateAsync(PageInfo info, bool isBack = false, bool updateNavigationSelection = true)
+    {
+        if (info.Id == ShortcutSettingsView.Id)
+            return await OpenShortcutSettingsAsync();
+
+        var revision = ++_navigationRevision;
+        if (ViewModel.SelectedPageInfo?.Id == info.Id) return true;
+
+        if (info.Id == ControlPageId)
+        {
+            var allowed = false;
+            try
+            {
+                allowed = await IAppHost.GetService<ISecurityService>().AuthorizeAsync(
+                    SecurityOperation.OpenControlSettings, () => Task.CompletedTask);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Failed to authorize control settings navigation");
+            }
+            if (revision != _navigationRevision) return false;
+            if (!allowed)
+            {
+                ViewModel.SelectedNavigationViewItem = ViewModel.FlattenNavigationItems
+                    .FirstOrDefault(item => Equals(item.Tag, ViewModel.SelectedPageInfo));
+                return false;
+            }
+        }
 
         if (ViewModel.SelectedPageInfo != null && !isBack)
         {
@@ -1115,16 +1203,43 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
             // 首次进入某个设置板块时自动播放对应引导章节（未完成且未全局禁用时）
             guide?.BeginGuideForSettingsPage(info.Id);
         }
+        return true;
     }
 
-    public void SelectNavigationItemById(string id, bool isBack = false)
+    private async Task<bool> OpenShortcutSettingsAsync()
+    {
+        if (_isMobile || _isPreviewMode || IsSimpleMode || IsClosed) return false;
+        try
+        {
+            var handle = await IAppHost.GetService<IViewEngine>().ShowAsync(ShortcutSettingsView.Id,
+                new ViewShowOptions { ActivationPreference = ViewActivationPreference.NewHost });
+            if (!_isPreviewMode && !IsClosed && !IsSimpleMode && IsEffectivelyVisible) return true;
+            await handle.CloseAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to open shortcut settings");
+        }
+        return false;
+    }
+
+    private static void CloseShortcutSettings()
+    {
+        if (ShortcutSettingsView.Current is { } shortcuts)
+            _ = shortcuts.CloseAsync();
+    }
+
+    public void SelectNavigationItemById(string id, bool isBack = false) =>
+        _ = SelectNavigationItemByIdAsync(id, isBack);
+
+    private Task<bool> SelectNavigationItemByIdAsync(string id, bool isBack = false)
     {
         if (IsSimpleMode && !SimpleModePolicy.IsSettingsPageAllowed(id))
             id = SimpleModePolicy.DefaultSettingsPageId;
 
         var info = PagesRegistryService.SettingsItems.FirstOrDefault(info => info.Id == id);
 
-        if (info != null) CoreNavigate(info, isBack);
+        return info is null ? Task.FromResult(false) : CoreNavigateAsync(info, isBack);
     }
 
     public void ShowDebugNavigationItem()
@@ -1167,11 +1282,12 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
         var info = PagesRegistryService.SettingsItems.FirstOrDefault(item => item.Id == id);
         if (info is not null)
-            CoreNavigate(info, updateNavigationSelection: !_isMobile);
+            _ = CoreNavigateAsync(info, updateNavigationSelection: !_isMobile);
     }
 
     public void NavigateToPreviewPage(string id)
     {
+        if (id == ShortcutSettingsView.Id) id = "settings.more";
         if (IsSimpleMode && !SimpleModePolicy.IsSettingsPageAllowed(id))
             id = SimpleModePolicy.DefaultSettingsPageId;
 
@@ -1179,7 +1295,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         {
             var info = PagesRegistryService.SettingsItems.FirstOrDefault(item => item.Id == id);
             if (info is not null)
-                CoreNavigate(info);
+                _ = CoreNavigateAsync(info);
         }
 
         EnterPreview();
@@ -1188,6 +1304,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     public void EnterPreview()
     {
         _isPreviewMode = true;
+        CloseShortcutSettings();
         QueuePreviewPageDisable();
     }
 
@@ -1239,14 +1356,14 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         NavigationView.IsPaneOpen = !NavigationView.IsPaneOpen;
     }
 
-    private void BackButton_OnClick(object? sender, RoutedEventArgs e)
+    private async void BackButton_OnClick(object? sender, RoutedEventArgs e)
     {
         var history = ViewModel.NavigationHistory;
         if (history.Any())
         {
             var item = history.Last();
-            history.RemoveAt(history.Count - 1);
-            SelectNavigationItemById(item, true);
+            if (await SelectNavigationItemByIdAsync(item, true) && history.LastOrDefault() == item)
+                history.RemoveAt(history.Count - 1);
         }
 
         if (!history.Any()) ViewModel.CanGoBack = false;
@@ -1261,7 +1378,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         else if (e.InvokedItem is PageInfo invokedInfo)
             info = invokedInfo;
 
-        if (info != null) CoreNavigate(info);
+        if (info != null) _ = CoreNavigateAsync(info);
     }
 
     public Control? GetPage(Type srcType)

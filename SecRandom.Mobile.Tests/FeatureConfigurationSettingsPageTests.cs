@@ -1,6 +1,13 @@
-﻿using Avalonia.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
@@ -8,25 +15,37 @@ using FluentAvalonia.UI.Windowing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SecRandom.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services;
+using SecRandom.Core.Extensions.Registry;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.FeatureConfiguration;
+using SecRandom.Core.Views;
+using SecRandom.Platforms;
+using SecRandom.Platforms.Abstractions;
+using SecRandom.Services.Guide;
+using SecRandom.Services.ViewEngine;
 using SecRandom.Services.ControlNode;
 using SecRandom.Services.Ipc;
 using SecRandom.Services.FloatingWindow;
 using SecRandom.Services.Desktop;
+using SecRandom.Services.Music;
+using SecRandom.Services.Draw;
 using SecRandom.Services.Plugins;
 using SecRandom.Services.Settings;
 using SecRandom.Services.Updates;
 using SecRandom.Shared.Models.Ipc;
 using SecRandom.ViewModels;
 using SecRandom.Views;
+using SecRandom.Views.MainPages;
 using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Picking;
 using SecRandom.Views.SettingsPages.More;
@@ -38,6 +57,52 @@ namespace SecRandom.Mobile.Tests;
 
 public sealed class FeatureConfigurationSettingsPageTests
 {
+    [AvaloniaTheory]
+    [InlineData(false, 0)]
+    [InlineData(true, 2)]
+    public async Task ResultPreviewUpdatesWithoutPlaybackButtonsOnDrawPage(bool fullscreen, int expectedButtons)
+    {
+        var previousHost = IAppHost.Host;
+        var config = new MainConfigModel();
+        config.DefaultDrawSettings.ResultContent = ResultContent.Number;
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
+        using var provider = new ServiceCollection().AddSingleton(handler).BuildServiceProvider();
+        var window = new Window { Width = 800, Height = 500 };
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            var preview = new ResultPresentationPreview { FullscreenOnly = fullscreen };
+            window.Content = preview;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var controls = preview.GetVisualDescendants();
+            Assert.Equal(expectedButtons, controls.OfType<Button>().Count(b => b.IsEffectivelyVisible && b.Content is string));
+            await WaitForNumber("01");
+            Assert.Single(controls.OfType<ComboBox>()).SelectedItem = 4;
+            await WaitForNumber("04");
+
+            async Task WaitForNumber(string number)
+            {
+                // 全屏预览延迟重建舞台，编号在结果文案的 Run 中。
+                bool Matches(TextBlock block) => fullscreen
+                    ? block.Inlines?.OfType<Run>().Any(run => run.Text == number) == true
+                    : block.Text == number;
+                for (var i = 0; i < 100; i++)
+                {
+                    if (preview.GetVisualDescendants().OfType<TextBlock>().Any(Matches)) return;
+                    await Task.Delay(20);
+                }
+                Assert.Contains(preview.GetVisualDescendants().OfType<TextBlock>(), Matches);
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previousHost;
+        }
+    }
+
     [AvaloniaFact]
     public void CustomFloatingButtonsRespectDisabledFeaturesWithoutChangingConfiguration()
     {
@@ -63,25 +128,94 @@ public sealed class FeatureConfigurationSettingsPageTests
     }
 
     [AvaloniaFact]
+    public void AudioLibraryBindsSoundsAndFloatingButtonsWithoutChangingBackgroundMusic()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var previousHost = IAppHost.Host;
+        var config = new MainConfigModel();
+        var store = new TestConfigService(config);
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, store);
+        var library = new MusicLibraryService(handler, NullLogger<MusicLibraryService>.Instance,
+            directory.FullName, effectDirectory: Path.Combine(directory.FullName, "effects"));
+        using var audio = new DrawAudioService(library, NullLogger<DrawAudioService>.Instance, enableEffects: true);
+        using var provider = new ServiceCollection().AddSingleton(handler).AddSingleton(library).AddSingleton(audio)
+            .BuildServiceProvider();
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            var page = new MusicSettingsPage();
+            window = new Window { Content = page, Width = 800, Height = 650 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var picker = page.FindControl<ComboBox>("EffectPicker")!;
+            Assert.Equal(4, picker.ItemCount);
+            Assert.False(page.FindControl<Button>("DeleteEffect")!.IsEnabled);
+            foreach (var item in picker.Items.Cast<MusicSelection>())
+            {
+                using var wav = library.OpenEffect(item.Id);
+                Assert.NotNull(wav);
+                Assert.Equal('R', (char)wav.ReadByte());
+            }
+            var auto = page.FindControl<FASettingsExpander>("S_AutomaticEffects")!;
+            Assert.False(page.AutomaticEffects);
+            var clicks = page.FindControl<ComboBox>("ButtonClick")!;
+            Assert.Equal(0, clicks.SelectedIndex);
+            var before = store.SaveCount;
+            clicks.SelectedIndex = 1;
+            Assert.Equal("$click", config.SoundEffects.GetBinding(SoundEffectEvent.ButtonClick));
+            Assert.True(store.SaveCount > before);
+            Assert.Equal("$none", config.DefaultDrawSettings.ResultMusic);
+            ((ToggleSwitch)auto.Footer!).IsChecked = true;
+            Assert.True(config.SoundEffects.Enabled);
+            Assert.True(auto.IsExpanded);
+            var editor = new FloatingWindowButtonEditorView();
+            window.Content = editor;
+            var actions = editor.FindControl<ComboBox>("ActionBox")!;
+            actions.SelectedItem = actions.Items.Cast<ButtonActionOption>()
+                .Single(x => x.Kind == FloatingWindowButtonActionKind.SoundEffect);
+            var target = editor.FindControl<ComboBox>("TargetBox")!;
+            Assert.True(target.IsVisible);
+            Assert.Equal(4, target.ItemCount);
+            Assert.Equal("$click", Assert.IsType<ButtonTargetOption>(target.SelectedItem).Value);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previousHost;
+            directory.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
     public void SearchExcludesDisabledFeatureSettings()
     {
         var previousHost = IAppHost.Host;
+        var pages = PagesRegistryService.SettingsItems;
+        var originalPages = pages.ToArray();
         using var provider = new ServiceCollection().AddSingleton(new FeatureRuntimeSnapshot([])).BuildServiceProvider();
         try
         {
             IAppHost.Host = new TestHost(provider);
-            var method = typeof(SettingsSearchService).GetMethod("IsSearchableSetting",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-            bool Searchable(string resource, string page, string setting) =>
-                (bool)method.Invoke(null, [resource, page, setting])!;
-            Assert.False(Searchable("Picking", "settings.picking.default", "S_AnimationMusic"));
-            Assert.False(Searchable("Picking", "settings.picking.default", "S_VoiceAnnouncementEnabled"));
-            Assert.False(Searchable("More", "settings.more", "S_LotteryEnabled"));
-            Assert.False(Searchable("Update", "settings.update", "S_Strategy_AutoUpdateMode"));
-            Assert.True(Searchable("Picking", "settings.picking.default", "S_DrawMode"));
+            pages.Clear();
+            new ServiceCollection().AddSettingsPage<DefaultDrawSettingsPage>("Draw")
+                .AddSettingsPage<MoreSettingsPage>("More").AddSettingsPage<ShortcutSettingsPage>("Shortcuts")
+                .AddSettingsPage<UpdateSettingsPage>("Update");
+            var ids = new SettingsSearchService(NullLogger<SettingsSearchService>.Instance)
+                .SettingsMetadata.Select(item => item.ControlId).ToHashSet();
+            Assert.DoesNotContain("S_AnimationMusic", ids);
+            Assert.DoesNotContain("S_VoiceAnnouncementEnabled", ids);
+            Assert.DoesNotContain("S_LotteryEnabled", ids);
+            Assert.DoesNotContain("S_Shortcut_QuickDraw", ids);
+            Assert.Contains("S_Shortcut_StartRollCall", ids);
+            Assert.DoesNotContain("S_Strategy_AutoUpdateMode", ids);
+            Assert.DoesNotContain("S_DrawMode", ids);
+            Assert.Contains("S_FontSize", ids);
         }
         finally
         {
+            pages.Clear();
+            foreach (var page in originalPages) pages.Add(page);
             IAppHost.Host = previousHost;
         }
     }
@@ -154,7 +288,6 @@ public sealed class FeatureConfigurationSettingsPageTests
     {
         var config = new MainConfigModel();
         config.FloatingWindowSettings.ShowQuickDrawButton = true;
-        config.FloatingWindowSettings.ShowLotteryButton = true;
         config.FloatingWindowSettings.ShowTimerButton = true;
         var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
         var previousHost = IAppHost.Host;
@@ -176,13 +309,356 @@ public sealed class FeatureConfigurationSettingsPageTests
             Assert.Single(page.ButtonOptions);
             page.SelectedButtonOptions.Clear();
             Assert.True(config.FloatingWindowSettings.ShowQuickDrawButton);
-            Assert.True(config.FloatingWindowSettings.ShowLotteryButton);
             Assert.True(config.FloatingWindowSettings.ShowTimerButton);
         }
         finally
         {
             window?.Close();
             IAppHost.Host = previousHost;
+        }
+    }
+
+    [AvaloniaFact]
+    public void DrawPanelRowsSaveMovesAndVisibilityIndependently()
+    {
+        var model = new MainConfigModel();
+        var settings = model.MoreSettings;
+        var service = new TestConfigService(model);
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, service);
+        var previous = IAppHost.Host;
+        var desktop = App.IsDesktop;
+        using var provider = new ServiceCollection().AddSingleton(handler).BuildServiceProvider();
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            App.IsDesktop = true;
+            var page = new MoreSettingsPage();
+            page.FindControl<FASettingsExpander>("S_RollCallControls")!.IsExpanded = true;
+            window = new Window { Content = page, Width = 780, Height = 940 };
+            window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/TouchDragThumb.axaml")));
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var rows = page.FindControl<StackPanel>("ControlRows")!.Children;
+            var layout = page.FindControl<ComboBox>("LayoutPicker")!;
+            Assert.Equal(2, layout.ItemCount);
+            Assert.Equal(0, layout.SelectedIndex);
+            Assert.Equal(Enum.GetValues<DrawPanelItem>(), rows.Select(DrawControlPanel.GetSlot));
+            var list = (DrawControlRow)rows[0];
+            Assert.False(list.FindControl<Button>("MoveUp")!.IsEnabled);
+            var toggle = list.FindControl<ToggleSwitch>("VisibilitySwitch")!;
+            Assert.True(toggle.IsChecked);
+            toggle.IsChecked = false;
+            Assert.False(settings.RollCallListSelector);
+            Assert.Equal(DrawPanelLayout.RosterFirst, settings.DrawPanelLayout);
+            list.FindControl<Button>("MoveDown")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(1, layout.SelectedIndex);
+            Assert.Same(list, rows[1]);
+            Assert.True(list.FindControl<Button>("MoveUp")!.IsEnabled);
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Point HandleCenter(Control row)
+            {
+                var handle = row.GetVisualDescendants().OfType<ReorderDragHandle>().Single();
+                return handle.TranslatePoint(new Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), window)!.Value;
+            }
+            var end = HandleCenter(rows[3]);
+            window.MouseDown(HandleCenter(list), MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(list, rows[3]);
+            Assert.Equal(settings.CustomDrawPanelOrder, rows.Select(DrawControlPanel.GetSlot));
+            layout.SelectedIndex = 0;
+            Assert.Same(list, rows[0]);
+            layout.SelectedIndex = 1;
+            Assert.Same(list, rows[3]);
+            Assert.False(toggle.IsChecked);
+            Assert.True(service.SaveCount > 0);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            App.IsDesktop = desktop;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ShortcutWindowReusesTheEditorWithoutReplacingMoreSettings()
+    {
+        var previous = IAppHost.Host;
+        var desktop = App.IsDesktop;
+        var pages = PagesRegistryService.SettingsItems;
+        var originalPages = pages.ToArray();
+        var config = new MainConfigModel();
+        config.MoreSettings.EnableShortcut = true;
+        var store = new TestConfigService(config);
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, store);
+        var platform = new TestShortcuts();
+        var shortcuts = new GlobalShortcutService(handler, null!, new DisabledFeatures(),
+            NullLogger<GlobalShortcutService>.Instance, platform);
+        var window = new Window { Width = 960, Height = 680 };
+        var hosts = new ShortcutWindowHosts(window);
+        var services = new ServiceCollection().AddLogging().AddSingleton(handler).AddSingleton(shortcuts)
+            .AddSingleton<ConfigServiceBase>(store).AddSingleton<IGuideService, GuideService>()
+            .AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance)
+            .AddSingleton<IViewHostProvider>(hosts).AddSingleton<SettingsSearchService>().AddTransient<SettingsViewModel>();
+        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings)
+            .AddView<ShortcutSettingsView>(ShortcutSettingsView.Id);
+        ServiceProvider? provider = null;
+        try
+        {
+            pages.Clear();
+            services.AddSettingsPage<MoreSettingsPage>("More").AddSettingsPage<ShortcutSettingsPage>("Shortcuts");
+            provider = services.BuildServiceProvider();
+            IAppHost.Host = new TestHost(provider);
+            App.IsDesktop = true;
+            await shortcuts.StartAsync(TestContext.Current.CancellationToken);
+            var engine = provider.GetRequiredService<IViewEngine>();
+            await engine.ShowAsync(DesktopViewIds.Settings, new ViewShowOptions { HostId = DesktopViewIds.Settings });
+            var settings = Assert.IsType<SettingsView>(SettingsView.Current);
+            settings.NavigateToPage("settings.more");
+            Dispatcher.UIThread.RunJobs();
+            var frame = settings.FindControl<FAFrame>("NavigationFrame")!;
+            var more = Assert.IsType<MoreSettingsPage>(frame.Content);
+            var button = more.FindControl<Button>("OpenShortcuts")!;
+            void Click(Button target)
+            {
+                target.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Click(button);
+            var editor = Assert.IsType<ShortcutSettingsView>(ShortcutSettingsView.Current);
+            var child = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
+            Assert.NotSame(window, child);
+            Assert.Equal(Langs.SettingsPages.Shortcut.Resources.Page_Title, editor.Header);
+            Assert.True(child.IsVisible && window.IsVisible);
+            Assert.Same(more, frame.Content);
+            Assert.Empty(settings.ViewModel.NavigationHistory);
+            Assert.True(settings.HasPendingInteraction);
+            child.WindowState = WindowState.Minimized;
+            Click(button);
+            Assert.Same(editor, ShortcutSettingsView.Current);
+            Assert.Equal(WindowState.Normal, child.WindowState);
+
+            var page = Assert.IsType<ShortcutSettingsPage>(editor.Content);
+            var start = page.FindControl<ShortcutCard>("S_Shortcut_StartRollCall")!;
+            var capture = start.FindControl<Button>("Capture")!;
+            var search = settings.FindControl<AutoCompleteBox>("SearchBox")!;
+            search.SelectedItem = settings.ViewModel.SettingsMetadata.Single(x => x.Id == start.Name);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(editor, ShortcutSettingsView.Current);
+            Assert.True(capture.IsFocused);
+            Assert.Same(more, frame.Content);
+            var saves = store.SaveCount;
+            Click(capture);
+            child.KeyPressQwerty(PhysicalKey.J, RawInputModifiers.Control);
+            child.KeyReleaseQwerty(PhysicalKey.J, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Ctrl+J", config.MoreSettings.StartRollCallShortcut);
+            Assert.Equal(saves + 1, store.SaveCount);
+            Click(capture);
+            Assert.Equal(platform.RegisterCount, platform.DisposedCount);
+            window.Activate();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(platform.DisposedCount + 1, platform.RegisterCount);
+            Click(button);
+            Click(capture);
+            Assert.Equal(platform.RegisterCount, platform.DisposedCount);
+            child.Close();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.IsClosed);
+            Assert.Null(ShortcutSettingsView.Current);
+            Assert.Equal(platform.DisposedCount + 1, platform.RegisterCount);
+            Assert.False(settings.HasPendingInteraction);
+            Assert.Same(more, frame.Content);
+            search.SelectedItem = settings.ViewModel.SettingsMetadata.Single(x => x.Id == start.Name);
+            Dispatcher.UIThread.RunJobs();
+            var reopened = Assert.IsType<ShortcutSettingsView>(ShortcutSettingsView.Current);
+            Assert.NotSame(editor, reopened);
+            var restored = Assert.IsType<ShortcutSettingsPage>(reopened.Content)
+                .FindControl<ShortcutCard>(start.Name!)!;
+            Assert.Equal("Ctrl+J", restored.Shortcut);
+            Assert.True(restored.FindControl<Button>("Capture")!.IsFocused);
+            settings.EnterPreview();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(reopened.IsClosed);
+            settings.SelectNavigationItemById(ShortcutSettingsView.Id);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(ShortcutSettingsView.Current);
+        }
+        finally
+        {
+            hosts.Child?.Close();
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            await shortcuts.StopAsync(TestContext.Current.CancellationToken);
+            provider?.Dispose();
+            IAppHost.Host = previous;
+            App.IsDesktop = desktop;
+            pages.Clear();
+            foreach (var page in originalPages) pages.Add(page);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ShortcutCardsRespectPartialRegistrationAndIgnoreOldSessions()
+    {
+        var config = new MainConfigModel();
+        var settings = config.MoreSettings;
+        settings.EnableShortcut = true;
+        settings.OpenRollCallPageShortcut = "Ctrl+Alt+J";
+        settings.StartRollCallShortcut = "Ctrl+F2";
+        settings.QuickDrawShortcut = "Ctrl+Q";
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
+        var platform = new TestShortcuts();
+        var service = new GlobalShortcutService(handler, null!, new DisabledFeatures(),
+            NullLogger<GlobalShortcutService>.Instance, platform);
+        var previous = IAppHost.Host;
+        using var provider = new ServiceCollection().AddSingleton(handler).AddSingleton(service)
+            .AddSingleton(new FeatureRuntimeSnapshot([])).BuildServiceProvider();
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            await service.StartAsync(TestContext.Current.CancellationToken);
+            var page = new ShortcutSettingsPage();
+            window = new Window { Content = page, Width = 800, Height = 680 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var open = page.FindControl<ShortcutCard>("S_Shortcut_OpenRollCallPage")!;
+            var start = page.FindControl<ShortcutCard>("S_Shortcut_StartRollCall")!;
+            var openGesture = ShortcutKeys.Parse(open.Shortcut)!.Value;
+            var startGesture = ShortcutKeys.Parse(start.Shortcut)!.Value;
+            Assert.Equal(2, platform.Requested.Count);
+            Assert.Null(service.LocalAction(openGesture));
+            var previousReport = platform.Report;
+            previousReport(new Dictionary<string, string?> { ["OpenRollCallPage"] = "Super+J" });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("Super+J", open.FindControl<TextBlock>("Status")!.Text);
+            Assert.Equal("Ctrl+Alt+J", settings.OpenRollCallPageShortcut);
+            Assert.Null(service.LocalAction(openGesture));
+            Assert.Equal("StartRollCall", service.LocalAction(startGesture));
+            Assert.Equal(Langs.SettingsPages.Shortcut.Resources.C_MainWindowOnly, start.FindControl<TextBlock>("Status")!.Text);
+            settings.RollCallResetButton = !settings.RollCallResetButton;
+            Assert.Equal(1, platform.RegisterCount);
+            service.SetCapturing(true);
+            Assert.Equal(1, platform.DisposedCount);
+            Assert.Null(service.LocalAction(startGesture));
+            service.SetCapturing(false);
+            Assert.Equal(2, platform.RegisterCount);
+            platform.Report(new Dictionary<string, string?>());
+            previousReport(new Dictionary<string, string?> { ["OpenRollCallPage"] = "Super+J" });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("OpenRollCallPage", service.LocalAction(openGesture));
+            settings.StartRollCallShortcut = "alt + ctrl + j";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(platform.Requested);
+            Assert.True(open.FindControl<TextBlock>("Conflict")!.IsVisible);
+            Assert.False(open.FindControl<TextBlock>("Status")!.IsVisible);
+            settings.EnableShortcut = false;
+            Assert.Null(service.LocalAction(openGesture));
+            Assert.Equal(platform.RegisterCount, platform.DisposedCount);
+        }
+        finally
+        {
+            window?.Close();
+            await service.StopAsync(TestContext.Current.CancellationToken);
+            IAppHost.Host = previous;
+        }
+    }
+
+    // Headless reuses one simulated HWND. Use ordinary windows for repeated openings.
+    private sealed class ShortcutWindowHosts(Window settings) : IViewHostProvider
+    {
+        public Window? Child { get; private set; }
+
+        public Task<ViewHostSelection> GetHostAsync(ViewShowOptions options, CancellationToken cancellationToken = default)
+        {
+            if (options.HostId == DesktopViewIds.Settings)
+                return Task.FromResult(ViewHostSelection.Success(new DesktopWindowViewHost(settings, DesktopViewIds.Settings)));
+            if (options.ActivationPreference != ViewActivationPreference.NewHost)
+                return Task.FromResult(ViewHostSelection.Failed("Expected a separate window"));
+            Child = new Window { Width = 960, Height = 600 };
+            return Task.FromResult(ViewHostSelection.Success(new DesktopWindowViewHost(Child, "test.shortcuts")));
+        }
+    }
+
+    private sealed class TestShortcuts : IPlatformGlobalShortcuts
+    {
+        public IReadOnlyList<PlatformShortcut> Requested { get; private set; } = [];
+        public Action<IReadOnlyDictionary<string, string?>> Report { get; private set; } = null!;
+        public int RegisterCount { get; private set; }
+        public int DisposedCount { get; private set; }
+
+        public IDisposable Register(IReadOnlyList<PlatformShortcut> shortcuts, Action<string> activated,
+            Action<IReadOnlyDictionary<string, string?>> registered)
+        {
+            RegisterCount++;
+            Requested = shortcuts;
+            Report = registered;
+            return new TestSession(this);
+        }
+
+        private sealed class TestSession(TestShortcuts owner) : IDisposable
+        {
+            public void Dispose() => owner.DisposedCount++;
+        }
+    }
+
+    [AvaloniaFact]
+    public void ShortcutCardsCaptureCancelAndClearConflictingKeys()
+    {
+        var model = new MainConfigModel();
+        var service = new TestConfigService(model);
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, service);
+        var previous = IAppHost.Host;
+        using var provider = new ServiceCollection().AddSingleton(handler).BuildServiceProvider();
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            var page = new ShortcutSettingsPage();
+            window = new Window { Content = page, Width = 880, Height = 780 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var cards = page.GetVisualDescendants().OfType<ShortcutCard>().ToArray();
+            Assert.Equal(5, cards.Length);
+            Assert.True(cards[1].Bounds.X > cards[0].Bounds.X);
+            var open = page.FindControl<ShortcutCard>("S_Shortcut_OpenRollCallPage")!;
+            var start = page.FindControl<ShortcutCard>("S_Shortcut_StartRollCall")!;
+            void Capture(ShortcutCard card, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+            {
+                card.FindControl<Button>("Capture")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.KeyPressQwerty(key, modifiers);
+                window.KeyReleaseQwerty(key, modifiers);
+                Dispatcher.UIThread.RunJobs();
+            }
+            Capture(open, PhysicalKey.J, RawInputModifiers.Control);
+            Assert.Equal("Ctrl+J", model.MoreSettings.OpenRollCallPageShortcut);
+            Assert.Equal(2, open.FindControl<ItemsControl>("Keycaps")!.ItemCount);
+            Capture(open, PhysicalKey.Escape);
+            Assert.Equal("Ctrl+J", open.Shortcut);
+            Capture(start, PhysicalKey.J, RawInputModifiers.Control);
+            Assert.True(open.FindControl<TextBlock>("Conflict")!.IsVisible);
+            Assert.True(start.FindControl<TextBlock>("Conflict")!.IsVisible);
+            Capture(start, PhysicalKey.Backspace);
+            Assert.Empty(model.MoreSettings.StartRollCallShortcut);
+            Assert.False(open.FindControl<TextBlock>("Conflict")!.IsVisible);
+            open.FindControl<Button>("Clear")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Empty(model.MoreSettings.OpenRollCallPageShortcut);
+            Assert.True(service.SaveCount > 0);
+            window.Width = 400;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(cards[0].Bounds.X, cards[1].Bounds.X);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
         }
     }
 
@@ -206,8 +682,13 @@ public sealed class FeatureConfigurationSettingsPageTests
             window = new Window { Content = page, Width = 800, Height = 600 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Assert.False(page.FindControl<Control>("S_LotteryEnabled")!.IsVisible);
-            Assert.False(page.FindControl<Control>("S_Shortcut_QuickDraw")!.IsVisible);
+            Assert.Null(page.FindControl<Control>("S_LotteryEnabled"));
+            Assert.NotNull(page.FindControl<Control>("S_RollCallControls"));
+            Assert.Null(page.FindControl<Control>("S_Shortcut_QuickDraw"));
+            var shortcuts = new ShortcutSettingsPage();
+            window.Content = shortcuts;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(shortcuts.FindControl<Control>("S_Shortcut_QuickDraw")!.IsVisible);
             Assert.True(config.MoreSettings.LotteryEnabled);
         }
         finally
@@ -264,6 +745,47 @@ public sealed class FeatureConfigurationSettingsPageTests
     }
 
     [AvaloniaFact]
+    public void SearchFindsTheNotificationRowInEachCollapsedChannelWithoutEnablingOverrides()
+    {
+        var config = new MainConfigModel();
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
+        using var provider = new ServiceCollection().AddSingleton(handler)
+            .AddSingleton(new ViewModelBase(handler)).BuildServiceProvider();
+        var previousHost = IAppHost.Host;
+        var pages = PagesRegistryService.SettingsItems;
+        var saved = pages.ToArray();
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            pages.Clear();
+            new ServiceCollection().AddSettingsPage<RollCallNotificationSettingsPage>("Draw")
+                .AddSettingsPage<QuickDrawNotificationSettingsPage>("Quick Draw");
+            var index = new SettingsSearchService(NullLogger<SettingsSearchService>.Instance).SettingsMetadata;
+            var find = typeof(SettingsView).GetMethod("FindSettingsControl",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+            foreach (var registration in pages)
+            {
+                var page = (NotificationChannelSettingsPageBase)Activator.CreateInstance(registration.SettingsPageType!)!;
+                page.OverrideServiceSettings = false;
+                var hit = Assert.Single(index, item => item.PageId == registration.Id &&
+                    item.ControlId == "S_Default_NotificationServiceType");
+                Assert.Equal(page.NotificationServiceTypeTitle, hit.Name);
+                var card = Assert.IsType<FASettingsExpander>(find.Invoke(null, [page, hit.CategoryControlId]));
+                card.IsExpanded = false;
+                var row = Assert.IsType<FASettingsExpanderItem>(find.Invoke(null, [page, hit.ControlId]));
+                Assert.Contains(row, card.Items);
+                Assert.False(page.OverrideServiceSettings);
+            }
+        }
+        finally
+        {
+            pages.Clear();
+            foreach (var page in saved) pages.Add(page);
+            IAppHost.Host = previousHost;
+        }
+    }
+
+    [AvaloniaFact]
     public void DisabledFullscreenChannelDoesNotOverwriteStoredSelection()
     {
         var config = new MainConfigModel();
@@ -283,7 +805,8 @@ public sealed class FeatureConfigurationSettingsPageTests
             window = new Window { Content = page, Width = 800, Height = 600 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Assert.DoesNotContain(page.NotificationServiceOptions, option => option.Value == 3);
+            Assert.DoesNotContain(page.NotificationServiceOptions,
+                option => option.Id == NotificationChannelSettings.FullscreenTarget);
             Assert.Equal(3, config.NotificationSettings.Default.NotificationServiceType);
         }
         finally
