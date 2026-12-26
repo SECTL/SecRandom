@@ -178,8 +178,17 @@ public sealed class TabletControlHostTests
     public void 接线_节点注册与闸门注册各自只有一个分支()
     {
         var source = ReadAppSource();
+        var controlNodeComposition = File.ReadAllText(GetRepositoryPath(
+            @"SecRandom/Services/ControlNode/ControlNodeServiceCollectionExtensions.cs"));
 
-        var nodeBranch = SectionOf(source, "if (hostShape.RunsControlNode)", "else if (hostShape.UsesUnlockedDrawGate)");
+        Assert.Contains(
+            "services.AddSecRandomControlNodeServices(hostShape, mobilePlatform, featureSnapshot);",
+            source,
+            StringComparison.Ordinal);
+        var nodeBranch = SectionOf(
+            controlNodeComposition,
+            "if (hostShape.RunsControlNode)",
+            "else if (hostShape.UsesUnlockedDrawGate)");
 
         // 桌面开启节点时使用集控闸门；关闭节点时本地抽取使用解锁闸门。
         Assert.Contains("services.AddSingleton<IControlDrawGate, ControlDrawGateService>();", nodeBranch, StringComparison.Ordinal);
@@ -188,9 +197,15 @@ public sealed class TabletControlHostTests
         Assert.Contains("services.AddSingleton<IControlNodeStateStore, FileControlNodeStateStore>();", nodeBranch, StringComparison.Ordinal);
         Assert.Contains("services.AddSingleton<IControlCommandDispatcher, ControlCommandDispatcher>();", nodeBranch, StringComparison.Ordinal);
         Assert.Contains("services.AddHostedService<ControlNodeHostedService>();", nodeBranch, StringComparison.Ordinal);
-        Assert.Contains("if (featureSnapshot.IsEnabled(StartupFeatureCatalog.ControlNode))\n                        services.AddHostedService<ControlNodeHostedService>();", nodeBranch.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains(
+            "if (featureSnapshot.IsEnabled(StartupFeatureCatalog.ControlNode))\n                services.AddHostedService<ControlNodeHostedService>();",
+            nodeBranch.Replace("\r\n", "\n"),
+            StringComparison.Ordinal);
 
-        var gateFallbackBranch = SectionOf(source, "else if (hostShape.UsesUnlockedDrawGate)", "services.AddSingleton<SecurityCredentialStore>();");
+        var gateFallbackBranch = SectionOf(
+            controlNodeComposition,
+            "else if (hostShape.UsesUnlockedDrawGate)",
+            "return services;");
 
         // 没有节点的宿主：只有解锁闸门，一个节点服务都不许有。
         Assert.Contains("services.AddSingleton<IControlDrawGate, UnlockedControlDrawGate>();", gateFallbackBranch, StringComparison.Ordinal);
@@ -227,6 +242,7 @@ public sealed class TabletControlHostTests
         // 不再需要本机节点身份（设备列表只用班级占班设备，不标"本机"）。
         Assert.Contains("new MobileRemoteDrawViewModel(", source, StringComparison.Ordinal);
         Assert.Contains("provider.GetRequiredService<IControlCenterClient>()", source, StringComparison.Ordinal);
+        Assert.Contains("services.AddSecRandomAuthServices();", source, StringComparison.Ordinal);
         Assert.Contains("provider.GetRequiredService<SectlAuthService>()", source, StringComparison.Ordinal);
         var mobileOnlyViews = SectionOf(source, "// 杂项 Views", "// 界面 Views");
         Assert.DoesNotContain("MobileRemoteDrawViewModel", mobileOnlyViews, StringComparison.Ordinal);

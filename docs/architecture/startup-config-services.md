@@ -25,10 +25,10 @@
 ## 2. 配置系统
 
 ### 配置文件路径
-- 主配置: data/config/settings.json
-- 学生名单: data/list/roll_call.srl（一个点名模式数据库，名称是 profiles 表中的行）
-- 奖品池: data/list/lottery.srl（一个抽奖模式数据库，名称是 profiles 表中的行）
-- 历史记录: data/history/{profile_name}_history.json
+- 主配置: data/database/config/settings.json
+- 所有抽取名单与修改记录共用 `data/database/list/draw.srl`。`DrawStorage` 将成员布局的 `0_` 或库存布局的 `1_` 与原名组合成名单键。
+- 每份名单的历史保存在 `data/database/history/draw_history/{key}.srhdb`，本轮进度保存在 `data/database/state/draw_record_{key}.json`。
+- 首次启动时合并旧名单库，成功后将原件转存到 `data/backup/recovery/draw/`。旧版单名单文件的回滚副本集中在 `data/database/list/draw_list/`。
 
 ### 配置层次
 MainConfigModel (根配置对象)

@@ -59,14 +59,12 @@ using SecRandom.Core.Abstraction.Services.Diagnostics;
 using SecRandom.Core.Abstraction.Services.Localization;
 using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Abstraction.Services.Notifications;
-using SecRandom.Core.Abstraction.Services.Pipeline;
 using SecRandom.Core.Abstraction.Services.Storage;
 using SecRandom.Core.Abstraction.Services.Theming;
 using SecRandom.Core.Abstraction.Services.Threading;
 using SecRandom.Core.Services.Data;
 using SecRandom.Core.Services.Messaging;
 using SecRandom.Core.Services.Notifications;
-using SecRandom.Core.Services.Pipeline;
 using SecRandom.Core.Services.Storage;
 using SecRandom.Core.Services.Theming;
 using SecRandom.Core.Services.Threading;
@@ -1672,11 +1670,7 @@ public partial class App : Application
                 services.AddSingleton(pluginManager);
                 services.AddSingleton<DeviceUuidStore>();
                 // SECTL 账号在桌面和移动端都注册：移动端用自定义 scheme + 系统浏览器完成授权（见 MobileAuthRedirectBroker）。
-                services.AddSingleton<SectlTokenStore>();
-                services.AddSingleton<SectlAuthService>();
-                services.AddSingleton<SectlHeartbeatService>();
-                services.AddHostedService(serviceProvider =>
-                    serviceProvider.GetRequiredService<SectlHeartbeatService>());
+                services.AddSecRandomAuthServices();
                 services.AddHostedService<OnlineStatusService>();
                 services.AddSingleton<PlatformUsageReportService>();
                 services.AddHostedService(serviceProvider =>
@@ -1687,9 +1681,13 @@ public partial class App : Application
                     serviceProvider.GetRequiredService<PlatformVersionReportService>());
 
                 // 服务
-                services.AddTransient<RollCallDrawService>();
-                services.AddTransient<LotteryDrawService>();
+                services.AddSecRandomDrawServices();
                 services.AddSingleton<RosterTransferService>();
+                services.AddHttpClient<RosterMarketService>(client => client.Timeout = TimeSpan.FromSeconds(15))
+                    .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler
+                    {
+                        AllowAutoRedirect = false, UseCookies = false
+                    });
                 services.AddSingleton<IRosterQrCameraCaptureFactory, RosterQrCameraCaptureFactory>();
                 services.AddHttpClient<RosterSyncTransferService>(client =>
                 {
@@ -1721,23 +1719,7 @@ public partial class App : Application
                     services.AddSingleton<TimerViewModel>();
                     services.AddSingleton<TimerViewService>();
                 }
-                services.AddSingleton<DrawProofExportService>();
-                services.AddSingleton<ProofPlaybackService>();
-                services.AddSingleton<IVerificationKernel, ManagedVerificationKernel>();
-                services.AddHttpClient<IWitnessClient, WitnessClient>(client =>
-                {
-                    // 证明服务的每次请求各自带超时（正式公证单次 10 秒、最多 3 次重试），共享 HttpClient 不能再压一个更短的
-                    // 全局超时：原来 3 秒会在一次慢 TLS 握手上就把正式公证打死，连重试机会都没有。
-                    client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
-                    if (ApiEndpointKeys.Verify is { } apiKey)
-                        client.DefaultRequestHeaders.TryAddWithoutValidation("X-SecRandom-Api-Key", apiKey);
-                });
-                services.AddHttpClient<ITimestampAuthorityClient, TimestampAuthorityClient>(client =>
-                    client.Timeout = TimeSpan.FromSeconds(10));
-                services.AddSingleton<DrawProofAttestationService>();
-                services.AddHostedService(serviceProvider =>
-                    serviceProvider.GetRequiredService<DrawProofAttestationService>());
-                services.AddTransient<VerificationDrawCoordinator>();
+                services.AddSecRandomVerificationServices();
                 services.AddSingleton<SettingsSearchService>();
                 services.AddSingleton<FirstRunOobeService>();
                 services.AddSingleton<OobeDataSetupService>();
@@ -1814,152 +1796,12 @@ public partial class App : Application
                     profileCatalogManager: serviceProvider.GetRequiredService<IProfileCatalogManager>()));
                 services.AddSingleton(provider => new DrawAudioService(
                     featureSnapshot.IsEnabled(StartupFeatureCatalog.Music) ? provider.GetRequiredService<MusicLibraryService>() : null,
-                    provider.GetRequiredService<ILogger<DrawAudioService>>()));
-                services.AddSingleton<ClassIslandIpcConnection>();
-                if (featureSnapshot.IsEnabled(StartupFeatureCatalog.CourseLinkage))
-                {
-                    services.AddSingleton<CsesScheduleParser>();
-                    services.AddSingleton<ICsesScheduleStore, CsesScheduleStore>();
-                    services.AddSingleton<CsesScheduleSource>();
-                    services.AddSingleton<ClassIslandScheduleSource>();
-                    services.AddSingleton<CourseRosterCourseCatalog>();
-                    services.AddSingleton<CourseRosterMappingService>();
-                    services.AddSingleton<CourseLinkageService>(provider => new CourseLinkageService(
-                        provider.GetRequiredService<MainConfigHandler>(),
-                        provider.GetRequiredService<ICsesScheduleStore>(),
-                        provider.GetRequiredService<CsesScheduleSource>(),
-                        provider.GetRequiredService<ClassIslandScheduleSource>(),
-                        provider.GetRequiredService<ILogger<CourseLinkageService>>(),
-                        featureSnapshot));
-                }
-                else
-                    services.AddSingleton<CourseLinkageService>(provider => new CourseLinkageService(
-                        provider.GetRequiredService<MainConfigHandler>(),
-                        provider.GetRequiredService<ILogger<CourseLinkageService>>(), featureSnapshot));
-                services.AddSingleton<LinkageDrawCoordinator>();
-                // Desktop simple mode always uses the disabled linkage defaults until restart.
-                if (isMobile || startupFeatures.Contains(StartupFeatureCatalog.CourseLinkage))
-                    services.AddHostedService<CourseLinkageHostedService>();
+                    provider.GetRequiredService<ILogger<DrawAudioService>>(), enableEffects: !isMobile));
+                services.AddSecRandomLinkageServices(isMobile, startupFeatures, featureSnapshot);
 
-                // 集控节点（control-v1，见 docs/client-protocol.md）：出站长连接 + 本机开关 + 远程抽取。
-                // **桌面与平板**都是被控端（平板用的是桌面主界面，教室里同样需要被控制）；
-                // 手机端只是控制台侧（往节点下发 draw.trigger），本机没有节点，因此只注册一个永不开锁的闸门
-                // ——LinkageDrawCoordinator 桌面与手机共用，少了这条注册整台 Host 都起不来
-                // （Host.StartAsync 构造 GlobalShortcutService 时会拉到它）。
-                if (hostShape.RunsControlNode)
-                {
-                    services.AddSingleton(new ControlNodeClientOptions
-                    {
-                        Platform = ResolveControlPlatformName(),
-                        Version = GlobalConstants.Version,
-                        // 主机名在移动平台上是没有意义的（Android/iOS 都报 localhost）：平板既然是被控端，
-                        // 控制台里就不能每台都叫 localhost。平台 head 提供的设备名（Build.Model / UIDevice.Model）优先，
-                        // 用户自己在集控设置页填的显示名仍然覆盖它（见 ControlNodeDisplayName.Resolve）。
-                        HostName = string.IsNullOrWhiteSpace(mobilePlatform?.DeviceName)
-                            ? Environment.MachineName
-                            : mobilePlatform!.DeviceName!
-                    });
-                    services.AddSingleton<IControlNodeStateStore, FileControlNodeStateStore>();
-                    // v4.2：hello 携带的设置 schema。取当前配置现算，revision/哈希回写节点状态文件，
-                    // 因此同一份 schema 重连/重启复用同一个 revision（服务端按设备记录最高值）。
-                    services.AddSingleton<IControlSettingsReportSource>(provider =>
-                        new ControlSettingsReportSource(
-                            () => provider.GetRequiredService<MainConfigHandler>().Data,
-                            provider.GetRequiredService<IControlNodeStateStore>(),
-                            provider.GetRequiredService<ILogger<ControlSettingsReportSource>>()));
-                    if (featureSnapshot.IsEnabled(StartupFeatureCatalog.ControlNode))
-                        services.AddSingleton<IControlDrawGate, ControlDrawGateService>();
-                    else
-                        services.AddSingleton<IControlDrawGate, UnlockedControlDrawGate>();
-                    services.AddSingleton<IControlNodeCredentialProvider>(provider => new ControlNodeCredentialProvider(
-                        provider.GetRequiredService<SectlAuthService>(),
-                        provider.GetRequiredService<INodeEnrollmentStore>()));
-                    services.AddSingleton<IControlNodeTransportFactory, WebSocketControlNodeTransportFactory>();
-                    // 三个能力执行器各自独立：它们依赖的界面/配置/名单服务互不相同，
-                    // 拆开才能在测试里单独替换，也避免分发器变成一个巨大的文件。
-                    services.AddSingleton<ControlMediaPlayHandler>();
-                    // v4 新增的四条动作命令：广播、锁屏、切页、重启。
-                    services.AddSingleton<ControlBroadcastPresenter>();
-                    services.AddSingleton<ControlLockScreenService>();
-                    services.AddSingleton<ControlBroadcastHandler>();
-                    services.AddSingleton<ControlLockScreenHandler>();
-                    services.AddSingleton<ControlSwitchPageHandler>();
-                    services.AddSingleton<ControlRestartHandler>();
-                    services.AddSingleton<ControlSettingsPatchHandler>();
-                    services.AddSingleton<ControlRosterPushHandler>();
-                    services.AddSingleton<ControlRosterReadHandler>();
-                    services.AddSingleton<ControlRosterListHandler>();
-                    services.AddSingleton<ControlSettingsReadHandler>();
-
-                    // v2 自动化管道：与集控读/写处理器共用同一套校验与 UI 线程边界。
-                    services.AddSingleton(SingleInstanceService.Instance);
-                    services.AddSingleton<PageRouteResolver>();
-                    services.AddSingleton<AutomationEventBus>();
-                    services.AddSingleton<IpcAuditLogger>();
-                    services.AddSingleton<AutomationCommandRegistry>();
-                    services.AddSingleton<AutomationEventServer>();
-                    services.AddHostedService(provider => provider.GetRequiredService<AutomationEventServer>());
-                    services.AddSingleton<AutomationIpcServer>();
-                    services.AddHostedService(provider => provider.GetRequiredService<AutomationIpcServer>());
-                    // 远程抽取：解析/闸门/回执在 ControlDrawTriggerHandler 里（可脱离界面单测），
-                    // 真正动手的那一步在 ControlPageDrawExecutor 里（要回到 UI 线程）。
-                    services.AddSingleton<IControlDrawExecutor, ControlPageDrawExecutor>();
-                    services.AddSingleton<ControlDrawTriggerHandler>();
-                    // 远程重置：只清临时记录（抽取进度），不碰历史；展示态复用各页面本地重置路径。
-                    services.AddSingleton<IControlDrawResetPresenter, ControlPageDrawResetPresenter>();
-                    services.AddSingleton<ControlDrawResetHandler>();
-                    services.AddSingleton<IControlCommandDispatcher, ControlCommandDispatcher>();
-                    services.AddSingleton(provider => new ControlNodeClient(
-                        provider.GetRequiredService<IControlNodeTransportFactory>(),
-                        provider.GetRequiredService<IControlNodeCredentialProvider>(),
-                        provider.GetRequiredService<IControlNodeStateStore>(),
-                        provider.GetRequiredService<IControlCommandDispatcher>(),
-                        provider.GetRequiredService<ControlNodeClientOptions>(),
-                        provider.GetRequiredService<ILogger<ControlNodeClient>>(),
-                        provider.GetRequiredService<ILogger<ControlNodeSession>>(),
-                        provider.GetRequiredService<INodeEnrollmentStore>(),
-                        provider.GetRequiredService<IControlSettingsReportSource>()));
-                    // 显式泛型注册：构造函数里的 SectlAuthService / INodeEnrollmentStore 是可选参数，
-                    // 容器两者都能解析，所以这里不需要（也不该）写工厂——守卫测试会盯住这一行。
-                    if (featureSnapshot.IsEnabled(StartupFeatureCatalog.ControlNode))
-                        services.AddHostedService<ControlNodeHostedService>();
-                    // 单例：这个 ViewModel 订阅了节点状态与连接状态，每次打开设置页都新建一个会累积订阅。
-                    services.AddSingleton<ControlSettingsPageViewModel>();
-                }
-                else if (hostShape.UsesUnlockedDrawGate)
-                {
-                    // 手机端没有本地集控节点，但 LinkageDrawCoordinator 仍然要求这个闸门可解析。
-                    services.AddSingleton<IControlDrawGate, UnlockedControlDrawGate>();
-                }
-                services.AddSingleton<SecuritySettingsStore>();
-                services.AddSingleton<SecurityCredentialStore>();
-                services.AddSingleton<IUsbDeviceCatalog, UsbDeviceCatalog>();
-                services.AddSingleton<ISecurityVerificationPrompt, SecurityVerificationPrompt>();
-                services.AddSingleton<ISecurityService, SecurityService>();
-
-                // 接入令牌：被控节点的设备凭据，独立加密存放（data/config/security/control-node.json）。
-                // 只有桌面会写它（平板/手机不做被控节点），但注册放在共享分支：
-                // 设置页与测试都需要解析这个存储，按宿主分支注册只会让"能读不能写"变成两个实现。
-                services.AddSingleton<INodeEnrollmentStore>(provider => new FileNodeEnrollmentStore(
-                    provider.GetRequiredService<ILogger<FileNodeEnrollmentStore>>()));
-                // 配对码接入通道：桌面设置页用它把本机接成被控节点；平板/手机没有这个入口。
-                services.AddSingleton(provider => new NodeEnrollmentClient(
-                    provider.GetRequiredService<IHttpClientFactory>(),
-                    provider.GetRequiredService<IControlPlaneEndpointStore>()));
-
-                // 控制面（集控 REST）客户端：**只走 SECTL 账号的 Bearer**，且只打官方站。
-                // 已经没有"节点令牌当控制面 Bearer"这条装饰链了：v4 的节点 secret 只用于 WS hello
-                // 和 device/tree、device/assign 的请求体，控制台命令一律按账号鉴权。
-                services.AddSingleton<SectlAuthorizedApiSender>();
-                services.AddSingleton<IAuthorizedApiSender>(provider =>
-                    provider.GetRequiredService<SectlAuthorizedApiSender>());
-                // 控制面基址**只服务于配对码节点接入**（自建/私有部署）；账号控制台固定官方站，
-                // 因此这个可配置地址不会再收到任何账号令牌。见 IControlPlaneEndpointStore。
-                services.AddSingleton<IControlPlaneEndpointStore>(provider => new FileControlPlaneEndpointStore(
-                    provider.GetRequiredService<ILogger<FileControlPlaneEndpointStore>>()));
-                services.AddSingleton<IControlCenterClient>(provider => new ControlCenterClient(
-                    provider.GetRequiredService<IAuthorizedApiSender>(),
-                    provider.GetRequiredService<ILogger<ControlCenterClient>>()));
+                services.AddSecRandomControlPlaneServices();
+                services.AddSecRandomControlNodeServices(hostShape, mobilePlatform, featureSnapshot);
+                services.AddSecRandomSecurityServices();
 
                 services.AddAttachedSettingsControl<DrawImageAttachedSettingsControl>("展示图片");
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
@@ -2214,54 +2056,7 @@ public partial class App : Application
                     Langs.SettingsPages.Debug.DebugStrings.Get("Page_Title"));
 
                 if (!isMobile)
-                {
-                    services.AddSingleton<IMainView, MainViewAdapter>();
-                    services.AddSingleton<ISettingsView, SettingsViewAdapter>();
-                    services.AddSingleton<IAppNavigationService, AppNavigationService>();
-                    services.AddSingleton<IAppLifecycleService, AppLifecycleService>();
-                    services.AddSingleton<IPluginDrawService, PluginDrawService>();
-                    services.AddSingleton<IFloatingWindowButtonRegistry, FloatingWindowButtonRegistry>();
-                    services.AddSingleton<SecRandom.Services.FloatingWindow.FloatingWindowIconService>();
-
-                    // 插件扩展点：结果呈现 / 叠加层 / 界面插槽 / 界面样式
-                    services.AddSingleton<IResultPresentationService, ResultPresentationService>();
-                    services.AddSingleton<IOverlayHostService, OverlayHostAdapter>();
-                    services.AddSingleton<IUiContributionService, UiContributionService>();
-                    services.AddSingleton<IUiStyleService, UiStyleService>();
-
-                    // 插件扩展点（第二批）：事件总线 / UI 线程 / 私有存储 / 名单查询 / 忙碌指示 /
-                    // 抽签流水线 / 主题色板 / 通知与对话框 / 窗口 / 弹层 / 本地化 / 能力与权限 / 诊断
-                    services.AddSingleton<IPluginEventBus, PluginEventBus>();
-                    if (!isMobile && featureSnapshot.IsEnabled(StartupFeatureCatalog.Integrations))
-                    {
-                        services.AddSingleton<IntegrationChannelService>();
-                        services.AddHostedService(provider => provider.GetRequiredService<IntegrationChannelService>());
-                    }
-                    services.AddSingleton<IUiScheduler, UiScheduler>();
-                    services.AddSingleton<IPluginStorageFactory>(_ =>
-                        new PluginStorageFactory(PluginManager.PluginConfigsDirectory));
-                    services.AddSingleton<IThemeTokenService, ThemeTokenService>();
-                    services.AddSingleton<IListQueryService, ListQueryService>();
-                    services.AddSingleton<IBusyIndicator, BusyIndicator>();
-                    services.AddSingleton<IDrawPipelineService, DrawPipelineService>();
-                    services.AddSingleton<INotificationService, PluginNotificationService>();
-                    services.AddSingleton<IWindowService, PluginWindowService>();
-                    services.AddSingleton<IPopupService, PopupService>();
-                    services.AddSingleton<ILocalizationService, PluginLocalizationService>();
-                    services.AddSingleton<ICapabilityService, PluginCapabilityService>();
-                    services.AddSingleton<IPluginDiagnosticsService, PluginDiagnosticsService>();
-
-                    if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Plugins))
-                        services.AddHostedService<PluginLifecycleBridge>();
-                    services.AddHttpClient("plugin-market", client => client.Timeout = TimeSpan.FromSeconds(30));
-                    services.AddSingleton<PluginMarketService>(provider => new PluginMarketService(
-                        provider.GetRequiredService<ILogger<PluginMarketService>>(),
-                        provider.GetRequiredService<IHttpClientFactory>().CreateClient("plugin-market"),
-                        provider.GetRequiredService<IPluginManager>()));
-                    // 简洁模式：插件体系整体关闭（不扫描、不加载、不注册插件页与贡献项）
-                    if (startupFeatures.Contains(StartupFeatureCatalog.Plugins))
-                        pluginManager.Initialize(context, services);
-                }
+                    services.AddSecRandomPluginServices(context, pluginManager, featureSnapshot, startupFeatures);
             })
             .Build();
 
