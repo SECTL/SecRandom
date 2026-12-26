@@ -1,0 +1,27 @@
+<Grid xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:SecRandom.Views.SettingsPages.More"
+      xmlns:lsp="using:SecRandom.Langs.SettingsPages.More"
+      xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+      x:Class="SecRandom.Views.SettingsPages.More.DrawControlRow"
+      x:DataType="local:DrawControlRow"
+      ColumnDefinitions="36,28,*,34,34,Auto" MinHeight="44">
+    <Border Grid.ColumnSpan="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" />
+    <sr:FluentIcon x:Name="Icon" Grid.Column="1" FontSize="17" VerticalAlignment="Center"
+                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    <TextBlock x:Name="Label" Grid.Column="2" VerticalAlignment="Center" Margin="4,4,6,4" TextWrapping="Wrap" />
+    <Button x:Name="MoveUp" Grid.Column="3" Theme="{StaticResource TransparentButton}"
+            Width="32" Height="32" Padding="0" ToolTip.Tip="{x:Static lsp:Resources.C_MoveUp}"
+            AutomationProperties.Name="{x:Static lsp:Resources.C_MoveUp}">
+        <sr:FluentIcon Glyph="{sr:Fi ArrowUpFilled}" FontSize="16" />
+    </Button>
+    <Button x:Name="MoveDown" Grid.Column="4" Theme="{StaticResource TransparentButton}"
+            Width="32" Height="32" Padding="0" ToolTip.Tip="{x:Static lsp:Resources.C_MoveDown}"
+            AutomationProperties.Name="{x:Static lsp:Resources.C_MoveDown}">
+        <sr:FluentIcon Glyph="{sr:Fi ArrowDownFilled}" FontSize="16" />
+    </Button>
+    <ToggleSwitch x:Name="VisibilitySwitch" Grid.Column="5" Margin="10,0,8,0" MinWidth="0"
+                  OnContent="" OffContent="" AutomationProperties.LabeledBy="{Binding #Label}"
+                  IsChecked="{Binding $parent[local:DrawControlRow].IsChecked, Mode=TwoWay}" />
+</Grid>

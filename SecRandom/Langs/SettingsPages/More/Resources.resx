@@ -1,4 +1,4 @@
-﻿<root>
+<root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
   </xsd:schema>
@@ -20,17 +20,23 @@
   <data name="S_PageManagement" xml:space="preserve">
     <value>页面管理</value>
   </data>
-  <data name="S_LotteryEnabled" xml:space="preserve">
-    <value>启用抽奖</value>
+  <data name="S_DrawPanelLayout" xml:space="preserve">
+    <value>面板布局</value>
   </data>
-  <data name="S_LotteryEnabled_D" xml:space="preserve">
-    <value>关闭后隐藏抽奖入口，并拒绝抽奖快捷键和外部指令</value>
+  <data name="S_DrawPanelLayout_D" xml:space="preserve">
+    <value>默认先显示名单和筛选条件，也可切回上次的自定义顺序</value>
+  </data>
+  <data name="O_Custom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="O_RosterFirst" xml:space="preserve">
+    <value>名单优先</value>
   </data>
   <data name="S_RollCallPanelPosition" xml:space="preserve">
-    <value>点名控制面板位置</value>
+    <value>抽取面板位置</value>
   </data>
   <data name="S_RollCallPanelPosition_D" xml:space="preserve">
-    <value>设置点名页控制面板显示在主内容左侧或右侧</value>
+    <value>设置抽取面板显示在结果左侧或右侧</value>
   </data>
   <data name="O_Right" xml:space="preserve">
     <value>右侧</value>
@@ -39,16 +45,16 @@
     <value>左侧</value>
   </data>
   <data name="S_RollCallControls" xml:space="preserve">
-    <value>点名页面控件</value>
+    <value>抽取面板控件</value>
   </data>
   <data name="S_RollCallControls_D" xml:space="preserve">
-    <value>控制点名页侧边控制面板中的控件显示</value>
+    <value>拖动手柄或点击箭头排序，用开关设置显隐</value>
   </data>
   <data name="C_RollCallResetButton" xml:space="preserve">
     <value>重置按钮</value>
   </data>
   <data name="C_RollCallQuantityControl" xml:space="preserve">
-    <value>人数调节</value>
+    <value>数量调节</value>
   </data>
   <data name="C_RollCallStartButton" xml:space="preserve">
     <value>开始按钮</value>
@@ -66,108 +72,15 @@
     <value>剩余名单按钮</value>
   </data>
   <data name="C_RollCallQuantityLabel" xml:space="preserve">
-    <value>人数统计</value>
-  </data>
-  <data name="S_LotteryPanelPosition" xml:space="preserve">
-    <value>抽奖控制面板位置</value>
-  </data>
-  <data name="S_LotteryPanelPosition_D" xml:space="preserve">
-    <value>设置抽奖页控制面板显示在主内容左侧或右侧</value>
-  </data>
-  <data name="S_LotteryControls" xml:space="preserve">
-    <value>抽奖页面控件</value>
-  </data>
-  <data name="S_LotteryControls_D" xml:space="preserve">
-    <value>控制抽奖页侧边控制面板中的控件显示</value>
-  </data>
-  <data name="C_LotteryResetButton" xml:space="preserve">
-    <value>重置按钮</value>
-  </data>
-  <data name="C_LotteryQuantityControl" xml:space="preserve">
-    <value>数量调节</value>
-  </data>
-  <data name="C_LotteryStartButton" xml:space="preserve">
-    <value>开始按钮</value>
-  </data>
-  <data name="C_LotteryListSelector" xml:space="preserve">
-    <value>奖池选择</value>
-  </data>
-  <data name="C_LotteryStudentListSelector" xml:space="preserve">
-    <value>成员名单选择</value>
-  </data>
-  <data name="C_LotteryRangeSelector" xml:space="preserve">
-    <value>范围选择</value>
-  </data>
-  <data name="C_LotteryGenderSelector" xml:space="preserve">
-    <value>性别选择</value>
-  </data>
-  <data name="C_LotteryRemainingButton" xml:space="preserve">
-    <value>剩余名单按钮</value>
-  </data>
-  <data name="C_LotteryQuantityLabel" xml:space="preserve">
-    <value>奖数统计</value>
+    <value>数量统计</value>
   </data>
   <data name="S_Shortcut" xml:space="preserve">
     <value>快捷键</value>
   </data>
-  <data name="S_Shortcut_Enable" xml:space="preserve">
-    <value>启用快捷键</value>
-  </data>
-  <data name="S_Shortcut_Enable_D" xml:space="preserve">
-    <value>启用全局快捷键响应</value>
-  </data>
   <data name="S_Shortcut_D" xml:space="preserve">
-    <value>展开后按下所需组合键；Esc 取消输入</value>
-  </data>
-  <data name="S_Shortcut_OpenRollCallPage" xml:space="preserve">
-    <value>打开点名页</value>
-  </data>
-  <data name="S_Shortcut_OpenRollCallPage_D" xml:space="preserve">
-    <value>设置打开点名页的快捷键</value>
-  </data>
-  <data name="S_Shortcut_QuickDraw" xml:space="preserve">
-    <value>执行闪抽</value>
-  </data>
-  <data name="S_Shortcut_QuickDraw_D" xml:space="preserve">
-    <value>设置执行闪抽的快捷键</value>
-  </data>
-  <data name="S_Shortcut_OpenLotteryPage" xml:space="preserve">
-    <value>打开抽奖页</value>
-  </data>
-  <data name="S_Shortcut_OpenLotteryPage_D" xml:space="preserve">
-    <value>设置打开抽奖页的快捷键</value>
-  </data>
-  <data name="S_Shortcut_IncreaseRollCallCount" xml:space="preserve">
-    <value>增加点名人数</value>
-  </data>
-  <data name="S_Shortcut_DecreaseRollCallCount" xml:space="preserve">
-    <value>减少点名人数</value>
-  </data>
-  <data name="S_Shortcut_IncreaseLotteryCount" xml:space="preserve">
-    <value>增加抽奖数量</value>
-  </data>
-  <data name="S_Shortcut_DecreaseLotteryCount" xml:space="preserve">
-    <value>减少抽奖数量</value>
-  </data>
-  <data name="S_Shortcut_StartRollCall" xml:space="preserve">
-    <value>开始或停止点名</value>
-  </data>
-  <data name="S_Shortcut_StartLottery" xml:space="preserve">
-    <value>开始或停止抽奖</value>
-  </data>
-  <data name="C_ShortcutCapture" xml:space="preserve">
-    <value>按下快捷键</value>
-  </data>
-  <data name="C_ShortcutClear" xml:space="preserve">
-    <value>清空快捷键</value>
-  </data>
-  <data name="C_ShortcutConflict" xml:space="preserve">
-    <value>冲突</value>
+    <value>设置打开抽取页、调整数量和执行抽取的快捷键</value>
   </data>
   <data name="C_RollCallHistoryGroupSelector" xml:space="preserve">
-    <value>历史记录组</value>
-  </data>
-  <data name="C_LotteryHistoryGroupSelector" xml:space="preserve">
     <value>历史记录组</value>
   </data>
   <data name="S_OverviewData" xml:space="preserve">
@@ -182,11 +95,8 @@
   <data name="C_ClearOverview_All" xml:space="preserve">
     <value>清空全部</value>
   </data>
-  <data name="C_ClearOverview_RollCall" xml:space="preserve">
-    <value>点名</value>
-  </data>
-  <data name="C_ClearOverview_Lottery" xml:space="preserve">
-    <value>抽奖</value>
+  <data name="C_ClearOverview_Lists" xml:space="preserve">
+    <value>名单</value>
   </data>
   <data name="C_ClearOverview_RandomNumbers" xml:space="preserve">
     <value>随机数</value>
@@ -195,13 +105,10 @@
     <value>清空概览数据</value>
   </data>
   <data name="M_ClearOverview_Content" xml:space="preserve">
-    <value>这会清空点名、抽奖和随机数的累计统计，但不会删除历史记录</value>
+    <value>清空所有名单和随机数的累计统计，保留历史记录</value>
   </data>
-  <data name="M_ClearOverview_RollCallContent" xml:space="preserve">
-    <value>这会清空所有点名名单的概览统计，但不会删除历史记录</value>
-  </data>
-  <data name="M_ClearOverview_LotteryContent" xml:space="preserve">
-    <value>这会清空所有奖池的概览统计，但不会删除历史记录</value>
+  <data name="M_ClearOverview_ListsContent" xml:space="preserve">
+    <value>清空所有名单的概览统计，保留历史记录和随机数统计</value>
   </data>
   <data name="M_ClearOverview_RandomNumbersContent" xml:space="preserve">
     <value>这会清空随机数的概览统计，但不会删除历史记录</value>
@@ -209,7 +116,26 @@
   <data name="M_ClearOverview_ProfileContent" xml:space="preserve">
     <value>这会清空“{0}”的概览统计，但不会删除历史记录</value>
   </data>
+  <data name="M_ClearOverview_MetricProfiles" xml:space="preserve"><value>有统计的名单</value></data>
+  <data name="M_ClearOverview_MetricRanges" xml:space="preserve"><value>随机数范围</value></data>
+  <data name="M_ClearOverview_MetricRounds" xml:space="preserve"><value>累计轮次</value></data>
+  <data name="M_ClearOverview_MetricDrawn" xml:space="preserve"><value>累计抽取数</value></data>
+  <data name="M_ClearOverview_ImpactTitle" xml:space="preserve"><value>将清空的统计</value></data>
+  <data name="M_ClearOverview_Irreversible" xml:space="preserve"><value>清空后概览统计无法恢复</value></data>
+  <data name="M_ClearOverview_Advice" xml:space="preserve"><value>历史记录仍保留在历史记录管理中</value></data>
   <data name="M_ClearOverview_Failed" xml:space="preserve">
     <value>清空概览数据失败</value>
+  </data>
+  <data name="C_DragControl" xml:space="preserve">
+    <value>拖动调整顺序</value>
+  </data>
+  <data name="C_MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="C_MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="C_ManageShortcuts" xml:space="preserve">
+    <value>管理快捷键</value>
   </data>
 </root>
