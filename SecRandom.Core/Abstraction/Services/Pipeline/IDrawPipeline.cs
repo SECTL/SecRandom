@@ -12,7 +12,11 @@ public sealed record DrawPipelineContext(
     string GenderScope,
     string CourseName,
     int RequestedCount,
-    int DrawMethod);
+    int DrawMethod)
+{
+    /// <summary>Correlation id of the host draw flow currently using the plugin pipeline.</summary>
+    public Guid? TraceId { get; init; }
+}
 
 /// <summary>本次参与抽签的候选集。</summary>
 public sealed record DrawCandidateSet(IReadOnlyList<Student> Students, IReadOnlyList<Prize> Prizes);
@@ -37,7 +41,8 @@ public interface IDrawCandidateFilter
 }
 
 /// <summary>
-///     抽签结果定型后的修正：改写结果、附加备注、抑制历史落库或结果展示。
+///     抽签结果定型后的批注与副作用控制：附加备注、抑制历史落库或结果展示。
+///     <para>中奖对象已绑定到证明，后处理器接收复制后的学生/奖品对象；宿主忽略对中奖内容与顺序的修改。</para>
 ///     <para>按 <see cref="Priority" /> 从小到大依次执行，后一个拿到的是前一个的输出。</para>
 /// </summary>
 public interface IDrawResultPostProcessor
@@ -51,7 +56,7 @@ public interface IDrawResultPostProcessor
     /// <summary>这次抽签是否需要本处理器介入。</summary>
     bool AppliesTo(DrawPipelineContext context);
 
-    /// <summary>修正结果。返回 null 表示不修改。</summary>
+    /// <summary>返回批注或副作用选项。返回 null 表示不修改。</summary>
     DrawResultEdit? Process(DrawPipelineContext context, DrawResultEdit result);
 }
 

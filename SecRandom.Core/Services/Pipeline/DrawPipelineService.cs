@@ -55,9 +55,10 @@ public sealed class DrawPipelineService : IDrawPipelineService
             {
                 _logger?.LogWarning(
                     ex,
-                    "候选集过滤器 {FilterId} 处理 {Channel} 通道的抽签时出错，已按原候选集继续。",
+                    "候选集过滤器 {FilterId} 处理 {Channel} 通道的抽签时出错，已按原候选集继续。TraceId={TraceId}",
                     filter.Id,
-                    context.Channel);
+                    context.Channel,
+                    context.TraceId);
             }
         }
 
@@ -84,9 +85,10 @@ public sealed class DrawPipelineService : IDrawPipelineService
             {
                 _logger?.LogWarning(
                     ex,
-                    "结果后处理器 {ProcessorId} 处理 {Channel} 通道的抽签时出错，已按原结果继续。",
+                    "结果后处理器 {ProcessorId} 处理 {Channel} 通道的抽签时出错，已按原结果继续。TraceId={TraceId}",
                     processor.Id,
-                    context.Channel);
+                    context.Channel,
+                    context.TraceId);
             }
         }
 

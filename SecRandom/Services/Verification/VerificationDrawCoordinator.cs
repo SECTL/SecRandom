@@ -50,10 +50,12 @@ public sealed class VerificationDrawCoordinator(
         DrawMode? drawModeOverride = null,
         string? channel = null)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, ResolveStudentChannel(drawSettingsType));
         var verificationMode = configHandler.Data.General.Verification.Mode;
         if (verificationMode == VerificationMode.FormalNotarized
             && drawEngine.IsStudentOrchestratedMode(drawSettingsType, drawModeOverride))
             throw FormalNotarizationException.UnsupportedForOrchestration();
+        using var inputPreparation = DrawExecutionTrace.Measure("verification.freeze-student-input");
         var roster = CommitStudentRoster(exportContext.ListName);
         VerificationDrawInput input;
         try
@@ -75,6 +77,7 @@ public sealed class VerificationDrawCoordinator(
             return null;
         }
 
+        inputPreparation.Dispose();
         return await DrawAsync(input, candidates, exportContext, parentProofId, verificationMode,
                 new DrawProofSealContext(
                     channel ?? ResolveStudentChannel(drawSettingsType),
@@ -103,7 +106,9 @@ public sealed class VerificationDrawCoordinator(
         CancellationToken cancellationToken = default,
         string? channel = null)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, channel ?? ResolveStudentChannel(drawSettingsType));
         var verificationMode = configHandler.Data.General.Verification.Mode;
+        using var inputPreparation = DrawExecutionTrace.Measure("verification.freeze-group-input");
         var roster = CommitStudentRoster(exportContext.ListName);
         VerificationDrawInput input;
         try
@@ -118,6 +123,7 @@ public sealed class VerificationDrawCoordinator(
         }
 
         var records = groups.SelectMany(group => group.Members).ToArray();
+        inputPreparation.Dispose();
         return await DrawAsync(input, records, exportContext, parentProofId, verificationMode,
                 new DrawProofSealContext(channel ?? ResolveStudentChannel(drawSettingsType),
                     ResolveDrawSettingsTypeToken(drawSettingsType), roster.EntryCount, roster.Digest, roster.Salt),
@@ -136,14 +142,16 @@ public sealed class VerificationDrawCoordinator(
         string? historyGroup = null,
         CancellationToken cancellationToken = default)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, "lottery");
         var verificationMode = configHandler.Data.General.Verification.Mode;
         if (verificationMode == VerificationMode.FormalNotarized && drawEngine.IsLotteryOrchestratedMode())
             throw FormalNotarizationException.UnsupportedForOrchestration();
+        using var inputPreparation = DrawExecutionTrace.Measure("verification.freeze-prize-input");
         var roster = CommitPrizeRoster(exportContext.ListName);
         VerificationDrawInput input;
         try
         {
-            input = drawEngine.CreatePrizeVerificationInput(count, temporaryCounts, historyGroup, roster.Digest);
+            input = drawEngine.CreatePreparedPrizeVerificationInput(count, temporaryCounts, prizes, roster.Digest);
         }
         catch (NoEligibleCandidatesException exception)
         {
@@ -153,6 +161,7 @@ public sealed class VerificationDrawCoordinator(
             return null;
         }
 
+        inputPreparation.Dispose();
         return await DrawAsync(input, prizes, exportContext, null, verificationMode,
                 new DrawProofSealContext("lottery", "lottery", roster.EntryCount, roster.Digest, roster.Salt), cancellationToken)
             .ConfigureAwait(false);
@@ -172,6 +181,7 @@ public sealed class VerificationDrawCoordinator(
         CancellationToken cancellationToken = default,
         string channel = "roll-call")
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, channel);
         ArgumentNullException.ThrowIfNull(ordered);
         if (configHandler.Data.General.Verification.Mode == VerificationMode.FormalNotarized)
             throw FormalNotarizationException.UnsupportedForOrchestration();
@@ -179,12 +189,14 @@ public sealed class VerificationDrawCoordinator(
             return null;
 
         var verificationMode = configHandler.Data.General.Verification.Mode;
+        using var inputPreparation = DrawExecutionTrace.Measure("verification.freeze-orchestrated-student-input");
         var roster = CommitStudentRoster(exportContext.ListName);
         var history = new Dictionary<Guid, (int Count, DateTime? LastDrawn)>(ordered.Count);
         foreach (var entry in drawEngine.GetStudentHistoryFigures(ordered, courseName, historyGroup))
             history[entry.Key] = (entry.Value.Count, entry.Value.LastDrawn);
         var input = OrchestrationVerification.CreateStudentInput(
             ordered, round, roundCount, history, roster.Digest, courseName, historyGroup);
+        inputPreparation.Dispose();
         return await DrawAsync(input, ordered, exportContext, null, verificationMode,
                 new DrawProofSealContext(channel, ResolveOrchestratedSettingsType(channel), roster.EntryCount, roster.Digest, roster.Salt),
                 cancellationToken)
@@ -202,6 +214,7 @@ public sealed class VerificationDrawCoordinator(
         CancellationToken cancellationToken = default,
         bool countMode = false)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, "lottery");
         ArgumentNullException.ThrowIfNull(ordered);
         if (configHandler.Data.General.Verification.Mode == VerificationMode.FormalNotarized)
             throw FormalNotarizationException.UnsupportedForOrchestration();
@@ -209,6 +222,7 @@ public sealed class VerificationDrawCoordinator(
             return null;
 
         var verificationMode = configHandler.Data.General.Verification.Mode;
+        using var inputPreparation = DrawExecutionTrace.Measure("verification.freeze-orchestrated-prize-input");
         var roster = CommitPrizeRoster(exportContext.ListName);
         var input = OrchestrationVerification.CreatePrizeInput(
             ordered,
@@ -216,6 +230,7 @@ public sealed class VerificationDrawCoordinator(
             roundCount,
             rosterDigest: roster.Digest,
             countMode: countMode);
+        inputPreparation.Dispose();
         return await DrawAsync(input, ordered, exportContext, null, verificationMode,
                 new DrawProofSealContext("lottery", "lottery", roster.EntryCount, roster.Digest, roster.Salt), cancellationToken)
             .ConfigureAwait(false);
@@ -233,8 +248,11 @@ public sealed class VerificationDrawCoordinator(
         DrawProofExportContext exportContext,
         CancellationToken cancellationToken = default)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, "roll-call-number");
         var verificationMode = configHandler.Data.General.Verification.Mode;
-        var input = drawEngine.CreateNumberVerificationInput(count, rangeStart, rangeEnd);
+        VerificationDrawInput input;
+        using (DrawExecutionTrace.Measure("verification.freeze-number-student-input"))
+            input = drawEngine.CreateNumberVerificationInput(count, rangeStart, rangeEnd, tickets.Select(t => t.RecordId).ToArray());
         return await DrawAsync(input, tickets, exportContext, null, verificationMode,
                 new DrawProofSealContext("number", "number", 0), cancellationToken)
             .ConfigureAwait(false);
@@ -251,8 +269,11 @@ public sealed class VerificationDrawCoordinator(
         DrawProofExportContext exportContext,
         CancellationToken cancellationToken = default)
     {
+        using var trace = DrawExecutionTrace.BeginIfMissing(logger, "lottery-number");
         var verificationMode = configHandler.Data.General.Verification.Mode;
-        var input = drawEngine.CreateNumberVerificationInput(count, rangeStart, rangeEnd);
+        VerificationDrawInput input;
+        using (DrawExecutionTrace.Measure("verification.freeze-number-prize-input"))
+            input = drawEngine.CreateNumberVerificationInput(count, rangeStart, rangeEnd, tickets.Select(t => t.RecordId).ToArray());
         return await DrawAsync(input, tickets, exportContext, null, verificationMode,
                 new DrawProofSealContext("number", "number", 0), cancellationToken)
             .ConfigureAwait(false);
@@ -461,6 +482,7 @@ public sealed class VerificationDrawCoordinator(
     {
         cancellationToken.ThrowIfCancellationRequested();
         EnsureFormalNotarizationSupported(input, verificationMode);
+        using var proofPreparation = DrawExecutionTrace.Measure("verification.prepare-proof");
         var inputHash = VerificationWireCodec.ComputeInputHash(input);
         var candidatePoolCommitment = VerificationWireCodec.ComputeCandidatePoolCommitment(input);
         // Built once for both evidence paths: the offline proof embeds it, and the formal request forwards it so the
@@ -473,8 +495,10 @@ public sealed class VerificationDrawCoordinator(
         var context = CreateProofContext(input, exportContext, seal);
         if (verificationMode == VerificationMode.FormalNotarized)
             context = context with { CandidatePoolCommitment = candidatePoolCommitment };
+        proofPreparation.Dispose();
         DrawProof proof;
         VerificationKernelResult result;
+        using var sampleAndCreateProof = DrawExecutionTrace.Measure("verification.execute-and-create-proof");
         if (verificationMode == VerificationMode.FormalNotarized)
         {
             var request = new FormalNotarizationRequest
@@ -509,7 +533,12 @@ public sealed class VerificationDrawCoordinator(
             proof = CreateProof(input, inputHash, seed, result, VerificationProofMode.OfflineReproducible, parentProofId, null,
                 context);
         }
-        return Complete(records, input.Candidates, input.Count, result, proof, exportContext, FreezeWeights(input));
+        sampleAndCreateProof.Dispose();
+        VerificationDrawOutcome<TCandidate> outcome;
+        using (DrawExecutionTrace.Measure("verification.result-materialize"))
+            outcome = Complete(records, input.Candidates, input.Count, result, proof, exportContext, FreezeWeights(input));
+        DrawExecutionTrace.MarkMilestone("proof-created");
+        return outcome;
     }
 
     private static void EnsureFormalNotarizationSupported(
@@ -540,9 +569,15 @@ public sealed class VerificationDrawCoordinator(
         where TCandidate : class
     {
         ArgumentNullException.ThrowIfNull(outcome);
-        var exported = proofExporter.Save(outcome.Proof, outcome.ExportContext);
+        DrawProofExportResult exported;
+        using (DrawExecutionTrace.Measure("proof.persist-local"))
+            exported = proofExporter.Save(outcome.Proof, outcome.ExportContext);
         if (outcome.Proof.Mode == VerificationProofMode.OfflineReproducible)
-            attestationService.Request(exported.Proof, exported.Path);
+        {
+            using (DrawExecutionTrace.Measure("proof.enqueue-attestation"))
+                attestationService.Request(exported.Proof, exported.Path);
+        }
+        DrawExecutionTrace.MarkMilestone("proof-published");
     }
 
     private static IReadOnlyDictionary<Guid, double> FreezeWeights(VerificationDrawInput input)

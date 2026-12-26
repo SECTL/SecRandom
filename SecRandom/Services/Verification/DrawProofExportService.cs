@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Verification;
@@ -17,6 +19,7 @@ public sealed class DrawProofExportService(
     MainConfigHandler configHandler,
     ILogger<DrawProofExportService> logger)
 {
+    private int _cleanupScheduled;
     private static readonly TimeZoneInfo ChinaStandardTime = GetChinaStandardTime();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -24,9 +27,13 @@ public sealed class DrawProofExportService(
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower) }
     };
 
+    public void WarmUp()
+    {
+        _ = JsonSerializer.Serialize(new DrawProof(), JsonOptions);
+    }
+
     public DrawProofExportResult Save(DrawProof proof, DrawProofExportContext context)
     {
-        RemoveExpiredProofs(configHandler.Data.General.ProofRetention.RetentionDays);
         var timestamp = TimeZoneInfo.ConvertTime(proof.CreatedAtUtc, ChinaStandardTime);
         var path = Utils.GetFilePath(
             "proofs",
@@ -34,11 +41,34 @@ public sealed class DrawProofExportService(
             timestamp.ToString("yyyy-MM-dd"),
             CreateFileName(proof));
         SaveAtPath(path, proof);
-        RemoveProofsOverStorageLimit(configHandler.Data.General.ProofRetention.MaximumStorageBytes, path);
+        ScheduleCleanup(path);
         logger.LogInformation(
             "已导出抽取证明：ProofId={ProofId}，模式={Mode}，路径={Path}。",
             proof.ProofId, proof.Mode, path);
         return new DrawProofExportResult(path, proof);
+    }
+
+    private void ScheduleCleanup(string protectedPath)
+    {
+        if (Interlocked.Exchange(ref _cleanupScheduled, 1) != 0)
+            return;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                RemoveExpiredProofs(configHandler.Data.General.ProofRetention.RetentionDays);
+                RemoveProofsOverStorageLimit(configHandler.Data.General.ProofRetention.MaximumStorageBytes, protectedPath);
+            }
+            catch (Exception exception)
+            {
+                logger.LogDebug(exception, "抽取证明后台清理失败。");
+            }
+            finally
+            {
+                Volatile.Write(ref _cleanupScheduled, 0);
+            }
+        });
     }
 
     public void SaveAtPath(string path, DrawProof proof)

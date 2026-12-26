@@ -237,7 +237,7 @@ public sealed class OnlyThirdYear : IDrawCandidateFilter
 services.AddSingleton<IDrawCandidateFilter, OnlyThirdYear>();
 ```
 
-`DrawPipelineContext` carries `Channel`, `ListName`, `PrizeListName`, `GroupScope`, `GenderScope`, `CourseName`, `RequestedCount` and `DrawMethod`. Filters run **before** the draw, so previews, the sealed draw proof and history all cover the filtered candidates; a filter that throws is skipped with a warning.
+`DrawPipelineContext` carries `Channel`, `ListName`, `PrizeListName`, `GroupScope`, `GenderScope`, `CourseName`, `RequestedCount`, `DrawMethod` and the optional `TraceId` for correlating plugin logs with the host draw log. Filters run **before** the draw, so previews, the sealed draw proof and history all cover the filtered candidates; a filter that throws is skipped with a warning.
 
 `IDrawResultPostProcessor` runs **after** the winners are drawn and returns `DrawResultEdit(Students, Prizes, Note, SuppressHistory, SuppressPresentation, OverrideRoundId)`: annotate the result (`Note`), skip host history (`SuppressHistory = true`), ask the host to skip its reveal animation (`SuppressPresentation = true`), or pin the round id (`OverrideRoundId`). Rewriting `Students`/`Prizes` is ignored with a warning because the draw proof is already sealed.
 

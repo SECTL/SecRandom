@@ -513,6 +513,8 @@ public partial class App : Application
             _ = host.Services.GetRequiredService<IDrawTemporaryRecordService>();
             _ = host.Services.GetRequiredService<IFeatureAvailabilityService>();
             _ = host.Services.GetRequiredService<DrawEngine>();
+            host.Services.GetService<DrawProofExportService>()?.WarmUp();
+            host.Services.GetService<DrawProofAttestationService>()?.WarmUp();
             if (_mobileStopping || !ReferenceEquals(host, _mobileHost))
                 return;
 
@@ -2598,6 +2600,8 @@ public partial class App : Application
     {
         if (IAppHost.TryGetService<SectlAuthService>() is { } auth)
             await auth.InitializeAsync().ConfigureAwait(false);
+        IAppHost.TryGetService<DrawProofExportService>()?.WarmUp();
+        IAppHost.TryGetService<DrawProofAttestationService>()?.WarmUp();
         await IAppHost.Host!.StartAsync().ConfigureAwait(false);
     }
 

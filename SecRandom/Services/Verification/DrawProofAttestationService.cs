@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Shared;
+using SecRandom.Shared.DataRoot;
 using SecRandom.Shared.Models.Verification;
 
 namespace SecRandom.Services.Verification;
@@ -59,6 +60,15 @@ public sealed class DrawProofAttestationService(
     /// </summary>
     public event EventHandler? StatusChanged;
 
+    public void WarmUp()
+    {
+        lock (_gate)
+        {
+            EnsureQueueLoadedLocked();
+            _ = JsonSerializer.Serialize(new ProofAttestationQueueDocument(), JsonOptions);
+        }
+    }
+
     public void Request(DrawProof proof, string proofPath)
     {
         ArgumentNullException.ThrowIfNull(proof);
@@ -78,9 +88,15 @@ public sealed class DrawProofAttestationService(
                 Proof = proof
             };
             TrimQueueLocked();
-            PersistQueueLocked();
         }
 
+        // Queue durability is maintained off the draw path. Explicit retry/status operations still flush
+        // synchronously, while ordinary draws return as soon as the proof file is written.
+        _ = Task.Run(() =>
+        {
+            lock (_gate)
+                PersistQueueLocked();
+        });
         Wake();
         RaiseStatusChanged();
     }
@@ -475,6 +491,7 @@ public sealed class DrawProofAttestationService(
 
                 // The proof object itself is never persisted; a restarted app re-reads and re-checks the file.
                 item.Proof = null;
+                item.Path = DataPathReference.Resolve(item.Path, Utils.DataRoot);
                 _pending[item.Path] = item;
             }
         }
@@ -499,7 +516,7 @@ public sealed class DrawProofAttestationService(
                 return;
             }
 
-            var document = new ProofAttestationQueueDocument { Items = _pending.Values.ToList() };
+            var document = new ProofAttestationQueueDocument { Items = _pending.Values.Select(item => item.ForStorage()).ToList() };
             var temporaryPath = path + $".{Guid.NewGuid():N}.tmp";
             File.WriteAllText(temporaryPath, JsonSerializer.Serialize(document, JsonOptions));
             File.Move(temporaryPath, path, true);
@@ -577,6 +594,13 @@ internal sealed class ProofAttestationQueueDocument
 
 internal sealed class ProofAttestationQueueItem
 {
+    public ProofAttestationQueueItem ForStorage()
+    {
+        var copy = (ProofAttestationQueueItem)MemberwiseClone();
+        copy.Path = DataPathReference.ToStored(Path, Utils.DataRoot);
+        return copy;
+    }
+
     public string Path { get; set; } = string.Empty;
 
     public Guid ProofId { get; set; }
