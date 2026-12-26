@@ -30,6 +30,7 @@ public sealed class ControlLockScreenHandler(
             return ControlCommandOutcome.SuccessWith(new
             {
                 locked = true,
+                password_required = request.PasswordVerifier is not null,
                 unlock_after_seconds = request.UnlockAfterSeconds
             });
         }

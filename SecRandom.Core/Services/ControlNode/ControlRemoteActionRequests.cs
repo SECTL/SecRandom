@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SecRandom.Shared.Models.ControlNode;
@@ -72,16 +73,65 @@ public sealed record ControlBroadcastRequest
     }
 }
 
-/// <summary><c>lockScreen</c>：锁住本机屏幕，直到远程解锁、计时到点或本机收回远控权。</summary>
+/// <summary>只在内存中校验本次锁屏密码。盐和校验值不参与回执、对象打印或序列化。</summary>
+public sealed class ControlLockPasswordVerifier
+{
+    private readonly byte[] _salt;
+    private readonly byte[] _hash;
+
+    private ControlLockPasswordVerifier(string salt, string hash)
+    {
+        _salt = Convert.FromHexString(salt);
+        _hash = Convert.FromHexString(hash);
+    }
+
+    internal static ControlLockPasswordVerifier? Parse(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Count() != 2 ||
+            !value.TryGetProperty("salt", out var salt) || salt.ValueKind != JsonValueKind.String ||
+            !value.TryGetProperty("hash", out var hash) || hash.ValueKind != JsonValueKind.String ||
+            salt.GetString() is not { Length: 32 } saltHex || !saltHex.All(char.IsAsciiHexDigitLower) ||
+            hash.GetString() is not { Length: 64 } hashHex || !hashHex.All(char.IsAsciiHexDigitLower))
+            return null;
+
+        return new ControlLockPasswordVerifier(saltHex, hashHex);
+    }
+
+    public bool Verify(string password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length > 128 || ControlTextLimits.CountCodePoints(password) > 64)
+            return false;
+
+        Span<byte> actual = stackalloc byte[32];
+        try
+        {
+            Rfc2898DeriveBytes.Pbkdf2(password, _salt, actual, 600_000, HashAlgorithmName.SHA256);
+            return CryptographicOperations.FixedTimeEquals(actual, _hash);
+        }
+        catch (EncoderFallbackException)
+        {
+            // 剪贴板中可能含有不完整的 UTF-16 字符。
+            return false;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(actual);
+        }
+    }
+}
+
+/// <summary><c>lockScreen</c>：教室全屏提示，可手动解锁、定时或远程解除。</summary>
 public sealed record ControlLockScreenRequest
 {
     public const int MaxMessageCodePoints = 60;
 
-    /// <summary>缺省时不自动解锁：由控制台的 <c>draw_locked=false</c> 或本机开关解除。</summary>
+    /// <summary>留空时显示默认锁屏提示。</summary>
     public string? Message { get; init; }
 
     /// <summary>自动解锁秒数；缺省不自动解锁。</summary>
     public int? UnlockAfterSeconds { get; init; }
+
+    public ControlLockPasswordVerifier? PasswordVerifier { get; init; }
 
     public static bool TryParse(JsonElement? payload, out ControlLockScreenRequest? request, out string? hint)
     {
@@ -98,21 +148,31 @@ public sealed record ControlLockScreenRequest
             }
 
             var unlockAfter = ControlPayloadReader.ReadInt(element, "unlockAfterSeconds");
-            if (unlockAfter is < 1 or > 86400)
+            if (ControlPayloadReader.TryGet(element, "unlockAfterSeconds", out _) &&
+                unlockAfter is null or < 5 or > 3600)
             {
-                hint = "unlockAfterSeconds 必须在 1..86400 之间";
+                hint = "unlockAfterSeconds 必须在 5..3600 之间";
+                return false;
+            }
+
+            ControlLockPasswordVerifier? verifier = null;
+            if (ControlPayloadReader.TryGet(element, "unlockPasswordVerifier", out var value) &&
+                (verifier = ControlLockPasswordVerifier.Parse(value)) is null)
+            {
+                hint = "解锁密码校验值格式错误";
                 return false;
             }
 
             request = new ControlLockScreenRequest
             {
                 Message = string.IsNullOrWhiteSpace(message) ? null : message,
-                UnlockAfterSeconds = unlockAfter
+                UnlockAfterSeconds = unlockAfter,
+                PasswordVerifier = verifier
             };
             return true;
         }
 
-        // 允许空载荷：不带参数就是"立即锁定，由控制台解锁"。
+        // 不带参数时免密解锁，不启用倒计时。
         request = new ControlLockScreenRequest();
         return true;
     }
@@ -222,7 +282,7 @@ internal static class ControlPayloadReader
         };
     }
 
-    private static bool TryGet(JsonElement element, string name, out JsonElement value)
+    public static bool TryGet(JsonElement element, string name, out JsonElement value)
     {
         if (element.TryGetProperty(name, out value))
             return true;

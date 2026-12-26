@@ -8,20 +8,12 @@ namespace SecRandom.Services.ControlNode;
 /// <summary>
 ///     集控锁屏的生命周期：建窗、解除与"本机收回远控权/控制台解除锁定"的自动释放。
 /// </summary>
-/// <remarks>
-///     <para>
-///         <b>锁屏必须能被设备自己解除</b>：<c>draw_locked</c> 变成 <see langword="false" />、
-///         或者老师关掉本机集控开关，都应该让屏幕立刻恢复——否则一条命令就能把一台教室机永久锁死。
-///     </para>
-///     <para>
-///         这里只订阅状态变化，不订阅连接状态：断网时控制台解不了锁，但老师仍然可以用长按出口。
-///     </para>
-/// </remarks>
 public sealed class ControlLockScreenService : IDisposable
 {
     private readonly IControlNodeStateStore _stateStore;
     private readonly ILogger<ControlLockScreenService> _logger;
     private ControlLockScreenWindow? _window;
+    private ControlNodeState? _lockedState;
 
     public ControlLockScreenService(
         IControlNodeStateStore stateStore,
@@ -34,22 +26,33 @@ public sealed class ControlLockScreenService : IDisposable
 
     public bool IsLocked => _window is { IsVisible: true };
 
-    /// <summary>锁住屏幕。重复的锁屏命令只替换文案与倒计时，不会叠出第二个窗口。</summary>
+    /// <summary>锁住屏幕。重复的锁屏命令会替换文案、密码与倒计时，不会叠出第二个窗口。</summary>
     public async Task LockAsync(ControlLockScreenRequest request, CancellationToken cancellationToken = default)
     {
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            if (cancellationToken.IsCancellationRequested)
-                return;
+            cancellationToken.ThrowIfCancellationRequested();
+            var state = _stateStore.Current;
+            if (!state.RemoteControlEnabled)
+                throw new InvalidOperationException("本机远控已关闭");
 
+            _lockedState = state;
             if (_window is null)
             {
-                _window = new ControlLockScreenWindow();
-                _window.Closed += (_, _) => _window = null;
-                _window.Show();
+                var window = new ControlLockScreenWindow();
+                window.Closed += (_, _) =>
+                {
+                    _window = null;
+                    _lockedState = null;
+                };
+                window.Configure(request);
+                window.Show();
+                _window = window;
             }
-
-            _window.Configure(request.Message, request.UnlockAfterSeconds);
+            else
+            {
+                _window.Configure(request);
+            }
         }).GetTask().ConfigureAwait(false);
 
         _logger.LogInformation(
@@ -60,27 +63,22 @@ public sealed class ControlLockScreenService : IDisposable
     public void Dismiss()
     {
         if (Dispatcher.UIThread.CheckAccess())
-        {
-            _window?.Close();
-            _window = null;
-            return;
-        }
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            _window?.Close();
-            _window = null;
-        });
+            _window?.Dismiss();
+        else
+            Dispatcher.UIThread.Post(() => _window?.Dismiss());
     }
 
     private void OnStateChanged(object? sender, ControlNodeState state)
     {
-        if (!state.RemoteControlEnabled || !state.DrawLocked)
+        // 占班时通常已允许抽取。普通配置刷新或旧回调不能解除新一轮锁屏。
+        Dispatcher.UIThread.Post(() =>
         {
-            if (IsLocked)
-                _logger.LogInformation("本机已解除锁屏（远控开关关闭或控制台解除了抽取锁定）。");
-            Dismiss();
-        }
+            if (_lockedState is not { } locked) return;
+            var current = _stateStore.Current;
+            if (!current.RemoteControlEnabled || current.ClassId != locked.ClassId || current.SiteId != locked.SiteId ||
+                (!current.DrawLocked && current.AppliedDesiredStateRevision > locked.AppliedDesiredStateRevision))
+                Dismiss();
+        });
     }
 
     public void Dispose()

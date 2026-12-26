@@ -1,148 +1,168 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using SecRandom.Core.Services.ControlNode;
 using LR = SecRandom.Langs.SettingsPages.General.Control.Resources;
 
 namespace SecRandom.Views.ControlNode;
 
-/// <summary>
-///     集控锁屏窗：全屏拦截键鼠，直到远程解除、倒计时结束或本机收回远控权。
-/// </summary>
-/// <remarks>
-///     <para>
-///         必须**自己保证能解除**：远程控制台可能已经断线，老师不能因为一条锁屏命令被永久关在
-///         自己电脑的界面上。所以这里有且只有两个本机出口：倒计时（如果控制台给了），以及
-///         长按 5 秒 + 二次确认。
-///     </para>
-///     <para>
-///         键盘一律吞掉（含 Esc、Alt+F4 能拦则拦；任务管理器那种系统级快捷键拦不住，也不该假装能拦）。
-///         鼠标点击不产生任何动作，只有右下角长按区域例外。
-///     </para>
-/// </remarks>
+/// <summary>集控全屏提示。只有本机手动解除才需要验证本次密码。</summary>
 public partial class ControlLockScreenWindow : Window
 {
-    private const int HoldSecondsRequired = 5;
-
-    private DispatcherTimer? _autoUnlockTimer;
-    private DispatcherTimer? _holdTimer;
-    private int _remainingAutoSeconds;
-    private int _heldSeconds;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly Stopwatch _elapsed = new();
+    private ControlLockPasswordVerifier? _verifier;
+    private int _seconds;
+    private int _attempt;
+    private bool _allowClose;
 
     public ControlLockScreenWindow()
     {
         InitializeComponent();
-
-        UnlockHintText.Text = LR.LockScreen_LongPress_Hint;
-        ConfirmText.Text = LR.LockScreen_Confirm;
-        ConfirmButton.Content = LR.C_Unlock;
-        CancelButton.Content = LR.C_Cancel;
+        _timer.Tick += (_, _) => UpdateCountdown();
     }
 
-    /// <summary>是否被本机用户确认解除。</summary>
     public bool UnlockedByUser { get; private set; }
 
-    /// <summary>设置锁屏内容并启动可选的自动解除倒计时。必须在 UI 线程调用。</summary>
-    public void Configure(string? message, int? unlockAfterSeconds)
+    public void Configure(ControlLockScreenRequest request)
     {
-        MessageText.Text = string.IsNullOrWhiteSpace(message) ? LR.LockScreen_Message_Default : message;
-
-        _autoUnlockTimer?.Stop();
-        if (unlockAfterSeconds is { } seconds and > 0)
+        ResetPrompt();
+        _verifier = request.PasswordVerifier;
+        MessageText.Text = string.IsNullOrWhiteSpace(request.Message) ? LR.LockScreen_Message_Default : request.Message;
+        _timer.Stop();
+        _seconds = request.UnlockAfterSeconds ?? 0;
+        CountdownText.IsVisible = _seconds > 0;
+        if (_seconds > 0)
         {
-            _remainingAutoSeconds = seconds;
-            UpdateAutoCountdown();
-            _autoUnlockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, OnAutoUnlockTick);
-            _autoUnlockTimer.Start();
-        }
-        else
-        {
-            CountdownText.IsVisible = false;
+            _elapsed.Restart();
+            UpdateCountdown();
+            _timer.Start();
         }
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
+    private void UpdateCountdown()
     {
-        // 不区分按键：锁屏期间本机不应通过键盘操作任何东西。
-        e.Handled = true;
+        var remaining = _seconds - (int)_elapsed.Elapsed.TotalSeconds;
+        if (remaining <= 0)
+        {
+            Dismiss();
+            return;
+        }
+
+        CountdownText.Text = string.Format(LR.LockScreen_AutoUnlock, $"{remaining / 60:00}:{remaining % 60:00}");
+    }
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_allowClose || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
+            return;
+
+        if (_verifier is null)
+        {
+            UnlockedByUser = true;
+            return;
+        }
+
+        e.Cancel = true;
+        ShowPrompt();
+    }
+
+    private void OnUnlockClick(object? sender, RoutedEventArgs e)
+    {
+        if (_verifier is null)
+            Close();
+        else
+            ShowPrompt();
+    }
+
+    private void ShowPrompt()
+    {
+        UnlockButton.IsVisible = false;
+        ConfirmPanel.IsVisible = true;
+        PasswordBox.Focus();
+    }
+
+    private void ResetPrompt()
+    {
+        // 取消、重锁或自动解除后，旧的异步校验结果必须失效。
+        _attempt++;
+        PasswordBox.Clear();
+        PasswordBox.IsEnabled = true;
+        PasswordError.IsVisible = ConfirmButton.IsEnabled = ConfirmPanel.IsVisible = false;
+        UnlockButton.IsVisible = true;
+    }
+
+    private void OnPasswordChanged(object? sender, TextChangedEventArgs e)
+    {
+        ConfirmButton.IsEnabled = PasswordBox.IsEnabled && !string.IsNullOrEmpty(PasswordBox.Text);
+        if (ConfirmButton.IsEnabled)
+            PasswordError.IsVisible = false;
+    }
+
+    protected override async void OnKeyDown(KeyEventArgs e)
+    {
+        if (ConfirmPanel.IsVisible && e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelPrompt();
+        }
+        else if (PasswordBox.IsFocused && e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await VerifyPasswordAsync();
+            return;
+        }
         base.OnKeyDown(e);
     }
 
-    protected override void OnTextInput(TextInputEventArgs e)
-    {
-        e.Handled = true;
-        base.OnTextInput(e);
-    }
+    private async void OnConfirmClick(object? sender, RoutedEventArgs e) => await VerifyPasswordAsync();
 
-    private void OnAutoUnlockTick(object? sender, EventArgs e)
+    private async Task VerifyPasswordAsync()
     {
-        _remainingAutoSeconds--;
-        if (_remainingAutoSeconds <= 0)
+        if (_verifier is not { } verifier || !ConfirmPanel.IsVisible || !PasswordBox.IsEnabled ||
+            PasswordBox.Text is not { Length: > 0 } password)
+            return;
+
+        var attempt = ++_attempt;
+        PasswordBox.IsEnabled = ConfirmButton.IsEnabled = false;
+        var valid = await Task.Run(() => verifier.Verify(password));
+        if (attempt != _attempt)
+            return;
+
+        if (valid)
         {
-            _autoUnlockTimer?.Stop();
-            Close();
+            UnlockedByUser = true;
+            Dismiss();
             return;
         }
 
-        UpdateAutoCountdown();
+        PasswordBox.Clear();
+        PasswordBox.IsEnabled = true;
+        PasswordError.IsVisible = true;
+        PasswordBox.Focus();
     }
 
-    private void UpdateAutoCountdown()
+    private void OnCancelClick(object? sender, RoutedEventArgs e) => CancelPrompt();
+
+    private void CancelPrompt()
     {
-        CountdownText.IsVisible = true;
-        CountdownText.Text = string.Format(LR.LockScreen_AutoUnlock, _remainingAutoSeconds);
+        ResetPrompt();
+        UnlockButton.Focus();
     }
 
-    private void OnUnlockPointerPressed(object? sender, PointerPressedEventArgs e)
+    internal void Dismiss()
     {
-        e.Handled = true;
-        _heldSeconds = 0;
-        _holdTimer?.Stop();
-        _holdTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, OnHoldTick);
-        _holdTimer.Start();
-        UnlockHintText.Text = string.Format(LR.LockScreen_Hold_Progress, HoldSecondsRequired);
-    }
-
-    private void OnHoldTick(object? sender, EventArgs e)
-    {
-        _heldSeconds++;
-        var remaining = HoldSecondsRequired - _heldSeconds;
-        if (remaining <= 0)
-        {
-            _holdTimer?.Stop();
-            _holdTimer = null;
-            ConfirmPanel.IsVisible = true;
-            return;
-        }
-
-        UnlockHintText.Text = string.Format(LR.LockScreen_Hold_Progress, remaining);
-    }
-
-    private void OnUnlockPointerReleased(object? sender, PointerReleasedEventArgs e) => CancelHold();
-
-    private void OnUnlockPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e) => CancelHold();
-
-    private void CancelHold()
-    {
-        _holdTimer?.Stop();
-        _holdTimer = null;
-        UnlockHintText.Text = LR.LockScreen_LongPress_Hint;
-    }
-
-    private void OnConfirmClick(object? sender, RoutedEventArgs e)
-    {
-        UnlockedByUser = true;
+        _allowClose = true;
         Close();
     }
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => ConfirmPanel.IsVisible = false;
-
     protected override void OnClosed(EventArgs e)
     {
-        _autoUnlockTimer?.Stop();
-        _holdTimer?.Stop();
-        _autoUnlockTimer = null;
-        _holdTimer = null;
+        _timer.Stop();
+        _verifier = null;
+        ResetPrompt();
         base.OnClosed(e);
     }
 }

@@ -32,6 +32,9 @@ public static class ControlCapabilities
     /// <summary>锁屏（v4 新增）。</summary>
     public const string LockScreen = ControlV4Protocol.Commands.LockScreen;
 
+    /// <summary>支持本次锁屏的密码校验，仅供握手协商。</summary>
+    public const string LockScreenPassword = "lockScreen.password";
+
     /// <summary>重启客户端（v4 新增）。</summary>
     public const string RestartClient = ControlV4Protocol.Commands.RestartClient;
 
@@ -113,6 +116,7 @@ public static class ControlCapabilities
     [
         Broadcast,
         LockScreen,
+        LockScreenPassword,
         RestartClient,
         SwitchPage,
         DrawTrigger,

@@ -38,6 +38,7 @@ public sealed class ControlCommandDispatcher(
     [
         ControlCapabilities.Broadcast,
         ControlCapabilities.LockScreen,
+        ControlCapabilities.LockScreenPassword,
         ControlCapabilities.SwitchPage,
         ControlCapabilities.RestartClient,
         ControlCapabilities.DrawTrigger,
