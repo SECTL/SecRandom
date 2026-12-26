@@ -1,6 +1,6 @@
 namespace SecRandom.Core.Enums;
 
-/// <summary>Which persistent roster database a profile belongs to.</summary>
+/// <summary>Field layout of a list in the shared draw database.</summary>
 public enum ProfileRosterKind
 {
     RollCall = 0,

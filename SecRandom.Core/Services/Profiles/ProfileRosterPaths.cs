@@ -1,22 +1,18 @@
 using SecRandom.Core.Enums;
 using SecRandom.Shared;
+using SecRandom.Shared.DataRoot;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace SecRandom.Core.Services.Profiles;
 
-/// <summary>
-/// Path rules for the roster stores. The current format has one SQLite file per draw kind;
-/// the per-profile paths below are kept only as migration inputs from the intermediate build.
-/// </summary>
+/// <summary>所有抽取名单共用一个数据库。旧路径仅用于迁移和 v3 归档。</summary>
 internal static class ProfileRosterPaths
 {
-    internal static string DatabasePath(ProfileRosterKind kind) =>
-        Utils.GetFilePath("list", kind switch
-        {
-            ProfileRosterKind.RollCall => $"roll_call{Utils.RosterDatabaseExtension}",
-            ProfileRosterKind.Lottery => $"lottery{Utils.RosterDatabaseExtension}",
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown roster kind.")
-        });
+    internal static string DatabasePath(ProfileRosterKind kind) => kind switch
+    {
+        ProfileRosterKind.RollCall or ProfileRosterKind.Lottery => Utils.GetPath("list", DrawStorage.Database),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
 
     internal static string DatabasePath(string profileName, ProfileRosterKind kind)
     {
@@ -44,7 +40,7 @@ internal static class ProfileRosterPaths
     }
 
     internal static string LegacyDirectory(ProfileRosterKind kind) =>
-        Utils.GetDirectoryPath("list", kind switch
+        Utils.GetPath("list", kind switch
         {
             ProfileRosterKind.RollCall => "roll_call_list",
             ProfileRosterKind.Lottery => "lottery_list",
@@ -60,7 +56,8 @@ internal static class ProfileRosterPaths
     internal static string LegacyDatabaseBackupPath(string profileName, ProfileRosterKind kind)
     {
         Validate(profileName);
-        return Path.Combine(LegacyDirectory(kind), $"{profileName}{Utils.RosterDatabaseMigratedExtension}");
+        return Utils.GetPath("list", DrawStorage.LegacyCopies,
+            DrawStorage.Key(profileName, kind == ProfileRosterKind.Lottery) + Utils.RosterDatabaseMigratedExtension);
     }
 
     internal static string LegacyJsonPath(string profileName, ProfileRosterKind kind)
@@ -72,7 +69,8 @@ internal static class ProfileRosterPaths
     internal static string LegacyBackupPath(string profileName, ProfileRosterKind kind)
     {
         Validate(profileName);
-        return Path.Combine(LegacyDirectory(kind), $"{profileName}{Utils.RosterLegacyBackupExtension}");
+        return Utils.GetPath("list", DrawStorage.LegacyCopies,
+            DrawStorage.Key(profileName, kind == ProfileRosterKind.Lottery) + Utils.RosterLegacyBackupExtension);
     }
 
     internal static bool HasLegacyFiles(string profileName, ProfileRosterKind kind) =>

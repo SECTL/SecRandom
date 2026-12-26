@@ -23,7 +23,7 @@ public partial class PrizeHistory : ProfileConfigBase
 
     [JsonIgnore]
     public override string ConfigFilePath =>
-        GetProfileFilePath("history", "lottery_history");
+        GetDrawHistoryPath(true);
 
     public ObservableDictionary<string, History> Prizes { get; set; } = [];
     public ObservableDictionary<string, int> GroupStats { get; set; } = [];

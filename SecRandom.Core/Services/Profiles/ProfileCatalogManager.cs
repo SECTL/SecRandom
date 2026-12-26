@@ -6,6 +6,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Core.Services.Stats;
+using SecRandom.Core.Models.Profiles;
 using SecRandom.Shared;
 using SecRandom.Shared.Abstraction;
 using SecRandom.Shared.ComponentModels;
@@ -14,17 +15,28 @@ using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.Profiles;
 
-internal sealed class ProfileCatalogManager(
+internal sealed partial class ProfileCatalogManager(
     ConfigServiceBase configService,
     IProfileService profileService,
     IHistoryGroupCatalog historyGroupCatalog,
     MainConfigHandler configHandler,
     IOverviewStatisticsService overviewStatistics,
-    ILogger<ProfileCatalogManager> logger) : IProfileCatalogManager
+    ILogger<ProfileCatalogManager> logger,
+    IDrawTemporaryRecordService temporaryRecords,
+    IDrawCommitService commits,
+    Orchestration.IOrchestrationStore orchestration) : IProfileCatalogManager
 {
-    public IReadOnlyList<string> GetStudentListNames() => GetListNames("roll_call_list");
+    public IReadOnlyList<string> GetStudentListNames() => ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.RollCall, logger);
 
-    public IReadOnlyList<string> GetPrizeListNames() => GetListNames("lottery_list");
+    public IReadOnlyList<string> GetPrizeListNames() => ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.Lottery, logger);
+
+    internal IEnumerable<DrawListKey> GetRosterKeys(out bool complete)
+    {
+        var members = ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.RollCall, logger, out var membersRead);
+        var stock = ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.Lottery, logger, out var stockRead);
+        complete = membersRead && stockRead;
+        return members.Select(name => new DrawListKey(name, false)).Concat(stock.Select(name => new DrawListKey(name, true)));
+    }
 
     public bool StudentListExists(string name) => ContainsName(GetStudentListNames(), name);
 
@@ -38,7 +50,9 @@ internal sealed class ProfileCatalogManager(
         if (!ProfileConfigBase.IsValidProfileName(name) || StudentListExists(name))
             return false;
 
-        new StudentListConfig(name, logger, configService).Save();
+        using (ProfileRosterDatabase.UseChangeSource(RosterChangeSource.Create))
+            new StudentListConfig(name, logger, configService).Save();
+        RosterOrder.Append(this, configHandler.Data, new(name, false));
         logger.LogInformation("已创建点名名单：名单={ListName}。", name);
         return true;
     }
@@ -51,16 +65,18 @@ internal sealed class ProfileCatalogManager(
         if (!ProfileConfigBase.IsValidProfileName(name) || PrizeListExists(name))
             return false;
 
-        new PrizeListConfig(name, logger, configService).Save();
+        using (ProfileRosterDatabase.UseChangeSource(RosterChangeSource.Create))
+            new PrizeListConfig(name, logger, configService).Save();
+        RosterOrder.Append(this, configHandler.Data, new(name, true));
         logger.LogInformation("已创建奖品池：奖品池={ListName}。", name);
         return true;
     }
 
     public bool RenameStudentList(string oldName, string newName) =>
-        RenameList(oldName, newName, "roll_call_record_", isStudent: true);
+        RenameList(oldName, newName, isStudent: true);
 
     public bool RenamePrizeList(string oldName, string newName) =>
-        RenameList(oldName, newName, "lottery_record_", isStudent: false);
+        RenameList(oldName, newName, isStudent: false);
 
     public bool DeleteStudentList(string name, bool deleteHistory)
     {
@@ -72,6 +88,7 @@ internal sealed class ProfileCatalogManager(
         ProfileRosterDatabase.Delete(name, ProfileRosterKind.RollCall, logger);
         if (deleteHistory)
             ProfileHistoryPaths.Delete(name, HistoryGroupKind.RollCall);
+        temporaryRecords.ClearStudentList(name);
         overviewStatistics.RemoveStudent(name);
 
         if (string.Equals(profileService.StudentListConfig?.Name, name, StringComparison.Ordinal))
@@ -79,6 +96,7 @@ internal sealed class ProfileCatalogManager(
             // 删掉的正好是活动名单：有下一份就切过去，没有就把活动档案真正清空（删除最后一份名单是合法的）。
             profileService.LoadStudentProfile(GetStudentListNames().FirstOrDefault() ?? string.Empty, saveCurrent: false);
         }
+        ClearDeletedDefault(new DrawListKey(name, false));
 
         logger.LogInformation("已删除点名名单：名单={ListName}，连带历史={DeleteHistory}。", name, deleteHistory);
         return true;
@@ -94,6 +112,7 @@ internal sealed class ProfileCatalogManager(
         ProfileRosterDatabase.Delete(name, ProfileRosterKind.Lottery, logger);
         if (deleteHistory)
             ProfileHistoryPaths.Delete(name, HistoryGroupKind.Lottery);
+        temporaryRecords.ClearPrizeList(name);
         overviewStatistics.RemovePrize(name);
 
         if (string.Equals(profileService.PrizeListConfig?.Name, name, StringComparison.Ordinal))
@@ -101,9 +120,29 @@ internal sealed class ProfileCatalogManager(
             // 与 DeleteStudentList 同理：没有剩余奖品池时清空活动档案，而不是继续指向已删除的文件。
             profileService.LoadPrizeProfile(GetPrizeListNames().FirstOrDefault() ?? string.Empty, saveCurrent: false);
         }
+        ClearDeletedDefault(new DrawListKey(name, true));
 
         logger.LogInformation("已删除奖品池：奖品池={ListName}，连带历史={DeleteHistory}。", name, deleteHistory);
         return true;
+    }
+
+    private void ClearDeletedDefault(DrawListKey deleted)
+    {
+        var config = configHandler.Data;
+        config.ReplaceDrawListKey(deleted, null);
+        var changed = config.DefaultDrawList == deleted;
+        if (deleted.IsPrize && config.LotterySettings.DefaultPool == deleted.Name)
+        {
+            config.LotterySettings.DefaultPool = string.Empty;
+            changed = true;
+        }
+        if (!deleted.IsPrize && config.RollCallSettings.DefaultClass == deleted.Name)
+        {
+            config.RollCallSettings.DefaultClass = string.Empty;
+            changed = true;
+        }
+        if (config.DefaultDrawList == deleted) config.DefaultDrawList = null;
+        if (changed) configHandler.Save();
     }
 
     public StudentList? LoadStudentList(string name)
@@ -116,7 +155,7 @@ internal sealed class ProfileCatalogManager(
         {
             var data = new StudentListConfig(name, logger, configService).Data;
             if (SortInPlace(data.Students))
-                ProfileRosterDatabase.SaveStudentList(data, logger);
+                ProfileRosterDatabase.SaveStudentList(data, logger, writeHistory: false);
             return data;
         }
         catch (Exception exception)
@@ -136,7 +175,7 @@ internal sealed class ProfileCatalogManager(
         {
             var data = new PrizeListConfig(name, logger, configService).Data;
             if (SortInPlace(data.Prizes))
-                ProfileRosterDatabase.SavePrizeList(data, logger);
+                ProfileRosterDatabase.SavePrizeList(data, logger, writeHistory: false);
             return data;
         }
         catch (Exception exception)
@@ -154,8 +193,10 @@ internal sealed class ProfileCatalogManager(
 
         ProfileRecordIdentity.Normalize(list);
         SortInPlace(list.Students);
+        if (configHandler.Data.DrawListOrder.Length == 0) RosterOrder.Load(this, configHandler.Data);
         ProfileRosterDatabase.SaveStudentList(list, logger);
         SyncActiveStudentProfile(list.Name);
+        RosterOrder.Append(this, configHandler.Data, new(list.Name, false));
         return true;
     }
 
@@ -167,12 +208,14 @@ internal sealed class ProfileCatalogManager(
 
         ProfileRecordIdentity.Normalize(list);
         SortInPlace(list.Prizes);
+        if (configHandler.Data.DrawListOrder.Length == 0) RosterOrder.Load(this, configHandler.Data);
         ProfileRosterDatabase.SavePrizeList(list, logger);
         SyncActivePrizeProfile(list.Name);
+        RosterOrder.Append(this, configHandler.Data, new(list.Name, true));
         return true;
     }
 
-    public bool ReplaceStudents(string name, IReadOnlyList<Student> students)
+    public bool ReplaceStudents(string name, IReadOnlyList<Student> students, RosterChangeSource source = RosterChangeSource.Import)
     {
         ArgumentNullException.ThrowIfNull(students);
         if (string.IsNullOrWhiteSpace(name))
@@ -201,10 +244,11 @@ internal sealed class ProfileCatalogManager(
         foreach (var student in students)
             list.Students.Add(student);
 
-        return SaveStudentList(list);
+        using (ProfileRosterDatabase.UseChangeSource(source))
+            return SaveStudentList(list);
     }
 
-    public bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes)
+    public bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes, RosterChangeSource source = RosterChangeSource.Import)
     {
         ArgumentNullException.ThrowIfNull(prizes);
         if (string.IsNullOrWhiteSpace(name))
@@ -215,8 +259,44 @@ internal sealed class ProfileCatalogManager(
         foreach (var prize in prizes)
             list.Prizes.Add(prize);
 
-        return SavePrizeList(list);
+        using (ProfileRosterDatabase.UseChangeSource(source))
+            return SavePrizeList(list);
     }
+
+    public IReadOnlyList<RosterVersionEntry> GetStudentListVersions(string name) =>
+        ProfileRosterDatabase.GetVersions(ResolveExistingName(GetStudentListNames(), name) ?? name, ProfileRosterKind.RollCall, logger);
+
+    public IReadOnlyList<RosterVersionEntry> GetPrizeListVersions(string name) =>
+        ProfileRosterDatabase.GetVersions(ResolveExistingName(GetPrizeListNames(), name) ?? name, ProfileRosterKind.Lottery, logger);
+
+    public RosterRestorePreview? PreviewRosterRestore(string name, ProfileRosterKind kind, long versionId)
+    {
+        var resolved = ResolveExistingName(kind == ProfileRosterKind.RollCall ? GetStudentListNames() : GetPrizeListNames(), name);
+        return resolved is null ? null : ProfileRosterDatabase.PreviewRestore(resolved, kind, versionId);
+    }
+
+    public bool RestoreStudentListVersion(string name, long versionId, string? expectedCurrentHash = null) =>
+        RestoreVersion(name, false, versionId, expectedCurrentHash);
+
+    public bool RestorePrizeListVersion(string name, long versionId, string? expectedCurrentHash = null) =>
+        RestoreVersion(name, true, versionId, expectedCurrentHash);
+
+    private bool RestoreVersion(string name, bool stock, long versionId, string? expectedCurrentHash)
+    {
+        var resolved = ResolveExistingName(stock ? GetPrizeListNames() : GetStudentListNames(), name);
+        if (resolved is null) return false;
+        var key = new DrawListKey(resolved, stock);
+        var preview = ProfileRosterDatabase.PreviewRestore(resolved, key.Kind, versionId);
+        if (preview is null || expectedCurrentHash is not null && expectedCurrentHash != preview.CurrentHash) return false;
+        if (preview.IsPrize is { } target && target != stock)
+            return MoveLayout(key, new DrawListKey(resolved, target), null, versionId, preview.CurrentHash);
+        if (!ProfileRosterDatabase.RestoreVersion(resolved, key.Kind, versionId, logger, preview.CurrentHash)) return false;
+        if (stock) SyncActivePrizeProfile(resolved);
+        else SyncActiveStudentProfile(resolved);
+        return true;
+    }
+
+    public void ClearAllRosterVersions() => ProfileRosterDatabase.ClearVersions(logger);
 
     public void SetDefaultStudentList(string name)
     {
@@ -548,14 +628,6 @@ internal sealed class ProfileCatalogManager(
             profileService.LoadPrizeProfile(name, saveCurrent: false);
     }
 
-    private IReadOnlyList<string> GetListNames(string directory)
-    {
-        var kind = directory.Equals("roll_call_list", StringComparison.Ordinal)
-            ? ProfileRosterKind.RollCall
-            : ProfileRosterKind.Lottery;
-        return ProfileRosterDatabase.GetProfileNames(kind, logger);
-    }
-
     private static bool ContainsName(IReadOnlyList<string> names, string name) =>
         !string.IsNullOrWhiteSpace(name) && names.Contains(name, StringComparer.OrdinalIgnoreCase);
 
@@ -592,13 +664,7 @@ internal sealed class ProfileCatalogManager(
         return true;
     }
 
-    private static void DeleteFile(string path)
-    {
-        if (File.Exists(path))
-            File.Delete(path);
-    }
-
-    private bool RenameList(string oldName, string newName, string temporaryPrefix, bool isStudent)
+    private bool RenameList(string oldName, string newName, bool isStudent)
     {
         oldName = ResolveExistingName(isStudent ? GetStudentListNames() : GetPrizeListNames(), oldName) ?? string.Empty;
         newName = newName.Trim();
@@ -617,26 +683,15 @@ internal sealed class ProfileCatalogManager(
         profileService.SaveProfile();
 
         var historyKind = isStudent ? HistoryGroupKind.RollCall : HistoryGroupKind.Lottery;
+        if (ProfileHistoryPaths.HasAny(newName, historyKind)) return false;
         var rosterKind = isStudent ? ProfileRosterKind.RollCall : ProfileRosterKind.Lottery;
-        var moves = new[]
-        {
-            (Source: Utils.GetFilePath("TEMP", $"{temporaryPrefix}{NormalizeFileComponent(oldName)}.json"),
-             Target: Utils.GetFilePath("TEMP", $"{temporaryPrefix}{NormalizeFileComponent(newName)}.json"))
-        };
-
-        var moved = new List<(string Source, string Target)>();
+        Action? restoreProgress = null;
         var rosterRenamed = false;
         var historyRenamed = false;
         try
         {
-            foreach (var move in moves)
-            {
-                if (!File.Exists(move.Source))
-                    continue;
-
-                File.Move(move.Source, move.Target);
-                moved.Add(move);
-            }
+            if (temporaryRecords is not ITemporaryRecordLayout records) return false;
+            restoreProgress = records.MoveLayout(new(oldName, !isStudent), new(newName, !isStudent));
 
             ProfileRosterDatabase.Rename(oldName, newName, rosterKind, logger);
             rosterRenamed = true;
@@ -658,6 +713,11 @@ internal sealed class ProfileCatalogManager(
                     profileService.LoadPrizeProfile(newName, saveCurrent: false);
             }
 
+            // A default change can immediately switch the main page. Detach the old profile first,
+            // otherwise switching with saveCurrent would write back the renamed row.
+            configHandler.Data.ReplaceDrawListKey(new(oldName, !isStudent), new(newName, !isStudent));
+            if (configHandler.Data.DefaultDrawList == new DrawListKey(oldName, !isStudent))
+                configHandler.Data.DefaultDrawList = new DrawListKey(newName, !isStudent);
             configHandler.Save();
             if (isStudent)
                 overviewStatistics.RenameStudent(oldName, newName);
@@ -692,21 +752,8 @@ internal sealed class ProfileCatalogManager(
                 }
             }
 
-            foreach (var move in moved.AsEnumerable().Reverse())
-            {
-                if (File.Exists(move.Target) && !File.Exists(move.Source))
-                    File.Move(move.Target, move.Source);
-            }
-
+            restoreProgress?.Invoke();
             throw;
         }
-    }
-
-    private static string NormalizeFileComponent(string value)
-    {
-        var text = string.IsNullOrWhiteSpace(value) ? "default" : value.Trim();
-        foreach (var invalid in Path.GetInvalidFileNameChars())
-            text = text.Replace(invalid, '_');
-        return text.Replace(' ', '_');
     }
 }

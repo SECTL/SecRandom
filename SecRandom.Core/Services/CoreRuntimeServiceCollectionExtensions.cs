@@ -20,15 +20,25 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
         services.AddSingleton<ConfigServiceBase, FileConfigService>();
         services.AddSingleton<MainConfigHandler>();
-        services.AddSingleton<IProfileService, ProfileService>();
+        services.AddSingleton<ProfileService>();
+        services.AddSingleton<IProfileService>(provider => provider.GetRequiredService<ProfileService>());
+        services.AddSingleton<IProfileHistoryState>(provider => provider.GetRequiredService<ProfileService>());
         services.AddSingleton<IHistoryGroupCatalog, HistoryGroupCatalog>();
         services.AddSingleton<OverviewStatisticsService>();
         services.AddSingleton<IOverviewStatisticsService>(services =>
             services.GetRequiredService<OverviewStatisticsService>());
         services.AddSingleton<IRandomNumberStatisticsService>(services =>
             services.GetRequiredService<OverviewStatisticsService>());
+        // ProfileService forwards its public history operations here. Defer active-profile lookup until use
+        // so this store can be constructed while ProfileService itself is being built.
+        services.AddSingleton<IProfileHistoryStore>(provider => new ProfileHistoryStore(
+            () => provider.GetRequiredService<IProfileHistoryState>(),
+            provider.GetRequiredService<IOverviewStatisticsService>(),
+            provider.GetRequiredService<ILogger<ProfileHistoryStore>>()));
         services.AddSingleton<IProfileCatalogEditor, ProfileCatalogEditor>();
         services.AddSingleton<IProfileCatalogManager, ProfileCatalogManager>();
+        services.AddSingleton<RosterRuleService>();
+        services.AddSingleton<IRosterEligibilityGuard, RosterEligibilityGuard>();
         services.AddSingleton<IDrawTemporaryRecordService, DrawTemporaryRecordService>();
         services.AddSingleton<IDrawCommitService, DrawCommitCoordinator>();
         services.AddTransient<IRollCallSession, RollCallSession>();

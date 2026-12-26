@@ -7,6 +7,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Services;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Shared;
 using SecRandom.Shared.Models.Profile;
@@ -37,11 +38,11 @@ public sealed class LegacyHistoryMigrationTests : IDisposable
 
         service.StartAsync(CancellationToken.None);
 
-        var databasePath = Utils.GetFilePath("history", "roll_call_history", $"旧班级{Utils.HistoryDatabaseExtension}");
+        var databasePath = Utils.GetFilePath("history", "draw_history", $"0_旧班级{Utils.HistoryDatabaseExtension}");
         Assert.True(File.Exists(databasePath));
         // 迁移成功才改名：JSON 变成一次性回滚副本，扩展名不再匹配 *.json，因此不会被当成未迁移档案。
         Assert.False(File.Exists(expected));
-        Assert.True(File.Exists(Utils.GetFilePath("history", "roll_call_history", "旧班级.json.migrated")));
+        Assert.True(File.Exists(Utils.GetFilePath("history", "draw_history", "0_旧班级.json.migrated")));
 
         // 迁出来的数据可用：记录、记录组标记都原样进了数据库。
         var history = LoadViaQueryService().LoadStudentHistory("旧班级");
@@ -64,9 +65,9 @@ public sealed class LegacyHistoryMigrationTests : IDisposable
 
         CreateService().StartAsync(CancellationToken.None);
 
-        Assert.True(File.Exists(databasePath));
-        Assert.Equal(jsonBefore, File.ReadAllBytes(jsonPath));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "lottery_history", "已迁移.json.migrated")));
+        Assert.Equal(new byte[] { 0x01 }, File.ReadAllBytes(Utils.GetPath("history", "draw_history", "1_已迁移.srhdb")));
+        Assert.Equal(jsonBefore, File.ReadAllBytes(Utils.GetPath("history", "draw_history", "1_已迁移.json")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", "1_已迁移.json.migrated")));
     }
 
     [Fact]
@@ -80,8 +81,34 @@ public sealed class LegacyHistoryMigrationTests : IDisposable
 
         CreateService().StartAsync(CancellationToken.None);
 
-        Assert.True(File.Exists(jsonPath));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "roll_call_history", $"坏档案{Utils.HistoryDatabaseExtension}")));
+        Assert.Equal("{ this is not json", File.ReadAllText(Utils.GetPath("history", "draw_history", "0_坏档案.json")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", $"0_坏档案{Utils.HistoryDatabaseExtension}")));
+    }
+
+    [Fact]
+    public void DrawHistory_ResumesInterruptedMoveAndKeepsConflictingArchivesSeparate()
+    {
+        var source = Utils.GetFilePath("history", "roll_call_history", "一班");
+        var target = Utils.GetFilePath("history", "draw_history", "0_一班.srhdb");
+        File.WriteAllText(source + ".srhdb", "main");
+        File.WriteAllText(source + ".secrandom-draw.pending", "");
+        File.WriteAllText(target + "-wal", "wal");
+        DrawFileMigration.Migrate(Utils.GetPath("history"));
+        Assert.Equal("main", File.ReadAllText(target));
+        Assert.Equal("wal", File.ReadAllText(target + "-wal"));
+        Assert.False(Directory.Exists(Utils.GetPath("history", "roll_call_history")));
+
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        File.WriteAllText(source + ".srhdb", "old");
+        File.WriteAllText(source + ".srhdb-wal", "old wal");
+        DrawFileMigration.Migrate(Utils.GetPath("history"));
+        DrawFileMigration.Migrate(Utils.GetPath("history"));
+        Assert.Equal("main", File.ReadAllText(target));
+        Assert.Equal("wal", File.ReadAllText(target + "-wal"));
+        var recovery = Utils.GetPath("backup", "recovery", "draw");
+        var backup = Assert.Single(Directory.GetFiles(recovery, "一班.srhdb", SearchOption.AllDirectories));
+        Assert.Equal("old", File.ReadAllText(backup));
+        Assert.Equal("old wal", File.ReadAllText(backup + "-wal"));
     }
 
     public void Dispose()

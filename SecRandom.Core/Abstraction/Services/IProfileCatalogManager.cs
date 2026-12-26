@@ -1,4 +1,6 @@
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Core.Enums;
+using SecRandom.Core.Models.Profiles;
 
 namespace SecRandom.Core.Abstraction.Services;
 
@@ -45,8 +47,15 @@ public interface IProfileCatalogManager
     /// preserving attached settings. RecordIds are ensured, ordering applied, the result is
     /// saved, and the active profile is re-synced.
     /// </summary>
-    bool ReplaceStudents(string name, IReadOnlyList<Student> students);
-    bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes);
+    bool ReplaceStudents(string name, IReadOnlyList<Student> students, RosterChangeSource source = RosterChangeSource.Import);
+    bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes, RosterChangeSource source = RosterChangeSource.Import);
+
+    IReadOnlyList<RosterVersionEntry> GetStudentListVersions(string name);
+    IReadOnlyList<RosterVersionEntry> GetPrizeListVersions(string name);
+    RosterRestorePreview? PreviewRosterRestore(string name, ProfileRosterKind kind, long versionId);
+    bool RestoreStudentListVersion(string name, long versionId, string? expectedCurrentHash = null);
+    bool RestorePrizeListVersion(string name, long versionId, string? expectedCurrentHash = null);
+    void ClearAllRosterVersions();
 
     void SetDefaultStudentList(string name);
     void SetDefaultPrizePool(string name);

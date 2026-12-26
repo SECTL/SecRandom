@@ -78,8 +78,8 @@ public sealed class HistoryQuerySnapshotTests : IDisposable
         Assert.Null(query.LoadStudentHistory("missing-class"));
         Assert.Null(query.LoadPrizeHistory("missing-pool"));
         Assert.Null(query.LoadStudentHistory("  "));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "roll_call_history", "missing-class.json")));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "lottery_history", "missing-pool.json")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", "0_missing-class.json")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", "1_missing-pool.json")));
     }
 
     public void Dispose()

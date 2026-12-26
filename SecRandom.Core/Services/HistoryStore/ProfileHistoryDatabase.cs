@@ -1,16 +1,14 @@
+using System.Collections.Concurrent;
 using System.Globalization;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
-using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
-using SecRandom.Core.Helpers;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.HistoryStore;
 
 /// <summary>
-///     <c>data/history</c> 里一个档案的读写实现：历史记录不再存成一个 JSON 文件，而是存成一个小的 SQLite 数据库。
+///     读写 <c>data/database/history/draw_history</c> 中单份名单的 SQLite 历史记录。
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -19,10 +17,8 @@ namespace SecRandom.Core.Services.HistoryStore;
 ///         会为列出最近记录把每个档案完整反序列化一遍。
 ///     </para>
 ///     <para>
-///         迁移是无感的：第一次读取某个档案时，如果数据库还不存在而旧的 <c>{name}.json</c> 在，就先按旧格式读出来、整份写入
-///         数据库，再把旧文件改名成 <c>{name}.json.migrated</c> 留作一次性回滚副本。改名后扩展名不再匹配 <c>*.json</c>，
-///         所以归档校验、旧快照读取这些 JSON 入口都不会把它当成档案；换句话说迁移只发生一次，且由第一次真实读取触发，
-///         不需要用户在设置里点任何东西。
+///         启动扫描、读取档案和恢复备份共用旧 JSON 导入逻辑。已有数据库时跳过导入，成功后保留
+///         <c>{name}.json.migrated</c> 作为回滚副本。
 ///     </para>
 ///     <para>
 ///         保存是增量的：每行记录都带一个内容指纹（<c>row_hash</c>），保存时先读出磁盘上的指纹表，只为新增、修改和删除的
@@ -30,8 +26,9 @@ namespace SecRandom.Core.Services.HistoryStore;
 ///         操作才会接近整份写入的成本。相对 JSON 仍然严格更好：崩溃时事务回滚，旧内容保持完整。
 ///     </para>
 /// </remarks>
-internal static class ProfileHistoryDatabase
+internal static partial class ProfileHistoryDatabase
 {
+    private static readonly ConcurrentDictionary<string, HistoryStorageIndex> StorageIndexes = new(StringComparer.OrdinalIgnoreCase);
     private const int SchemaVersion = 2;
     private const string FormatMarker = "SecRandomHistoryDatabase/v2";
 
@@ -92,20 +89,7 @@ internal static class ProfileHistoryDatabase
     {
         logger.LogInformation("Deleting history profile: {ProfileName} ({Kind})", profileName, kind);
         ProfileHistoryPaths.Delete(profileName, kind);
-    }
-
-    /// <summary>
-    /// Imports an unmigrated legacy history without activating the profile. Archive restore uses this
-    /// to upgrade every legacy history file before the import operation returns.
-    /// </summary>
-    internal static void MigrateLegacyJsonIfPresent(string profileName, HistoryGroupKind kind, ILogger logger)
-    {
-        var databasePath = ProfileHistoryPaths.DatabasePath(profileName, kind);
-        var legacyPath = ProfileHistoryPaths.LegacyJsonPath(profileName, kind);
-        if (File.Exists(databasePath) || !File.Exists(legacyPath))
-            return;
-
-        _ = ImportLegacyJson(profileName, kind, legacyPath, databasePath, logger);
+        StorageIndexes.TryRemove(ProfileHistoryPaths.DatabasePath(profileName, kind), out _);
     }
 
     private static HistorySnapshot? LoadSnapshot(string profileName, HistoryGroupKind kind, ILogger logger)
@@ -115,7 +99,7 @@ internal static class ProfileHistoryDatabase
         {
             var legacyPath = ProfileHistoryPaths.LegacyJsonPath(profileName, kind);
             return File.Exists(legacyPath)
-                ? ImportLegacyJson(profileName, kind, legacyPath, databasePath, logger)
+                ? ImportLegacyJson(profileName, kind, legacyPath, logger)
                 : null;
         }
 
@@ -131,60 +115,6 @@ internal static class ProfileHistoryDatabase
         }
     }
 
-    private static HistorySnapshot? ImportLegacyJson(
-        string profileName,
-        HistoryGroupKind kind,
-        string legacyPath,
-        string databasePath,
-        ILogger logger)
-    {
-        try
-        {
-            var json = SharedFileReader.ReadAllText(legacyPath);
-            HistorySnapshot snapshot;
-            if (kind == HistoryGroupKind.RollCall)
-            {
-                var legacy = JsonSerializer.Deserialize<StudentHistory>(json, ConfigServiceBase.JsonOptions);
-                if (legacy is null)
-                    return null;
-
-                snapshot = SnapshotOf(legacy);
-            }
-            else
-            {
-                var legacy = JsonSerializer.Deserialize<PrizeHistory>(json, ConfigServiceBase.JsonOptions);
-                if (legacy is null)
-                    return null;
-
-                snapshot = SnapshotOf(legacy);
-            }
-
-            WriteSnapshot(profileName, kind, snapshot, logger);
-
-            // 迁移成功才改名：否则宁可保留 JSON 让下次启动再试，也不要把唯一一份历史弄丢。
-            CompleteLegacyMigration(legacyPath, ProfileHistoryPaths.LegacyBackupPath(profileName, kind));
-            logger.LogInformation("已把历史记录 JSON 迁移到数据库：档案={ProfileName}，类型={Kind}。", profileName, kind);
-            return snapshot;
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(exception, "历史记录 JSON 迁移失败，保留原文件：{Path}", legacyPath);
-            return null;
-        }
-    }
-
-    private static void CompleteLegacyMigration(string legacyPath, string backupPath)
-    {
-        // Preserve an existing rollback copy from an archive or an earlier migration.
-        if (File.Exists(backupPath))
-        {
-            File.Delete(legacyPath);
-            return;
-        }
-
-        File.Move(legacyPath, backupPath);
-    }
-
     private static void WriteSnapshot(
         string profileName,
         HistoryGroupKind kind,
@@ -193,6 +123,7 @@ internal static class ProfileHistoryDatabase
     {
         var databasePath = ProfileHistoryPaths.DatabasePath(profileName, kind);
         logger.LogInformation("Saving history database: {Path}", databasePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
 
         using var connection = Open(databasePath);
         using var transaction = connection.BeginTransaction();
@@ -203,9 +134,9 @@ internal static class ProfileHistoryDatabase
         WriteGroups(connection, transaction, snapshot);
         WriteCounters(connection, transaction, snapshot);
 
-        var stored = ReadStoredRows(connection, transaction);
-        var storedMembers = ReadStoredMemberKeys(connection, transaction);
+        var stored = GetStoredRows(databasePath, connection, transaction, out var storedMembers);
         var currentKeys = new HashSet<string>(StringComparer.Ordinal);
+        var currentRows = new Dictionary<string, List<long>>(StringComparer.Ordinal);
         using var memberCommand = CreateMemberUpsertCommand(connection, transaction);
         using var insertCommand = CreateRecordInsertCommand(connection, transaction);
         using var updateCommand = CreateRecordUpdateCommand(connection, transaction);
@@ -218,6 +149,7 @@ internal static class ProfileHistoryDatabase
             var hashes = new long[member.Histories.Count];
             for (var index = 0; index < hashes.Length; index++)
                 hashes[index] = ComputeRowHash(member.Histories[index]);
+            currentRows[key] = [.. hashes];
 
             if (!stored.TryGetValue(key, out var previous))
             {
@@ -260,6 +192,7 @@ internal static class ProfileHistoryDatabase
         }
 
         transaction.Commit();
+        UpdateStorageIndex(databasePath, currentRows, currentKeys);
     }
 
     private static void WriteMeta(
@@ -375,6 +308,27 @@ internal static class ProfileHistoryDatabase
         }
 
         return stored;
+    }
+
+    private static Dictionary<string, List<long>> GetStoredRows(
+        string databasePath,
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        out HashSet<string> storedMembers)
+    {
+        if (StorageIndexes.TryGetValue(databasePath, out var cached)
+            && cached.LastWriteTimeUtc == GetLastWriteTimeUtc(databasePath))
+        {
+            storedMembers = new HashSet<string>(cached.MemberKeys, StringComparer.Ordinal);
+            return cached.Rows.ToDictionary(
+                pair => pair.Key,
+                pair => new List<long>(pair.Value),
+                StringComparer.Ordinal);
+        }
+
+        var rows = ReadStoredRows(connection, transaction);
+        storedMembers = ReadStoredMemberKeys(connection, transaction);
+        return rows;
     }
 
     private static SqliteCommand CreateMemberUpsertCommand(SqliteConnection connection,
@@ -624,6 +578,8 @@ internal static class ProfileHistoryDatabase
                 snapshot.Members.Add(new KeyValuePair<string, History>(key, member));
         }
 
+        UpdateStorageIndex(databasePath, snapshot);
+
         logger.LogInformation("Loaded history database: {Path} ({Members} members)", databasePath,
             snapshot.Members.Count);
         return snapshot;
@@ -724,6 +680,42 @@ internal static class ProfileHistoryDatabase
             ? parsed
             : DateTime.MinValue;
 
+    private static void UpdateStorageIndex(string databasePath, HistorySnapshot snapshot)
+    {
+        var rows = new Dictionary<string, List<long>>(StringComparer.Ordinal);
+        var members = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pair in snapshot.Members)
+        {
+            members.Add(pair.Key);
+            rows[pair.Key] = pair.Value.Histories.Select(ComputeRowHash).ToList();
+        }
+
+        UpdateStorageIndex(databasePath, rows, members);
+    }
+
+    private static void UpdateStorageIndex(
+        string databasePath,
+        Dictionary<string, List<long>> rows,
+        HashSet<string> members)
+    {
+        StorageIndexes[databasePath] = new HistoryStorageIndex(
+            rows,
+            members,
+            GetLastWriteTimeUtc(databasePath));
+    }
+
+    private static DateTime GetLastWriteTimeUtc(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+        }
+        catch (IOException)
+        {
+            return DateTime.MinValue;
+        }
+    }
+
     /// <summary>
     ///     一行记录的内容指纹（FNV-1a 64）。只用来判断"这行和磁盘上的那行是否相同"，不参与任何身份或校验语义。
     /// </summary>
@@ -791,4 +783,9 @@ internal static class ProfileHistoryDatabase
         public List<KeyValuePair<string, int>> GenderStatus { get; } = [];
         public List<KeyValuePair<string, HistoryGroupInfo>> Groups { get; } = [];
     }
+
+    private sealed record HistoryStorageIndex(
+        Dictionary<string, List<long>> Rows,
+        HashSet<string> MemberKeys,
+        DateTime LastWriteTimeUtc);
 }

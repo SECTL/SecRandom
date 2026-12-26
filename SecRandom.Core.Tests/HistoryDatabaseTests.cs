@@ -305,6 +305,7 @@ public sealed class HistoryDatabaseTests : IDisposable
         // 直接写旧格式：迁移必须由第一次读取触发，不需要用户做任何操作。
         var legacyPath = ProfileHistoryPaths.LegacyJsonPath(ProfileName,
             SecRandom.Core.Enums.HistoryGroupKind.RollCall);
+        Directory.CreateDirectory(Path.GetDirectoryName(legacyPath)!);
         File.WriteAllText(legacyPath, JsonSerializer.Serialize(history, ConfigServiceBase.JsonOptions));
         Assert.NotNull(provider);
     }

@@ -65,10 +65,10 @@ public sealed class ProfileCatalogManagerTests : IDisposable
     [InlineData("COM10")]
     public void ProfilePaths_PreserveNormalNames(string name)
     {
-        Assert.Equal(Utils.GetFilePath("list", "roll_call.srl"), new StudentList(name).ConfigFilePath);
-        Assert.Equal(Utils.GetFilePath("history", "roll_call_history", $"{name}.json"), new StudentHistory(name).ConfigFilePath);
-        Assert.Equal(Utils.GetFilePath("list", "lottery.srl"), new PrizeList(name).ConfigFilePath);
-        Assert.Equal(Utils.GetFilePath("history", "lottery_history", $"{name}.json"), new PrizeHistory(name).ConfigFilePath);
+        Assert.Equal(Utils.GetFilePath("list", "draw.srl"), new StudentList(name).ConfigFilePath);
+        Assert.Equal(Utils.GetFilePath("history", "draw_history", $"0_{name}.json"), new StudentHistory(name).ConfigFilePath);
+        Assert.Equal(Utils.GetFilePath("list", "draw.srl"), new PrizeList(name).ConfigFilePath);
+        Assert.Equal(Utils.GetFilePath("history", "draw_history", $"1_{name}.json"), new PrizeHistory(name).ConfigFilePath);
         Assert.Equal(string.Empty, new StudentList().Name);
         Assert.Equal(string.Empty, new PrizeList().Name);
     }
@@ -136,8 +136,7 @@ public sealed class ProfileCatalogManagerTests : IDisposable
 
         Assert.Null(manager.LoadStudentList("missing-class"));
         Assert.Null(manager.LoadPrizeList("missing-pool"));
-        Assert.False(File.Exists(Utils.GetFilePath("list", "roll_call.srl")));
-        Assert.False(File.Exists(Utils.GetFilePath("list", "lottery.srl")));
+        Assert.False(File.Exists(Utils.GetFilePath("list", "draw.srl")));
     }
 
     [Fact]
@@ -311,15 +310,15 @@ public sealed class ProfileCatalogManagerTests : IDisposable
 
         Assert.True(manager.CreateStudentList("class-c"));
         configService.SaveConfig(new StudentHistory("class-c"));
-        Assert.True(File.Exists(Utils.GetFilePath("history", "roll_call_history", "class-c.json")));
+        Assert.True(File.Exists(Utils.GetFilePath("history", "draw_history", "0_class-c.json")));
 
         profile.LoadStudentProfile("class-c");
         Assert.Equal("class-c", profile.StudentListConfig!.Name);
 
         Assert.True(manager.DeleteStudentList("class-c", deleteHistory: true));
         Assert.False(manager.StudentListExists("class-c"));
-        Assert.True(File.Exists(Utils.GetFilePath("list", "roll_call.srl")));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "roll_call_history", "class-c.json")));
+        Assert.True(File.Exists(Utils.GetFilePath("list", "draw.srl")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", "0_class-c.json")));
         // 活跃档案切换到剩余名单，而不是停留在被删名单
         Assert.Equal(fallbackName, profile.StudentListConfig!.Name);
 
@@ -360,7 +359,7 @@ public sealed class ProfileCatalogManagerTests : IDisposable
         Assert.Null(profile.StudentHistoryConfig);
         Assert.Null(profile.CurrentStudentHistory);
         Assert.Empty(profile.StudentHistoryConfig?.Data.HistoryGroups ?? []);
-        Assert.True(File.Exists(Utils.GetFilePath("list", "roll_call.srl")));
+        Assert.True(File.Exists(Utils.GetFilePath("list", "draw.srl")));
     }
 
     [Fact]
@@ -378,7 +377,7 @@ public sealed class ProfileCatalogManagerTests : IDisposable
         Assert.Null(profile.CurrentPrizeList);
         Assert.Null(profile.PrizeHistoryConfig);
         Assert.Null(profile.CurrentPrizeHistory);
-        Assert.True(File.Exists(Utils.GetFilePath("list", "lottery.srl")));
+        Assert.True(File.Exists(Utils.GetFilePath("list", "draw.srl")));
     }
 
     [Fact]
@@ -424,8 +423,7 @@ public sealed class ProfileCatalogManagerTests : IDisposable
         Assert.Null(profile.PrizeListConfig);
         Assert.Empty(manager.GetStudentListNames());
         Assert.Empty(manager.GetPrizeListNames());
-        Assert.False(File.Exists(Utils.GetFilePath("list", "roll_call.srl")));
-        Assert.False(File.Exists(Utils.GetFilePath("list", "lottery.srl")));
+        Assert.False(File.Exists(Utils.GetFilePath("list", "draw.srl")));
     }
 
     [Fact]
@@ -465,8 +463,8 @@ public sealed class ProfileCatalogManagerTests : IDisposable
         Assert.True(manager.StudentListExists(newName));
         Assert.False(manager.StudentListExists(oldName));
         Assert.Equal("Alice", Assert.Single(manager.LoadStudentList(newName)!.Students).Name);
-        Assert.True(File.Exists(Utils.GetFilePath("history", "roll_call_history", $"{newName}{Utils.HistoryDatabaseExtension}")));
-        Assert.False(File.Exists(Utils.GetFilePath("TEMP", $"roll_call_record_{oldName}.json")));
+        Assert.True(File.Exists(Utils.GetFilePath("history", "draw_history", $"0_{newName}{Utils.HistoryDatabaseExtension}")));
+        Assert.False(File.Exists(Utils.GetFilePath("TEMP", $"draw_record_0_{oldName}.json")));
         Assert.NotEmpty(temporary.GetStudentCounts(newName, null, null));
     }
 

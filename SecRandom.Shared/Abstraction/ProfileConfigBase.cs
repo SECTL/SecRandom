@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SecRandom.Shared.DataRoot;
 
 namespace SecRandom.Shared.Abstraction;
 
@@ -37,6 +38,15 @@ public abstract class ProfileConfigBase : ConfigBase
         if (!IsValidProfileName(name))
             throw new ArgumentException("Profile name must be a portable single file name.", nameof(name));
     }
+
+    protected string GetDrawListPath()
+    {
+        ValidateProfileName(Name);
+        return Utils.GetFilePath("list", DrawStorage.Database);
+    }
+
+    protected string GetDrawHistoryPath(bool stock, string extension = ".json") =>
+        Utils.GetFilePath("history", DrawStorage.History, DrawStorage.Key(Name, stock) + extension);
 
     protected string GetProfileFilePath(string root, string directory)
     {

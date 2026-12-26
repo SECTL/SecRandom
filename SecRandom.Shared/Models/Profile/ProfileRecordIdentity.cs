@@ -95,6 +95,74 @@ public static class ProfileRecordIdentity
         return null;
     }
 
+    /// <summary>
+    ///     只读版本的历史查找：命中规则与 <see cref="GetStudentHistory" /> 完全一致（RecordId → 紧凑 RecordId →
+    ///     号/名旧键），但<em>不迁移</em>字典里的键、也不把旧键并进 RecordId。
+    /// </summary>
+    /// <remarks>
+    ///     名单管理页只是"看一眼历史次数"就决定了要不要提醒用户，这种读不能顺手改写历史文件；
+    ///     真正抽取时仍走会迁移的 <see cref="GetStudentHistory" />，那里写回是刻意的。
+    /// </remarks>
+    public static History? PeekStudentHistory(
+        StudentHistory history,
+        Student student,
+        Func<string, bool>? canUseLegacyKey = null)
+    {
+        var recordId = FormatExistingRecordId(student.RecordId);
+        if (recordId is not null)
+        {
+            if (history.Students.TryGetValue(recordId, out var historyByRecordId))
+                return historyByRecordId;
+
+            var compactRecordId = GetCompactRecordId(recordId);
+            if (history.Students.TryGetValue(compactRecordId, out var historyByCompactRecordId))
+                return historyByCompactRecordId;
+        }
+
+        foreach (var legacyKey in GetLegacyStudentHistoryKeys(student))
+        {
+            if (canUseLegacyKey?.Invoke(legacyKey) == false)
+                continue;
+
+            if (history.Students.TryGetValue(legacyKey, out var legacyHistory))
+                return legacyHistory;
+        }
+
+        return null;
+    }
+
+    /// <summary>奖品侧的只读历史查找，语义同 <see cref="PeekStudentHistory" />。</summary>
+    public static History? PeekPrizeHistory(
+        PrizeHistory history,
+        Prize prize,
+        Func<string, bool>? canUseLegacyKey = null)
+    {
+        var recordId = FormatExistingRecordId(prize.RecordId);
+        if (recordId is not null)
+        {
+            if (history.Prizes.TryGetValue(recordId, out var historyByRecordId))
+                return historyByRecordId;
+
+            var compactRecordId = GetCompactRecordId(recordId);
+            if (history.Prizes.TryGetValue(compactRecordId, out var historyByCompactRecordId))
+                return historyByCompactRecordId;
+        }
+
+        foreach (var legacyKey in GetLegacyPrizeHistoryKeys(prize))
+        {
+            if (canUseLegacyKey?.Invoke(legacyKey) == false)
+                continue;
+
+            if (history.Prizes.TryGetValue(legacyKey, out var legacyHistory))
+                return legacyHistory;
+        }
+
+        return null;
+    }
+
+    private static string? FormatExistingRecordId(Guid recordId) =>
+        recordId == Guid.Empty ? null : FormatRecordId(recordId);
+
     public static History? GetPrizeHistory(
         PrizeHistory history,
         Prize prize,

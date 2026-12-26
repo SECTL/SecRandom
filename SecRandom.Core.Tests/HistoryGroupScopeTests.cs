@@ -189,8 +189,9 @@ public sealed class HistoryGroupScopeTests
 
         // 证明输入里的逐候选 historyCount 取自过滤后的 cache，所以它也是组范围的公开观测点。
         Assert.Equal(2, candidate.GetProperty("historyCount").GetInt32());
+        // The anonymous proof discloses the UTC day, not the exact classroom time.
         Assert.Equal(
-            SecondGroupADraw,
+            SecondGroupADraw.Date,
             candidate.GetProperty("lastDrawnUtc").GetDateTime());
     }
 

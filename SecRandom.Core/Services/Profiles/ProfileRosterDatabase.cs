@@ -1,23 +1,86 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers;
+using SecRandom.Core.Models;
+using SecRandom.Core.Models.Profiles;
+using SecRandom.Core.Services.Config;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Shared.DataRoot;
+using SecRandom.Shared;
 
 namespace SecRandom.Core.Services.Profiles;
 
 /// <summary>
-/// SQLite persistence for all rosters of one draw kind. A database contains many named
-/// profiles; the profile name is a row key rather than part of the file name.
+/// SQLite persistence for draw lists. Only the storage boundary encodes layout and name into a row key.
 /// </summary>
-internal static class ProfileRosterDatabase
+internal static partial class ProfileRosterDatabase
 {
-    private const int SchemaVersion = 2;
-    private const string FormatMarker = "SecRandomRosterDatabase/v2";
-    private const string LegacyFormatMarker = "SecRandomRosterDatabase/v1";
+    private const int SchemaVersion = 3;
+    private const string FormatMarker = "SecRandomRosterDatabase/v3";
+
+    private static string StorageKey(string name, ProfileRosterKind kind) =>
+        DrawStorage.Key(name, kind == ProfileRosterKind.Lottery);
+
+    internal static object? ReadRules(DrawListKey key)
+    {
+        var path = ProfileRosterPaths.DatabasePath(key.Kind);
+        if (!File.Exists(path))
+            return null;
+        using var connection = Open(path, SqliteOpenMode.ReadOnly);
+        if (!IsCurrentDatabase(connection))
+            return null;
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT payload FROM attached_objects WHERE profile_name = $name AND control_id = $id";
+        command.Parameters.AddWithValue("$name", StorageKey(key.Name, key.Kind));
+        command.Parameters.AddWithValue("$id", StoredRosterRules.AttachmentId.ToString("D"));
+        return command.ExecuteScalar() is string payload ? DeserializeAttached(payload) : null;
+    }
+
+    internal static bool CreateWithRules(DrawListKey key, StoredRosterRules rules, IReadOnlyList<RosterSeedRow> rows,
+        ILogger logger)
+    {
+        // 首个版本也要保留当前抽取方式隐藏的模板字段，方便日后切换回来。
+        var members = rows.Select(row => WriteStudent(new Student
+        {
+            RecordId = Guid.NewGuid(), Name = row.Name, Group = row.Group ?? string.Empty
+        }) with { Count = row.Count ?? 1, Weight = row.Weight ?? 1 }).ToArray();
+        return WriteSnapshot(key.Name, key.Kind, members, new Dictionary<Guid, object?> { [StoredRosterRules.AttachmentId] = rules },
+            logger, rows.Count == 0 ? RosterChangeSource.Create : RosterChangeSource.Import, null, true, createOnly: true);
+    }
+
+    internal static void UpdateRules(DrawListKey key, StoredRosterRules rules, ILogger logger)
+    {
+        ProfileConfigNameIsValid(key.Name);
+        var path = ProfileRosterPaths.DatabasePath(key.Kind);
+        if (!File.Exists(path) || !IsCurrentDatabaseFile(path))
+            throw new InvalidOperationException("名单不存在或数据库不可用。");
+        using var connection = Open(path, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        EnsureSchema(connection, transaction);
+        var storageKey = StorageKey(key.Name, key.Kind);
+        var previous = ReadSnapshot(connection, transaction, storageKey)
+            ?? throw new InvalidOperationException("名单已不存在。");
+        var attached = new Dictionary<Guid, object?>(previous.AttachedObjects) { [StoredRosterRules.AttachmentId] = rules };
+        Execute(connection, transaction, "INSERT OR REPLACE INTO attached_objects(profile_name, control_id, payload) VALUES($name, $id, $payload)",
+            ("$name", storageKey), ("$id", StoredRosterRules.AttachmentId.ToString("D")),
+            ("$payload", JsonSerializer.Serialize(rules, ConfigServiceBase.JsonOptions)));
+        var history = ResolveRosterHistorySettings();
+        if (history.Enabled)
+        {
+            var hash = ComputeSnapshotHash(previous.Members, attached);
+            if (hash != ComputeSnapshotHash(previous.Members, previous.AttachedObjects))
+                WriteVersion(connection, transaction, storageKey, previous.Members, attached, previous, hash,
+                    RosterChangeSource.ManualEdit, null, history);
+        }
+        transaction.Commit();
+        logger.LogInformation("已更新名单抽取规则，类别={Kind}。", key.Kind);
+    }
 
     internal static StudentList LoadStudentList(string profileName, ILogger logger)
     {
@@ -30,7 +93,7 @@ internal static class ProfileRosterDatabase
             list.Students.Add(ReadStudent(row));
         list.AttachedObjects = new Dictionary<Guid, object?>(snapshot.AttachedObjects);
         if (ProfileRecordIdentity.Normalize(list))
-            SaveStudentList(list, logger);
+            SaveStudentList(list, logger, writeHistory: false);
         return list;
     }
 
@@ -45,22 +108,188 @@ internal static class ProfileRosterDatabase
             list.Prizes.Add(ReadPrize(row));
         list.AttachedObjects = new Dictionary<Guid, object?>(snapshot.AttachedObjects);
         if (ProfileRecordIdentity.Normalize(list))
-            SavePrizeList(list, logger);
+            SavePrizeList(list, logger, writeHistory: false);
         return list;
     }
 
-    internal static void SaveStudentList(StudentList list, ILogger logger)
+    internal static void SaveStudentList(StudentList list, ILogger logger,
+        RosterChangeSource source = RosterChangeSource.ManualEdit, long? relatedVersionId = null, bool writeHistory = true)
     {
         ProfileRecordIdentity.Normalize(list);
         WriteSnapshot(list.Name, ProfileRosterKind.RollCall,
-            list.Students.Select(WriteStudent).ToArray(), list.AttachedObjects, logger);
+            list.Students.Select(WriteStudent).ToArray(), list.AttachedObjects, logger, source, relatedVersionId, writeHistory);
     }
 
-    internal static void SavePrizeList(PrizeList list, ILogger logger)
+    internal static void SavePrizeList(PrizeList list, ILogger logger,
+        RosterChangeSource source = RosterChangeSource.ManualEdit, long? relatedVersionId = null, bool writeHistory = true)
     {
         ProfileRecordIdentity.Normalize(list);
         WriteSnapshot(list.Name, ProfileRosterKind.Lottery,
-            list.Prizes.Select(WritePrize).ToArray(), list.AttachedObjects, logger);
+            list.Prizes.Select(WritePrize).ToArray(), list.AttachedObjects, logger, source, relatedVersionId, writeHistory);
+    }
+
+    internal static IReadOnlyList<RosterVersionEntry> GetVersions(string profileName, ProfileRosterKind kind, ILogger logger)
+    {
+        ProfileConfigNameIsValid(profileName);
+        var path = ProfileRosterPaths.DatabasePath(kind);
+        if (!File.Exists(path) || !HasSqliteHeader(path))
+            return [];
+
+        try
+        {
+            using var connection = Open(path, SqliteOpenMode.ReadWrite);
+            if (!IsCurrentDatabase(connection))
+                return [];
+            using (var schemaTransaction = connection.BeginTransaction())
+            {
+                EnsureSchema(connection, schemaTransaction);
+                schemaTransaction.Commit();
+            }
+            using var read = connection.BeginTransaction(deferred: true);
+            var current = ReadSnapshot(connection, read, StorageKey(profileName, kind));
+            var currentHash = current is null ? null : ComputeSnapshotHash(current.Members, current.AttachedObjects);
+            using var command = connection.CreateCommand();
+            command.Transaction = read;
+            command.CommandText = "SELECT version_id, previous_version_id, changed_at_utc, source, related_version_id, added_count, removed_count, modified_count, content_hash, changes_json FROM roster_versions WHERE profile_name = $name ORDER BY version_id DESC";
+            command.Parameters.AddWithValue("$name", StorageKey(profileName, kind));
+            using var reader = command.ExecuteReader();
+            var entries = new List<RosterVersionEntry>();
+            var isLatest = true;
+            while (reader.Read())
+            {
+                var changes = JsonSerializer.Deserialize<List<RosterVersionMemberChange>>(reader.GetString(9), ConfigServiceBase.JsonOptions) ?? [];
+                var isCurrent = isLatest && string.Equals(currentHash, reader.GetString(8), StringComparison.Ordinal);
+                // 自动补齐的名单规则不产生人为编辑记录；升级前的最后一个快照仍是当前版本。
+                if (isLatest && !isCurrent && current?.AttachedObjects.ContainsKey(StoredRosterRules.AttachmentId) == true)
+                {
+                    var beforeMigration = new Dictionary<Guid, object?>(current.AttachedObjects);
+                    beforeMigration.Remove(StoredRosterRules.AttachmentId);
+                    isCurrent = ComputeSnapshotHash(current.Members, beforeMigration) == reader.GetString(8);
+                }
+                entries.Add(new RosterVersionEntry(
+                    reader.GetInt64(0), reader.IsDBNull(1) ? null : reader.GetInt64(1),
+                    DateTime.Parse(reader.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                    Enum.TryParse<RosterChangeSource>(reader.GetString(3), out var source) ? source : RosterChangeSource.ManualEdit,
+                    reader.IsDBNull(4) ? null : reader.GetInt64(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7),
+                    reader.GetString(8), changes) { IsCurrent = isCurrent });
+                isLatest = false;
+            }
+            return entries;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "读取名单修改记录失败：名单={ProfileName}，类型={Kind}", profileName, kind);
+            throw;
+        }
+    }
+
+    internal static IDisposable UseChangeSource(RosterChangeSource source)
+    {
+        var previous = _nextSource.Value;
+        _nextSource.Value = source;
+        return new SourceScope(previous);
+    }
+
+    internal static void ClearVersions(ILogger logger)
+    {
+        var path = Utils.GetPath("list", DrawStorage.Database);
+        if (!File.Exists(path) || !HasSqliteHeader(path) || !IsCurrentDatabaseFile(path))
+            return;
+
+        using var connection = Open(path, SqliteOpenMode.ReadWrite);
+        using var transaction = connection.BeginTransaction();
+        EnsureSchema(connection, transaction);
+        Execute(connection, transaction, "DELETE FROM roster_versions");
+        transaction.Commit();
+        logger.LogInformation("已清空所有抽取名单的修改记录。");
+    }
+
+    internal static RosterRestorePreview? PreviewRestore(string profileName, ProfileRosterKind kind, long versionId)
+    {
+        ProfileConfigNameIsValid(profileName);
+        var path = ProfileRosterPaths.DatabasePath(kind);
+        if (!File.Exists(path) || !HasSqliteHeader(path)) return null;
+        using var connection = Open(path, SqliteOpenMode.ReadOnly);
+        if (!IsCurrentDatabase(connection)) return null;
+        using var transaction = connection.BeginTransaction(deferred: true);
+        var current = ReadSnapshot(connection, transaction, StorageKey(profileName, kind));
+        if (current is null) return null;
+        var target = ReadRestoreTarget(connection, transaction, StorageKey(profileName, kind), versionId, current);
+        return target is null ? null : new RosterRestorePreview(
+            ComputeSnapshotHash(current.Members, current.AttachedObjects), current.Members.Count, target.Members.Count,
+            ComputeChanges(current, target.Members, target.AttachedObjects)) { IsPrize = target.IsPrize };
+    }
+
+    private static RosterSnapshot? ReadRestoreTarget(SqliteConnection connection, SqliteTransaction transaction,
+        string profileName, long versionId, RosterSnapshot current)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT snapshot_json FROM roster_versions WHERE version_id = $version AND profile_name = $name";
+        command.Parameters.AddWithValue("$version", versionId);
+        command.Parameters.AddWithValue("$name", profileName);
+        if (command.ExecuteScalar() is not string json) return null;
+        var snapshot = JsonSerializer.Deserialize<VersionSnapshotData>(json, ConfigServiceBase.JsonOptions);
+        // 缺字段的损坏快照不是空名单，不能把它作为清空操作提交。
+        if (snapshot?.Members is null || snapshot.AttachedObjects is null) return null;
+        var attached = snapshot.AttachedObjects.ToDictionary(pair => Guid.Parse(pair.Key),
+            pair => JsonSerializer.Deserialize<object>(pair.Value, ConfigServiceBase.JsonOptions));
+        // 规则迁移前的历史版本不含规则，预览和写入都保留现有规则。
+        if (current.AttachedObjects.TryGetValue(StoredRosterRules.AttachmentId, out var rules))
+            attached.TryAdd(StoredRosterRules.AttachmentId, rules);
+        return new RosterSnapshot(snapshot.Members.Select(member => member.ToMember()).ToArray(), attached)
+        {
+            // 早于名单规则的版本只还原成员。跨库时才给历史快照标记原字段布局。
+            IsPrize = snapshot.AttachedObjects.ContainsKey(StoredRosterRules.AttachmentId.ToString("D")) ? snapshot.IsPrize : null
+        };
+    }
+
+    internal static bool RestoreVersion(string profileName, ProfileRosterKind kind, long versionId, ILogger logger,
+        string? expectedCurrentHash = null)
+    {
+        ProfileConfigNameIsValid(profileName);
+        var path = ProfileRosterPaths.DatabasePath(kind);
+        if (!File.Exists(path) || !HasSqliteHeader(path))
+            return false;
+
+        try
+        {
+            using var connection = Open(path, SqliteOpenMode.ReadWrite);
+            if (!IsCurrentDatabase(connection))
+                return false;
+            using var transaction = connection.BeginTransaction();
+            var current = ReadSnapshot(connection, transaction, StorageKey(profileName, kind));
+            if (current is null || (expectedCurrentHash is not null &&
+                expectedCurrentHash != ComputeSnapshotHash(current.Members, current.AttachedObjects))) return false;
+            var target = ReadRestoreTarget(connection, transaction, StorageKey(profileName, kind), versionId, current);
+            if (target is null || target.IsPrize is { } prize && prize != (kind == ProfileRosterKind.Lottery)) return false;
+            SaveSnapshot(connection, transaction, StorageKey(profileName, kind), target.Members, target.AttachedObjects,
+                current, RosterChangeSource.Restore, versionId, true);
+            transaction.Commit();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "恢复名单版本失败：名单={ProfileName}，版本={VersionId}", profileName, versionId);
+            return false;
+        }
+    }
+
+    // 启动和整包恢复都只加载现有名单。空库返回 null，防止下次保存凭空重建已删除的名单。
+    internal static string? ResolveProfileName(ProfileRosterKind kind, MainConfigModel model, ILogger logger)
+    {
+        var names = GetProfileNames(kind, logger);
+        if (model.DefaultDrawList is { } selected && selected.Kind == kind &&
+            RosterSelection.IsUsable(selected.Name) && names.Contains(selected.Name, StringComparer.Ordinal))
+            return selected.Name;
+
+        var preferred = kind == ProfileRosterKind.Lottery ? model.LotterySettings.DefaultPool : model.RollCallSettings.DefaultClass;
+        if (RosterSelection.IsUsable(preferred))
+        {
+            ProfileConfigNameIsValid(preferred);
+            if (names.Contains(preferred, StringComparer.Ordinal)) return preferred;
+        }
+        return names.FirstOrDefault();
     }
 
     internal static bool Exists(string profileName, ProfileRosterKind kind, ILogger logger)
@@ -69,9 +298,13 @@ internal static class ProfileRosterDatabase
         return GetProfileNames(kind, logger).Contains(profileName, StringComparer.Ordinal);
     }
 
-    internal static IReadOnlyList<string> GetProfileNames(ProfileRosterKind kind, ILogger logger)
+    internal static IReadOnlyList<string> GetProfileNames(ProfileRosterKind kind, ILogger logger) =>
+        GetProfileNames(kind, logger, out _);
+
+    internal static IReadOnlyList<string> GetProfileNames(ProfileRosterKind kind, ILogger logger, out bool complete)
     {
         MigrateLegacyProfiles(kind, logger);
+        complete = !File.Exists(SplitPath(kind));
         var names = new HashSet<string>(StringComparer.Ordinal);
         var databasePath = ProfileRosterPaths.DatabasePath(kind);
         if (File.Exists(databasePath))
@@ -81,10 +314,11 @@ internal static class ProfileRosterDatabase
                 if (!HasSqliteHeader(databasePath))
                     throw new InvalidDataException($"Unexpected roster database header: {databasePath}");
                 using var connection = Open(databasePath, SqliteOpenMode.ReadOnly);
-                if (IsCurrentDatabase(connection, kind))
+                if (IsCurrentDatabase(connection))
                 {
                     using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT profile_name FROM profiles";
+                    command.CommandText = "SELECT substr(profile_name,3) FROM profiles WHERE substr(profile_name,1,2) = $prefix";
+                    command.Parameters.AddWithValue("$prefix", DrawStorage.Prefix(kind == ProfileRosterKind.Lottery));
                     using var reader = command.ExecuteReader();
                     while (reader.Read())
                     {
@@ -93,9 +327,11 @@ internal static class ProfileRosterDatabase
                             names.Add(name);
                     }
                 }
+                else complete = false;
             }
             catch (Exception exception)
             {
+                complete = false;
                 logger.LogWarning(exception, "读取名单数据库目录失败：{Path}", databasePath);
             }
         }
@@ -114,13 +350,16 @@ internal static class ProfileRosterDatabase
         {
             if (!HasSqliteHeader(databasePath))
                 throw new InvalidDataException($"Unexpected roster database header for {profileName} ({kind}).");
-            if (!IsCurrentDatabaseFile(databasePath, kind))
+            if (!IsCurrentDatabaseFile(databasePath))
                 throw new InvalidDataException($"Unexpected roster database for {profileName} ({kind}).");
             using var connection = Open(databasePath, SqliteOpenMode.ReadWrite);
             using var transaction = connection.BeginTransaction();
-            Execute(connection, transaction, "DELETE FROM members WHERE profile_name = $name", ("$name", profileName));
-            Execute(connection, transaction, "DELETE FROM attached_objects WHERE profile_name = $name", ("$name", profileName));
-            Execute(connection, transaction, "DELETE FROM profiles WHERE profile_name = $name", ("$name", profileName));
+            EnsureSchema(connection, transaction);
+            var storageKey = StorageKey(profileName, kind);
+            Execute(connection, transaction, "DELETE FROM members WHERE profile_name = $name", ("$name", storageKey));
+            Execute(connection, transaction, "DELETE FROM attached_objects WHERE profile_name = $name", ("$name", storageKey));
+            Execute(connection, transaction, "DELETE FROM roster_versions WHERE profile_name = $name", ("$name", storageKey));
+            Execute(connection, transaction, "DELETE FROM profiles WHERE profile_name = $name", ("$name", storageKey));
             transaction.Commit();
         }
 
@@ -138,90 +377,32 @@ internal static class ProfileRosterDatabase
         {
             if (!HasSqliteHeader(databasePath))
                 throw new InvalidDataException($"Unexpected roster database header for {oldName} ({kind}).");
-            if (!IsCurrentDatabaseFile(databasePath, kind))
+            if (!IsCurrentDatabaseFile(databasePath))
                 throw new InvalidDataException($"Unexpected roster database for {oldName} ({kind}).");
             using var connection = Open(databasePath, SqliteOpenMode.ReadWrite);
             using var transaction = connection.BeginTransaction();
-            Execute(connection, transaction,
-                "UPDATE profiles SET profile_name = $newName WHERE profile_name = $oldName",
-                ("$newName", newName), ("$oldName", oldName));
-            Execute(connection, transaction,
-                "UPDATE members SET profile_name = $newName WHERE profile_name = $oldName",
-                ("$newName", newName), ("$oldName", oldName));
-            Execute(connection, transaction,
-                "UPDATE attached_objects SET profile_name = $newName WHERE profile_name = $oldName",
-                ("$newName", newName), ("$oldName", oldName));
+            EnsureSchema(connection, transaction);
+            RenameKey(connection, transaction, StorageKey(oldName, kind), StorageKey(newName, kind));
             transaction.Commit();
         }
 
         ProfileRosterPaths.RenameLegacy(oldName, newName, kind);
     }
 
-    /// <summary>Imports all legacy per-profile JSON/SQLite files into the central store.</summary>
-    internal static void MigrateLegacyProfiles(ProfileRosterKind kind, ILogger logger)
+    private static void RenameKey(SqliteConnection connection, SqliteTransaction transaction, string source, string target)
     {
-        foreach (var name in ProfileRosterPaths.EnumerateLegacyProfileNames(kind))
-        {
-            try
-            {
-                MigrateLegacyProfile(name, kind, logger);
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "名单迁移失败，保留旧文件：{ProfileName} ({Kind})", name, kind);
-            }
-        }
-    }
-
-    /// <summary>Compatibility entry point used after archive import.</summary>
-    internal static void MigrateLegacyJsonIfPresent(string profileName, ProfileRosterKind kind, ILogger logger) =>
-        MigrateLegacyProfile(profileName, kind, logger);
-
-    private static void MigrateLegacyProfile(string profileName, ProfileRosterKind kind, ILogger logger)
-    {
-        ProfileConfigNameIsValid(profileName);
-        if (!ProfileRosterPaths.HasLegacyFiles(profileName, kind))
-            return;
-
-        if (HasProfile(profileName, kind))
-        {
-            CompleteLegacyMigration(profileName, kind);
-            return;
-        }
-
-        RosterSnapshot? snapshot = null;
-        var legacyDatabase = ProfileRosterPaths.LegacyDatabasePath(profileName, kind);
-        var legacyJson = ProfileRosterPaths.LegacyJsonPath(profileName, kind);
-        if (File.Exists(legacyDatabase))
-        {
-            try
-            {
-                snapshot = ReadLegacyDatabase(legacyDatabase, profileName, kind);
-            }
-            catch (Exception exception) when (exception is SqliteException or InvalidDataException or IOException)
-            {
-                if (!File.Exists(legacyJson))
-                    throw;
-                logger.LogWarning(exception, "旧版名单数据库不可读，尝试同名 JSON 迁移并保留 SQLite 原件：{ProfileName} ({Kind})", profileName, kind);
-            }
-        }
-        else if (File.Exists(legacyJson))
-            snapshot = ReadLegacyJson(legacyJson, profileName, kind);
-
-        if (snapshot is null && File.Exists(legacyJson))
-            snapshot = ReadLegacyJson(legacyJson, profileName, kind);
-
-        if (snapshot is null)
-            return;
-
-        WriteSnapshot(profileName, kind, snapshot.Members, snapshot.AttachedObjects, logger);
-        CompleteLegacyMigration(profileName, kind);
-        logger.LogInformation("已把名单档案迁移到集中数据库：档案={ProfileName}，类型={Kind}。", profileName, kind);
+        Execute(connection, transaction, """
+            UPDATE profiles SET profile_name = $new WHERE profile_name = $old;
+            UPDATE members SET profile_name = $new WHERE profile_name = $old;
+            UPDATE attached_objects SET profile_name = $new WHERE profile_name = $old;
+            UPDATE roster_versions SET profile_name = $new WHERE profile_name = $old;
+            """, ("$old", source), ("$new", target));
     }
 
     private static RosterSnapshot? LoadSnapshot(string profileName, ProfileRosterKind kind, ILogger logger)
     {
         ProfileConfigNameIsValid(profileName);
+        TryMergeSplitDatabase(kind, logger);
         var databasePath = ProfileRosterPaths.DatabasePath(kind);
         if (File.Exists(databasePath))
         {
@@ -265,77 +446,30 @@ internal static class ProfileRosterDatabase
         }
     }
 
-    private static RosterSnapshot? ReadLegacyJson(string path, string profileName, ProfileRosterKind kind)
-    {
-        var json = SharedFileReader.ReadAllText(path);
-        if (kind == ProfileRosterKind.RollCall)
-        {
-            var list = JsonSerializer.Deserialize<StudentList>(json, ConfigServiceBase.JsonOptions);
-            if (list is null)
-                return null;
-            ProfileRecordIdentity.Normalize(list);
-            return new RosterSnapshot(list.Students.Select(WriteStudent).ToArray(), list.AttachedObjects);
-        }
-
-        var prizeList = JsonSerializer.Deserialize<PrizeList>(json, ConfigServiceBase.JsonOptions);
-        if (prizeList is null)
-            return null;
-        ProfileRecordIdentity.Normalize(prizeList);
-        return new RosterSnapshot(prizeList.Prizes.Select(WritePrize).ToArray(), prizeList.AttachedObjects);
-    }
-
-    private static RosterSnapshot? ReadLegacyDatabase(string path, string profileName, ProfileRosterKind kind)
-    {
-        if (!HasSqliteHeader(path))
-            throw new InvalidDataException($"Unexpected legacy roster database header for {profileName} ({kind}).");
-
-        using var connection = Open(path, SqliteOpenMode.ReadOnly);
-        var meta = ReadMeta(connection);
-        if (!string.Equals(meta.GetValueOrDefault("format"), LegacyFormatMarker, StringComparison.Ordinal) ||
-            !string.Equals(meta.GetValueOrDefault("schema_version"), "1", StringComparison.Ordinal) ||
-            !string.Equals(meta.GetValueOrDefault("profile_name"), profileName, StringComparison.Ordinal) ||
-            !string.Equals(meta.GetValueOrDefault("kind"), kind.ToString(), StringComparison.Ordinal))
-            throw new InvalidDataException($"Unexpected legacy roster database for {profileName} ({kind}).");
-
-        var members = new List<MemberRow>();
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT record_id, [exists], id, name, gender, group_name, tags, count, weight, payload FROM members ORDER BY ordinal";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
-                members.Add(new MemberRow(reader.GetString(0), reader.GetInt64(1) != 0, reader.GetString(2), reader.GetString(3),
-                    reader.GetString(4), reader.GetString(5), reader.GetString(6), (int)reader.GetInt64(7), reader.GetDouble(8), reader.GetString(9)));
-        }
-
-        var attached = new Dictionary<Guid, object?>();
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = "SELECT control_id, payload FROM attached_objects";
-            using var reader = command.ExecuteReader();
-            while (reader.Read() && Guid.TryParse(reader.GetString(0), out var id))
-                attached[id] = DeserializeAttached(reader.GetString(1));
-        }
-
-        return new RosterSnapshot(members, attached);
-    }
-
     private static RosterSnapshot? ReadSnapshot(string databasePath, string profileName, ProfileRosterKind kind)
     {
         using var connection = Open(databasePath, SqliteOpenMode.ReadOnly);
-        if (!IsCurrentDatabase(connection, kind))
+        if (!IsCurrentDatabase(connection))
             throw new InvalidDataException($"Unexpected roster database for {profileName} ({kind}).");
 
+        return ReadSnapshot(connection, null, StorageKey(profileName, kind));
+    }
+
+    private static RosterSnapshot? ReadSnapshot(SqliteConnection connection, SqliteTransaction? transaction, string storageKey)
+    {
         using var profile = connection.CreateCommand();
+        profile.Transaction = transaction;
         profile.CommandText = "SELECT 1 FROM profiles WHERE profile_name = $name";
-        profile.Parameters.AddWithValue("$name", profileName);
+        profile.Parameters.AddWithValue("$name", storageKey);
         if (profile.ExecuteScalar() is null)
             return null;
 
         var members = new List<MemberRow>();
         using (var command = connection.CreateCommand())
         {
+            command.Transaction = transaction;
             command.CommandText = "SELECT record_id, [exists], id, name, gender, group_name, tags, count, weight, payload FROM members WHERE profile_name = $name ORDER BY ordinal";
-            command.Parameters.AddWithValue("$name", profileName);
+            command.Parameters.AddWithValue("$name", storageKey);
             using var reader = command.ExecuteReader();
             while (reader.Read())
                 members.Add(new MemberRow(reader.GetString(0), reader.GetInt64(1) != 0, reader.GetString(2), reader.GetString(3),
@@ -345,8 +479,9 @@ internal static class ProfileRosterDatabase
         var attached = new Dictionary<Guid, object?>();
         using (var command = connection.CreateCommand())
         {
+            command.Transaction = transaction;
             command.CommandText = "SELECT control_id, payload FROM attached_objects WHERE profile_name = $name";
-            command.Parameters.AddWithValue("$name", profileName);
+            command.Parameters.AddWithValue("$name", storageKey);
             using var reader = command.ExecuteReader();
             while (reader.Read() && Guid.TryParse(reader.GetString(0), out var id))
                 attached[id] = DeserializeAttached(reader.GetString(1));
@@ -355,24 +490,56 @@ internal static class ProfileRosterDatabase
         return new RosterSnapshot(members, attached);
     }
 
-    private static void WriteSnapshot(string profileName, ProfileRosterKind kind, IReadOnlyList<MemberRow> members,
-        IReadOnlyDictionary<Guid, object?> attachedObjects, ILogger logger)
+    private static bool WriteSnapshot(string profileName, ProfileRosterKind kind, IReadOnlyList<MemberRow> members,
+        IReadOnlyDictionary<Guid, object?> attachedObjects, ILogger logger, RosterChangeSource source,
+        long? relatedVersionId, bool writeHistory, bool createOnly = false)
     {
         ProfileConfigNameIsValid(profileName);
+        TryMergeSplitDatabase(kind, logger);
+        if (File.Exists(SplitPath(kind)))
+            throw new InvalidDataException("旧名单库尚未成功迁移，已暂停写入该布局的名单。");
         var databasePath = ProfileRosterPaths.DatabasePath(kind);
-        var directory = Path.GetDirectoryName(databasePath);
-        if (!string.IsNullOrWhiteSpace(directory))
-            Directory.CreateDirectory(directory);
+        Utils.GetDirectoryPath("list");
 
         logger.LogInformation("Saving centralized roster database: {Path} ({ProfileName})", databasePath, profileName);
         var databaseExists = File.Exists(databasePath);
         if (databaseExists && !HasSqliteHeader(databasePath))
             throw new InvalidDataException($"Refusing to overwrite a non-SQLite roster database: {databasePath}");
-        if (databaseExists && !IsCurrentDatabaseFile(databasePath, kind))
+        if (databaseExists && !IsCurrentDatabaseFile(databasePath))
             throw new InvalidDataException($"Refusing to overwrite an unrecognized roster database: {databasePath}");
         using var connection = Open(databasePath, databaseExists ? SqliteOpenMode.ReadWrite : SqliteOpenMode.ReadWriteCreate);
         using var transaction = connection.BeginTransaction();
-        EnsureSchema(connection, transaction, kind);
+        EnsureSchema(connection, transaction);
+        var storageKey = StorageKey(profileName, kind);
+        var previous = ReadSnapshot(connection, transaction, storageKey);
+        if (createOnly && previous is not null)
+            return false;
+        // 旧编辑页可能仍持有独立快照；只有显式规则编辑与包含规则的版本还原能替换当前规则。
+        var ruleId = StoredRosterRules.AttachmentId;
+        if (previous is not null && previous.AttachedObjects.TryGetValue(ruleId, out var currentRules))
+            attachedObjects = new Dictionary<Guid, object?>(attachedObjects) { [ruleId] = currentRules };
+        // 每个旧模型只投影一部分字段。普通保存按稳定身份合并未显示的列，新增行仍使用各自默认值。
+        if (previous is not null)
+        {
+            var original = previous.Members.ToDictionary(row => row.RecordId, StringComparer.OrdinalIgnoreCase);
+            members = members.Select(row => !original.TryGetValue(row.RecordId, out var old) ? row :
+                kind == ProfileRosterKind.Lottery ? row with { Group = old.Group, Gender = old.Gender } :
+                    row with { Count = old.Count, Weight = old.Weight }).ToArray();
+        }
+        SaveSnapshot(connection, transaction, storageKey, members, attachedObjects, previous,
+            _nextSource.Value ?? source, relatedVersionId, writeHistory);
+        transaction.Commit();
+        return true;
+    }
+
+    private static void SaveSnapshot(SqliteConnection connection, SqliteTransaction transaction, string profileName,
+        IReadOnlyList<MemberRow> members, IReadOnlyDictionary<Guid, object?> attachedObjects, RosterSnapshot? previous,
+        RosterChangeSource source, long? relatedVersionId, bool writeHistory)
+    {
+        var currentHash = ComputeSnapshotHash(members, attachedObjects);
+        var previousHash = previous is null ? null : ComputeSnapshotHash(previous.Members, previous.AttachedObjects);
+        var historySettings = ResolveRosterHistorySettings();
+        var shouldRecord = writeHistory && historySettings.Enabled && ShouldRecordHistory(previous, previousHash, currentHash);
 
         Execute(connection, transaction, "INSERT INTO profiles(profile_name) VALUES($name) ON CONFLICT(profile_name) DO NOTHING", ("$name", profileName));
         Execute(connection, transaction, "DELETE FROM members WHERE profile_name = $name", ("$name", profileName));
@@ -418,7 +585,56 @@ internal static class ProfileRosterDatabase
             }
         }
 
-        transaction.Commit();
+        if (shouldRecord)
+            WriteVersion(connection, transaction, profileName, members, attachedObjects, previous, currentHash,
+                source, relatedVersionId, historySettings);
+    }
+
+    private static void WriteVersion(SqliteConnection connection, SqliteTransaction transaction, string profileName,
+        IReadOnlyList<MemberRow> members, IReadOnlyDictionary<Guid, object?> attachedObjects, RosterSnapshot? previous,
+        string currentHash, RosterChangeSource source, long? relatedVersionId, RosterHistorySettings historySettings)
+    {
+            var changes = ComputeChanges(previous, members, attachedObjects);
+            long? previousVersionId = null;
+            using (var latest = connection.CreateCommand())
+            {
+                latest.Transaction = transaction;
+                latest.CommandText = "SELECT version_id FROM roster_versions WHERE profile_name = $name ORDER BY version_id DESC LIMIT 1";
+                latest.Parameters.AddWithValue("$name", profileName);
+                previousVersionId = latest.ExecuteScalar() is long id ? id : null;
+            }
+
+            var snapshotJson = JsonSerializer.Serialize(new VersionSnapshotData
+            {
+                Members = members.Select(MemberRowSnapshot.From).ToList(),
+                AttachedObjects = attachedObjects.ToDictionary(pair => pair.Key.ToString("D"), pair => JsonSerializer.Serialize(pair.Value, ConfigServiceBase.JsonOptions))
+            }, ConfigServiceBase.JsonOptions);
+            var changesJson = JsonSerializer.Serialize(changes, ConfigServiceBase.JsonOptions);
+            using var version = connection.CreateCommand();
+            version.Transaction = transaction;
+            version.CommandText = "INSERT INTO roster_versions(profile_name, previous_version_id, changed_at_utc, source, related_version_id, added_count, removed_count, modified_count, content_hash, snapshot_json, changes_json) VALUES($name, $previous, $time, $source, $related, $added, $removed, $modified, $hash, $snapshot, $changes)";
+            version.Parameters.AddWithValue("$name", profileName);
+            version.Parameters.AddWithValue("$previous", previousVersionId is null ? DBNull.Value : previousVersionId);
+            version.Parameters.AddWithValue("$time", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            version.Parameters.AddWithValue("$source", source.ToString());
+            version.Parameters.AddWithValue("$related", relatedVersionId is null ? DBNull.Value : relatedVersionId);
+            version.Parameters.AddWithValue("$added", changes.Count(change => change.Kind == RosterMemberChangeKind.Added));
+            version.Parameters.AddWithValue("$removed", changes.Count(change => change.Kind == RosterMemberChangeKind.Removed));
+            version.Parameters.AddWithValue("$modified", changes.Count(change => change.Kind == RosterMemberChangeKind.Modified));
+            version.Parameters.AddWithValue("$hash", currentHash);
+            version.Parameters.AddWithValue("$snapshot", snapshotJson);
+            version.Parameters.AddWithValue("$changes", changesJson);
+            version.ExecuteNonQuery();
+
+            if (historySettings.MaxCount > 0)
+            {
+                using var prune = connection.CreateCommand();
+                prune.Transaction = transaction;
+                prune.CommandText = "DELETE FROM roster_versions WHERE profile_name = $name AND version_id NOT IN (SELECT version_id FROM roster_versions WHERE profile_name = $name ORDER BY version_id DESC LIMIT $max)";
+                prune.Parameters.AddWithValue("$name", profileName);
+                prune.Parameters.AddWithValue("$max", historySettings.MaxCount);
+                prune.ExecuteNonQuery();
+            }
     }
 
     private static bool HasProfile(string profileName, ProfileRosterKind kind)
@@ -431,11 +647,11 @@ internal static class ProfileRosterDatabase
             if (!HasSqliteHeader(databasePath))
                 return false;
             using var connection = Open(databasePath, SqliteOpenMode.ReadOnly);
-            if (!IsCurrentDatabase(connection, kind))
+            if (!IsCurrentDatabase(connection))
                 return false;
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT 1 FROM profiles WHERE profile_name = $name";
-            command.Parameters.AddWithValue("$name", profileName);
+            command.Parameters.AddWithValue("$name", StorageKey(profileName, kind));
             return command.ExecuteScalar() is not null;
         }
         catch
@@ -444,20 +660,20 @@ internal static class ProfileRosterDatabase
         }
     }
 
-    private static bool IsCurrentDatabase(SqliteConnection connection, ProfileRosterKind kind)
+    private static bool IsCurrentDatabase(SqliteConnection connection)
     {
         var meta = ReadMeta(connection);
         return string.Equals(meta.GetValueOrDefault("format"), FormatMarker, StringComparison.Ordinal) &&
                string.Equals(meta.GetValueOrDefault("schema_version"), SchemaVersion.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) &&
-               string.Equals(meta.GetValueOrDefault("kind"), kind.ToString(), StringComparison.Ordinal);
+               string.Equals(meta.GetValueOrDefault("kind"), "Draw", StringComparison.Ordinal);
     }
 
-    private static bool IsCurrentDatabaseFile(string path, ProfileRosterKind kind)
+    private static bool IsCurrentDatabaseFile(string path)
     {
         try
         {
             using var connection = Open(path, SqliteOpenMode.ReadOnly);
-            return IsCurrentDatabase(connection, kind);
+            return IsCurrentDatabase(connection);
         }
         catch (Exception exception) when (exception is SqliteException or InvalidDataException or IOException)
         {
@@ -468,7 +684,7 @@ internal static class ProfileRosterDatabase
     private static bool HasSqliteHeader(string path)
     {
         Span<byte> header = stackalloc byte[16];
-        using var stream = File.OpenRead(path);
+        using var stream = SharedFileReader.OpenRead(path);
         return stream.Read(header) == header.Length && header.SequenceEqual("SQLite format 3\0"u8);
     }
 
@@ -479,23 +695,28 @@ internal static class ProfileRosterDatabase
         command.CommandText = "SELECT key, value FROM meta";
         using var reader = command.ExecuteReader();
         while (reader.Read())
+        {
+            if (reader.IsDBNull(0) || reader.IsDBNull(1)) throw new InvalidDataException("名单库元数据不完整。");
             result[reader.GetString(0)] = reader.GetString(1);
+        }
         return result;
     }
 
-    private static void EnsureSchema(SqliteConnection connection, SqliteTransaction transaction, ProfileRosterKind kind)
+    private static void EnsureSchema(SqliteConnection connection, SqliteTransaction transaction, ProfileRosterKind? archiveLayout = null)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);" +
                               "CREATE TABLE IF NOT EXISTS profiles(profile_name TEXT PRIMARY KEY NOT NULL);" +
                               "CREATE TABLE IF NOT EXISTS members(profile_name TEXT NOT NULL, ordinal INTEGER NOT NULL, record_id TEXT NOT NULL, [exists] INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, gender TEXT NOT NULL, group_name TEXT NOT NULL, tags TEXT NOT NULL, count INTEGER NOT NULL, weight REAL NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(profile_name, ordinal));" +
-                              "CREATE TABLE IF NOT EXISTS attached_objects(profile_name TEXT NOT NULL, control_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(profile_name, control_id));";
+                              "CREATE TABLE IF NOT EXISTS attached_objects(profile_name TEXT NOT NULL, control_id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(profile_name, control_id));" +
+                              "CREATE TABLE IF NOT EXISTS roster_versions(version_id INTEGER PRIMARY KEY AUTOINCREMENT, profile_name TEXT NOT NULL, previous_version_id INTEGER NULL, changed_at_utc TEXT NOT NULL, source TEXT NOT NULL, related_version_id INTEGER NULL, added_count INTEGER NOT NULL, removed_count INTEGER NOT NULL, modified_count INTEGER NOT NULL, content_hash TEXT NOT NULL, snapshot_json TEXT NOT NULL, changes_json TEXT NOT NULL);" +
+                              "CREATE INDEX IF NOT EXISTS ix_roster_versions_profile ON roster_versions(profile_name, version_id DESC);";
         command.ExecuteNonQuery();
 
-        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('format',$format) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$format", FormatMarker));
-        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('schema_version',$version) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$version", SchemaVersion.ToString(CultureInfo.InvariantCulture)));
-        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('kind',$kind) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$kind", kind.ToString()));
+        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('format',$format) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$format", archiveLayout is null ? FormatMarker : "SecRandomRosterDatabase/v2"));
+        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('schema_version',$version) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$version", archiveLayout is null ? SchemaVersion.ToString(CultureInfo.InvariantCulture) : "2"));
+        Execute(connection, transaction, "INSERT INTO meta(key,value) VALUES('kind',$kind) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("$kind", archiveLayout?.ToString() ?? "Draw"));
     }
 
     private static void Execute(SqliteConnection connection, SqliteTransaction transaction, string sql,
@@ -519,67 +740,6 @@ internal static class ProfileRosterDatabase
         }.ConnectionString);
         connection.Open();
         return connection;
-    }
-
-    private static void CompleteLegacyMigration(string profileName, ProfileRosterKind kind)
-    {
-        var legacyDatabase = ProfileRosterPaths.LegacyDatabasePath(profileName, kind);
-        var databaseBackup = ProfileRosterPaths.LegacyDatabaseBackupPath(profileName, kind);
-        MoveToBackup(ProfileRosterPaths.LegacyJsonPath(profileName, kind), ProfileRosterPaths.LegacyBackupPath(profileName, kind));
-        var actualDatabaseBackup = MoveToBackup(legacyDatabase, databaseBackup) ?? databaseBackup;
-        MoveToBackup(legacyDatabase + "-wal", actualDatabaseBackup + "-wal");
-        MoveToBackup(legacyDatabase + "-shm", actualDatabaseBackup + "-shm");
-    }
-
-    private static string? MoveToBackup(string source, string backup)
-    {
-        if (!File.Exists(source))
-            return null;
-
-        var destination = backup;
-        if (File.Exists(backup))
-        {
-            if (FilesEqual(source, backup))
-            {
-                File.Delete(source);
-                return backup;
-            }
-
-            for (var index = 1; ; index++)
-            {
-                var alternate = $"{backup}.{index}";
-                if (!File.Exists(alternate))
-                {
-                    destination = alternate;
-                    break;
-                }
-            }
-        }
-
-        File.Move(source, destination);
-        return destination;
-    }
-
-    private static bool FilesEqual(string left, string right)
-    {
-        var leftInfo = new FileInfo(left);
-        var rightInfo = new FileInfo(right);
-        if (leftInfo.Length != rightInfo.Length)
-            return false;
-
-        using var leftStream = File.OpenRead(left);
-        using var rightStream = File.OpenRead(right);
-        var leftBuffer = new byte[81920];
-        var rightBuffer = new byte[leftBuffer.Length];
-        int leftRead;
-        while ((leftRead = leftStream.Read(leftBuffer, 0, leftBuffer.Length)) > 0)
-        {
-            if (rightStream.Read(rightBuffer, 0, leftRead) != leftRead ||
-                !leftBuffer.AsSpan(0, leftRead).SequenceEqual(rightBuffer.AsSpan(0, leftRead)))
-                return false;
-        }
-
-        return rightStream.ReadByte() == -1;
     }
 
     private static MemberRow WriteStudent(Student student) => new(student.RecordId.ToString("D"), student.Exists, student.Id, student.Name,
@@ -629,13 +789,165 @@ internal static class ProfileRosterDatabase
         catch (JsonException) { }
     }
 
+    private static RosterHistorySettings ResolveRosterHistorySettings()
+    {
+        var backup = IAppHost.TryGetService<MainConfigHandler>()?.Data.Backup;
+        return new RosterHistorySettings(backup?.RosterHistoryEnabled ?? true,
+            Math.Clamp(backup?.RosterHistoryMaxCount ?? 100, 1, 500));
+    }
+
+    private static readonly AsyncLocal<RosterChangeSource?> _nextSource = new();
+
+    private sealed class SourceScope(RosterChangeSource? previous) : IDisposable
+    {
+        public void Dispose() => _nextSource.Value = previous;
+    }
+
+    private static bool ShouldRecordHistory(RosterSnapshot? previous, string? previousHash, string currentHash) =>
+        previous is null || !string.Equals(previousHash, currentHash, StringComparison.Ordinal);
+
+    private static string ComputeSnapshotHash(IReadOnlyList<MemberRow> members, IReadOnlyDictionary<Guid, object?> attachedObjects)
+    {
+        var payload = new
+        {
+            Members = members,
+            AttachedObjects = attachedObjects.OrderBy(pair => pair.Key).Select(pair => new { Id = pair.Key.ToString("D"), Value = pair.Value })
+        };
+        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload, ConfigServiceBase.JsonOptions))).ToLowerInvariant();
+    }
+
+    private static IReadOnlyList<RosterVersionMemberChange> ComputeChanges(
+        RosterSnapshot? previous, IReadOnlyList<MemberRow> current, IReadOnlyDictionary<Guid, object?> currentAttached)
+    {
+        var before = previous?.Members.Select((member, index) => (member, index))
+            .ToDictionary(item => item.member.RecordId, StringComparer.Ordinal) ?? [];
+        var after = current.Select(member => member.RecordId).ToHashSet(StringComparer.Ordinal);
+        var changes = new List<RosterVersionMemberChange>();
+        for (var index = 0; index < current.Count; index++)
+        {
+            var member = current[index];
+            if (!before.TryGetValue(member.RecordId, out var old))
+            {
+                changes.Add(new RosterVersionMemberChange(member.RecordId, RosterMemberChangeKind.Added, string.Empty, DisplayName(member), []));
+                continue;
+            }
+
+            var fields = CompareFields(old.member, member);
+            if (old.index != index)
+                fields.Add(new RosterVersionFieldChange("Order", (old.index + 1).ToString(CultureInfo.InvariantCulture), (index + 1).ToString(CultureInfo.InvariantCulture)));
+            if (fields.Count > 0)
+                changes.Add(new RosterVersionMemberChange(member.RecordId, RosterMemberChangeKind.Modified, DisplayName(old.member), DisplayName(member), fields));
+        }
+
+        foreach (var member in previous?.Members ?? [])
+        {
+            if (!after.Contains(member.RecordId))
+                changes.Add(new RosterVersionMemberChange(member.RecordId, RosterMemberChangeKind.Removed, DisplayName(member), string.Empty, []));
+        }
+
+        var previousAttached = previous is null ? "{}" : SerializeListAttachedObjects(previous.AttachedObjects);
+        var currentAttachedJson = SerializeListAttachedObjects(currentAttached);
+        if (!string.Equals(previousAttached, currentAttachedJson, StringComparison.Ordinal))
+        {
+            var fields = new List<RosterVersionFieldChange>();
+            if (ReadVersionRules(previous?.AttachedObjects) is { } old && ReadVersionRules(currentAttached) is { } next)
+            {
+                AddField(fields, "AlgorithmId", old.AlgorithmId, next.AlgorithmId);
+                AddField(fields, "Repeat", old.Repeat.ToString(), next.Repeat.ToString());
+                AddField(fields, "HalfRepeat", old.HalfRepeat.ToString(CultureInfo.InvariantCulture), next.HalfRepeat.ToString(CultureInfo.InvariantCulture));
+                AddField(fields, "FairMode", old.FairMode.ToString(), next.FairMode.ToString());
+                AddField(fields, "ClearRecord", old.ClearRecord.ToString(), next.ClearRecord.ToString());
+            }
+            changes.Add(new RosterVersionMemberChange("list-settings", RosterMemberChangeKind.Modified, "", "", fields));
+        }
+
+        return changes;
+    }
+
+    private static RosterRules? ReadVersionRules(IReadOnlyDictionary<Guid, object?>? attached)
+    {
+        var value = attached?.GetValueOrDefault(StoredRosterRules.AttachmentId);
+        if (value is StoredRosterRules stored) return stored.Rules;
+        if (value is not JsonElement json) return null;
+        try { return json.Deserialize<StoredRosterRules>(ConfigServiceBase.JsonOptions)?.Rules; }
+        catch (JsonException) { return null; }
+    }
+
+    private static List<RosterVersionFieldChange> CompareFields(MemberRow before, MemberRow after)
+    {
+        var fields = new List<RosterVersionFieldChange>();
+        AddField(fields, "Id", before.Id, after.Id);
+        AddField(fields, "Name", before.Name, after.Name);
+        AddField(fields, "Gender", before.Gender, after.Gender);
+        AddField(fields, "Group", before.Group, after.Group);
+        AddField(fields, "Tags", before.Tags, after.Tags);
+        AddField(fields, "Enabled", before.Exists ? "true" : "false", after.Exists ? "true" : "false");
+        if (before.Count != after.Count)
+            fields.Add(new RosterVersionFieldChange("Count", before.Count.ToString(CultureInfo.InvariantCulture), after.Count.ToString(CultureInfo.InvariantCulture)));
+        if (Math.Abs(before.Weight - after.Weight) > double.Epsilon)
+            fields.Add(new RosterVersionFieldChange("Weight", before.Weight.ToString(CultureInfo.InvariantCulture), after.Weight.ToString(CultureInfo.InvariantCulture)));
+        if (!string.Equals(before.Payload, after.Payload, StringComparison.Ordinal))
+            fields.Add(new RosterVersionFieldChange("AttachedSettings", "changed", "changed"));
+        return fields;
+    }
+
+    private static void AddField(List<RosterVersionFieldChange> fields, string name, string before, string after)
+    {
+        if (!string.Equals(before, after, StringComparison.Ordinal))
+            fields.Add(new RosterVersionFieldChange(name, before, after));
+    }
+
+    private static string DisplayName(MemberRow member) =>
+        string.IsNullOrWhiteSpace(member.Name) ? member.Id : member.Name;
+
+    private static string SerializeListAttachedObjects(IReadOnlyDictionary<Guid, object?> values)
+    {
+        var ordered = values.OrderBy(pair => pair.Key).ToDictionary(pair => pair.Key, pair => pair.Value);
+        return JsonSerializer.Serialize(ordered, ConfigServiceBase.JsonOptions);
+    }
+
+    private sealed record RosterHistorySettings(bool Enabled, int MaxCount);
+    private sealed record VersionSnapshotData
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public bool? IsPrize { get; init; }
+        public List<MemberRowSnapshot>? Members { get; init; }
+        public Dictionary<string, string>? AttachedObjects { get; init; }
+    }
+
+    private sealed record MemberRowSnapshot
+    {
+        public string RecordId { get; init; } = string.Empty;
+        public bool Exists { get; init; }
+        public string Id { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string Gender { get; init; } = string.Empty;
+        public string Group { get; init; } = string.Empty;
+        public string Tags { get; init; } = string.Empty;
+        public int Count { get; init; }
+        public double Weight { get; init; }
+        public string Payload { get; init; } = string.Empty;
+
+        public static MemberRowSnapshot From(MemberRow row) => new()
+        {
+            RecordId = row.RecordId, Exists = row.Exists, Id = row.Id, Name = row.Name,
+            Gender = row.Gender, Group = row.Group, Tags = row.Tags, Count = row.Count,
+            Weight = row.Weight, Payload = row.Payload
+        };
+
+        public MemberRow ToMember() => new(RecordId, Exists, Id, Name, Gender, Group, Tags, Count, Weight, Payload);
+    }
+
     private static bool ProfileConfigNameIsValid(string name)
     {
         SecRandom.Shared.Abstraction.ProfileConfigBase.ValidateProfileName(name);
         return true;
     }
 
-    private sealed record RosterSnapshot(IReadOnlyList<MemberRow> Members, IReadOnlyDictionary<Guid, object?> AttachedObjects);
+    private sealed record RosterSnapshot(IReadOnlyList<MemberRow> Members, IReadOnlyDictionary<Guid, object?> AttachedObjects)
+    {
+        public bool? IsPrize { get; init; }
+    }
     private sealed record MemberRow(string RecordId, bool Exists, string Id, string Name, string Gender, string Group,
         string Tags, int Count, double Weight, string Payload);
 }

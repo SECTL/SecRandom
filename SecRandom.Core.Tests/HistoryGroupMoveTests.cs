@@ -97,7 +97,7 @@ public sealed class HistoryGroupMoveTests : IDisposable
         var history = profile.CurrentStudentHistory!;
         var profileName = profile.StudentHistoryConfig!.Name;
         var key = ProfileRecordIdentity.EnsureRecordId(alice);
-        var path = Utils.GetFilePath("history", "roll_call_history", $"{profileName}{Utils.HistoryDatabaseExtension}");
+        var path = Utils.GetFilePath("history", "draw_history", $"0_{profileName}{Utils.HistoryDatabaseExtension}");
         var bytesBefore = File.ReadAllBytes(path);
 
         AssertMoveRejected(manager, profileName, [key], new string('x', HistoryGroupName.MaxLength + 1),
@@ -124,7 +124,7 @@ public sealed class HistoryGroupMoveTests : IDisposable
 
         var history = profile.CurrentStudentHistory!;
         var profileName = profile.StudentHistoryConfig!.Name;
-        var path = Utils.GetFilePath("history", "roll_call_history", $"{profileName}{Utils.HistoryDatabaseExtension}");
+        var path = Utils.GetFilePath("history", "draw_history", $"0_{profileName}{Utils.HistoryDatabaseExtension}");
         var bytesBefore = File.ReadAllBytes(path);
         var lastWriteBefore = File.GetLastWriteTimeUtc(path);
         var writtenAt = DateTime.UtcNow;
@@ -192,8 +192,8 @@ public sealed class HistoryGroupMoveTests : IDisposable
 
         Assert.Equal(HistoryGroupName.ErrorProfileUnavailable, exception.Message);
         // 档案不存在时绝不顺手写出一个空的历史文件。
-        Assert.False(File.Exists(Utils.GetFilePath("history", "roll_call_history", "class-empty.json")));
-        Assert.False(File.Exists(Utils.GetFilePath("history", "roll_call_history", $"class-empty{Utils.HistoryDatabaseExtension}")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", "0_class-empty.json")));
+        Assert.False(File.Exists(Utils.GetFilePath("history", "draw_history", $"0_class-empty{Utils.HistoryDatabaseExtension}")));
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class HistoryGroupMoveTests : IDisposable
         Assert.Equal(2, history.Students[key].TotalCount);
 
         // 筛选值就是目标组：该组记录已经在目标组，没有可改的标记，因此返回 0 且不写盘。
-        var path = Utils.GetFilePath("history", "roll_call_history", $"{profileName}{Utils.HistoryDatabaseExtension}");
+        var path = Utils.GetFilePath("history", "draw_history", $"0_{profileName}{Utils.HistoryDatabaseExtension}");
         var bytesBefore = File.ReadAllBytes(path);
         Assert.Equal(0, manager.MoveStudentHistoryGroup(profileName, [key], "抽奖", sourceGroup: "抽奖"));
         Assert.Equal(bytesBefore, File.ReadAllBytes(path));
@@ -315,7 +315,7 @@ public sealed class HistoryGroupMoveTests : IDisposable
         Assert.Equal(["抽奖", "课堂"], history.Students[key].Histories.Select(item => item.HistoryGroup));
 
         // 序号选区与组作用域取交集：选中的序号 1（课堂）不在默认组作用域里，一条都不动。
-        var path = Utils.GetFilePath("history", "roll_call_history", $"{profileName}{Utils.HistoryDatabaseExtension}");
+        var path = Utils.GetFilePath("history", "draw_history", $"0_{profileName}{Utils.HistoryDatabaseExtension}");
         var bytesBefore = File.ReadAllBytes(path);
         Assert.Equal(0, manager.MoveStudentHistoryGroup(
             profileName, [key], "抽奖", sourceGroup: string.Empty,
