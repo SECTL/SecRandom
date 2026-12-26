@@ -12,7 +12,7 @@
                                Description="{Binding TestDescription}"
                                IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}">
             <fa:FASettingsExpander.Footer>
-                <Button Classes="accent"
+                <Button x:Name="TutChannelTest" Classes="accent"
                         Content="{Binding TestButtonText}"
                         Click="TestNotification_OnClick" />
             </fa:FASettingsExpander.Footer>
@@ -56,14 +56,15 @@
             <fa:FASettingsExpanderItem x:Name="S_Default_NotificationServiceType" Content="{Binding NotificationServiceTypeTitle}"
                                        Description="{Binding NotificationServiceTypeDescription}">
                 <fa:FASettingsExpanderItem.Footer>
-                    <ComboBox ItemsSource="{Binding NotificationServiceOptions}"
-                              SelectedItem="{Binding SelectedNotificationServiceOption, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
+                    <sr:MultiComboBox x:Name="NotificationServiceTargets"
+                                      MinWidth="280"
+                                      PlaceholderText="{Binding NotificationServiceTargetsPlaceholder}">
+                        <sr:MultiComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="notification:NotificationServiceOption">
                                 <TextBlock Text="{Binding Label}" />
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        </sr:MultiComboBox.ItemTemplate>
+                    </sr:MultiComboBox>
                 </fa:FASettingsExpanderItem.Footer>
             </fa:FASettingsExpanderItem>
 

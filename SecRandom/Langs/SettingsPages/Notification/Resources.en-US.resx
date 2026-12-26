@@ -1,10 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns=""><xsd:element name="root" msdata:IsDataSet="true" /></xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title"><value>Default Notification Settings</value></data><data name="S_Default"><value>Default Reminder Settings</value></data><data name="S_Default_Enabled"><value>Enable Notifications</value></data><data name="S_Default_Enabled_D"><value>Show notification results after a draw</value></data><data name="S_Default_Animation"><value>Notification Animation</value></data><data name="S_Default_Animation_D"><value>Play enter and exit animations when showing notifications</value></data><data name="S_Default_DisplayDuration"><value>Notification Display Duration</value></data><data name="S_Default_DisplayDuration_D"><value>Number of seconds the notification service displays results</value></data><data name="S_Default_UseMainWindowWhenExceedThreshold"><value>Use Main Window Above Threshold</value></data><data name="S_Default_UseMainWindowWhenExceedThreshold_D"><value>When the draw count exceeds the threshold, show results only in the main window</value></data><data name="S_Default_MainWindowDisplayThreshold"><value>Notification Threshold</value></data><data name="S_Default_MainWindowDisplayThreshold_D"><value>Use the main window to show results above this count</value></data>
-  <data name="S_RollCall"><value>Roll-call Notifications</value></data><data name="S_RollCall_Enabled"><value>Enable Roll-call Notifications</value></data><data name="S_RollCall_Enabled_D"><value>Show notification results after roll-call</value></data><data name="S_QuickDraw"><value>Quick Draw Notifications</value></data><data name="S_QuickDraw_Enabled"><value>Enable Quick Draw Notifications</value></data><data name="S_QuickDraw_Enabled_D"><value>Show notification results after Quick Draw</value></data><data name="S_Lottery"><value>Lottery Notifications</value></data><data name="S_Lottery_Enabled"><value>Enable Lottery Notifications</value></data><data name="S_Lottery_Enabled_D"><value>Show notification results after the lottery</value></data>
-<data name="O_WindowPosition_Left"><value>Left</value></data><data name="O_WindowPosition_Right"><value>Right</value></data><data name="S_QuickDraw_DisplayDuration"><value>Quick Draw Notification Display Duration</value></data><data name="O_WindowPosition_Top"><value>Top</value></data><data name="O_WindowPosition_Center"><value>Center</value></data><data name="S_Lottery_DisplayDuration"><value>Lottery Notification Display Duration</value></data><data name="O_WindowPosition_Bottom"><value>Bottom</value></data><data name="S_RollCall_DisplayDuration"><value>Roll-call Notification Display Duration</value></data>  <data name="O_WindowPosition_TopLeft"><value>Top Left</value></data><data name="O_WindowPosition_TopRight"><value>Top Right</value></data><data name="O_WindowPosition_BottomLeft"><value>Bottom Left</value></data><data name="O_WindowPosition_BottomRight"><value>Bottom Right</value></data><data name="O_NotificationService_SecRandom"><value>SecRandom Floating Notifications</value></data><data name="O_NotificationService_ClassIsland"><value>ClassIsland</value></data><data name="O_NotificationService_Both"><value>Use both (ClassIsland + floating notifications)</value></data><data name="S_FloatingWindow"><value>Built-in Notification Window</value></data><data name="S_FloatingWindow_Appearance"><value>Appearance</value></data><data name="S_FloatingWindow_Playback"><value>Playback</value></data><data name="S_FloatingWindow_EnabledMonitor"><value>Floating Window Monitor</value></data><data name="S_FloatingWindow_EnabledMonitor_D"><value>Choose the monitor for the built-in notification window; the primary monitor is used when unspecified</value></data><data name="S_FloatingWindow_WindowPosition"><value>Floating Window Position</value></data><data name="S_FloatingWindow_WindowPosition_D"><value>Choose where the built-in notification window is displayed</value></data><data name="S_FloatingWindow_Offset"><value>Floating Window Offset</value></data><data name="S_FloatingWindow_Offset_D"><value>Set the horizontal and vertical offset from the default built-in notification position</value></data><data name="S_FloatingWindow_Transparency"><value>Floating Window Opacity</value></data><data name="S_FloatingWindow_Transparency_D"><value>Set the opacity of the built-in notification window</value></data><data name="S_FloatingWindow_BackgroundStyle"><value>Background style</value></data><data name="S_FloatingWindow_BackgroundStyle_D"><value>Choose the app theme, a solid color, a gradient, or a custom image</value></data><data name="S_Common_NotificationService"><value>Notification Service</value></data><data name="S_Common_NotificationServiceType"><value>Notification Service Type</value></data><data name="S_Common_NotificationServiceType_D"><value>Choose how draw results are presented</value></data><data name="S_Common_NotificationServiceFailureFallback"><value>Fall back to floating notifications on service failure</value></data><data name="S_Common_NotificationServiceFailureFallback_D"><value>Use SecRandom floating notifications when the selected external service cannot deliver</value></data><data name="S_Common_BasicSettings"><value>Basic Settings</value></data><data name="S_Common_OverridableSettings"><value>Overridable Settings</value></data><data name="C_EnableOverride"><value>Enable Override</value></data><data name="O_Monitor_Unspecified"><value>Not specified</value></data><data name="O_Monitor_Label"><value>{0}: {1}x{2} @ {3},{4}{5}</value></data><data name="O_Monitor_Primary"><value> (Primary)</value></data>
+  <data name="S_RollCall"><value>Draw Notifications</value></data>
+  <data name="S_RollCall_Enabled"><value>Enable Draw Notifications</value></data>
+  <data name="S_RollCall_Enabled_D"><value>Send results after each draw; Quick Draw has separate notification settings</value></data>
+  <data name="S_QuickDraw"><value>Quick Draw Notifications</value></data><data name="S_QuickDraw_Enabled"><value>Enable Quick Draw Notifications</value></data><data name="S_QuickDraw_Enabled_D"><value>Show notification results after Quick Draw</value></data>
+<data name="O_WindowPosition_Left"><value>Left</value></data><data name="O_WindowPosition_Right"><value>Right</value></data><data name="S_QuickDraw_DisplayDuration"><value>Quick Draw Notification Display Duration</value></data><data name="O_WindowPosition_Top"><value>Top</value></data><data name="O_WindowPosition_Center"><value>Center</value></data><data name="O_WindowPosition_Bottom"><value>Bottom</value></data><data name="S_RollCall_DisplayDuration"><value>Draw Notification Display Duration</value></data>  <data name="O_WindowPosition_TopLeft"><value>Top Left</value></data><data name="O_WindowPosition_TopRight"><value>Top Right</value></data><data name="O_WindowPosition_BottomLeft"><value>Bottom Left</value></data><data name="O_WindowPosition_BottomRight"><value>Bottom Right</value></data><data name="O_NotificationService_SecRandom"><value>SecRandom Floating Notifications</value></data><data name="O_NotificationService_ClassIsland"><value>ClassIsland</value></data><data name="O_NotificationService_Both"><value>Use both (ClassIsland + floating notifications)</value></data><data name="S_FloatingWindow"><value>Built-in Notification Window</value></data><data name="S_FloatingWindow_Appearance"><value>Appearance</value></data><data name="S_FloatingWindow_Playback"><value>Playback</value></data><data name="S_FloatingWindow_EnabledMonitor"><value>Floating Window Monitor</value></data><data name="S_FloatingWindow_EnabledMonitor_D"><value>Choose the monitor for the built-in notification window; the primary monitor is used when unspecified</value></data><data name="S_FloatingWindow_WindowPosition"><value>Floating Window Position</value></data><data name="S_FloatingWindow_WindowPosition_D"><value>Choose where the built-in notification window is displayed</value></data><data name="S_FloatingWindow_Offset"><value>Floating Window Offset</value></data><data name="S_FloatingWindow_Offset_D"><value>Set the horizontal and vertical offset from the default built-in notification position</value></data><data name="S_FloatingWindow_Transparency"><value>Floating Window Opacity</value></data><data name="S_FloatingWindow_Transparency_D"><value>Set the opacity of the built-in notification window</value></data><data name="S_FloatingWindow_BackgroundStyle"><value>Background style</value></data><data name="S_FloatingWindow_BackgroundStyle_D"><value>Choose the app theme, a solid color, a gradient, or a custom image</value></data><data name="S_Common_NotificationService"><value>Notification Service</value></data><data name="S_Common_NotificationServiceType"><value>Notification Channels</value></data><data name="S_Common_NotificationServiceType_D"><value>Select one or more channels to receive draw results</value></data><data name="S_Common_NotificationServiceFailureFallback"><value>Fall back to floating notifications on service failure</value></data><data name="S_Common_NotificationServiceFailureFallback_D"><value>Use SecRandom floating notifications when the selected external service cannot deliver</value></data><data name="S_Common_BasicSettings"><value>Basic Settings</value></data><data name="S_Common_OverridableSettings"><value>Overridable Settings</value></data><data name="C_EnableOverride"><value>Enable Override</value></data><data name="O_Monitor_Unspecified"><value>Not specified</value></data><data name="O_Monitor_Label"><value>{0}: {1}x{2} @ {3},{4}{5}</value></data><data name="O_Monitor_Primary"><value> (Primary)</value></data>
   <data name="Page_Fullscreen"><value>Fullscreen Notification Channel</value></data>
   <data name="S_Fullscreen"><value>Fullscreen notification</value></data>
   <data name="S_Fullscreen_Appearance"><value>Appearance</value></data>
@@ -37,14 +40,14 @@
   <data name="S_Fullscreen_ShowVoiceAnnouncement_D"><value>Independent of the voice announcement in the draw settings</value></data>
   <data name="S_Fullscreen_Playback"><value>Playback</value></data>
   <data name="S_Fullscreen_AnimationStyle"><value>Animation style</value></data>
-  <data name="S_Fullscreen_AnimationStyle_D"><value>How the fullscreen result page enters and reveals the result</value></data>
+  <data name="S_Fullscreen_AnimationStyle_D"><value>For image-only results, all styles except Direct zoom in on the result</value></data>
   <data name="O_FullscreenAnimation_Direct"><value>Direct</value></data>
   <data name="O_FullscreenAnimation_Typewriter"><value>Full text</value></data>
   <data name="O_FullscreenAnimation_Grid"><value>Grid</value></data>
-  <data name="S_Fullscreen_DisplayContent"><value>Display content</value></data>
-  <data name="S_Fullscreen_DisplayContent_D"><value>Choose which parts of the result to show; number and name can be toggled separately</value></data>
-  <data name="S_Fullscreen_DisplayContent_Elements"><value>Result elements</value></data>
-  <data name="S_Fullscreen_DisplayContent_Elements_D"><value>Tick number, name or avatar; avatars only appear for members with a configured image</value></data>
+  <data name="S_Fullscreen_DisplayContent"><value>Result presentation</value></data>
+  <data name="S_Fullscreen_DisplayContent_D"><value>Follow draw settings or choose content for fullscreen notifications</value></data>
+  <data name="S_Fullscreen_DisplayContent_Elements"><value>Display content</value></data>
+  <data name="S_Fullscreen_DisplayContent_Elements_D"><value>Select at least one item, including just an image if you like; random members apply to group draws only</value></data>
   <data name="O_FullscreenContent_Number"><value>Number</value></data>
   <data name="O_FullscreenContent_Name"><value>Name</value></data>
   <data name="O_FullscreenContent_Avatar"><value>Avatar</value></data>
@@ -54,7 +57,7 @@
   <data name="S_Fullscreen_ResultFontSize_D"><value>Maximum size of the result text; shrinks automatically when several results are shown</value></data>
   <data name="M_FullscreenResultFontSizeFormat"><value>{0} px</value></data>
   <data name="S_Fullscreen_Preview"><value>Preview</value></data>
-  <data name="S_Fullscreen_Preview_D"><value>Play the fullscreen result once with sample data; nothing is recorded</value></data>
+  <data name="S_Fullscreen_Preview_D"><value>Preview the current style with sample results, without saving a draw</value></data>
   <data name="O_NotificationService_Fullscreen"><value>SecRandom Fullscreen Notifications</value></data>
   <data name="C_Cancel"><value>Cancel</value></data>
   <data name="S_Fullscreen_BackgroundMode"><value>Background style</value></data>
@@ -110,10 +113,10 @@
   <data name="C_TestNotification" xml:space="preserve"><value>Show test</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>The notification test is not available</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom test</value></data>
-  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>Test student 1</value></data>
-  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>Test student 2</value></data>
-  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>Test prize 1</value></data>
-  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>Test prize 2</value></data>
+  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>Sample result 1</value></data>
+  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>Sample result 2</value></data>
+  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>Sample result 1</value></data>
+  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>Sample result 2</value></data>
 
   <data name="S_FloatingWindow_ThemeBackgroundOpacity" xml:space="preserve"><value>Theme background opacity</value></data>
   <data name="S_FloatingWindow_ThemeBackgroundOpacity_D" xml:space="preserve"><value>Set the opacity of the theme background; 0% shows the desktop</value></data>
@@ -125,4 +128,45 @@
   <data name="S_FloatingWindow_BackgroundGradientAngle_D" xml:space="preserve"><value>0 degrees points left to right; larger values rotate clockwise</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity" xml:space="preserve"><value>Image opacity</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity_D" xml:space="preserve"><value>Only applies to a custom background image</value></data>
+<data name="C_NotificationServiceTargets"><value>Select notification channels</value></data><data name="O_NotificationService_Unavailable"><value>Unavailable: {0}</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow" xml:space="preserve"><value>Follow draw settings</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow_D" xml:space="preserve"><value>Use the content from each draw, or turn this off to customize fullscreen notifications</value></data>
+  <data name="S_FloatingWindow_DisplayContent" xml:space="preserve"><value>Result presentation</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow" xml:space="preserve"><value>Follow draw settings</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow_D" xml:space="preserve"><value>Use the content from each draw, or turn this off to customize floating notifications</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements" xml:space="preserve"><value>Display content</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements_D" xml:space="preserve"><value>Select at least one item, including just an image if you like; random members apply to group draws only</value></data>
+  <data name="S_Fullscreen_ImageFit" xml:space="preserve"><value>Image fit</value></data>
+  <data name="S_Fullscreen_ImageFit_D" xml:space="preserve"><value>Show the entire image over an extended copy, or fill the screen by cropping the edges</value></data>
+  <data name="O_ImageFit_Extend" xml:space="preserve"><value>Show entire image</value></data>
+  <data name="O_ImageFit_Cover" xml:space="preserve"><value>Fill screen</value></data>
+  <data name="O_FullscreenAnimation_Advanced" xml:space="preserve"><value>Advanced animation</value></data>
+  <data name="S_Fullscreen_AnimationTheme" xml:space="preserve"><value>Animation theme</value></data>
+  <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>Choose a theme for the reveal</value></data>
+  <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>Animation packs</value></data>
+  <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>Import .sranim or .zip files, removal deletes all themes in a pack</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>No packs installed. Get one online or import a local file.</value></data>
+  <data name="M_ThemeSelect" xml:space="preserve"><value>Select a theme</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>Select an installed theme. Otherwise, results appear directly.</value></data>
+  <data name="C_ThemeImport" xml:space="preserve"><value>Import pack</value></data>
+  <data name="C_ThemeRemove" xml:space="preserve"><value>Remove pack</value></data>
+  <data name="C_ThemeReplace" xml:space="preserve"><value>Replace pack</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>Pack {0} contains {1} theme(s)&#10;{2}&#10;&#10;Scripts run locally, read candidate and result text, and draw the final screen. Only install packs you trust.</value></data>
+  <data name="M_ThemeReplace" xml:space="preserve"><value>All themes in the existing pack with this ID will be replaced</value></data>
+  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>Remove pack {0} and all its themes? Results will appear directly until you select another theme.</value></data>
+  <data name="M_ThemeImported" xml:space="preserve"><value>Pack imported and theme selected</value></data>
+  <data name="M_ThemeRemoved" xml:space="preserve"><value>Pack removed</value></data>
+  <data name="M_ThemeImportFailed" xml:space="preserve"><value>Could not import pack. Check the format, size and write permissions.</value></data>
+  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>Could not remove the pack. Check file permissions.</value></data>
+  <data name="S_Fullscreen_AnimationMarket" xml:space="preserve"><value>Animation market</value></data>
+  <data name="S_Fullscreen_AnimationMarket_D" xml:space="preserve"><value>Get official animation packs online</value></data>
+  <data name="C_ThemeMarket" xml:space="preserve"><value>Browse online packs</value></data>
+  <data name="C_ThemeImportLocal" xml:space="preserve"><value>Import local file</value></data>
+  <data name="C_ThemeGet" xml:space="preserve"><value>Get</value></data>
+  <data name="C_ThemeRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="M_ThemeLoading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="M_ThemeNoCover" xml:space="preserve"><value>Preview image unavailable</value></data>
+  <data name="M_ThemeInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>Could not reach the animation market. Check your connection and try again.</value></data>
+  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>Market access or verification failed. Update SecRandom and try again.</value></data>
 </root>

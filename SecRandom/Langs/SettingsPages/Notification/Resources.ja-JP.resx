@@ -1,10 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns=""><xsd:element name="root" msdata:IsDataSet="true" /></xsd:schema>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>1.3</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title"><value>既定の通知設定</value></data><data name="S_Default"><value>既定の通知設定</value></data><data name="S_Default_Enabled"><value>通知を有効化</value></data><data name="S_Default_Enabled_D"><value>抽選後に通知結果を表示します</value></data><data name="S_Default_Animation"><value>通知アニメーション</value></data><data name="S_Default_Animation_D"><value>通知の表示時に開始・終了アニメーションを再生します</value></data><data name="S_Default_DisplayDuration"><value>通知の表示時間</value></data><data name="S_Default_DisplayDuration_D"><value>通知サービスが結果を表示する秒数を設定します</value></data><data name="S_Default_UseMainWindowWhenExceedThreshold"><value>しきい値超過時はメインウィンドウを使用</value></data><data name="S_Default_UseMainWindowWhenExceedThreshold_D"><value>抽選数がしきい値を超えた場合、通知を表示せずメインウィンドウだけに結果を表示します</value></data><data name="S_Default_MainWindowDisplayThreshold"><value>通知のしきい値</value></data><data name="S_Default_MainWindowDisplayThreshold_D"><value>この数を超えた場合はメインウィンドウに結果を表示します</value></data>
-  <data name="S_RollCall"><value>点呼通知</value></data><data name="S_RollCall_Enabled"><value>点呼通知を有効化</value></data><data name="S_RollCall_Enabled_D"><value>点呼後に通知結果を表示します</value></data><data name="S_QuickDraw"><value>クイック抽選通知</value></data><data name="S_QuickDraw_Enabled"><value>クイック抽選通知を有効化</value></data><data name="S_QuickDraw_Enabled_D"><value>クイック抽選後に通知結果を表示します</value></data><data name="S_Lottery"><value>くじ引き通知</value></data><data name="S_Lottery_Enabled"><value>くじ引き通知を有効化</value></data><data name="S_Lottery_Enabled_D"><value>くじ引き後に通知結果を表示します</value></data>
-<data name="O_WindowPosition_Left"><value>左</value></data><data name="O_WindowPosition_Right"><value>右</value></data><data name="S_QuickDraw_DisplayDuration"><value>クイック抽選通知の表示時間</value></data><data name="O_WindowPosition_Top"><value>上</value></data><data name="O_WindowPosition_Center"><value>中央</value></data><data name="S_Lottery_DisplayDuration"><value>くじ引き通知の表示時間</value></data><data name="O_WindowPosition_Bottom"><value>下</value></data><data name="S_RollCall_DisplayDuration"><value>点呼通知の表示時間</value></data>  <data name="O_WindowPosition_TopLeft"><value>左上</value></data><data name="O_WindowPosition_TopRight"><value>右上</value></data><data name="O_WindowPosition_BottomLeft"><value>左下</value></data><data name="O_WindowPosition_BottomRight"><value>右下</value></data><data name="O_NotificationService_SecRandom"><value>SecRandom フローティング通知</value></data><data name="O_NotificationService_ClassIsland"><value>ClassIsland</value></data><data name="O_NotificationService_Both"><value>両方を使用（ClassIsland + フローティング通知）</value></data><data name="S_FloatingWindow"><value>内蔵通知フローティングウィンドウ</value></data><data name="S_FloatingWindow_Appearance"><value>外観</value></data><data name="S_FloatingWindow_Playback"><value>再生</value></data><data name="S_FloatingWindow_EnabledMonitor"><value>フローティングウィンドウのモニター</value></data><data name="S_FloatingWindow_EnabledMonitor_D"><value>内蔵通知ウィンドウを表示するモニターを指定し、未指定時はメインモニターを使用します</value></data><data name="S_FloatingWindow_WindowPosition"><value>フローティングウィンドウの位置</value></data><data name="S_FloatingWindow_WindowPosition_D"><value>内蔵通知ウィンドウの表示位置を選択します</value></data><data name="S_FloatingWindow_Offset"><value>フローティングウィンドウのオフセット</value></data><data name="S_FloatingWindow_Offset_D"><value>既定の内蔵通知位置からの水平・垂直オフセットを設定します</value></data><data name="S_FloatingWindow_Transparency"><value>フローティングウィンドウの不透明度</value></data><data name="S_FloatingWindow_Transparency_D"><value>内蔵通知ウィンドウの不透明度を設定します</value></data><data name="S_FloatingWindow_BackgroundStyle"><value>背景スタイル</value></data><data name="S_FloatingWindow_BackgroundStyle_D"><value>テーマに従う、単色、グラデーション、カスタム画像から選択</value></data><data name="S_Common_NotificationService"><value>通知サービス</value></data><data name="S_Common_NotificationServiceType"><value>通知サービスの種類</value></data><data name="S_Common_NotificationServiceType_D"><value>抽選結果の表示方法を選択します</value></data><data name="S_Common_NotificationServiceFailureFallback"><value>サービス失敗時にフローティング通知へフォールバック</value></data><data name="S_Common_NotificationServiceFailureFallback_D"><value>選択した外部サービスが配信できない場合、SecRandom フローティング通知を使用します</value></data><data name="S_Common_BasicSettings"><value>基本設定</value></data><data name="S_Common_OverridableSettings"><value>上書き可能な設定</value></data><data name="C_EnableOverride"><value>上書きを有効化</value></data><data name="O_Monitor_Unspecified"><value>指定しない</value></data><data name="O_Monitor_Label"><value>{0}: {1}x{2} @ {3},{4}{5}</value></data><data name="O_Monitor_Primary"><value> (メインディスプレイ)</value></data>
+  <data name="S_RollCall"><value>抽選通知</value></data>
+  <data name="S_RollCall_Enabled"><value>抽選通知を有効化</value></data>
+  <data name="S_RollCall_Enabled_D"><value>抽選後に結果を通知します（クイック抽選の通知は別途設定します）</value></data>
+  <data name="S_QuickDraw"><value>クイック抽選通知</value></data><data name="S_QuickDraw_Enabled"><value>クイック抽選通知を有効化</value></data><data name="S_QuickDraw_Enabled_D"><value>クイック抽選後に通知結果を表示します</value></data>
+<data name="O_WindowPosition_Left"><value>左</value></data><data name="O_WindowPosition_Right"><value>右</value></data><data name="S_QuickDraw_DisplayDuration"><value>クイック抽選通知の表示時間</value></data><data name="O_WindowPosition_Top"><value>上</value></data><data name="O_WindowPosition_Center"><value>中央</value></data><data name="O_WindowPosition_Bottom"><value>下</value></data><data name="S_RollCall_DisplayDuration"><value>抽選通知の表示時間</value></data>  <data name="O_WindowPosition_TopLeft"><value>左上</value></data><data name="O_WindowPosition_TopRight"><value>右上</value></data><data name="O_WindowPosition_BottomLeft"><value>左下</value></data><data name="O_WindowPosition_BottomRight"><value>右下</value></data><data name="O_NotificationService_SecRandom"><value>SecRandom フローティング通知</value></data><data name="O_NotificationService_ClassIsland"><value>ClassIsland</value></data><data name="O_NotificationService_Both"><value>両方を使用（ClassIsland + フローティング通知）</value></data><data name="S_FloatingWindow"><value>内蔵通知フローティングウィンドウ</value></data><data name="S_FloatingWindow_Appearance"><value>外観</value></data><data name="S_FloatingWindow_Playback"><value>再生</value></data><data name="S_FloatingWindow_EnabledMonitor"><value>フローティングウィンドウのモニター</value></data><data name="S_FloatingWindow_EnabledMonitor_D"><value>内蔵通知ウィンドウを表示するモニターを指定し、未指定時はメインモニターを使用します</value></data><data name="S_FloatingWindow_WindowPosition"><value>フローティングウィンドウの位置</value></data><data name="S_FloatingWindow_WindowPosition_D"><value>内蔵通知ウィンドウの表示位置を選択します</value></data><data name="S_FloatingWindow_Offset"><value>フローティングウィンドウのオフセット</value></data><data name="S_FloatingWindow_Offset_D"><value>既定の内蔵通知位置からの水平・垂直オフセットを設定します</value></data><data name="S_FloatingWindow_Transparency"><value>フローティングウィンドウの不透明度</value></data><data name="S_FloatingWindow_Transparency_D"><value>内蔵通知ウィンドウの不透明度を設定します</value></data><data name="S_FloatingWindow_BackgroundStyle"><value>背景スタイル</value></data><data name="S_FloatingWindow_BackgroundStyle_D"><value>テーマに従う、単色、グラデーション、カスタム画像から選択</value></data><data name="S_Common_NotificationService"><value>通知サービス</value></data><data name="S_Common_NotificationServiceType"><value>通知チャネル</value></data><data name="S_Common_NotificationServiceType_D"><value>抽選結果を受け取るチャネルを複数選択できます</value></data><data name="S_Common_NotificationServiceFailureFallback"><value>サービス失敗時にフローティング通知へフォールバック</value></data><data name="S_Common_NotificationServiceFailureFallback_D"><value>選択した外部サービスが配信できない場合、SecRandom フローティング通知を使用します</value></data><data name="S_Common_BasicSettings"><value>基本設定</value></data><data name="S_Common_OverridableSettings"><value>上書き可能な設定</value></data><data name="C_EnableOverride"><value>上書きを有効化</value></data><data name="O_Monitor_Unspecified"><value>指定しない</value></data><data name="O_Monitor_Label"><value>{0}: {1}x{2} @ {3},{4}{5}</value></data><data name="O_Monitor_Primary"><value> (メインディスプレイ)</value></data>
   <data name="Page_Fullscreen"><value>全画面通知チャンネル</value></data>
   <data name="S_Fullscreen"><value>全画面通知</value></data>
   <data name="S_Fullscreen_Appearance"><value>外観</value></data>
@@ -37,14 +40,14 @@
   <data name="S_Fullscreen_ShowVoiceAnnouncement_D"><value>抽選設定の音声読み上げとは独立しています</value></data>
   <data name="S_Fullscreen_Playback"><value>再生</value></data>
   <data name="S_Fullscreen_AnimationStyle"><value>アニメーション</value></data>
-  <data name="S_Fullscreen_AnimationStyle_D"><value>全画面結果ページの表示方法</value></data>
+  <data name="S_Fullscreen_AnimationStyle_D"><value>画像のみの場合は「直接表示」以外で結果を拡大します</value></data>
   <data name="O_FullscreenAnimation_Direct"><value>直接表示</value></data>
   <data name="O_FullscreenAnimation_Typewriter"><value>全文表示</value></data>
   <data name="O_FullscreenAnimation_Grid"><value>学籍番号グリッド</value></data>
-  <data name="S_Fullscreen_DisplayContent"><value>表示内容</value></data>
-  <data name="S_Fullscreen_DisplayContent_D"><value>結果のどの要素を表示するか選択します。番号と名前は個別に切り替えられます</value></data>
-  <data name="S_Fullscreen_DisplayContent_Elements"><value>結果の要素</value></data>
-  <data name="S_Fullscreen_DisplayContent_Elements_D"><value>番号・名前・アイコンを選択できます。アイコンは画像が設定されたメンバーのみ表示されます</value></data>
+  <data name="S_Fullscreen_DisplayContent"><value>結果の表示</value></data>
+  <data name="S_Fullscreen_DisplayContent_D"><value>抽選設定に合わせるか全画面通知の表示内容を個別に選びます</value></data>
+  <data name="S_Fullscreen_DisplayContent_Elements"><value>表示内容</value></data>
+  <data name="S_Fullscreen_DisplayContent_Elements_D"><value>1 項目以上選んでください（画像のみも可）、「ランダムなメンバー」はグループ抽選時のみ有効です</value></data>
   <data name="O_FullscreenContent_Number"><value>番号</value></data>
   <data name="O_FullscreenContent_Name"><value>名前</value></data>
   <data name="O_FullscreenContent_Avatar"><value>アイコン</value></data>
@@ -54,7 +57,7 @@
   <data name="S_Fullscreen_ResultFontSize_D"><value>結果本文の最大サイズです。複数結果のときは自動的に縮小されます</value></data>
   <data name="M_FullscreenResultFontSizeFormat"><value>{0} ピクセル</value></data>
   <data name="S_Fullscreen_Preview"><value>プレビュー</value></data>
-  <data name="S_Fullscreen_Preview_D"><value>サンプル結果で一度だけ再生します。記録は残りません</value></data>
+  <data name="S_Fullscreen_Preview_D"><value>サンプルで現在の表示を確認し、抽選履歴には記録しません</value></data>
   <data name="O_NotificationService_Fullscreen"><value>SecRandom 全画面通知</value></data>
   <data name="C_Cancel"><value>キャンセル</value></data>
   <data name="S_Fullscreen_BackgroundMode"><value>背景スタイル</value></data>
@@ -110,10 +113,10 @@
   <data name="C_TestNotification" xml:space="preserve"><value>テストを表示</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>通知テストを利用できません</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom テスト</value></data>
-  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>テスト学生 1</value></data>
-  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>テスト学生 2</value></data>
-  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>テスト賞品 1</value></data>
-  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>テスト賞品 2</value></data>
+  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>結果の例 1</value></data>
+  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>結果の例 2</value></data>
+  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>結果の例 1</value></data>
+  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>結果の例 2</value></data>
 
   <data name="S_FloatingWindow_ThemeBackgroundOpacity" xml:space="preserve"><value>テーマ背景の不透明度</value></data>
   <data name="S_FloatingWindow_ThemeBackgroundOpacity_D" xml:space="preserve"><value>テーマ背景の不透明度を調整します（0% でデスクトップを表示）</value></data>
@@ -125,4 +128,45 @@
   <data name="S_FloatingWindow_BackgroundGradientAngle_D" xml:space="preserve"><value>0 度は左から右 値を大きくすると時計回りに回転します</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity" xml:space="preserve"><value>画像の不透明度</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity_D" xml:space="preserve"><value>カスタム背景画像にのみ適用されます</value></data>
+<data name="C_NotificationServiceTargets"><value>通知チャネルを選択</value></data><data name="O_NotificationService_Unavailable"><value>利用不可：{0}</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow" xml:space="preserve"><value>抽選設定に合わせる</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow_D" xml:space="preserve"><value>抽選ごとの表示内容を使います、オフにすると全画面通知のみ個別に設定できます</value></data>
+  <data name="S_FloatingWindow_DisplayContent" xml:space="preserve"><value>結果の表示</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow" xml:space="preserve"><value>抽選設定に合わせる</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow_D" xml:space="preserve"><value>抽選ごとの表示内容を使います、オフにするとフローティング通知のみ個別に設定できます</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements" xml:space="preserve"><value>表示内容</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements_D" xml:space="preserve"><value>1 項目以上選んでください（画像のみも可）、「ランダムなメンバー」はグループ抽選時のみ有効です</value></data>
+  <data name="S_Fullscreen_ImageFit" xml:space="preserve"><value>画像の表示方法</value></data>
+  <data name="S_Fullscreen_ImageFit_D" xml:space="preserve"><value>全体表示では同じ画像を背景に広げ、画面いっぱいに表示すると端が切れることがあります</value></data>
+  <data name="O_ImageFit_Extend" xml:space="preserve"><value>画像全体を表示</value></data>
+  <data name="O_ImageFit_Cover" xml:space="preserve"><value>画面いっぱいに表示</value></data>
+  <data name="O_FullscreenAnimation_Advanced" xml:space="preserve"><value>高度なアニメーション</value></data>
+  <data name="S_Fullscreen_AnimationTheme" xml:space="preserve"><value>アニメーションテーマ</value></data>
+  <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>結果発表のテーマを選択</value></data>
+  <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>アニメーションパック</value></data>
+  <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>.sranim または .zip を読み込み、削除時はパック内の全テーマを削除</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>パックがありません。オンラインで入手するかローカルから読み込んでください。</value></data>
+  <data name="M_ThemeSelect" xml:space="preserve"><value>テーマを選択</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>インストール済みのテーマを選択してください。未選択の場合は結果を直接表示します。</value></data>
+  <data name="C_ThemeImport" xml:space="preserve"><value>パックを読み込む</value></data>
+  <data name="C_ThemeRemove" xml:space="preserve"><value>パックを削除</value></data>
+  <data name="C_ThemeReplace" xml:space="preserve"><value>パックを置き換える</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>パック {0} には {1} 件のテーマが含まれています&#10;{2}&#10;&#10;スクリプトは端末上で候補と結果の表示テキストを受け取り、最終画面を描画します。信頼できるパックだけを読み込んでください。</value></data>
+  <data name="M_ThemeReplace" xml:space="preserve"><value>同じ ID の既存パックに含まれるすべてのテーマが置き換えられます</value></data>
+  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>パック {0} とすべてのテーマを削除しますか？次のテーマを選ぶまでは結果を直接表示します。</value></data>
+  <data name="M_ThemeImported" xml:space="preserve"><value>パックを読み込み、テーマを選択しました</value></data>
+  <data name="M_ThemeRemoved" xml:space="preserve"><value>パックを削除しました</value></data>
+  <data name="M_ThemeImportFailed" xml:space="preserve"><value>読み込めませんでした。形式、サイズと書き込み権限を確認してください。</value></data>
+  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>削除できませんでした。ファイルの権限を確認してください。</value></data>
+  <data name="S_Fullscreen_AnimationMarket" xml:space="preserve"><value>アニメーションマーケット</value></data>
+  <data name="S_Fullscreen_AnimationMarket_D" xml:space="preserve"><value>公式パックをオンラインで入手</value></data>
+  <data name="C_ThemeMarket" xml:space="preserve"><value>オンラインのパックを見る</value></data>
+  <data name="C_ThemeImportLocal" xml:space="preserve"><value>ローカルから読み込む</value></data>
+  <data name="C_ThemeGet" xml:space="preserve"><value>入手</value></data>
+  <data name="C_ThemeRefresh" xml:space="preserve"><value>更新</value></data>
+  <data name="M_ThemeLoading" xml:space="preserve"><value>読み込み中…</value></data>
+  <data name="M_ThemeNoCover" xml:space="preserve"><value>プレビュー画像がありません</value></data>
+  <data name="M_ThemeInstalled" xml:space="preserve"><value>インストール済み</value></data>
+  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>マーケットに接続できません。ネットワークを確認してください。</value></data>
+  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>マーケットへのアクセスまたは検証に失敗しました。アプリを更新してください。</value></data>
 </root>

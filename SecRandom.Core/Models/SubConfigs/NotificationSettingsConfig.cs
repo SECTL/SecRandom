@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.Notification;
 
 namespace SecRandom.Core.Models.SubConfigs;
 
@@ -18,7 +19,6 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
     private NotificationChannelSettings _default = NotificationChannelSettings.CreateDisabled();
     private OverridableNotificationChannelSettings _rollCall = new();
     private OverridableNotificationChannelSettings _quickDraw = CreateQuickDraw();
-    private OverridableNotificationChannelSettings _lottery = new();
     private FullscreenNotificationSettings _fullscreen = new();
 
     [AllowNull]
@@ -44,13 +44,6 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
     {
         get => _quickDraw;
         set => SetProperty(ref _quickDraw, value ?? CreateQuickDraw());
-    }
-
-    [AllowNull]
-    public OverridableNotificationChannelSettings Lottery
-    {
-        get => _lottery;
-        set => SetProperty(ref _lottery, value ?? new OverridableNotificationChannelSettings());
     }
 
     /// <summary>
@@ -114,65 +107,18 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
         var settings = OverridableNotificationChannelSettings.CreateEnabled();
         return settings;
     }
-
-    void IJsonOnDeserialized.OnDeserialized()
-    {
-        if (!_hasOverrideDefaultsInitialized || !_overrideDefaultsInitialized)
-        {
-            if (_hasDefault)
-            {
-                ConfigureLegacyGlobalChannel(RollCall);
-                ConfigureLegacyGlobalChannel(QuickDraw);
-                ConfigureLegacyGlobalChannel(Lottery);
-            }
-            else
-            {
-                RollCall.EnableAllOverrides();
-                QuickDraw.EnableAllOverrides();
-                Lottery.EnableAllOverrides();
-            }
-            _overrideDefaultsInitialized = true;
-        }
-
-        if (!_hasFloatingWindowSettingsUnifiedInitialized || !_floatingWindowSettingsUnifiedInitialized)
-        {
-            RollCall.OverrideNotificationWindowSettings = false;
-            QuickDraw.OverrideNotificationWindowSettings = false;
-            Lottery.OverrideNotificationWindowSettings = false;
-            _floatingWindowSettingsUnifiedInitialized = true;
-        }
-
-        if (_hasBasicSettingsSeparatedInitialized && _basicSettingsSeparatedInitialized)
-            return;
-
-        CopyInheritedBasicSettings(RollCall);
-        CopyInheritedBasicSettings(QuickDraw);
-        CopyInheritedBasicSettings(Lottery);
-        _basicSettingsSeparatedInitialized = true;
-    }
-
-    private void CopyInheritedBasicSettings(OverridableNotificationChannelSettings channel)
-    {
-        if (channel.OverrideBasicSettings)
-            return;
-
-        channel.Enabled = Default.Enabled;
-        channel.Animation = Default.Animation;
-        channel.OverrideBasicSettings = true;
-    }
-
-    private static void ConfigureLegacyGlobalChannel(OverridableNotificationChannelSettings channel)
-    {
-        channel.OverrideBasicSettings = channel.HasExplicitEnabled;
-        channel.OverrideNotificationWindowSettings = false;
-        channel.OverrideServiceSettings = false;
-    }
 }
 
 public partial class NotificationChannelSettings : ObservableObject, IJsonOnDeserialized, IJsonOnDeserializing
 {
+    public const string BuiltInFloatingTarget = "builtin.floating";
+    public const string ClassIslandTarget = "external.classisland";
+    public const string FullscreenTarget = "builtin.fullscreen";
+    public const string IntegrationNotificationTargetPrefix = "integration.notification:";
+
     private bool _enabled;
     private bool _hasExplicitEnabled;
+    [ObservableProperty] private ResultContentOverride _contentOverride;
     [ObservableProperty] private bool _animation = true;
     private string _enabledMonitor = "";
     private int _windowPosition = (int)NotificationWindowPosition.Center;
@@ -199,8 +145,6 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     [JsonInclude]
     public int BackgroundStyleVersion { get; private set; } = 1;
 
-    void IJsonOnDeserializing.OnDeserializing() => BackgroundStyleVersion = 0;
-
     public string BackgroundImage
     {
         get => _backgroundImage;
@@ -217,12 +161,13 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     /// </remarks>
     [ObservableProperty] private bool _adaptiveForeground = true;
     private int _notificationServiceType;
+    /// <summary>Explicit notification destinations. Null uses the legacy NotificationServiceType mapping.</summary>
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [ObservableProperty] private List<string>? _notificationServiceTargets;
     [ObservableProperty] private int _displayDuration = 3;
     private bool _hasDisplayDuration;
-    private int? _legacyAutoCloseTime;
     private bool _useBuiltInOnServiceFailure = true;
     private bool _hasUseBuiltInOnServiceFailure;
-    private bool? _legacyUseBuiltInOnClassIslandFailure;
     [ObservableProperty] private bool _useMainWindowWhenExceedThreshold = true;
     [ObservableProperty] private int _mainWindowDisplayThreshold = 5;
 
@@ -231,7 +176,6 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     private Color _countdownSolidColor = NotificationCountdownPalette.DefaultStart;
     private Color _countdownGradientStart = NotificationCountdownPalette.DefaultStart;
     private Color _countdownGradientEnd = NotificationCountdownPalette.DefaultEnd;
-    private List<Color>? _legacyCountdownGradientColors;
 
     public bool UseBuiltInOnServiceFailure
     {
@@ -241,22 +185,6 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
             _hasUseBuiltInOnServiceFailure = true;
             SetProperty(ref _useBuiltInOnServiceFailure, value);
         }
-    }
-
-    [JsonPropertyName("auto_close_time")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? LegacyAutoCloseTime
-    {
-        get => null;
-        set => _legacyAutoCloseTime = value;
-    }
-
-    [JsonPropertyName("use_built_in_on_class_island_failure")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? LegacyUseBuiltInOnClassIslandFailure
-    {
-        get => null;
-        set => _legacyUseBuiltInOnClassIslandFailure = value;
     }
 
     [AllowNull]
@@ -298,6 +226,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
             if (!SetProperty(ref _notificationServiceType, value is >= 0 and <= 3 ? value : 0))
                 return;
 
+            OnPropertyChanged(nameof(EffectiveNotificationServiceTargets));
             OnPropertyChanged(nameof(UsesBuiltInNotificationService));
             OnPropertyChanged(nameof(UsesExternalNotificationService));
             OnPropertyChanged(nameof(UsesFullscreenNotificationService));
@@ -305,16 +234,80 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     }
 
     [JsonIgnore]
-    public bool UsesBuiltInNotificationService => NotificationServiceType is 0 or 2;
+    public IReadOnlyList<string> EffectiveNotificationServiceTargets =>
+        NotificationServiceTargets ?? GetLegacyNotificationServiceTargets(NotificationServiceType);
+
+    public static string GetIntegrationNotificationTarget(string appId) =>
+        IntegrationNotificationTargetPrefix + appId;
+
+    public static bool TryGetIntegrationAppId(string? target, out string appId)
+    {
+        if (target is not null && target.StartsWith(IntegrationNotificationTargetPrefix, StringComparison.Ordinal))
+        {
+            appId = target[IntegrationNotificationTargetPrefix.Length..];
+            return !string.IsNullOrWhiteSpace(appId);
+        }
+
+        appId = string.Empty;
+        return false;
+    }
 
     [JsonIgnore]
-    public bool UsesExternalNotificationService => NotificationServiceType is 1 or 2;
+    public bool HasIntegrationNotificationTargets =>
+        NotificationServiceTargets?.Any(target => TryGetIntegrationAppId(target, out _)) == true;
+
+    [JsonIgnore]
+    public bool UsesBuiltInNotificationService => HasNotificationServiceTarget(BuiltInFloatingTarget);
+
+    [JsonIgnore]
+    public bool UsesExternalNotificationService => HasNotificationServiceTarget(ClassIslandTarget);
 
     /// <summary>
-    ///     是否使用全屏结果通知渠道。与另外两条渠道属性互斥："同时使用"永远只含内置 + ClassIsland。
+    ///     是否在通知目标列表中选择全屏结果渠道；新配置可以同时选择其他目标。
     /// </summary>
     [JsonIgnore]
-    public bool UsesFullscreenNotificationService => NotificationServiceType == 3;
+    public bool UsesFullscreenNotificationService => HasNotificationServiceTarget(FullscreenTarget);
+
+    private bool HasNotificationServiceTarget(string id)
+    {
+        foreach (var target in EffectiveNotificationServiceTargets)
+        {
+            if (string.Equals(target, id, StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static IReadOnlyList<string> GetLegacyNotificationServiceTargets(int serviceType) => serviceType switch
+    {
+        1 => [ClassIslandTarget],
+        2 => [BuiltInFloatingTarget, ClassIslandTarget],
+        3 => [FullscreenTarget],
+        _ => [BuiltInFloatingTarget]
+    };
+
+    partial void OnNotificationServiceTargetsChanged(List<string>? value)
+    {
+        var targets = value ?? [];
+        var legacyType = targets.Count switch
+        {
+            1 when targets[0] == ClassIslandTarget => 1,
+            1 when targets[0] == FullscreenTarget => 3,
+            2 when targets.Contains(BuiltInFloatingTarget) && targets.Contains(ClassIslandTarget) => 2,
+            _ => 0
+        };
+        if (_notificationServiceType != legacyType)
+        {
+            _notificationServiceType = legacyType;
+        }
+
+        OnPropertyChanged(nameof(EffectiveNotificationServiceTargets));
+        OnPropertyChanged(nameof(HasIntegrationNotificationTargets));
+        OnPropertyChanged(nameof(UsesBuiltInNotificationService));
+        OnPropertyChanged(nameof(UsesExternalNotificationService));
+        OnPropertyChanged(nameof(UsesFullscreenNotificationService));
+    }
 
     /// <summary>
     ///     内置通知浮窗的倒计时样式：0 = 文字提示，1 = 四周描边。
@@ -366,18 +359,6 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
         set => SetProperty(ref _countdownGradientEnd, NotificationCountdownPalette.ToOpaque(value));
     }
 
-    /// <summary>
-    ///     旧版的任意色标列表（2–6 个）。倒计时现在只有起始色与终止色，这个属性只负责把旧配置的
-    ///     首尾两色迁移过来，读取恒为 <c>null</c>，所以再保存时不会写回旧键。
-    /// </summary>
-    [JsonPropertyName("countdown_gradient_colors")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<Color>? LegacyCountdownGradientColors
-    {
-        get => null;
-        set => _legacyCountdownGradientColors = value;
-    }
-
     [JsonIgnore]
     public bool UsesEdgeCountdown => CountdownStyle == (int)NotificationCountdownStyle.Edge;
 
@@ -421,48 +402,6 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     protected void SetDefaultEnabled(bool value)
     {
         _enabled = value;
-    }
-
-    void IJsonOnDeserialized.OnDeserialized()
-    {
-        if (!_hasDisplayDuration && _legacyAutoCloseTime is { } legacyAutoCloseTime)
-            DisplayDuration = Math.Clamp(legacyAutoCloseTime, 1, 60);
-
-        if (!_hasUseBuiltInOnServiceFailure && _legacyUseBuiltInOnClassIslandFailure is { } legacyValue)
-            _useBuiltInOnServiceFailure = legacyValue;
-
-        // 手改/旧版配置文件里的越界值在这里兜底；字段初始化器已保证缺键时采用新倒计时。
-        _countdownStyle = _countdownStyle
-            is (int)NotificationCountdownStyle.Text or (int)NotificationCountdownStyle.Edge
-            ? _countdownStyle
-            : (int)NotificationCountdownStyle.Edge;
-        _countdownColorMode = _countdownColorMode
-            is (int)NotificationCountdownColorMode.Gradient or (int)NotificationCountdownColorMode.Solid
-            ? _countdownColorMode
-            : (int)NotificationCountdownColorMode.Gradient;
-        if (BackgroundStyleVersion == 0 && (int)BackgroundStyle == 1
-            && !string.IsNullOrWhiteSpace(BackgroundImage))
-            BackgroundStyle = WindowBackgroundStyle.Image;
-        BackgroundStyleVersion = 1;
-        if (!Enum.IsDefined(BackgroundStyle))
-            BackgroundStyle = WindowBackgroundStyle.Theme;
-        BackgroundGradientAngle = Math.Clamp(BackgroundGradientAngle, 0, 360);
-        BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 100);
-        ThemeBackgroundOpacity = Math.Clamp(ThemeBackgroundOpacity, 0, 100);
-        // 旧版把渐变存成 2–6 个色标的列表；现在只剩起止两色，取首尾两色迁移过来。
-        if (_legacyCountdownGradientColors is { Count: > 0 } legacyColors)
-        {
-            _countdownGradientStart = NotificationCountdownPalette.ToOpaque(legacyColors[0]);
-            _countdownGradientEnd = NotificationCountdownPalette.ToOpaque(legacyColors[^1]);
-        }
-
-        _countdownGradientStart = NotificationCountdownPalette.ToOpaque(_countdownGradientStart);
-        _countdownGradientEnd = NotificationCountdownPalette.ToOpaque(_countdownGradientEnd);
-        _countdownSolidColor = NotificationCountdownPalette.ToOpaque(_countdownSolidColor);
-
-        _legacyAutoCloseTime = null;
-        _legacyUseBuiltInOnClassIslandFailure = null;
-        _legacyCountdownGradientColors = null;
     }
 
     partial void OnDisplayDurationChanging(int value) => _hasDisplayDuration = true;

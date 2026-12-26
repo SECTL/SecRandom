@@ -589,11 +589,6 @@
           <SubType>Code</SubType>
         </Compile>
 
-        <Compile Update="Views\SettingsPages\Notification\LotteryNotificationSettingsPage.axaml.cs">
-          <DependentUpon>LotteryNotificationSettingsPage.axaml</DependentUpon>
-          <SubType>Code</SubType>
-        </Compile>
-
         <Compile Update="Views\SettingsPages\Notification\NotificationChannelSettingsContent.axaml.cs">
           <DependentUpon>NotificationChannelSettingsContent.axaml</DependentUpon>
           <SubType>Code</SubType>

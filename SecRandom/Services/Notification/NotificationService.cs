@@ -11,6 +11,7 @@ using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Mobile;
 using SecRandom.Platforms;
 using SecRandom.Services.Linkage;
+using SecRandom.Services.Integration;
 using SecRandom.Shared.Models.Profile;
 using SecRandom4Ci.Interface.Enums;
 using SecRandom4Ci.Interface.Models;
@@ -45,13 +46,16 @@ public sealed class NotificationService : IDisposable
     public void QueueStudents(
         NotificationSettingsType type,
         string className,
-        IReadOnlyCollection<ProfileStudent> students)
+        IReadOnlyCollection<ProfileStudent> students,
+        bool suppressPresentation = false,
+        IReadOnlyList<FullscreenResultItem>? presentation = null)
     {
         Queue(
             type,
             className,
             students.Select(CreateStudentItem).ToList(),
-             students.Select(student => DisplayValue(student.Name, student.Id)).ToList());
+            students.Select(student => DisplayValue(student.Name, student.Id)).ToList(),
+            suppressPresentation, presentation ?? FullscreenNotificationComposer.MapStudents(students, sourceKey: className));
     }
 
     public Task BeginClassIslandAnimationAsync(
@@ -124,7 +128,9 @@ public sealed class NotificationService : IDisposable
         string className,
         IReadOnlyList<Prize> prizes,
         IReadOnlyList<ProfileStudent> assignedStudents,
-        IReadOnlyList<string>? formattedResults = null)
+        IReadOnlyList<string>? formattedResults = null,
+        bool suppressPresentation = false,
+        IReadOnlyList<FullscreenResultItem>? presentation = null)
     {
         List<NotificationItem> items = [];
         List<string> displayItems = [];
@@ -145,7 +151,16 @@ public sealed class NotificationService : IDisposable
                 ? formattedResults[index] : prizeName);
         }
 
-        Queue(NotificationSettingsType.Lottery, className, items, displayItems);
+        Queue(NotificationSettingsType.Lottery, className, items, displayItems, suppressPresentation,
+            presentation ?? FullscreenNotificationComposer.MapPrizes(prizes, assignedStudents, sourceKey: className));
+    }
+
+    /// <summary>多名单整体提交后只通知一次；外部协议没有列和名单标识，不向它发送本地快照。</summary>
+    public void QueueColumns(IReadOnlyList<FullscreenResultItem> results, bool suppressPresentation = false)
+    {
+        if (results.Count == 0) return;
+        Queue(NotificationSettingsType.RollCall, string.Empty, [], results.Select(x => x.DisplayText).ToArray(),
+            suppressPresentation, results, localOnly: true);
     }
 
     public async Task<bool> BeginBuiltInNotificationPresentationAsync(NotificationSettingsType type)
@@ -194,12 +209,12 @@ public sealed class NotificationService : IDisposable
     ///     按通知渠道当前选择的后端显示一次测试通知。测试绕过启用开关与数量阈值，
     ///     但保留服务类型、动画、时长、失败回落和全屏外观等用户配置。
     /// </summary>
-    public Task<bool> ShowTestNotificationAsync(
+    public async Task<bool> ShowTestNotificationAsync(
         NotificationSettingsType type,
         NotificationChannelSettings? settingsOverride = null)
     {
         if (_isDisposed)
-            return Task.FromResult(false);
+            return false;
 
         var config = _configHandler.Data;
         var basicSettings = settingsOverride ?? config.GetOverrideNotificationSettings(
@@ -212,6 +227,7 @@ public sealed class NotificationService : IDisposable
             type,
             OverridableNotificationSettingsType.NotificationWindow);
         var (items, displayItems) = CreateTestNotification(type);
+        var delivered = false;
 
         // 全屏是独立后端。预览使用固定的 3 秒倒计时，不改写渠道真实时长。
         if (serviceSettings.UsesFullscreenNotificationService && CanUseFullscreen)
@@ -238,11 +254,10 @@ public sealed class NotificationService : IDisposable
                     fullscreenItems.Count - fullscreenResults.Count);
                 presenter.Begin(type, seed);
                 presenter.Complete(type, snapshot, autoCloseSecondsOverride: 3);
-                return Task.FromResult(true);
+                delivered = true;
             }
         }
 
-        var delivered = false;
         // 移动端没有全屏窗口时，沿用正式通知链路的浮窗降级行为。
         if (serviceSettings.UsesBuiltInNotificationService
             || serviceSettings.UsesFullscreenNotificationService && !CanUseFullscreen)
@@ -284,7 +299,11 @@ public sealed class NotificationService : IDisposable
             delivered = true;
         }
 
-        return Task.FromResult(delivered);
+        if (serviceSettings.HasIntegrationNotificationTargets
+            && IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
+            delivered |= await integration.SendTestNotificationAsync(type, serviceSettings).ConfigureAwait(false);
+
+        return delivered;
     }
 
     public bool UsesBuiltInNotificationService(NotificationSettingsType type)
@@ -331,7 +350,7 @@ public sealed class NotificationService : IDisposable
     }
 
     /// <summary>
-    ///     在抽取开始前打开全屏舞台并冻结展示素材。非全屏渠道/宿主不支持时是 no-op。
+    ///     在抽取开始前创建全屏会话，按需启动图片墙或高级动画。非全屏渠道/宿主不支持时是 no-op。
     /// </summary>
     public void BeginFullscreenPresentation(NotificationSettingsType type, FullscreenPresentationSeed seed)
     {
@@ -352,7 +371,10 @@ public sealed class NotificationService : IDisposable
     /// <summary>
     ///     成功提交后把结果快照交给全屏渠道。暂停/取消的抽取不应调用本方法。
     /// </summary>
-    public void CompleteFullscreenPresentation(NotificationSettingsType type, FullscreenResultSnapshot snapshot)
+    public void CompleteFullscreenPresentation(
+        NotificationSettingsType type,
+        FullscreenResultSnapshot snapshot,
+        bool animate = true)
     {
         var presenter = TryGetFullscreenPresenter();
         if (presenter is null)
@@ -360,7 +382,7 @@ public sealed class NotificationService : IDisposable
 
         try
         {
-            presenter.Complete(type, snapshot);
+            presenter.Complete(type, snapshot, animate: animate);
         }
         catch (Exception ex)
         {
@@ -413,10 +435,13 @@ public sealed class NotificationService : IDisposable
         NotificationSettingsType type,
         string className,
         IReadOnlyCollection<NotificationItem> items,
-        IReadOnlyCollection<string> displayItems)
+        IReadOnlyCollection<string> displayItems,
+        bool suppressPresentation = false,
+        IReadOnlyList<FullscreenResultItem>? presentation = null,
+        bool localOnly = false)
     {
         // 简洁模式隐藏了通知设置页，通知按默认设置关闭，这里直接返回
-        if (_isDisposed || _configHandler.Data.SimpleModeEnabled || items.Count == 0)
+        if (_isDisposed || _configHandler.Data.SimpleModeEnabled || displayItems.Count == 0)
             return;
 
         var config = _configHandler.Data;
@@ -432,8 +457,9 @@ public sealed class NotificationService : IDisposable
         var windowSettings = config.GetOverrideNotificationSettings(
             type,
             OverridableNotificationSettingsType.NotificationWindow);
+        var rowCount = displayItems.Count / Math.Max(1, presentation?.FirstOrDefault()?.ColumnCount ?? 1);
         var useMainWindow = serviceSettings.UseMainWindowWhenExceedThreshold
-                            && items.Count > Math.Clamp(serviceSettings.MainWindowDisplayThreshold, 1, 100);
+                            && rowCount > Math.Clamp(serviceSettings.MainWindowDisplayThreshold, 1, 100);
         if (useMainWindow)
         {
             if (type == NotificationSettingsType.QuickDraw)
@@ -445,14 +471,21 @@ public sealed class NotificationService : IDisposable
         // 全屏渠道在不可用宿主（移动端）上按内置浮窗渠道交付，避免选中桌面专属渠道后静默无通知。
         var fullscreenFallbackToBuiltIn = serviceSettings.UsesFullscreenNotificationService
                                           && !CanUseFullscreen;
+        var content = presentation is null ? ResultContent.None :
+            FullscreenNotificationComposer.ResolveContent(config, type, presentation, floating: true);
+        var projected = presentation is null ? null : FullscreenNotificationComposer.Project(
+            presentation, content, FullscreenNotificationComposer.SeparateLines(config));
         if (serviceSettings.UsesBuiltInNotificationService || fullscreenFallbackToBuiltIn)
         {
-            var showPreview = type != NotificationSettingsType.QuickDraw || !_quickDrawBuiltInPreviewActive;
+            var showPreview = !suppressPresentation
+                              && (type != NotificationSettingsType.QuickDraw || !_quickDrawBuiltInPreviewActive);
             _quickDrawBuiltInPreviewActive = false;
-            ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings, preserveQuickDrawResult: true, showPreview);
+            ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings,
+                preserveQuickDrawResult: true, showPreview, animate: !suppressPresentation,
+                suppressPresentation: suppressPresentation, presentation: projected, content: content);
         }
 
-        if (serviceSettings.UsesExternalNotificationService)
+        if (!localOnly && serviceSettings.UsesExternalNotificationService)
         {
             var notification = new NotificationData
             {
@@ -466,7 +499,9 @@ public sealed class NotificationService : IDisposable
             Action? builtInFallback = serviceSettings.UsesExternalNotificationService
                 && !serviceSettings.UsesBuiltInNotificationService
                 && serviceSettings.UseBuiltInOnServiceFailure
-                ? () => ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings, preserveQuickDrawResult: false, showPreview: true)
+                ? () => ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings,
+                    preserveQuickDrawResult: false, showPreview: true, animate: !suppressPresentation,
+                    suppressPresentation: suppressPresentation, presentation: projected, content: content)
                 : null;
             _ = Task.Run(() => SendToClassIslandAsync(notification, builtInFallback));
         }
@@ -479,16 +514,21 @@ public sealed class NotificationService : IDisposable
         NotificationChannelSettings serviceSettings,
         NotificationChannelSettings windowSettings,
         bool preserveQuickDrawResult,
-        bool showPreview)
+        bool showPreview,
+        bool animate = true,
+        bool suppressPresentation = false,
+        IReadOnlyList<FullscreenResultItem>? presentation = null,
+        ResultContent content = ResultContent.None)
     {
         if (!_isDisposed)
             App.ShowQuickDrawNotificationWindow(
                 items,
                 Math.Clamp(serviceSettings.DisplayDuration, 1, 60),
-                basicSettings.Animation,
+                animate && basicSettings.Animation,
                 type == NotificationSettingsType.QuickDraw && preserveQuickDrawResult,
                 windowSettings,
-                showPreview);
+                showPreview,
+                suppressPresentation, presentation, content);
     }
 
     /// <summary>

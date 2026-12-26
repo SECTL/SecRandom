@@ -1,14 +1,19 @@
 using System.ComponentModel;
+using System.Collections.Specialized;
 using System.Linq;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Controls;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Services.Notification;
+using SecRandom.Services.Integration;
 using SecRandom.ViewModels;
 using LR = SecRandom.Langs.SettingsPages.Notification.Resources;
 
@@ -16,14 +21,14 @@ namespace SecRandom.Views.SettingsPages.Notification;
 
 public abstract class NotificationChannelSettingsPageBase : UserControl, INotifyPropertyChanged
 {
-    // Stored value of the fullscreen channel; must match NotificationChannelSettings.NotificationServiceType's
-    // persisted encoding (0 built-in, 1 ClassIsland, 2 both, 3 fullscreen). The dropdown displays them in a
-    // different order, which is why it binds a mapped option object instead of SelectedIndex.
-    public const int FullscreenNotificationServiceType = 3;
+    private MultiComboBox? _notificationServiceSelector;
+    private bool _refreshingNotificationTargets;
+    private bool _savingNotificationTargets;
 
     protected NotificationChannelSettingsPageBase()
     {
         ChannelSettings = SelectChannelSettings(ViewModel.Config.NotificationSettings);
+        ChannelSettings.PropertyChanged += SettingsOnPropertyChanged;
         NotificationServiceOptions = BuildNotificationServiceOptions();
         DataContext = this;
         Loaded += OnLoaded;
@@ -33,18 +38,6 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
     public NotificationChannelSettings ChannelSettings { get; }
     public IReadOnlyList<NotificationServiceOption> NotificationServiceOptions { get; private set; }
-    public NotificationServiceOption SelectedNotificationServiceOption
-    {
-        get => NotificationServiceOptions.FirstOrDefault(option => option.Value == ChannelSettings.NotificationServiceType)
-               ?? NotificationServiceOptions[0];
-        set
-        {
-            if (value is null || value.Value == ChannelSettings.NotificationServiceType)
-                return;
-
-            ApplyNotificationServiceType(value.Value);
-        }
-    }
     public OverridableNotificationChannelSettings? OverrideSettings => ChannelSettings as OverridableNotificationChannelSettings;
     public bool CanOverride => OverrideSettings is not null;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
@@ -75,6 +68,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
     public virtual string NotificationServiceTitle => Text(nameof(NotificationServiceTitle), "S_Common_NotificationService");
     public virtual string NotificationServiceTypeTitle => Text(nameof(NotificationServiceTypeTitle), "S_Common_NotificationServiceType");
     public virtual string NotificationServiceTypeDescription => Text(nameof(NotificationServiceTypeDescription), "S_Common_NotificationServiceType_D");
+    public string NotificationServiceTargetsPlaceholder => Text("Select notification channels", "C_NotificationServiceTargets");
     public virtual string NotificationServiceFailureFallbackTitle => Text(
         nameof(NotificationServiceFailureFallbackTitle),
         "S_Common_NotificationServiceFailureFallback");
@@ -97,31 +91,106 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
 
     protected abstract NotificationChannelSettings SelectChannelSettings(NotificationSettingsConfig settings);
 
-    private static IReadOnlyList<NotificationServiceOption> BuildNotificationServiceOptions()
+    private IReadOnlyList<NotificationServiceOption> BuildNotificationServiceOptions()
     {
-        // Display order is built-in / fullscreen / ClassIsland / both while the persisted values stay 0/3/1/2.
-        NotificationServiceOption[] options =
+        List<NotificationServiceOption> options =
         [
-            new NotificationServiceOption(0, Text("SecRandom (floating)", "O_NotificationService_SecRandom")),
-            new NotificationServiceOption(
-                FullscreenNotificationServiceType,
-                Text("Fullscreen", "O_NotificationService_Fullscreen")),
-            new NotificationServiceOption(1, Text("ClassIsland", "O_NotificationService_ClassIsland")),
-            new NotificationServiceOption(2, Text("Use both", "O_NotificationService_Both"))
+            new(NotificationChannelSettings.BuiltInFloatingTarget,
+                Text("SecRandom floating notification", "O_NotificationService_SecRandom")),
         ];
-        return IAppHost.TryGetService<FeatureRuntimeSnapshot>()?.IsEnabled(StartupFeatureCatalog.FullscreenNotifications) == false
-            ? options.Where(option => option.Value != FullscreenNotificationServiceType).ToArray()
-            : options;
+        if (IAppHost.TryGetService<FeatureRuntimeSnapshot>()?.IsEnabled(StartupFeatureCatalog.FullscreenNotifications) != false)
+        {
+            options.Add(new NotificationServiceOption(
+                NotificationChannelSettings.FullscreenTarget,
+                Text("Fullscreen notification", "O_NotificationService_Fullscreen")));
+        }
+
+        options.Add(new NotificationServiceOption(
+            NotificationChannelSettings.ClassIslandTarget,
+            Text("ClassIsland", "O_NotificationService_ClassIsland")));
+
+        options.AddRange(IAppHost.TryGetService<IntegrationChannelService>()?.Channels
+            .Where(channel => channel.SupportsNotificationResults)
+            .Select(channel => new NotificationServiceOption(
+                NotificationChannelSettings.GetIntegrationNotificationTarget(channel.AppId),
+                channel.EffectiveName)) ?? []);
+
+        foreach (var target in ChannelSettings.EffectiveNotificationServiceTargets)
+        {
+            // A disabled built-in feature is hidden, not a missing external receiver.
+            if (target == NotificationChannelSettings.FullscreenTarget || options.Any(option => option.Id == target))
+                continue;
+
+            if (NotificationChannelSettings.TryGetIntegrationAppId(target, out var appId))
+                options.Add(new NotificationServiceOption(target, Format("O_NotificationService_Unavailable", appId)));
+            else
+                options.Add(new NotificationServiceOption(target, Format("O_NotificationService_Unavailable", target)));
+        }
+
+        return options;
     }
 
-    private void ApplyNotificationServiceType(int value)
+    public void AttachNotificationServiceSelector(MultiComboBox selector)
     {
-        if (ChannelSettings.NotificationServiceType == value)
+        _notificationServiceSelector = selector;
+        RefreshNotificationServiceSelector();
+    }
+
+    public void DetachNotificationServiceSelector(MultiComboBox selector)
+    {
+        if (ReferenceEquals(_notificationServiceSelector, selector))
+            _notificationServiceSelector = null;
+        if (selector.SelectedItems is INotifyCollectionChanged selected)
+            selected.CollectionChanged -= NotificationTargets_OnChanged;
+    }
+
+    private void RefreshNotificationServiceSelector()
+    {
+        if (_notificationServiceSelector is not { } selector)
             return;
 
-        // The base page's PropertyChanged handler persists the config, so a single write is all that is needed here.
-        ChannelSettings.NotificationServiceType = value;
-        NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedNotificationServiceOption)));
+        if (selector.SelectedItems is INotifyCollectionChanged previous)
+            previous.CollectionChanged -= NotificationTargets_OnChanged;
+
+        NotificationServiceOptions = BuildNotificationServiceOptions();
+        NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NotificationServiceOptions)));
+        _refreshingNotificationTargets = true;
+        var selectedTargets = ChannelSettings.EffectiveNotificationServiceTargets.ToHashSet(StringComparer.Ordinal);
+        var selectedItems = new AvaloniaList<object>(NotificationServiceOptions
+            .Where(option => selectedTargets.Contains(option.Id))
+            .Cast<object>());
+        selector.SelectedItems = selectedItems;
+        selector.ItemsSource = NotificationServiceOptions;
+        selectedItems.CollectionChanged += NotificationTargets_OnChanged;
+        _refreshingNotificationTargets = false;
+    }
+
+    private void NotificationTargets_OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_refreshingNotificationTargets || sender is not System.Collections.IEnumerable selectedItems)
+            return;
+
+        var targets = selectedItems.OfType<NotificationServiceOption>()
+            .Select(option => option.Id)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        // Only edit visible destinations. A different startup profile can restore fullscreen later.
+        if (ChannelSettings.UsesFullscreenNotificationService &&
+            !NotificationServiceOptions.Any(option => option.Id == NotificationChannelSettings.FullscreenTarget))
+            targets.Add(NotificationChannelSettings.FullscreenTarget);
+
+        if (ChannelSettings.NotificationServiceTargets?.SequenceEqual(targets, StringComparer.Ordinal) == true)
+            return;
+
+        _savingNotificationTargets = true;
+        try
+        {
+            ChannelSettings.NotificationServiceTargets = targets;
+        }
+        finally
+        {
+            _savingNotificationTargets = false;
+        }
     }
 
     private static string Text(string fallback, string key)
@@ -129,25 +198,29 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
         return LR.ResourceManager.GetString(key, LR.Culture) ?? fallback;
     }
 
+    private static string Format(string key, params object?[] values) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, Text(key, key), values);
+
     protected void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         ChannelSettings.PropertyChanged -= SettingsOnPropertyChanged;
+        if (IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
+            integration.Changed -= IntegrationService_OnChanged;
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         ChannelSettings.PropertyChanged -= SettingsOnPropertyChanged;
         ChannelSettings.PropertyChanged += SettingsOnPropertyChanged;
-
-        // The language can change without the page being rebuilt, so the dropdown labels are re-read on every load.
-        var refreshedOptions = BuildNotificationServiceOptions();
-        if (!NotificationServiceOptions.SequenceEqual(refreshedOptions))
+        if (IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
         {
-            NotificationServiceOptions = refreshedOptions;
-            NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NotificationServiceOptions)));
-            NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedNotificationServiceOption)));
+            integration.Changed -= IntegrationService_OnChanged;
+            integration.Changed += IntegrationService_OnChanged;
         }
+        RefreshNotificationServiceSelector();
     }
+
+    private void IntegrationService_OnChanged() => Dispatcher.UIThread.Post(RefreshNotificationServiceSelector);
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -155,10 +228,12 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
             or nameof(NotificationChannelSettings.Animation))
             OverrideSettings?.OverrideBasicSettings = true;
 
-        if (e.PropertyName == nameof(NotificationChannelSettings.NotificationServiceType))
+        if (e.PropertyName is nameof(NotificationChannelSettings.NotificationServiceType)
+            or nameof(NotificationChannelSettings.NotificationServiceTargets))
         {
             NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(UsesExternalNotificationServiceOnly)));
-            NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedNotificationServiceOption)));
+            if (!_savingNotificationTargets)
+                RefreshNotificationServiceSelector();
         }
         ConfigHandler.Save();
     }
@@ -181,9 +256,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
 
             var type = ReferenceEquals(ChannelSettings, settings.RollCall)
                 ? NotificationSettingsType.RollCall
-                : ReferenceEquals(ChannelSettings, settings.Lottery)
-                    ? NotificationSettingsType.Lottery
-                    : NotificationSettingsType.QuickDraw;
+                : NotificationSettingsType.QuickDraw;
             var shown = await notificationService.ShowTestNotificationAsync(type);
             if (!shown)
                 this.ShowWarningToast(Text("This notification channel is not available", "M_NotificationTestUnavailable"));
@@ -195,4 +268,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
     }
 }
 
-public sealed record NotificationServiceOption(int Value, string Label);
+public sealed record NotificationServiceOption(string Id, string Label)
+{
+    public override string ToString() => Label;
+}

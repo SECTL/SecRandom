@@ -1,6 +1,7 @@
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs;
+using Avalonia.Interactivity;
 using LR = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Views.SettingsPages.Notification;
@@ -11,7 +12,15 @@ public partial class DefaultNotificationSettingsPage : NotificationChannelSettin
     public DefaultNotificationSettingsPage()
     {
         InitializeComponent();
+        Loaded += AttachNotificationSelector;
+        Unloaded += DetachNotificationSelector;
     }
+
+    private void AttachNotificationSelector(object? sender, RoutedEventArgs e) =>
+        AttachNotificationServiceSelector(NotificationServiceTargets);
+
+    private void DetachNotificationSelector(object? sender, RoutedEventArgs e) =>
+        DetachNotificationServiceSelector(NotificationServiceTargets);
 
     protected override NotificationChannelSettings SelectChannelSettings(NotificationSettingsConfig settings)
     {

@@ -36,8 +36,6 @@ public class NotificationSettingsConfigTests
         Assert.True(settings.NotificationSettings.RollCall.Enabled);
         Assert.False(settings.NotificationSettings.QuickDraw.Enabled);
         Assert.Equal(8, settings.NotificationSettings.QuickDraw.DisplayDuration);
-        Assert.False(settings.NotificationSettings.Lottery.Enabled);
-        Assert.True(settings.NotificationSettings.Lottery.Animation);
     }
 
     [Fact]
@@ -50,17 +48,12 @@ public class NotificationSettingsConfigTests
         Assert.Equal(3, settings.Default.DisplayDuration);
         Assert.Equal(3, settings.RollCall.DisplayDuration);
         Assert.Equal(3, settings.QuickDraw.DisplayDuration);
-        Assert.Equal(3, settings.Lottery.DisplayDuration);
-        Assert.False(settings.Lottery.Enabled);
         Assert.False(settings.RollCall.OverrideBasicSettings);
         Assert.False(settings.RollCall.OverrideNotificationWindowSettings);
         Assert.False(settings.RollCall.OverrideServiceSettings);
         Assert.True(settings.QuickDraw.OverrideBasicSettings);
         Assert.False(settings.QuickDraw.OverrideNotificationWindowSettings);
         Assert.False(settings.QuickDraw.OverrideServiceSettings);
-        Assert.False(settings.Lottery.OverrideBasicSettings);
-        Assert.False(settings.Lottery.OverrideNotificationWindowSettings);
-        Assert.False(settings.Lottery.OverrideServiceSettings);
         Assert.Equal(WindowBackgroundStyle.Theme, settings.Default.BackgroundStyle);
     }
 
@@ -74,7 +67,6 @@ public class NotificationSettingsConfigTests
             NotificationSettingsType.QuickDraw,
             OverridableNotificationSettingsType.Basic).Enabled);
         Assert.False(settings.NotificationSettings.RollCall.Enabled);
-        Assert.False(settings.NotificationSettings.Lottery.Enabled);
     }
 
     [Fact]
@@ -85,7 +77,6 @@ public class NotificationSettingsConfigTests
         Assert.Empty(settings.Default.EnabledMonitor);
         Assert.Empty(settings.RollCall.EnabledMonitor);
         Assert.Empty(settings.QuickDraw.EnabledMonitor);
-        Assert.Empty(settings.Lottery.EnabledMonitor);
     }
 
     [Theory]
@@ -191,7 +182,6 @@ public class NotificationSettingsConfigTests
         Assert.NotNull(settings.Default);
         Assert.NotNull(settings.RollCall);
         Assert.NotNull(settings.QuickDraw);
-        Assert.NotNull(settings.Lottery);
         Assert.True(settings.QuickDraw.Enabled);
     }
 
@@ -279,9 +269,6 @@ public class NotificationSettingsConfigTests
         Assert.True(settings.NotificationSettings.QuickDraw.OverrideBasicSettings);
         Assert.False(settings.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings);
         Assert.True(settings.NotificationSettings.QuickDraw.OverrideServiceSettings);
-        Assert.True(settings.NotificationSettings.Lottery.OverrideBasicSettings);
-        Assert.False(settings.NotificationSettings.Lottery.OverrideNotificationWindowSettings);
-        Assert.True(settings.NotificationSettings.Lottery.OverrideServiceSettings);
         Assert.Same(
             settings.NotificationSettings.RollCall,
             settings.GetOverrideNotificationSettings(
@@ -372,7 +359,6 @@ public class NotificationSettingsConfigTests
         Assert.NotNull(settings);
         Assert.True(settings.NotificationSettings.RollCall.OverrideBasicSettings);
         Assert.False(settings.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings);
-        Assert.False(settings.NotificationSettings.Lottery.OverrideServiceSettings);
     }
 
     [Fact]
@@ -386,8 +372,7 @@ public class NotificationSettingsConfigTests
         settings.NotificationSettings.RollCall.DisplayDuration = 11;
         settings.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings = true;
         settings.NotificationSettings.QuickDraw.HorizontalOffset = 42;
-        settings.NotificationSettings.Lottery.OverrideServiceSettings = true;
-        settings.NotificationSettings.Lottery.NotificationServiceType = 2;
+        settings.NotificationSettings.RollCall.NotificationServiceType = 2;
 
         string json = JsonSerializer.Serialize(settings, ConfigServiceBase.JsonOptions);
         MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
@@ -400,8 +385,7 @@ public class NotificationSettingsConfigTests
         Assert.Equal(11, restored.NotificationSettings.RollCall.DisplayDuration);
         Assert.True(restored.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings);
         Assert.Equal(42, restored.NotificationSettings.QuickDraw.HorizontalOffset);
-        Assert.True(restored.NotificationSettings.Lottery.OverrideServiceSettings);
-        Assert.Equal(2, restored.NotificationSettings.Lottery.NotificationServiceType);
+        Assert.Equal(2, restored.NotificationSettings.RollCall.NotificationServiceType);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -52,13 +52,13 @@
     <value>超过此数量后使用主窗口显示结果</value>
   </data>
   <data name="S_RollCall" xml:space="preserve">
-    <value>点名通知</value>
+    <value>抽取通知</value>
   </data>
   <data name="S_RollCall_Enabled" xml:space="preserve">
-    <value>启用点名通知</value>
+    <value>启用抽取通知</value>
   </data>
   <data name="S_RollCall_Enabled_D" xml:space="preserve">
-    <value>点名完成后显示通知结果</value>
+    <value>抽取完成后发送结果通知，闪抽使用单独的通知设置</value>
   </data>
   <data name="S_QuickDraw" xml:space="preserve">
     <value>闪抽通知</value>
@@ -68,15 +68,6 @@
   </data>
   <data name="S_QuickDraw_Enabled_D" xml:space="preserve">
     <value>闪抽完成后显示通知结果</value>
-  </data>
-  <data name="S_Lottery" xml:space="preserve">
-    <value>抽奖通知</value>
-  </data>
-  <data name="S_Lottery_Enabled" xml:space="preserve">
-    <value>启用抽奖通知</value>
-  </data>
-  <data name="S_Lottery_Enabled_D" xml:space="preserve">
-    <value>抽奖完成后显示通知结果</value>
   </data>
   <data name="O_WindowPosition_Left" xml:space="preserve">
     <value>左侧</value>
@@ -93,14 +84,11 @@
   <data name="O_WindowPosition_Center" xml:space="preserve">
     <value>中心</value>
   </data>
-  <data name="S_Lottery_DisplayDuration" xml:space="preserve">
-    <value>抽奖通知显示时长</value>
-  </data>
   <data name="O_WindowPosition_Bottom" xml:space="preserve">
     <value>底部</value>
   </data>
   <data name="S_RollCall_DisplayDuration" xml:space="preserve">
-    <value>点名通知显示时长</value>
+    <value>抽取通知显示时长</value>
   </data>
   <data name="O_WindowPosition_TopLeft" xml:space="preserve">
     <value>左上</value>
@@ -157,10 +145,16 @@
     <value>通知服务</value>
   </data>
   <data name="S_Common_NotificationServiceType" xml:space="preserve">
-    <value>通知服务类型</value>
+    <value>通知渠道</value>
   </data>
   <data name="S_Common_NotificationServiceType_D" xml:space="preserve">
-    <value>选择抽取结果的展示方式</value>
+    <value>可同时选择多个渠道，抽取结果会发送到所选渠道</value>
+  </data>
+  <data name="C_NotificationServiceTargets" xml:space="preserve">
+    <value>选择通知渠道</value>
+  </data>
+  <data name="O_NotificationService_Unavailable" xml:space="preserve">
+    <value>不可用：{0}</value>
   </data>
   <data name="S_Common_NotificationServiceFailureFallback" xml:space="preserve">
     <value>当前选择通知服务发送失败后，自动回退浮窗通知</value>
@@ -281,7 +275,7 @@
     <value>动画样式</value>
   </data>
   <data name="S_Fullscreen_AnimationStyle_D" xml:space="preserve">
-    <value>全屏结果页的入场与呈现方式</value>
+    <value>只显示图片时，除直接显示外均使用聚焦放大动画</value>
   </data>
   <data name="O_FullscreenAnimation_Direct" xml:space="preserve">
     <value>直接显示</value>
@@ -293,16 +287,16 @@
     <value>学号排布</value>
   </data>
   <data name="S_Fullscreen_DisplayContent" xml:space="preserve">
-    <value>显示内容</value>
+    <value>结果展示</value>
   </data>
   <data name="S_Fullscreen_DisplayContent_D" xml:space="preserve">
-    <value>选择结果里要展示的部分，序号与名称可单独开关</value>
+    <value>跟随抽取设置或为全屏通知单独选择显示内容</value>
   </data>
   <data name="S_Fullscreen_DisplayContent_Elements" xml:space="preserve">
-    <value>结果元素</value>
+    <value>显示内容</value>
   </data>
   <data name="S_Fullscreen_DisplayContent_Elements_D" xml:space="preserve">
-    <value>勾选序号、名称或头像；头像只显示配过图片的成员</value>
+    <value>至少选择一项，可只显示图片；随机组员仅用于小组抽取</value>
   </data>
   <data name="O_FullscreenContent_Number" xml:space="preserve">
     <value>序号</value>
@@ -332,7 +326,7 @@
     <value>预览</value>
   </data>
   <data name="S_Fullscreen_Preview_D" xml:space="preserve">
-    <value>用示例结果播放一次全屏效果，不写入任何记录</value>
+    <value>用示例查看当前效果，不写入抽取记录</value>
   </data>
   <data name="O_NotificationService_Fullscreen" xml:space="preserve">
     <value>SecRandom 全屏通知</value>
@@ -484,10 +478,10 @@
   <data name="C_TestNotification" xml:space="preserve"><value>显示测试</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>通知测试暂时不可用</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom 测试</value></data>
-  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>测试学生 1</value></data>
-  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>测试学生 2</value></data>
-  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>测试奖品 1</value></data>
-  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>测试奖品 2</value></data>
+  <data name="M_NotificationTestStudent1" xml:space="preserve"><value>示例结果 1</value></data>
+  <data name="M_NotificationTestStudent2" xml:space="preserve"><value>示例结果 2</value></data>
+  <data name="M_NotificationTestPrize1" xml:space="preserve"><value>示例结果 1</value></data>
+  <data name="M_NotificationTestPrize2" xml:space="preserve"><value>示例结果 2</value></data>
 
   <data name="S_FloatingWindow_ThemeBackgroundOpacity" xml:space="preserve"><value>主题背景不透明度</value></data>
   <data name="S_FloatingWindow_ThemeBackgroundOpacity_D" xml:space="preserve"><value>调整主题底色的不透明度，0% 时完全露出桌面</value></data>
@@ -499,4 +493,44 @@
   <data name="S_FloatingWindow_BackgroundGradientAngle_D" xml:space="preserve"><value>0 度从左往右，数值增大顺时针旋转</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity" xml:space="preserve"><value>图片不透明度</value></data>
   <data name="S_FloatingWindow_BackgroundOpacity_D" xml:space="preserve"><value>只对自定义背景图生效</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow" xml:space="preserve"><value>跟随抽取设置</value></data>
+  <data name="S_Fullscreen_DisplayContent_Follow_D" xml:space="preserve"><value>按抽取来源显示内容，关闭后可单独设置全屏通知</value></data>
+  <data name="S_FloatingWindow_DisplayContent" xml:space="preserve"><value>结果展示</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow" xml:space="preserve"><value>跟随抽取设置</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Follow_D" xml:space="preserve"><value>按抽取来源显示内容，关闭后可单独设置悬浮通知</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements" xml:space="preserve"><value>显示内容</value></data>
+  <data name="S_FloatingWindow_DisplayContent_Elements_D" xml:space="preserve"><value>至少选择一项，可只显示图片；随机组员仅用于小组抽取</value></data>
+  <data name="S_Fullscreen_ImageFit" xml:space="preserve"><value>图片填充方式</value></data>
+  <data name="S_Fullscreen_ImageFit_D" xml:space="preserve"><value>完整显示时用同一张图片延展背景，填满屏幕时可能裁剪边缘</value></data>
+  <data name="O_ImageFit_Extend" xml:space="preserve"><value>完整显示</value></data>
+  <data name="O_ImageFit_Cover" xml:space="preserve"><value>填满屏幕</value></data>
+  <data name="O_FullscreenAnimation_Advanced" xml:space="preserve"><value>高级动画</value></data>
+  <data name="S_Fullscreen_AnimationTheme" xml:space="preserve"><value>动画主题</value></data>
+  <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>选择揭晓结果时使用的主题</value></data>
+  <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>动画包</value></data>
+  <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>导入 .sranim 或 .zip 文件，移除时会删除包内所有主题</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>尚未安装动画包，可在线获取或从本地导入</value></data>
+  <data name="M_ThemeSelect" xml:space="preserve"><value>选择已安装的主题</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>请选择已安装的主题，未选择时直接显示结果</value></data>
+  <data name="C_ThemeImport" xml:space="preserve"><value>导入动画包</value></data>
+  <data name="C_ThemeRemove" xml:space="preserve"><value>移除动画包</value></data>
+  <data name="C_ThemeReplace" xml:space="preserve"><value>替换动画包</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>动画包 {0} 包含 {1} 个主题&#10;{2}&#10;&#10;脚本会在本机读取候选和结果的展示文字，并绘制最终画面，请仅安装可信来源的动画包</value></data>
+  <data name="M_ThemeReplace" xml:space="preserve"><value>将替换同一 ID 动画包中的所有主题</value></data>
+  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>移除动画包 {0} 及其所有主题？重新选择主题前将直接显示结果</value></data>
+  <data name="M_ThemeImported" xml:space="preserve"><value>已导入动画包并选中主题</value></data>
+  <data name="M_ThemeRemoved" xml:space="preserve"><value>已移除动画包</value></data>
+  <data name="M_ThemeImportFailed" xml:space="preserve"><value>无法导入动画包，请检查文件格式、大小和写入权限</value></data>
+  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>无法移除动画包，请检查文件权限</value></data>
+  <data name="S_Fullscreen_AnimationMarket" xml:space="preserve"><value>动画包市场</value></data>
+  <data name="S_Fullscreen_AnimationMarket_D" xml:space="preserve"><value>在线获取官方动画包</value></data>
+  <data name="C_ThemeMarket" xml:space="preserve"><value>浏览在线动画包</value></data>
+  <data name="C_ThemeImportLocal" xml:space="preserve"><value>从本地导入</value></data>
+  <data name="C_ThemeGet" xml:space="preserve"><value>获取</value></data>
+  <data name="C_ThemeRefresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="M_ThemeLoading" xml:space="preserve"><value>正在加载…</value></data>
+  <data name="M_ThemeNoCover" xml:space="preserve"><value>暂无预览图</value></data>
+  <data name="M_ThemeInstalled" xml:space="preserve"><value>已安装</value></data>
+  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>无法连接动画包市场，请检查网络后重试</value></data>
+  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>动画包市场访问或校验失败，请更新客户端后重试</value></data>
 </root>

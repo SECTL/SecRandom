@@ -136,7 +136,6 @@ using DefaultNotificationSettingsPage = SecRandom.Views.SettingsPages.Notificati
 using FloatingWindowSettingsPage = SecRandom.Views.SettingsPages.Personalized.FloatingWindowSettingsPage;
 using FloatingWindowButtonsSettingsPage = SecRandom.Views.SettingsPages.Personalized.FloatingWindowButtonsSettingsPage;
 using FullscreenNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.FullscreenNotificationSettingsPage;
-using LotteryNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.LotteryNotificationSettingsPage;
 using NotificationFloatingWindowSettingsPage = SecRandom.Views.SettingsPages.Notification.NotificationFloatingWindowSettingsPage;
 using QuickDrawNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.QuickDrawNotificationSettingsPage;
 using RollCallNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.RollCallNotificationSettingsPage;
@@ -2107,9 +2106,6 @@ public partial class App : Application
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.QuickDraw))
                         services.AddSettingsPage<QuickDrawNotificationSettingsPage>(Langs.Common.Resources
                             .Settings_QuickDrawNotification);
-                    if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
-                        services.AddSettingsPage<LotteryNotificationSettingsPage>(Langs.Common.Resources
-                            .Settings_LotteryNotification);
                     // 内置通知浮窗的窗口设置（位置 / 显示器 / 偏移 / 不透明度）独立成页，紧贴全屏渠道页之上：
                     // 两者都是"结果用什么窗口显示"的设置，而渠道页现在只保留启用、动画与通知服务。
                     services.AddSettingsPage<NotificationFloatingWindowSettingsPage>(
