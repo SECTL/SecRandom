@@ -22,10 +22,10 @@
     <value>概览</value>
   </data>
   <data name="S_Overview_D" xml:space="preserve">
-    <value>查看点名名单、抽奖奖池与随机数抽取的累计统计</value>
+    <value>查看名单和随机数抽取的累计统计</value>
   </data>
-  <data name="C_RollCall" xml:space="preserve">
-    <value>点名</value>
+  <data name="C_Lists" xml:space="preserve">
+    <value>名单</value>
   </data>
   <data name="C_ListCount" xml:space="preserve">
     <value>名单数量</value>
@@ -34,22 +34,13 @@
     <value>累计轮次</value>
   </data>
   <data name="C_TotalDrawnCount" xml:space="preserve">
-    <value>累计点名人次</value>
-  </data>
-  <data name="C_Lottery" xml:space="preserve">
-    <value>抽奖</value>
-  </data>
-  <data name="C_PoolCount" xml:space="preserve">
-    <value>奖池数量</value>
+    <value>累计抽取数</value>
   </data>
   <data name="C_Name" xml:space="preserve">
     <value>名称</value>
   </data>
-  <data name="C_StudentCount" xml:space="preserve">
-    <value>成员数</value>
-  </data>
-  <data name="C_PrizeCount" xml:space="preserve">
-    <value>奖品数</value>
+  <data name="C_EntryCount" xml:space="preserve">
+    <value>条目数</value>
   </data>
   <data name="C_LastDrawn" xml:space="preserve">
     <value>最近抽取</value>
@@ -57,11 +48,8 @@
   <data name="C_HistorySummary" xml:space="preserve">
     <value>历史汇总</value>
   </data>
-  <data name="M_NoRollCallLists" xml:space="preserve">
-    <value>尚未创建成员名单</value>
-  </data>
-  <data name="M_NoLotteryPools" xml:space="preserve">
-    <value>尚未创建奖品池</value>
+  <data name="M_NoLists" xml:space="preserve">
+    <value>尚未创建名单</value>
   </data>
   <data name="M_NoDrawHistory" xml:space="preserve">
     <value>暂无记录</value>

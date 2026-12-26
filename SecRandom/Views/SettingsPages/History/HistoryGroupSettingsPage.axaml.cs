@@ -19,20 +19,19 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Services.Profiles;
-using SecRandom.Helpers;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.HistoryManagement.Resources;
 
 namespace SecRandom.Views.SettingsPages.History;
 
 /// <summary>
-///     点名历史记录组的管理页：顶部工具栏 + 表格展示，新建和改名在模态对话框里完成。
+///     名单历史记录组的管理页：顶部工具栏 + 表格展示，新建和改名在模态对话框里完成。
 ///     页面不出现在侧栏（由历史记录管理页的记录组设置卡跳转进来）。
 /// </summary>
 /// <remarks>
 ///     The table is the whole surface of this feature now: the old inline expander edited one row at a time inside a
 ///     collapsed card, so a group's count, its rename affordance and its delete confirmation were never visible at
-///     the same time. Only roll-call groups are managed here — the lottery side has no creation entry point, which is
-///     why <see cref="HistoryGroupKind.RollCall" /> is the one kind this page touches.
+///     the same time. All catalog operations use the selected store and name, never the active profile.
 ///     <para>
 ///         Creating and renaming both ask one short question — the group's name — so they share a modal
 ///         <see cref="FAContentDialog" /> instead of a drawer: the field validates live against
@@ -45,35 +44,22 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 {
     private IHistoryGroupCatalog? _historyGroupCatalog;
     private HistoryGroupRow? _selectedRow;
-    private string? _selectedClassName;
+    private RosterChoice? _selectedRoster;
+    private bool _refreshingRosters;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 
     public HistoryGroupSettingsPage()
     {
         DataContext = this;
         InitializeComponent();
-        RefreshClassNames();
-        RefreshRows();
+        RefreshRosters();
     }
 
     public ObservableCollection<HistoryGroupRow> Rows { get; } = [];
 
-    /// <summary>记录组随班级档案保存，所以这页必须先选班级；默认落在抽取页正在用的那个班。</summary>
-    public ObservableCollection<string> ClassNames { get; } = [];
+    public bool HasRoster => _selectedRoster is not null;
 
-    public string? SelectedClassName
-    {
-        get => _selectedClassName;
-        set
-        {
-            if (string.Equals(_selectedClassName, value, StringComparison.Ordinal))
-                return;
-
-            _selectedClassName = value;
-            OnPropertyChanged(nameof(SelectedClassName));
-            RefreshRows();
-        }
-    }
+    public string EmptyTitle => HasRoster ? LR.S_HistoryGroups_Empty : Langs.SettingsPages.ListManagement.RollCallList.Resources.C_NoList;
 
     public bool IsEmpty => Rows.Count == 0;
 
@@ -81,8 +67,8 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 
     public string CountText => string.Format(CultureInfo.CurrentCulture, LR.M_HistoryGroups_Count, Rows.Count);
 
-    private static string ActiveClassName =>
-        IAppHost.TryGetService<IProfileService>()?.CurrentStudentList?.Name ?? string.Empty;
+    private static HistoryGroupKind Kind(DrawListKey key) =>
+        key.IsPrize ? HistoryGroupKind.Lottery : HistoryGroupKind.RollCall;
 
     private IHistoryGroupCatalog? HistoryGroupCatalog =>
         _historyGroupCatalog ??= IAppHost.TryGetService<IHistoryGroupCatalog>();
@@ -97,30 +83,45 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
     private void OnAttachedToVisualTree(object? sender, Avalonia.VisualTreeAttachmentEventArgs e)
     {
         // 页面实例由 DI 复用，从别处返回时必须重新读一遍目录，否则删掉的组会留在表格里
-        RefreshClassNames();
-        RefreshRows();
+        RefreshRosters();
     }
 
-    /// <summary>
-    ///     班级下拉只同步差异：清空重填会把 SelectedItem 顶空，用户在刷新/返回本页时就会丢掉刚选的班级。
-    /// </summary>
-    private void RefreshClassNames()
+    private void RefreshRosters()
     {
-        var names = (IAppHost.TryGetService<IProfileCatalogManager>()?.GetStudentListNames() ?? [])
-            .Concat(IAppHost.TryGetService<IHistoryQueryService>()?.GetStudentHistoryNames() ?? [])
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToList();
+        var profiles = IAppHost.TryGetService<IProfileService>();
+        var choices = HistoryRosterChoices.Load(out _);
+        var selection = choices.FirstOrDefault(choice => choice.Key == _selectedRoster?.Key)
+            ?? choices.FirstOrDefault(choice => !choice.Key.IsPrize && choice.Key.Name == profiles?.CurrentStudentList?.Name)
+            ?? choices.FirstOrDefault(choice => choice.Key.IsPrize && choice.Key.Name == profiles?.CurrentPrizeList?.Name)
+            ?? choices.FirstOrDefault();
+        _refreshingRosters = true;
+        try
+        {
+            GroupRoster.ItemsSource = choices;
+            GroupRoster.SelectedItem = selection;
+            GroupRoster.IsEnabled = choices.Count > 0;
+        }
+        finally
+        {
+            _refreshingRosters = false;
+        }
+        SelectRoster(selection);
+    }
 
-        ObservableCollectionSync.Sync(ClassNames, names);
+    private void GroupRoster_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!_refreshingRosters)
+            SelectRoster(GroupRoster.SelectedItem as RosterChoice);
+    }
 
-        var current = SelectedClassName;
-        if (!string.IsNullOrWhiteSpace(current) && names.Contains(current, StringComparer.Ordinal))
-            return;
-
-        var active = ActiveClassName;
-        SelectedClassName = names.Contains(active, StringComparer.Ordinal) ? active : names.FirstOrDefault();
+    private void SelectRoster(RosterChoice? choice)
+    {
+        if (_selectedRoster?.Key != choice?.Key)
+            _selectedRow = null;
+        _selectedRoster = choice;
+        OnPropertyChanged(nameof(HasRoster));
+        OnPropertyChanged(nameof(EmptyTitle));
+        RefreshRows();
     }
 
     /// <summary>Rebuilds the rows from the catalog, keeping the selected group selected when it still exists.</summary>
@@ -130,12 +131,11 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         Rows.Clear();
 
         var catalog = HistoryGroupCatalog;
-        var profileName = SelectedClassName;
-        if (catalog is not null && !string.IsNullOrWhiteSpace(profileName))
+        if (catalog is not null && _selectedRoster is { Key: var key })
         {
             try
             {
-                foreach (var summary in catalog.GetGroupSummaries(HistoryGroupKind.RollCall, profileName))
+                foreach (var summary in catalog.GetGroupSummaries(Kind(key), key.Name))
                     Rows.Add(new HistoryGroupRow(summary.Name, summary.Count));
             }
             catch (Exception exception)
@@ -175,7 +175,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 
     private void NewButton_OnClick(object? sender, RoutedEventArgs e) => _ = ShowEditorDialogAsync(null);
 
-    private void RefreshButton_OnClick(object? sender, RoutedEventArgs e) => RefreshRows();
+    private void RefreshButton_OnClick(object? sender, RoutedEventArgs e) => RefreshRosters();
 
     private void RenameButton_OnClick(object? sender, RoutedEventArgs e)
     {
@@ -205,7 +205,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
     private async Task ShowEditorDialogAsync(HistoryGroupRow? row)
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
+        if (topLevel is null || _selectedRoster is not { } roster)
             return;
 
         var originalName = row?.Name;
@@ -259,6 +259,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
                 Spacing = 8,
                 Children =
                 {
+                    new TextBlock { Text = string.Format(CultureInfo.CurrentCulture, LR.S_HistoryGroups_Scope, roster.Label), TextWrapping = TextWrapping.Wrap },
                     new TextBlock { Text = LR.C_HistoryGroups_Name },
                     nameField,
                     error
@@ -273,7 +274,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         // 空输入只禁用主按钮、不立刻报错，避免对话框一打开就是红字
         void Validate()
         {
-            var valid = TryValidateCandidate(originalName, textBox.Text, out var message);
+            var valid = TryValidateCandidate(roster.Key, originalName, textBox.Text, out var message);
             error.Text = message;
             error.IsVisible = message.Length > 0;
             dialog.IsPrimaryButtonEnabled = valid;
@@ -295,7 +296,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
             return;
 
         var name = HistoryGroupName.Normalize(textBox.Text);
-        if (!TryApplyGroup(originalName, name, out var failure))
+        if (!TryApplyGroup(roster.Key, originalName, name, out var failure))
         {
             this.ShowErrorToast(failure);
             return;
@@ -310,7 +311,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
     ///     Live name check for the dialog: the Core naming rules first, then the catalog's existing names and the
     ///     unchanged-name rule. Returns <c>false</c> without a message while the field is still empty.
     /// </summary>
-    private bool TryValidateCandidate(string? originalName, string? rawName, out string message)
+    private bool TryValidateCandidate(DrawListKey key, string? originalName, string? rawName, out string message)
     {
         message = string.Empty;
 
@@ -325,14 +326,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         }
 
         var catalog = HistoryGroupCatalog;
-        if (catalog is null)
-        {
-            message = LR.S_HistoryGroups_Error_ProfileUnavailable;
-            return false;
-        }
-
-        var profileName = SelectedClassName;
-        if (string.IsNullOrWhiteSpace(profileName))
+        if (catalog is null || _selectedRoster?.Key != key)
         {
             message = LR.S_HistoryGroups_Error_ProfileUnavailable;
             return false;
@@ -344,7 +338,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
             return false;
         }
 
-        var collision = catalog.GetGroupSummaries(HistoryGroupKind.RollCall, profileName).Any(summary =>
+        var collision = catalog.GetGroupSummaries(Kind(key), key.Name).Any(summary =>
             string.Equals(summary.Name, name, StringComparison.Ordinal)
             && !string.Equals(summary.Name, originalName, StringComparison.Ordinal));
         if (collision)
@@ -357,13 +351,12 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
     }
 
     /// <summary>Creates or renames through the catalog; on failure the reason is localized for the toast.</summary>
-    private bool TryApplyGroup(string? originalName, string name, out string failure)
+    internal bool TryApplyGroup(DrawListKey key, string? originalName, string name, out string failure)
     {
         failure = string.Empty;
 
         var catalog = HistoryGroupCatalog;
-        var profileName = SelectedClassName;
-        if (catalog is null || string.IsNullOrWhiteSpace(profileName))
+        if (catalog is null || _selectedRoster?.Key != key)
         {
             failure = LR.S_HistoryGroups_Error_ProfileUnavailable;
             return false;
@@ -373,14 +366,14 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         {
             if (originalName is null)
             {
-                if (catalog.TryCreate(HistoryGroupKind.RollCall, profileName, name, out var createError))
+                if (catalog.TryCreate(Kind(key), key.Name, name, out var createError))
                     return true;
 
                 failure = MapError(createError);
                 return false;
             }
 
-            if (catalog.TryRename(HistoryGroupKind.RollCall, profileName, originalName, name, out var renameError))
+            if (catalog.TryRename(Kind(key), key.Name, originalName, name, out var renameError))
                 return true;
 
             failure = MapError(renameError);
@@ -395,13 +388,13 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 
     private async Task DeleteAsync(HistoryGroupRow row)
     {
-        var content = string.Format(CultureInfo.CurrentCulture, LR.M_HistoryGroups_DeleteContent, row.Name);
+        if (_selectedRoster is not { } roster) return;
+        var content = string.Format(CultureInfo.CurrentCulture, LR.M_HistoryGroups_DeleteContent, row.Name, roster.Label);
         if (!await ConfirmAsync(LR.M_HistoryGroups_DeleteTitle, content, LR.S_HistoryGroups_ConfirmDelete))
             return;
 
         var catalog = HistoryGroupCatalog;
-        var profileName = SelectedClassName;
-        if (catalog is null || string.IsNullOrWhiteSpace(profileName))
+        if (catalog is null || _selectedRoster?.Key != roster.Key)
         {
             this.ShowErrorToast(LR.S_HistoryGroups_Error_ProfileUnavailable);
             return;
@@ -409,7 +402,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 
         try
         {
-            catalog.Delete(HistoryGroupKind.RollCall, profileName, row.Name);
+            catalog.Delete(Kind(roster.Key), roster.Key.Name, row.Name);
         }
         catch (Exception exception)
         {

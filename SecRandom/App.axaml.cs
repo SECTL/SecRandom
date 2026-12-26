@@ -2138,9 +2138,7 @@ public partial class App : Application
                 // 记录组管理的表格页：不出现在侧栏，只由历史记录管理页的记录组卡片跳转进入
                 services.AddSettingsPage<HistoryGroupSettingsPage>(
                     Langs.SettingsPages.HistoryManagement.Resources.S_HistoryGroups_Manage);
-                services.AddSettingsPage<RollCallHistorySettingsPage>(Langs.Common.Resources.Feat_RollCallHistory);
-                if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
-                    services.AddSettingsPage<LotteryHistorySettingsPage>(Langs.Common.Resources.Feat_LotteryHistory);
+                services.AddSettingsPage<HistoryQuerySettingsPage>(Langs.Common.Resources.Feat_RollCallHistory);
 
                 if (!isMobile)
                 {

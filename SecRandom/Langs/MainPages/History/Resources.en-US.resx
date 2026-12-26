@@ -1,12 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>1.3</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title" xml:space="preserve"><value>History</value></data>
-  <data name="Tab_RollCall" xml:space="preserve"><value>Roll-call history</value></data>
-  <data name="Tab_Lottery" xml:space="preserve"><value>Lottery history</value></data>
   <data name="C_SelectClass" xml:space="preserve"><value>Select list</value></data>
   <data name="C_SelectMode" xml:space="preserve"><value>View mode</value></data>
   <data name="C_SelectSubject" xml:space="preserve"><value>View course</value></data>
@@ -18,13 +16,13 @@
   <data name="C_MethodWeight" xml:space="preserve"><value>Fair draw</value></data>
   <data name="H_Name" xml:space="preserve"><value>Name</value></data>
   <data name="H_PrizeName" xml:space="preserve"><value>Name</value></data>
-  <data name="H_TotalCountRollCall" xml:space="preserve"><value>Roll-call count</value></data>
-  <data name="H_TotalCountLottery" xml:space="preserve"><value>Wins</value></data>
-  <data name="H_DrawTime" xml:space="preserve"><value>Roll-call time</value></data>
-  <data name="H_LotteryTime" xml:space="preserve"><value>Lottery time</value></data>
-  <data name="H_DrawMode" xml:space="preserve"><value>Roll-call mode</value></data>
-  <data name="H_DrawNumbers" xml:space="preserve"><value>Roll-call quantity</value></data>
-  <data name="H_LotteryNumbers" xml:space="preserve"><value>Draw count</value></data>
+  <data name="H_TotalCountRollCall" xml:space="preserve"><value>Times drawn</value></data>
+  <data name="H_TotalCountLottery" xml:space="preserve"><value>Times drawn</value></data>
+  <data name="H_DrawTime" xml:space="preserve"><value>Draw time</value></data>
+  <data name="H_LotteryTime" xml:space="preserve"><value>Draw time</value></data>
+  <data name="H_DrawMode" xml:space="preserve"><value>Draw method</value></data>
+  <data name="H_DrawNumbers" xml:space="preserve"><value>Draw size</value></data>
+  <data name="H_LotteryNumbers" xml:space="preserve"><value>Draw size</value></data>
   <data name="H_StudentId" xml:space="preserve"><value>Sequence/ID</value></data>
   <data name="H_Serial" xml:space="preserve"><value>No</value></data>
   <data name="H_Gender" xml:space="preserve"><value>Gender</value></data>
@@ -41,6 +39,6 @@
   <data name="H_ObjectType" xml:space="preserve"><value>Object</value></data>
   <data name="H_MemberCount" xml:space="preserve"><value>Members</value></data>
   <data name="O_ObjectAll" xml:space="preserve"><value>All</value></data>
-  <data name="O_ObjectStudent" xml:space="preserve"><value>Students</value></data>
+  <data name="O_ObjectStudent" xml:space="preserve"><value>Members</value></data>
   <data name="O_ObjectGroup" xml:space="preserve"><value>Groups</value></data>
 </root>

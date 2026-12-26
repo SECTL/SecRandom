@@ -5,6 +5,7 @@ using MiniExcelLibs;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Draw;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.HistoryQuery;
@@ -22,7 +23,6 @@ internal sealed class HistoryExportService(
     private const string BreakCourseMarker = "__break__";
     private const int MaxSheetNameLength = 31;
     private const string DrawTimeFormat = "yyyy-MM-dd HH:mm:ss";
-    private const string WeightFormat = "0.00";
     private const string CsvLineBreak = "\r\n";
 
     private static readonly char[] InvalidSheetNameCharacters = ['\\', '/', '?', '*', '[', ']', ':'];
@@ -72,30 +72,50 @@ internal sealed class HistoryExportService(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(labels);
 
-        // 历史读取与表格生成都是同步 IO，换到线程池执行，避免阻塞调用方（设置页）的 UI 线程。
+        // 保留旧调用方的单存储语义，特别是传入空集合时导出该存储的全部名单。
+        return Task.Run(() =>
+        {
+            var lists = ResolveProfileNames(request).Select(name => new HistoryExportList(
+                new DrawListKey(name, request.Kind == HistoryExportKind.Lottery), name)).ToArray();
+            return Export(output, new HistoryListExportRequest(lists, request.Filter, request.Format, request.Sort),
+                labels, cancellationToken);
+        }, cancellationToken);
+    }
+
+    public Task<HistoryExportResult> ExportAsync(
+        Stream output,
+        HistoryListExportRequest request,
+        HistoryExportLabels labels,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(labels);
         return Task.Run(() => Export(output, request, labels, cancellationToken), cancellationToken);
     }
 
     private HistoryExportResult Export(
         Stream output,
-        HistoryExportRequest request,
+        HistoryListExportRequest request,
         HistoryExportLabels labels,
         CancellationToken cancellationToken)
     {
         var profiles = new List<ProfileExport>();
         var recordCount = 0;
 
-        foreach (var profileName in ResolveProfileNames(request))
+        foreach (var list in request.Lists.DistinctBy(list => list.Key))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(profileName))
+            if (string.IsNullOrWhiteSpace(list.Key.Name))
                 continue;
 
+            var kind = list.Key.IsPrize ? HistoryExportKind.Lottery : HistoryExportKind.RollCall;
+            var profileName = FirstNonBlank(list.Label, list.Key.Name);
             var details = new List<HistoryExportDetail>();
             var summaries = new List<HistoryExportSummary>();
 
-            foreach (var view in BuildProfileViews(request.Kind, profileName))
-                AppendView(details, summaries, view, profileName, request, labels);
+            foreach (var view in BuildProfileViews(kind, list.Key.Name))
+                AppendView(details, summaries, view, profileName, request.Filter, labels);
 
             if (details.Count == 0 && summaries.Count == 0)
                 continue;
@@ -103,7 +123,7 @@ internal sealed class HistoryExportService(
             SortDetails(details, request.Sort);
             SortSummaries(summaries);
 
-            profiles.Add(new ProfileExport(profileName, details, summaries));
+            profiles.Add(new ProfileExport(kind, profileName, details, summaries));
             recordCount += details.Count;
         }
 
@@ -111,22 +131,25 @@ internal sealed class HistoryExportService(
         if (profiles.Count == 0)
             return new HistoryExportResult(0, 0, 0);
 
-        if (profiles.Count == 1)
+        // 文件选择器按所选名单数决定扩展名，不能因某份空名单没有输出就把裸表格写进 .zip。
+        if (request.Lists.Count == 1)
         {
-            WriteProfileFile(output, profiles[0], request, labels);
+            WriteProfileFile(output, profiles[0], request.Format, labels);
             return new HistoryExportResult(1, recordCount, 1);
         }
 
         // 多个名单：一个名单一个文件，统一打包成一个 ZIP。
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
+            HashSet<string> usedNames = new(StringComparer.OrdinalIgnoreCase);
             foreach (var profile in profiles)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var entry = archive.CreateEntry(
-                    BuildEntryName(request, labels, profile.ProfileName),
+                    BuildEntryName(profile, request.Format, labels, usedNames),
                     CompressionLevel.Optimal);
                 using var entryStream = entry.Open();
-                WriteProfileFile(entryStream, profile, request, labels);
+                WriteProfileFile(entryStream, profile, request.Format, labels);
             }
         }
 
@@ -141,10 +164,10 @@ internal sealed class HistoryExportService(
         List<HistoryExportSummary> summaries,
         ProfileRecordView view,
         string profileName,
-        HistoryExportRequest request,
+        HistoryExportFilter filter,
         HistoryExportLabels labels)
     {
-        var items = view.Items.Where(item => MatchesFilter(item, request.Filter)).ToList();
+        var items = view.Items.Where(item => MatchesFilter(item, filter)).ToList();
 
         foreach (var item in items)
             details.Add(BuildDetail(profileName, view, item, labels));
@@ -293,7 +316,7 @@ internal sealed class HistoryExportService(
             // 默认组是空串，原样输出成空单元格（不翻译成「默认组」）。
             item.HistoryGroup ?? string.Empty,
             item.DrawMethod == (int)DrawType.Fair
-                ? item.Weight.ToString(WeightFormat, CultureInfo.InvariantCulture)
+                ? HistoryWeightFormatter.Format(item.Weight, CultureInfo.InvariantCulture)
                 : string.Empty);
     }
 
@@ -318,7 +341,7 @@ internal sealed class HistoryExportService(
             identity.Group,
             items.Count,
             latest?.DrawTime,
-            latestFair is null ? string.Empty : latestFair.Weight.ToString(WeightFormat, CultureInfo.InvariantCulture));
+            HistoryWeightFormatter.Format(latestFair?.Weight, CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -401,20 +424,25 @@ internal sealed class HistoryExportService(
     }
 
     private static string BuildEntryName(
-        HistoryExportRequest request,
+        ProfileExport profile,
+        HistoryExportFormat format,
         HistoryExportLabels labels,
-        string profileName)
+        HashSet<string> usedNames)
     {
-        var kindName = request.Kind == HistoryExportKind.RollCall ? labels.RollCallFileName : labels.LotteryFileName;
-        var extension = request.Format == HistoryExportFormat.Csv ? "csv" : "xlsx";
-        return $"{SanitizeFileName(kindName)}-{SanitizeFileName(profileName)}.{extension}";
+        var kindName = profile.Kind == HistoryExportKind.RollCall ? labels.RollCallFileName : labels.LotteryFileName;
+        var extension = format == HistoryExportFormat.Csv ? "csv" : "xlsx";
+        var stem = $"{SanitizeFileName(kindName)}-{SanitizeFileName(profile.ProfileName)}";
+        var candidate = $"{stem}.{extension}";
+        for (var suffix = 2; !usedNames.Add(candidate); suffix++)
+            candidate = $"{stem} ({suffix}).{extension}";
+        return candidate;
     }
 
     private static string SanitizeFileName(string name)
     {
         var builder = new StringBuilder(name.Length);
         foreach (var character in name)
-            builder.Append(Path.GetInvalidFileNameChars().Contains(character) ? '_' : character);
+            builder.Append(character is '/' or '\\' || Path.GetInvalidFileNameChars().Contains(character) ? '_' : character);
 
         var sanitized = builder.ToString().Trim();
         return string.IsNullOrWhiteSpace(sanitized) ? "history" : sanitized;
@@ -423,20 +451,20 @@ internal sealed class HistoryExportService(
     private static void WriteProfileFile(
         Stream output,
         ProfileExport profile,
-        HistoryExportRequest request,
+        HistoryExportFormat format,
         HistoryExportLabels labels)
     {
-        var detailRows = profile.Details.Select(entry => entry.ToRow(request.Kind, labels)).ToList();
-        var summaryRows = profile.Summaries.Select(entry => entry.ToRow(request.Kind, labels)).ToList();
+        var detailRows = profile.Details.Select(entry => entry.ToRow(profile.Kind, labels)).ToList();
+        var summaryRows = profile.Summaries.Select(entry => entry.ToRow(profile.Kind, labels)).ToList();
 
-        if (request.Format == HistoryExportFormat.Csv)
+        if (format == HistoryExportFormat.Csv)
         {
             // CSV 没有工作表概念，只承载抽取明细；汇总表与每人一张表只存在于 XLSX。
             WriteCsv(output, detailRows);
             return;
         }
 
-        var (recordsSheet, summarySheet) = ResolveSheetNames(request.Kind, labels);
+        var (recordsSheet, summarySheet) = ResolveSheetNames(profile.Kind, labels);
         var sheets = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             [recordsSheet] = detailRows,
@@ -456,7 +484,7 @@ internal sealed class HistoryExportService(
                 continue;
 
             sheets[BuildUniqueSheetName(BuildRecordSheetName(summary), usedSheetNames)] =
-                rows.Select(entry => entry.ToRow(request.Kind, labels)).ToList();
+                rows.Select(entry => entry.ToRow(profile.Kind, labels)).ToList();
         }
 
         WriteXlsx(output, sheets);
@@ -557,6 +585,7 @@ internal sealed class HistoryExportService(
     private static string EscapeCsv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
 
     private sealed record ProfileExport(
+        HistoryExportKind Kind,
         string ProfileName,
         List<HistoryExportDetail> Details,
         List<HistoryExportSummary> Summaries);

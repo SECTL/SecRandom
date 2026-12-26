@@ -59,7 +59,7 @@ public sealed class HistoryGroupLocalizationTests
         ]),
         (["SettingsPages", "Picking"],
         [
-            // 三个抽取页的「默认记录组」行：点名/抽奖是选择器的初始值，闪抽是唯一的选择器。
+            // 统一抽取和闪抽共用记录组，旧资源键保留给兼容页。
             "S_RollCallHistoryGroup",
             "S_RollCallHistoryGroup_D",
             "S_LotteryHistoryGroup",
@@ -70,8 +70,7 @@ public sealed class HistoryGroupLocalizationTests
         ]),
         (["SettingsPages", "More"],
         [
-            "C_RollCallHistoryGroupSelector",
-            "C_LotteryHistoryGroupSelector"
+            "C_RollCallHistoryGroupSelector"
         ]),
         (["MainPages", "RollCall"],
         [

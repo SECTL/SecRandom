@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -7,31 +6,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Stats;
-using SecRandom.Shared.Models.Profile;
+using SecRandom.Views.SettingsPages.ListManagement;
 using Resources = SecRandom.Langs.SettingsPages.Home.Resources;
 
 namespace SecRandom.ViewModels.SettingsPages;
 
 public sealed partial class HomeSettingsPageViewModel : ViewModelBase
 {
-    [ObservableProperty] private int _rollCallListCount;
-    [ObservableProperty] private int _rollCallTotalRounds;
-    [ObservableProperty] private int _rollCallTotalDrawnCount;
-    [ObservableProperty] private int _lotteryPoolCount;
-    [ObservableProperty] private int _lotteryTotalRounds;
-    [ObservableProperty] private int _lotteryTotalDrawnCount;
-    [ObservableProperty] private bool _hasRollCallLists;
-    [ObservableProperty] private bool _hasLotteryPools;
+    [ObservableProperty] private long _totalRounds;
+    [ObservableProperty] private long _totalDrawnCount;
     [ObservableProperty] private int _randomNumberTotalRounds;
     [ObservableProperty] private string _randomNumberLastDraw = Resources.M_NoDrawHistory;
     [ObservableProperty] private bool _hasRandomNumberRecords;
 
-    public bool HasNoRollCallLists => !HasRollCallLists;
-    public bool HasNoLotteryPools => !HasLotteryPools;
     public bool HasNoRandomNumberRecords => !HasRandomNumberRecords;
 
-    partial void OnHasRollCallListsChanged(bool value) => OnPropertyChanged(nameof(HasNoRollCallLists));
-    partial void OnHasLotteryPoolsChanged(bool value) => OnPropertyChanged(nameof(HasNoLotteryPools));
     partial void OnHasRandomNumberRecordsChanged(bool value) => OnPropertyChanged(nameof(HasNoRandomNumberRecords));
 
     private readonly IProfileCatalogManager _catalogManager;
@@ -49,78 +38,42 @@ public sealed partial class HomeSettingsPageViewModel : ViewModelBase
         _randomNumberStatistics = randomNumberStatistics;
     }
 
-    public ObservableCollection<HomeProfileCard> RollCallLists { get; } = [];
-    public ObservableCollection<HomeProfileCard> LotteryPools { get; } = [];
+    public ObservableCollection<HomeProfileCard> Lists { get; } = [];
+    public bool HasLists => Lists.Count > 0;
     public ObservableCollection<RandomNumberRangeRow> RandomNumberRanges { get; } = [];
 
     public void Refresh()
     {
-        RefreshRollCallLists();
-        RefreshLotteryPools();
+        RefreshLists();
         RefreshRandomNumbers();
     }
 
-    private void RefreshRollCallLists()
+    private void RefreshLists()
     {
-        var overview = _overviewStatistics.Load().RollCall;
-        var cards = _catalogManager.GetStudentListNames()
-            .Select(name =>
-            {
-                var list = _catalogManager.LoadStudentList(name);
-                overview.TryGetValue(name, out var statistics);
-                return new HomeProfileCard(
-                    name,
-                    list?.Students.Count(student => student.IsCandidate) ?? 0,
-                    statistics?.TotalRounds ?? 0,
-                    statistics?.TotalDrawnCount ?? 0,
-                    FormatLastDrawnTime(statistics?.LastDrawAt is { } lastDraw ? [lastDraw] : []));
-            })
-            .ToList();
+        var overview = _overviewStatistics.Load();
+        Lists.Clear();
+        foreach (var choice in RosterChoice.Load(_catalogManager, true))
+        {
+            var key = choice.Key;
+            var count = key.IsPrize
+                ? _catalogManager.LoadPrizeList(key.Name)?.Prizes.Count(item => item.IsCandidate)
+                : _catalogManager.LoadStudentList(key.Name)?.Students.Count(item => item.IsCandidate);
+            var store = key.IsPrize ? overview.Lottery : overview.RollCall;
+            store.TryGetValue(key.Name, out var statistics);
+            Lists.Add(new HomeProfileCard(choice, count ?? 0, statistics?.TotalRounds ?? 0,
+                statistics?.TotalDrawnCount ?? 0, FormatLastDrawnTime(statistics?.LastDrawAt)));
+        }
 
-        RollCallLists.Clear();
-        foreach (var card in cards)
-            RollCallLists.Add(card);
-
-        RollCallListCount = cards.Count;
-        RollCallTotalRounds = cards.Sum(card => card.TotalRounds);
-        RollCallTotalDrawnCount = cards.Sum(card => card.TotalDrawnCount);
-        HasRollCallLists = cards.Count > 0;
-    }
-
-    private void RefreshLotteryPools()
-    {
-        var overview = _overviewStatistics.Load().Lottery;
-        var cards = _catalogManager.GetPrizeListNames()
-            .Select(name =>
-            {
-                var list = _catalogManager.LoadPrizeList(name);
-                overview.TryGetValue(name, out var statistics);
-                return new HomeProfileCard(
-                    name,
-                    list?.Prizes.Count(prize => prize.IsCandidate) ?? 0,
-                    statistics?.TotalRounds ?? 0,
-                    statistics?.TotalDrawnCount ?? 0,
-                    FormatLastDrawnTime(statistics?.LastDrawAt is { } lastDraw ? [lastDraw] : []));
-            })
-            .ToList();
-
-        LotteryPools.Clear();
-        foreach (var card in cards)
-            LotteryPools.Add(card);
-
-        LotteryPoolCount = cards.Count;
-        LotteryTotalRounds = cards.Sum(card => card.TotalRounds);
-        LotteryTotalDrawnCount = cards.Sum(card => card.TotalDrawnCount);
-        HasLotteryPools = cards.Count > 0;
+        TotalRounds = Lists.Sum(card => (long)card.TotalRounds);
+        TotalDrawnCount = Lists.Sum(card => (long)card.TotalDrawnCount);
+        OnPropertyChanged(nameof(HasLists));
     }
 
     private void RefreshRandomNumbers()
     {
         var snapshot = _randomNumberStatistics.Load();
         RandomNumberTotalRounds = snapshot.TotalRounds;
-        RandomNumberLastDraw = snapshot.LastDrawAt is { } lastDraw
-            ? FormatLastDrawnTime([lastDraw])
-            : Resources.M_NoDrawHistory;
+        RandomNumberLastDraw = FormatLastDrawnTime(snapshot.LastDrawAt);
 
         RandomNumberRanges.Clear();
         foreach (var range in snapshot.Ranges)
@@ -128,18 +81,15 @@ public sealed partial class HomeSettingsPageViewModel : ViewModelBase
             RandomNumberRanges.Add(new RandomNumberRangeRow(
                 $"{range.RangeStart} - {range.RangeEnd}",
                 range.DrawCount,
-                range.LastDrawAt is { } rangeLastDraw
-                    ? FormatLastDrawnTime([rangeLastDraw])
-                    : Resources.M_NoDrawHistory));
+                FormatLastDrawnTime(range.LastDrawAt)));
         }
 
         HasRandomNumberRecords = RandomNumberRanges.Count > 0;
     }
 
-    private static string FormatLastDrawnTime(IEnumerable<DateTime> times)
+    private static string FormatLastDrawnTime(DateTime? time)
     {
-        var lastDrawnTime = times.DefaultIfEmpty(DateTime.MinValue).Max();
-        if (lastDrawnTime == DateTime.MinValue)
+        if (time is not { } lastDrawnTime || lastDrawnTime == DateTime.MinValue)
             return Resources.M_NoDrawHistory;
 
         var elapsed = DateTime.Now - lastDrawnTime;
@@ -157,7 +107,7 @@ public sealed partial class HomeSettingsPageViewModel : ViewModelBase
 }
 
 public record HomeProfileCard(
-    string Name,
+    RosterChoice List,
     int RecordCount,
     int TotalRounds,
     int TotalDrawnCount,

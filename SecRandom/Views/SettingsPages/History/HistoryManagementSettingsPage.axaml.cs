@@ -1,21 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Controls;
+using SecRandom.Services.Security;
+using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
-using SecRandom.Core.Controls;
-using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.HistoryManagement.Resources;
 
 namespace SecRandom.Views.SettingsPages.History;
@@ -37,6 +38,8 @@ public partial class HistoryManagementSettingsPage : UserControl
         InitializeComponent();
         InitializeExportOptions();
         RefreshCombos();
+        Unloaded += (_, _) => SubscribeToSelection(false);
+        Loaded += (_, _) => SubscribeToSelection(true);
     }
 
     /// <summary>
@@ -47,25 +50,19 @@ public partial class HistoryManagementSettingsPage : UserControl
 
     private void RefreshCombos()
     {
-        var historyQueryService = IAppHost.GetService<IHistoryQueryService>();
-        PopulateCombo(RollCallClassCombo, historyQueryService.GetStudentHistoryNames());
-        PopulateCombo(LotteryPoolCombo, historyQueryService.GetPrizeHistoryNames());
+        // 名单删除时可以保留历史；先统一消歧，再筛出可清除的条目，两处显示相同的标签。
+        var choices = HistoryRosterChoices.Load(out var histories);
+        var previous = (ClearProfile.SelectedItem as RosterChoice)?.Key;
+        var clearable = choices.Where(choice => histories.Contains(choice.Key)).ToArray();
+        ClearProfile.ItemsSource = clearable;
+        ClearProfile.SelectedItem = clearable.FirstOrDefault(choice => choice.Key == previous) ?? clearable.FirstOrDefault();
 
-        var exportService = IAppHost.GetService<IHistoryExportService>();
-        PopulateExportProfiles(ExportRollCallProfiles, exportService.GetProfileNames(HistoryExportKind.RollCall));
-        PopulateExportProfiles(ExportLotteryProfiles, exportService.GetProfileNames(HistoryExportKind.Lottery));
-        ReloadExportOptions(HistoryExportKind.RollCall);
-        ReloadExportOptions(HistoryExportKind.Lottery);
-    }
-
-    private static void PopulateCombo(ComboBox combo, IReadOnlyList<string> names)
-    {
-        combo.Items.Clear();
-        foreach (var name in names)
-            combo.Items.Add(name);
-
-        if (combo.Items.Count > 0)
-            combo.SelectedIndex = 0;
+        var selected = ExportProfiles.ItemsSource is null ? null : GetSelectedLists().Select(list => list.Key).ToHashSet();
+        SubscribeToSelection(false);
+        ExportProfiles.ItemsSource = choices;
+        ExportProfiles.SelectedItems = new AvaloniaList<object>(choices.Where(choice => selected?.Contains(choice.Key) ?? true));
+        SubscribeToSelection(true);
+        ReloadExportOptions();
     }
 
     // ============ 导出选项 ============
@@ -90,14 +87,9 @@ public partial class HistoryManagementSettingsPage : UserControl
             new(FormatCsv, LR.O_FormatCsv)
         };
 
-        foreach (var combo in new[] { ExportRollCallRange, ExportLotteryRange })
-            PopulateOptionCombo(combo, ranges);
-
-        foreach (var combo in new[] { ExportRollCallSort, ExportLotterySort })
-            PopulateOptionCombo(combo, sorts);
-
-        foreach (var combo in new[] { ExportRollCallFormat, ExportLotteryFormat })
-            PopulateOptionCombo(combo, formats);
+        PopulateOptionCombo(ExportRollCallRange, ranges);
+        PopulateOptionCombo(ExportSort, sorts);
+        PopulateOptionCombo(ExportRollCallFormat, formats);
     }
 
     private static void PopulateOptionCombo(ComboBox combo, IReadOnlyList<ExportOption> options)
@@ -107,89 +99,45 @@ public partial class HistoryManagementSettingsPage : UserControl
     }
 
     /// <summary>
-    ///     名单勾选变化后重建查看对象与课程下拉。MultiComboBox 直接改写绑定集合，
+    ///     名单勾选变化后重建课程下拉。MultiComboBox 直接改写绑定集合，
     ///     所以先退订再换集合，避免一次勾选触发多次重建。
     /// </summary>
-    private void PopulateExportProfiles(MultiComboBox combo, IReadOnlyList<string> names)
+    private void SubscribeToSelection(bool subscribe)
     {
-        if (combo.SelectedItems is INotifyCollectionChanged previous)
-            previous.CollectionChanged -= ExportProfiles_OnChanged;
-
-        var options = names.Select(name => (object)new ExportOption(name, name)).ToList();
-        combo.ItemsSource = options;
-
-        var selected = new AvaloniaList<object>(options);
-        combo.SelectedItems = selected;
-        selected.CollectionChanged += ExportProfiles_OnChanged;
+        if (ExportProfiles.SelectedItems is not INotifyCollectionChanged selected) return;
+        selected.CollectionChanged -= ExportProfiles_OnChanged;
+        if (subscribe) selected.CollectionChanged += ExportProfiles_OnChanged;
     }
 
-    private void ExportProfiles_OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void ExportProfiles_OnChanged(object? sender, NotifyCollectionChangedEventArgs e) => ReloadExportOptions();
+
+    private void ReloadExportOptions()
     {
-        if (ReferenceEquals(sender, ExportRollCallProfiles.SelectedItems))
-            ReloadExportOptions(HistoryExportKind.RollCall);
-        else if (ReferenceEquals(sender, ExportLotteryProfiles.SelectedItems))
-            ReloadExportOptions(HistoryExportKind.Lottery);
-    }
-
-    private void ReloadExportOptions(HistoryExportKind kind)
-    {
-        var controls = ResolveExportControls(kind);
-        var profileNames = GetSelectedProfileNames(controls.Profiles);
-
-        if (controls.Subject is null || controls.SubjectRow is null)
-            return;
-
+        var selected = GetSelectedKey(ExportSubject);
+        var service = IAppHost.GetService<IHistoryExportService>();
         var subjects = new List<ExportOption> { new(string.Empty, LR.O_AllSubjects) };
-        subjects.AddRange(IAppHost.GetService<IHistoryExportService>()
-            .GetSubjectOptions(kind, profileNames)
+        // 旧查询 API 的空名单表示该存储的全部名单，因此只能传入非空分组。
+        subjects.AddRange(GetSelectedLists()
+            .GroupBy(list => list.Key.IsPrize ? HistoryExportKind.Lottery : HistoryExportKind.RollCall)
+            .SelectMany(group => service.GetSubjectOptions(group.Key, group.Select(list => list.Key.Name).ToArray()))
+            .Distinct(StringComparer.Ordinal).OrderBy(subject => subject, StringComparer.CurrentCulture)
             .Select(subject => new ExportOption(subject, FormatSubject(subject))));
 
-        controls.Subject.ItemsSource = subjects;
-        controls.Subject.SelectedIndex = 0;
-        // 名单里没有任何课程记录时不显示这一行。
-        controls.SubjectRow.IsVisible = subjects.Count > 1;
+        ExportSubject.ItemsSource = subjects;
+        ExportSubject.SelectedItem = subjects.FirstOrDefault(option => option.Key == selected) ?? subjects[0];
+        ExportSubjectRow.IsVisible = subjects.Count > 1;
     }
 
-    private ExportControls ResolveExportControls(HistoryExportKind kind) => kind == HistoryExportKind.RollCall
-        ? new ExportControls(
-            ExportRollCallProfiles,
-            ExportRollCallSubject,
-            ExportRollCallSubjectRow,
-            ExportRollCallRange,
-            ExportRollCallFromRow,
-            ExportRollCallToRow,
-            ExportRollCallFrom,
-            ExportRollCallTo,
-            ExportRollCallSort,
-            ExportRollCallFormat)
-        : new ExportControls(
-            ExportLotteryProfiles,
-            null,
-            null,
-            ExportLotteryRange,
-            ExportLotteryFromRow,
-            ExportLotteryToRow,
-            ExportLotteryFrom,
-            ExportLotteryTo,
-            ExportLotterySort,
-            ExportLotteryFormat);
-
-    private void ExportRollCallRange_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
-        UpdateCustomRangeVisibility(HistoryExportKind.RollCall);
-
-    private void ExportLotteryRange_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
-        UpdateCustomRangeVisibility(HistoryExportKind.Lottery);
-
-    private void UpdateCustomRangeVisibility(HistoryExportKind kind)
+    private void ExportRange_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        var controls = ResolveExportControls(kind);
-        var isCustom = GetSelectedKey(controls.Range) == RangeCustom;
-        controls.FromRow.IsVisible = isCustom;
-        controls.ToRow.IsVisible = isCustom;
+        var isCustom = GetSelectedKey(ExportRollCallRange) == RangeCustom;
+        ExportFromRow.IsVisible = isCustom;
+        ExportToRow.IsVisible = isCustom;
     }
 
-    private static IReadOnlyList<string> GetSelectedProfileNames(MultiComboBox combo) =>
-        combo.SelectedItems?.OfType<ExportOption>().Select(option => option.Key).ToArray() ?? [];
+    private IReadOnlyList<HistoryExportList> GetSelectedLists() =>
+        ExportProfiles.SelectedItems?.OfType<RosterChoice>()
+            .Select(choice => new HistoryExportList(choice.Key, choice.Label)).ToArray() ?? [];
 
     private static string GetSelectedKey(ComboBox combo) =>
         (combo.SelectedItem as ExportOption)?.Key ?? string.Empty;
@@ -199,47 +147,36 @@ public partial class HistoryManagementSettingsPage : UserControl
 
     // ============ 导出 ============
 
-    private async void ExportRollCallHistory_OnClick(object? sender, RoutedEventArgs e)
+    private async void ExportHistory_OnClick(object? sender, RoutedEventArgs e)
     {
-        await ExportHistoryAsync(HistoryExportKind.RollCall);
-    }
-
-    private async void ExportLotteryHistory_OnClick(object? sender, RoutedEventArgs e)
-    {
-        await ExportHistoryAsync(HistoryExportKind.Lottery);
-    }
-
-    private async System.Threading.Tasks.Task ExportHistoryAsync(HistoryExportKind kind)
-    {
-        var controls = ResolveExportControls(kind);
-        var profileNames = GetSelectedProfileNames(controls.Profiles);
-        if (profileNames.Count == 0)
+        var lists = GetSelectedLists();
+        if (lists.Count == 0)
         {
             this.ShowWarningToast(LR.M_SelectExportProfiles);
             return;
         }
 
-        if (!TryBuildTimeRange(controls, out var from, out var to))
+        if (!TryBuildTimeRange(out var from, out var to))
         {
             this.ShowWarningToast(LR.M_ExportInvalidRange);
             return;
         }
 
-        var format = GetSelectedKey(controls.Format) == FormatCsv
+        var format = GetSelectedKey(ExportRollCallFormat) == FormatCsv
             ? HistoryExportFormat.Csv
             : HistoryExportFormat.Xlsx;
-        var sort = GetSelectedKey(controls.Sort) == SortAscending
+        var sort = GetSelectedKey(ExportSort) == SortAscending
             ? HistoryExportSort.TimeAscending
             : HistoryExportSort.TimeDescending;
 
-        var subject = controls.Subject is null ? string.Empty : GetSelectedKey(controls.Subject);
+        var subject = GetSelectedKey(ExportSubject);
         var filter = new HistoryExportFilter(
             string.IsNullOrWhiteSpace(subject) ? null : subject,
             from,
             to);
 
         // 单个名单直接给一个文件，多个名单按约定打包成 ZIP。
-        var multiple = profileNames.Count > 1;
+        var multiple = lists.Count > 1;
         var extension = multiple ? "zip" : format == HistoryExportFormat.Csv ? "csv" : "xlsx";
 
         var topLevel = TopLevel.GetTopLevel(this);
@@ -249,7 +186,7 @@ public partial class HistoryManagementSettingsPage : UserControl
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = LR.C_Export,
-            SuggestedFileName = BuildSuggestedFileName(kind, profileNames, extension),
+            SuggestedFileName = BuildSuggestedFileName(lists, extension),
             DefaultExtension = extension,
             FileTypeChoices = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = [$"*.{extension}"] }]
         });
@@ -266,7 +203,7 @@ public partial class HistoryManagementSettingsPage : UserControl
             {
                 result = await IAppHost.GetService<IHistoryExportService>().ExportAsync(
                     output,
-                    new HistoryExportRequest(kind, profileNames, filter, format, sort),
+                    new HistoryListExportRequest(lists, filter, format, sort),
                     BuildExportLabels());
             }
 
@@ -301,12 +238,12 @@ public partial class HistoryManagementSettingsPage : UserControl
         }
     }
 
-    private static bool TryBuildTimeRange(ExportControls controls, out DateTime? from, out DateTime? to)
+    private bool TryBuildTimeRange(out DateTime? from, out DateTime? to)
     {
         from = null;
         to = null;
 
-        switch (GetSelectedKey(controls.Range))
+        switch (GetSelectedKey(ExportRollCallRange))
         {
             case RangeLast7Days:
                 from = DateTime.Now.Date.AddDays(-6);
@@ -315,13 +252,13 @@ public partial class HistoryManagementSettingsPage : UserControl
                 from = DateTime.Now.Date.AddDays(-29);
                 return true;
             case RangeCustom:
-                var start = controls.From.SelectedDate?.Date;
-                var end = controls.To.SelectedDate?.Date;
+                var start = ExportFrom.SelectedDate?.Date;
+                var end = ExportTo.SelectedDate?.Date;
                 if (start is null || end is null || start > end)
                     return false;
 
                 from = start;
-                to = end.Value.AddDays(1).AddSeconds(-1);
+                to = end.Value.AddDays(1).AddTicks(-1);
                 return true;
             default:
                 return true;
@@ -329,13 +266,11 @@ public partial class HistoryManagementSettingsPage : UserControl
     }
 
     private static string BuildSuggestedFileName(
-        HistoryExportKind kind,
-        IReadOnlyList<string> profileNames,
+        IReadOnlyList<HistoryExportList> lists,
         string extension)
     {
-        var kindName = kind == HistoryExportKind.RollCall ? LR.C_ExportRollCallName : LR.C_ExportLotteryName;
-        var scope = profileNames.Count == 1 ? $"-{profileNames[0]}" : string.Empty;
-        var name = $"SecRandom-{kindName}{scope}-{DateTime.Now:yyyyMMdd-HHmmss}";
+        var scope = lists.Count == 1 ? $"-{lists[0].Label}" : string.Empty;
+        var name = $"SecRandom-{LR.C_ExportRollCallName}{scope}-{DateTime.Now:yyyyMMdd-HHmmss}";
         foreach (var invalid in Path.GetInvalidFileNameChars())
             name = name.Replace(invalid, '_');
 
@@ -352,12 +287,12 @@ public partial class HistoryManagementSettingsPage : UserControl
             File.Delete(localPath);
     }
 
-    private static HistoryExportLabels BuildExportLabels() => new()
+    internal static HistoryExportLabels BuildExportLabels() => new()
     {
         RollCallProfileName = LR.E_ProfileRollCall,
-        LotteryProfileName = LR.E_ProfileLottery,
+        LotteryProfileName = LR.E_ProfileRollCall,
         RollCallFileName = LR.C_ExportRollCallName,
-        LotteryFileName = LR.C_ExportLotteryName,
+        LotteryFileName = LR.C_ExportRollCallName,
         DrawTime = LR.E_DrawTime,
         RecordNumber = LR.E_RecordNumber,
         RecordName = LR.E_RecordName,
@@ -379,28 +314,34 @@ public partial class HistoryManagementSettingsPage : UserControl
         BreakSubject = LR.E_BreakSubject,
         RollCallRecordsSheet = LR.E_SheetRollCallRecords,
         RollCallSummarySheet = LR.E_SheetRollCallSummary,
-        LotteryRecordsSheet = LR.E_SheetLotteryRecords,
-        LotterySummarySheet = LR.E_SheetLotterySummary
+        LotteryRecordsSheet = LR.E_SheetRollCallRecords,
+        LotterySummarySheet = LR.E_SheetRollCallSummary
     };
 
     // ============ 清除历史记录 ============
 
-    private async void ClearRollCallHistory_OnClick(object? sender, RoutedEventArgs e)
+    private async void ClearHistory_OnClick(object? sender, RoutedEventArgs e)
     {
-        var name = RollCallClassCombo.SelectedItem as string;
-        if (string.IsNullOrWhiteSpace(name))
+        if (ClearProfile.SelectedItem is not RosterChoice choice)
         {
             this.ShowWarningToast(LR.M_SelectFirst);
             return;
         }
 
-        if (!await ConfirmClearAsync(name)) return;
-
         try
         {
-            IAppHost.GetService<IProfileCatalogManager>().ClearStudentHistory(name);
+            if (!await ConfirmClearAsync(choice)) return;
+            if (!await IAppHost.GetService<ISecurityService>().AuthorizeAsync(SecurityOperation.ClearHistory,
+                    () => System.Threading.Tasks.Task.CompletedTask)) return;
+            var catalog = IAppHost.GetService<IProfileCatalogManager>();
+            var cleared = choice.Key.IsPrize
+                ? catalog.ClearPrizeHistory(choice.Key.Name)
+                : catalog.ClearStudentHistory(choice.Key.Name);
             RefreshCombos();
-            this.ShowSuccessToast(string.Format(LR.M_ClearSuccess, name));
+            if (cleared)
+                this.ShowSuccessToast(string.Format(LR.M_ClearSuccess, choice.Label));
+            else
+                this.ShowWarningToast(LR.M_ClearUnavailable);
         }
         catch (Exception ex)
         {
@@ -408,35 +349,49 @@ public partial class HistoryManagementSettingsPage : UserControl
         }
     }
 
-    private async void ClearLotteryHistory_OnClick(object? sender, RoutedEventArgs e)
+    private async System.Threading.Tasks.Task<bool> ConfirmClearAsync(RosterChoice choice)
     {
-        var name = LotteryPoolCombo.SelectedItem as string;
-        if (string.IsNullOrWhiteSpace(name))
+        var historyQueryService = IAppHost.GetService<IHistoryQueryService>();
+        string rounds;
+        string recordCount;
+        if (!choice.Key.IsPrize)
         {
-            this.ShowWarningToast(LR.M_SelectFirst);
-            return;
+            var history = historyQueryService.LoadStudentHistory(choice.Key.Name);
+            rounds = history?.TotalRounds.ToString() ?? "—";
+            recordCount = history is null
+                ? "—"
+                : history.Students.Values.Sum(record => (long)(record?.Histories?.Count ?? 0))
+                    .ToString("N0");
         }
-
-        if (!await ConfirmClearAsync(name)) return;
-
-        try
+        else
         {
-            IAppHost.GetService<IProfileCatalogManager>().ClearPrizeHistory(name);
-            RefreshCombos();
-            this.ShowSuccessToast(string.Format(LR.M_ClearSuccess, name));
+            var history = historyQueryService.LoadPrizeHistory(choice.Key.Name);
+            rounds = history?.TotalRounds.ToString() ?? "—";
+            recordCount = history is null
+                ? "—"
+                : history.Prizes.Values.Sum(record => (long)(record?.Histories?.Count ?? 0))
+                    .ToString("N0");
         }
-        catch (Exception ex)
-        {
-            this.ShowErrorToast(string.Format(LR.M_ClearFailed, ex.Message));
-        }
-    }
-
-    private async System.Threading.Tasks.Task<bool> ConfirmClearAsync(string name)
-    {
+        var request = new DestructiveActionConfirmRequest(
+            LR.S_ClearHistory_RollCall,
+            choice.Label,
+            [
+                new DestructiveActionMetric(LR.M_ClearConfirm_MetricRounds, rounds),
+                new DestructiveActionMetric(LR.M_ClearConfirm_MetricRecords, recordCount)
+            ],
+            LR.M_ClearConfirm_ImpactTitle,
+            LR.M_ClearConfirm_RollCallImpact,
+            LR.M_ClearConfirm_Irreversible,
+            LR.M_ClearConfirm_Advice);
         var result = await new FAContentDialog
         {
             Title = LR.M_ClearConfirm_Title,
-            Content = string.Format(LR.M_ClearConfirm_Content, name),
+            Content = new ScrollViewer
+            {
+                MaxHeight = 540,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new DestructiveActionConfirmView(request)
+            },
             PrimaryButtonText = LR.C_Clear,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Close
@@ -453,15 +408,4 @@ public partial class HistoryManagementSettingsPage : UserControl
         public override string ToString() => DisplayName;
     }
 
-    private sealed record ExportControls(
-        MultiComboBox Profiles,
-        ComboBox? Subject,
-        FASettingsExpanderItem? SubjectRow,
-        ComboBox Range,
-        FASettingsExpanderItem FromRow,
-        FASettingsExpanderItem ToRow,
-        DatePicker From,
-        DatePicker To,
-        ComboBox Sort,
-        ComboBox Format);
 }

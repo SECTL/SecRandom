@@ -440,7 +440,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
             Id = FormatNumericId(prize.Id, _prizeIdPadWidth),
             Name = prize.Name,
             TotalCount = GetFilteredHistoryCount(history),
-            Weight = FormatWeight(prize.Weight)
+            WeightValue = prize.Weight
         };
     }
 
@@ -478,7 +478,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
                 Id = FormatNumericId(info.Id, _prizeIdPadWidth),
                 Name = info.Name,
                 TotalCount = GetFilteredHistoryCount(history),
-                Weight = FormatLatestWeight(history)
+                WeightValue = GetFilteredHistoryItems(history).LastOrDefault()?.Weight
             });
         }
     }
@@ -558,7 +558,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
             DrawNumbers = item.DrawNumbers,
             // 记录组是记录自己的用途标记，与奖品名/号码等字段互不相干
             HistoryGroup = item.HistoryGroup ?? string.Empty,
-            Weight = FormatWeight(item.Weight),
+            WeightValue = item.Weight,
             SortTime = item.DrawTime
         };
 
@@ -584,18 +584,8 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
             : trimmed;
     }
 
-    private static string FormatWeight(double weight)
-    {
-        return weight.ToString("0.00", CultureInfo.CurrentCulture);
-    }
-
     private static string? ResolveRefreshSelection(IReadOnlyList<string> names, string? current) =>
         !string.IsNullOrWhiteSpace(current) && names.Contains(current) ? current : ResolveInitial(names, string.Empty);
-
-    private string FormatLatestWeight(ProfileHistory history) =>
-        GetFilteredHistoryItems(history).LastOrDefault() is { } last
-            ? FormatWeight(last.Weight)
-            : string.Empty;
 
     private static void SortByTimeDesc(List<HistoryDisplayRow> rows)
     {

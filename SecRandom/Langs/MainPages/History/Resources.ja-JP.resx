@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -14,12 +14,6 @@
   </resheader>
   <data name="Page_Title" xml:space="preserve">
     <value>履歴</value>
-  </data>
-  <data name="Tab_RollCall" xml:space="preserve">
-    <value>点呼履歴</value>
-  </data>
-  <data name="Tab_Lottery" xml:space="preserve">
-    <value>抽選履歴</value>
   </data>
   <data name="C_SelectClass" xml:space="preserve">
     <value>リストを選択</value>
@@ -55,22 +49,22 @@
     <value>名称</value>
   </data>
   <data name="H_TotalCountRollCall" xml:space="preserve">
-    <value>点呼回数</value>
+    <value>当選回数</value>
   </data>
   <data name="H_TotalCountLottery" xml:space="preserve">
     <value>当選回数</value>
   </data>
   <data name="H_DrawTime" xml:space="preserve">
-    <value>点呼時刻</value>
+    <value>抽選時刻</value>
   </data>
   <data name="H_LotteryTime" xml:space="preserve">
     <value>抽選時刻</value>
   </data>
   <data name="H_DrawMode" xml:space="preserve">
-    <value>点呼モード</value>
+    <value>抽選方法</value>
   </data>
   <data name="H_DrawNumbers" xml:space="preserve">
-    <value>点呼数</value>
+    <value>抽選数</value>
   </data>
   <data name="H_LotteryNumbers" xml:space="preserve">
     <value>抽選数</value>
@@ -109,6 +103,6 @@
   <data name="H_ObjectType" xml:space="preserve"><value>対象</value></data>
   <data name="H_MemberCount" xml:space="preserve"><value>人数</value></data>
   <data name="O_ObjectAll" xml:space="preserve"><value>すべて</value></data>
-  <data name="O_ObjectStudent" xml:space="preserve"><value>生徒</value></data>
+  <data name="O_ObjectStudent" xml:space="preserve"><value>メンバー</value></data>
   <data name="O_ObjectGroup" xml:space="preserve"><value>グループ</value></data>
 </root>

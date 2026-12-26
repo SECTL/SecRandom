@@ -14,6 +14,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="C_NoHistory" xml:space="preserve">
+    <value>暂无名单或历史记录</value>
+  </data>
   <data name="S_HistoryGroup" xml:space="preserve">
     <value>记录组</value>
   </data>

@@ -3,12 +3,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
-              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.History"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.History"
              xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.HistoryManagement"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-              x:Class="SecRandom.Views.SettingsPages.History.HistoryManagementSettingsPage"
-              x:DataType="local:HistoryManagementSettingsPage">
+             x:Class="SecRandom.Views.SettingsPages.History.HistoryManagementSettingsPage"
+             x:DataType="local:HistoryManagementSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
             <sr:IconText x:Name="S_HistoryGroups"
@@ -36,25 +36,25 @@
             <fa:FASettingsExpander x:Name="S_ExportHistory_RollCall"
                                    Header="{x:Static lsp:Resources.S_ExportHistory_RollCall}"
                                    Description="{x:Static lsp:Resources.S_ExportHistory_RollCall_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi PersonFilled}}">
+                                   IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}">
                 <fa:FASettingsExpander.Footer>
                     <Button Content="{x:Static lsp:Resources.C_Export}"
-                            Click="ExportRollCallHistory_OnClick" />
+                            Click="ExportHistory_OnClick" />
                 </fa:FASettingsExpander.Footer>
 
                 <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportProfiles}">
                     <fa:FASettingsExpanderItem.Footer>
-                        <sr:MultiComboBox x:Name="ExportRollCallProfiles"
+                        <sr:MultiComboBox x:Name="ExportProfiles"
                                           MinWidth="280"
                                           PlaceholderText="{x:Static lsp:Resources.C_ExportProfiles}" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
-                <fa:FASettingsExpanderItem x:Name="ExportRollCallSubjectRow"
+                <fa:FASettingsExpanderItem x:Name="ExportSubjectRow"
                                            Content="{x:Static lsp:Resources.C_ExportSubject}"
                                            IsVisible="False">
                     <fa:FASettingsExpanderItem.Footer>
-                        <ComboBox x:Name="ExportRollCallSubject" MinWidth="220" />
+                        <ComboBox x:Name="ExportSubject" MinWidth="220" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
@@ -62,89 +62,35 @@
                     <fa:FASettingsExpanderItem.Footer>
                         <ComboBox x:Name="ExportRollCallRange"
                                   MinWidth="180"
-                                  SelectionChanged="ExportRollCallRange_OnSelectionChanged" />
+                                  SelectionChanged="ExportRange_OnSelectionChanged" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
-                <fa:FASettingsExpanderItem x:Name="ExportRollCallFromRow"
+                <fa:FASettingsExpanderItem x:Name="ExportFromRow"
                                            Content="{x:Static lsp:Resources.C_ExportStartDate}"
                                            IsVisible="False">
                     <fa:FASettingsExpanderItem.Footer>
-                        <DatePicker x:Name="ExportRollCallFrom" />
+                        <DatePicker x:Name="ExportFrom" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
-                <fa:FASettingsExpanderItem x:Name="ExportRollCallToRow"
+                <fa:FASettingsExpanderItem x:Name="ExportToRow"
                                            Content="{x:Static lsp:Resources.C_ExportEndDate}"
                                            IsVisible="False">
                     <fa:FASettingsExpanderItem.Footer>
-                        <DatePicker x:Name="ExportRollCallTo" />
+                        <DatePicker x:Name="ExportTo" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
                 <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportSort}">
                     <fa:FASettingsExpanderItem.Footer>
-                        <ComboBox x:Name="ExportRollCallSort" MinWidth="180" />
+                        <ComboBox x:Name="ExportSort" MinWidth="180" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
                 <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportFormat}">
                     <fa:FASettingsExpanderItem.Footer>
                         <ComboBox x:Name="ExportRollCallFormat" MinWidth="180" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-            </fa:FASettingsExpander>
-
-            <fa:FASettingsExpander x:Name="S_ExportHistory_Lottery"
-                                   Header="{x:Static lsp:Resources.S_ExportHistory_Lottery}"
-                                   Description="{x:Static lsp:Resources.S_ExportHistory_Lottery_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi LotteryFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <Button Content="{x:Static lsp:Resources.C_Export}"
-                            Click="ExportLotteryHistory_OnClick" />
-                </fa:FASettingsExpander.Footer>
-
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportProfiles}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <sr:MultiComboBox x:Name="ExportLotteryProfiles"
-                                          MinWidth="280"
-                                          PlaceholderText="{x:Static lsp:Resources.C_ExportProfiles}" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportTimeRange}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <ComboBox x:Name="ExportLotteryRange"
-                                  MinWidth="180"
-                                  SelectionChanged="ExportLotteryRange_OnSelectionChanged" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <fa:FASettingsExpanderItem x:Name="ExportLotteryFromRow"
-                                           Content="{x:Static lsp:Resources.C_ExportStartDate}"
-                                           IsVisible="False">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <DatePicker x:Name="ExportLotteryFrom" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <fa:FASettingsExpanderItem x:Name="ExportLotteryToRow"
-                                           Content="{x:Static lsp:Resources.C_ExportEndDate}"
-                                           IsVisible="False">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <DatePicker x:Name="ExportLotteryTo" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportSort}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <ComboBox x:Name="ExportLotterySort" MinWidth="180" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_ExportFormat}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <ComboBox x:Name="ExportLotteryFormat" MinWidth="180" />
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
@@ -157,25 +103,13 @@
             <fa:FASettingsExpander x:Name="S_ClearHistory_RollCall"
                                    Header="{x:Static lsp:Resources.S_ClearHistory_RollCall}"
                                    Description="{x:Static lsp:Resources.S_ClearHistory_RollCall_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi PersonFilled}}">
+                                   IconSource="{sr:FluentIconSource {sr:Fi DeleteFilled}}">
                 <fa:FASettingsExpander.Footer>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="RollCallClassCombo" MinWidth="180" />
+                        <ComboBox x:Name="ClearProfile" MinWidth="180" MaxWidth="320"
+                                  PlaceholderText="{x:Static lsp:Resources.C_HistoryGroups_Class}" />
                         <Button Content="{x:Static lsp:Resources.C_Clear}"
-                                Click="ClearRollCallHistory_OnClick" />
-                    </StackPanel>
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
-            <fa:FASettingsExpander x:Name="S_ClearHistory_Lottery"
-                                   Header="{x:Static lsp:Resources.S_ClearHistory_Lottery}"
-                                   Description="{x:Static lsp:Resources.S_ClearHistory_Lottery_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi LotteryFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="LotteryPoolCombo" MinWidth="180" />
-                        <Button Content="{x:Static lsp:Resources.C_Clear}"
-                                Click="ClearLotteryHistory_OnClick" />
+                                Click="ClearHistory_OnClick" />
                     </StackPanel>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>

@@ -1,29 +1,83 @@
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Controls;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Profiles;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
-using SecRandom.Mobile;
+using SecRandom.Core.Services.HistoryQuery;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Models;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.ViewModels.SettingsPages.History;
+using SecRandom.Views.MainPages;
 using SecRandom.Views.Mobile;
 using SecRandom.Views.SettingsPages.History;
+using SecRandom.Views.SettingsPages.ListManagement;
 
 namespace SecRandom.Mobile.Tests;
 
 public sealed class MobileHistoryPageTests
 {
     private static readonly SemaphoreSlim HostGate = new(1, 1);
+
+    [AvaloniaFact]
+    public async Task LargeRosterShowsSmallWeightsAndDistinguishesZeroFromMissing()
+    {
+        await HostGate.WaitAsync();
+        ServiceProvider? provider = null;
+        try
+        {
+            const string name = "large";
+            var list = new StudentList(name);
+            for (var i = 0; i < 300; i++)
+                list.Students.Add(new Student { RecordId = Guid.NewGuid(), Name = $"Student {i}" });
+
+            var history = new StudentHistory(name);
+            provider = CreateProvider(
+                historyQueryService: new TestHistoryQueryService(history),
+                catalogManager: new TestProfileCatalogManager(list));
+            IAppHost.Host = new TestHost(provider);
+            var viewModel = provider.GetRequiredService<RollCallHistoryViewModel>();
+            Assert.Equal(6, viewModel.Pagination.PageCount);
+            Assert.All(viewModel.Rows, row => Assert.Equal(0.003333.ToString(), row.Weight));
+            Assert.Equal(1d / 300, viewModel.Rows[0].WeightSortValue);
+
+            history.Students[list.Students[0].RecordId.ToString("D")] = new History
+            {
+                TotalCount = 3,
+                Histories =
+                [
+                    new HistoryItem { DrawMethod = (int)DrawType.Fair, Weight = 0.000001 },
+                    new HistoryItem { DrawMethod = (int)DrawType.Fair, Weight = 0 },
+                    new HistoryItem { DrawMethod = (int)DrawType.Random }
+                ]
+            };
+            viewModel.SelectedMode = HistoryMode.Records;
+            Assert.Equal(3, viewModel.Rows.Count);
+            Assert.Contains(viewModel.Rows, row => row.Weight == 0.000001.ToString("F6"));
+            Assert.Contains(viewModel.Rows, row => row.Weight == 0d.ToString("F2"));
+            Assert.Contains(viewModel.Rows, row => row.Weight == string.Empty);
+        }
+        finally
+        {
+            IAppHost.Host = null;
+            provider?.Dispose();
+            HostGate.Release();
+        }
+    }
 
     [AvaloniaFact]
     public async Task BothHistoryViewsPageTheirFilteredRecords()
@@ -78,7 +132,7 @@ public sealed class MobileHistoryPageTests
     }
 
     [AvaloniaFact]
-    public async Task LotteryTabIsHiddenWhenLotteryIsDisabled()
+    public async Task EmptyHistoryAllowsRefreshButDoesNotInventAList()
     {
         await HostGate.WaitAsync();
         ServiceProvider? provider = null;
@@ -87,10 +141,13 @@ public sealed class MobileHistoryPageTests
             provider = CreateProvider();
             IAppHost.Host = new TestHost(provider);
 
-            var page = new MobileHistoryPage(new TestCapabilities(lotteryEnabled: false));
-
-            Assert.Equal(0, page.FindControl<TabStrip>("HistoryTabs")!.SelectedIndex);
-            Assert.False(page.FindControl<TabStripItem>("LotteryTab")!.IsVisible);
+            var page = Assert.IsType<HistoryQuerySettingsPage>(new MobileHistoryPage().Content);
+            var picker = page.FindControl<ComboBox>("TutHistoryRoster")!;
+            Assert.Empty(picker.Items);
+            Assert.False(picker.IsEnabled);
+            Assert.True(page.FindControl<Button>("RefreshHistory")!.IsEnabled);
+            Assert.True(page.FindControl<TextBlock>("EmptyHistory")!.IsVisible);
+            Assert.Null(page.FindControl<ContentControl>("HistoryTable")!.Content);
         }
         finally
         {
@@ -101,27 +158,154 @@ public sealed class MobileHistoryPageTests
     }
 
     [AvaloniaFact]
-    public async Task LotteryTabTracksFeatureAvailabilityAndReturnsToRollCall()
+    public async Task HistoryUsesRosterOrderAndKeepsFiltersWhenOrderChanges()
     {
         await HostGate.WaitAsync();
         ServiceProvider? provider = null;
+        Window? window = null;
         try
         {
-            var featureAvailability = new TestFeatureAvailability(lotteryEnabled: true);
-            provider = CreateProvider(featureAvailability);
+            var members = new DrawListKey("B", false);
+            var stock = new DrawListKey("Z", true);
+            var retained = new DrawListKey("A", true);
+            var config = new MainConfigModel { DrawListOrder = [stock, members] };
+            provider = CreateProvider(config,
+                new TestHistoryQueryService(new StudentHistory(members.Name), new PrizeHistory(retained.Name)),
+                new TestProfileCatalogManager(new StudentList(members.Name), new PrizeList(stock.Name)));
             IAppHost.Host = new TestHost(provider);
-            var page = new MobileHistoryPage(new TestCapabilities(lotteryEnabled: true));
-            var tabs = page.FindControl<TabStrip>("HistoryTabs")!;
-            tabs.SelectedIndex = 1;
 
-            featureAvailability.SetLotteryEnabled(false);
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var page = new HistoryQuerySettingsPage();
+            window = new Window { Content = page, Width = 900, Height = 640 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var picker = page.FindControl<ComboBox>("TutHistoryRoster")!;
+            var host = page.FindControl<ContentControl>("HistoryTable")!;
+            DrawListKey[] Order() => picker.Items.Cast<RosterChoice>().Select(choice => choice.Key).ToArray();
+            Assert.Equal(new[] { stock, members, retained }, Order());
+            Assert.Equal(new[] { stock, members }, config.DrawListOrder);
+            AssertFiltersInline(Assert.IsType<LotteryHistorySettingsPage>(host.Content));
 
-            Assert.False(page.FindControl<TabStripItem>("LotteryTab")!.IsVisible);
-            Assert.Equal(0, tabs.SelectedIndex);
+            Assert.True(picker.Focus());
+            picker.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(picker.IsDropDownOpen);
+            var table = Assert.IsType<RollCallHistorySettingsPage>(host.Content);
+            AssertFiltersInline(table);
+            table.ViewModel.SelectedMode = HistoryMode.Records;
+            config.DrawListOrder = [members, stock];
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { members, stock, retained }, Order());
+            Assert.Equal(0, picker.SelectedIndex);
+            Assert.Same(table, host.Content);
+            Assert.Equal(HistoryMode.Records, table.ViewModel.SelectedMode);
+
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            config.DrawListOrder = [stock, members];
+            window.Content = page;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { stock, members, retained }, Order());
+            Assert.Equal(1, picker.SelectedIndex);
+            AssertFiltersInline(table);
+
+            var groups = new HistoryGroupSettingsPage();
+            var management = new HistoryManagementSettingsPage();
+            Assert.Equal(Order(), groups.FindControl<ComboBox>("GroupRoster")!.Items.Cast<RosterChoice>().Select(c => c.Key));
+            Assert.Equal(Order(), management.FindControl<MultiComboBox>("ExportProfiles")!.Items.Cast<RosterChoice>().Select(c => c.Key));
+            Assert.Equal(new[] { members, retained },
+                management.FindControl<ComboBox>("ClearProfile")!.Items.Cast<RosterChoice>().Select(c => c.Key));
+
+            void AssertFiltersInline(UserControl content)
+            {
+                var mode = content.FindControl<ComboBox>("TutRollHistoryMode")!;
+                var refresh = page.FindControl<Button>("RefreshHistory")!;
+                var start = picker.TranslatePoint(default, page)!.Value;
+                var next = mode.TranslatePoint(default, page)!.Value;
+                Assert.Equal(0, picker.Bounds.X);
+                Assert.Equal(start.Y, next.Y);
+                Assert.True(start.X + picker.Bounds.Width <= next.X);
+                var center = refresh.TranslatePoint(new Point(0, refresh.Bounds.Height / 2), page)!.Value;
+                Assert.InRange(Math.Abs(center.Y - start.Y - picker.Bounds.Height / 2), 0, 1);
+            }
         }
         finally
         {
+            window?.Close();
+            IAppHost.Host = null;
+            provider?.Dispose();
+            HostGate.Release();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SharedHistoryDistinguishesSameNamesAndRetainsOrphanHistoryOnRefresh()
+    {
+        await HostGate.WaitAsync();
+        ServiceProvider? provider = null;
+        Window? window = null;
+        try
+        {
+            const string name = "同名";
+            var student = new Student { RecordId = Guid.NewGuid(), Name = "甲" };
+            var history = new PrizeHistory(name);
+            history.Prizes["旧记录"] = new History
+            {
+                TotalCount = 1,
+                Histories = [new HistoryItem { DrawTime = new DateTime(2026, 8, 1) }]
+            };
+            provider = CreateProvider(
+                historyQueryService: new TestHistoryQueryService(new StudentHistory(name), history),
+                catalogManager: new TestProfileCatalogManager(new StudentList(name) { Students = [student] }));
+            IAppHost.Host = new TestHost(provider);
+
+            var mobile = new MobileHistoryPage();
+            var main = new HistoryPage();
+            var settings = new HistoryQuerySettingsPage();
+            window = new Window { Width = 360, Height = 720 };
+            window.Show();
+            foreach (var root in new UserControl[] { mobile, main, settings })
+            {
+                window.Content = root;
+                Dispatcher.UIThread.RunJobs();
+                var page = root as HistoryQuerySettingsPage ?? Assert.IsType<HistoryQuerySettingsPage>(root.Content);
+                var picker = page.FindControl<ComboBox>("TutHistoryRoster")!;
+                var host = page.FindControl<ContentControl>("HistoryTable")!;
+                var choices = picker.Items.Cast<RosterChoice>().ToArray();
+                Assert.Equal(2, choices.Length);
+                Assert.NotEqual(choices[0].Label, choices[1].Label);
+                var grouped = choices.Single(item => !item.Key.IsPrize);
+                var stock = choices.Single(item => item.Key.IsPrize);
+                picker.SelectedItem = grouped;
+                var groupTable = Assert.IsType<RollCallHistorySettingsPage>(host.Content);
+                Assert.Equal(ReferenceEquals(page, settings), groupTable.ShowHistoryGroupMigration);
+                Assert.Single(groupTable.ViewModel.Rows);
+
+                picker.SelectedItem = stock;
+                Dispatcher.UIThread.RunJobs();
+                var stockTable = Assert.IsType<LotteryHistorySettingsPage>(host.Content);
+                var mode = stockTable.FindControl<ComboBox>("TutRollHistoryMode")!;
+                Assert.Equal(picker.TranslatePoint(default, page)!.Value.Y, mode.TranslatePoint(default, page)!.Value.Y);
+                Assert.Equal(ReferenceEquals(page, settings), stockTable.ShowHistoryGroupMigration);
+                stockTable.ViewModel.SelectedMode = HistoryMode.Records;
+                Assert.Single(stockTable.ViewModel.Rows);
+                page.FindControl<Button>("RefreshHistory")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(stock.Key, Assert.IsType<RosterChoice>(picker.SelectedItem).Key);
+                Assert.Same(stockTable, host.Content);
+                Assert.Equal(HistoryMode.Records, stockTable.ViewModel.SelectedMode);
+                picker.SelectedItem = picker.Items.Cast<RosterChoice>().Single(item => !item.Key.IsPrize);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(groupTable, host.Content);
+                Assert.Same(groupTable.ViewModel, groupTable.DataContext);
+            }
+        }
+        finally
+        {
+            window?.Close();
             IAppHost.Host = null;
             provider?.Dispose();
             HostGate.Release();
@@ -282,7 +466,6 @@ public sealed class MobileHistoryPageTests
     }
 
     private static ServiceProvider CreateProvider(
-        IFeatureAvailabilityService? featureAvailability = null,
         MainConfigModel? config = null,
         IHistoryQueryService? historyQueryService = null,
         IProfileCatalogManager? catalogManager = null)
@@ -292,13 +475,11 @@ public sealed class MobileHistoryPageTests
             NullLogger<MainConfigHandler>.Instance,
             new InMemoryConfigService(config ?? new MainConfigModel()));
         var profileService = new EmptyProfileService();
-        var availability = featureAvailability as TestFeatureAvailability ?? new TestFeatureAvailability(lotteryEnabled: false);
 
         services.AddSingleton(configHandler);
-        services.AddSingleton(availability);
-        services.AddSingleton<IFeatureAvailabilityService>(availability);
         services.AddSingleton<IProfileService>(profileService);
         services.AddSingleton(historyQueryService ?? new TestHistoryQueryService());
+        services.AddSingleton<IHistoryExportService, HistoryExportService>();
         services.AddSingleton(catalogManager ?? new TestProfileCatalogManager());
         // History record groups (#294): the history pages read their group filter from this catalog, so the
         // minimal mobile host has to answer it. The fake has no groups, which is the state of a fresh profile.
@@ -307,26 +488,6 @@ public sealed class MobileHistoryPageTests
         services.AddTransient<RollCallHistoryViewModel>();
         services.AddTransient<LotteryHistoryViewModel>();
         return services.BuildServiceProvider();
-    }
-
-    private sealed class TestCapabilities(bool lotteryEnabled) : IMobileCapabilities
-    {
-        public bool IsLotteryEnabled { get; } = lotteryEnabled;
-        public bool SupportsInAppUpdate => false;
-    }
-
-    private sealed class TestFeatureAvailability(bool lotteryEnabled) : IFeatureAvailabilityService
-    {
-        public bool IsSimpleModeEnabled => false;
-        public bool IsLotteryEnabled { get; private set; } = lotteryEnabled;
-        public event EventHandler? Changed;
-        public void Refresh() { }
-
-        public void SetLotteryEnabled(bool enabled)
-        {
-            IsLotteryEnabled = enabled;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
     }
 
     private sealed class InMemoryConfigService(MainConfigModel config) : ConfigServiceBase
@@ -412,8 +573,14 @@ public sealed class MobileHistoryPageTests
             string.Equals(name, prizeList?.Name, StringComparison.Ordinal) ? prizeList : null;
         public bool SaveStudentList(StudentList list) => false;
         public bool SavePrizeList(PrizeList list) => false;
-        public bool ReplaceStudents(string name, IReadOnlyList<Student> students) => false;
-        public bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes) => false;
+        public bool ReplaceStudents(string name, IReadOnlyList<Student> students, RosterChangeSource source = RosterChangeSource.Import) => false;
+        public bool ReplacePrizes(string name, IReadOnlyList<Prize> prizes, RosterChangeSource source = RosterChangeSource.Import) => false;
+        public IReadOnlyList<RosterVersionEntry> GetStudentListVersions(string name) => [];
+        public IReadOnlyList<RosterVersionEntry> GetPrizeListVersions(string name) => [];
+        public RosterRestorePreview? PreviewRosterRestore(string name, ProfileRosterKind kind, long versionId) => null;
+        public bool RestoreStudentListVersion(string name, long versionId, string? expectedCurrentHash = null) => false;
+        public bool RestorePrizeListVersion(string name, long versionId, string? expectedCurrentHash = null) => false;
+        public void ClearAllRosterVersions() { }
         public void SetDefaultStudentList(string name) { }
         public void SetDefaultPrizePool(string name) { }
         public bool ClearStudentHistory(string name) => false;

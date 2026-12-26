@@ -134,7 +134,7 @@ public partial class HistoryPageViewModel : ViewModelBase
                 {
                     Name = name,
                     TotalCount = history.TotalCount,
-                    Weight = FormatLatestWeight(history)
+                    WeightValue = history.Histories.LastOrDefault()?.Weight
                 });
         }
         else if (mode == HistoryMode.Records)
@@ -206,7 +206,7 @@ public partial class HistoryPageViewModel : ViewModelBase
                 {
                     Name = name,
                     TotalCount = history.TotalCount,
-                    Weight = FormatLatestWeight(history)
+                    WeightValue = history.Histories.LastOrDefault()?.Weight
                 });
         }
         else if (mode == HistoryMode.Records)
@@ -238,7 +238,7 @@ public partial class HistoryPageViewModel : ViewModelBase
             DrawTime = item.DrawTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture),
             DrawMethod = FormatDrawMethod(item.DrawMethod),
             DrawNumbers = item.DrawNumbers,
-            Weight = item.Weight.ToString("0.##", CultureInfo.CurrentCulture),
+            WeightValue = item.Weight,
             SortTime = item.DrawTime
         };
     }
@@ -246,12 +246,6 @@ public partial class HistoryPageViewModel : ViewModelBase
     private static string FormatDrawMethod(int method)
     {
         return method == 0 ? SR.C_MethodRandom : SR.C_MethodWeight;
-    }
-
-    private static string FormatLatestWeight(History history)
-    {
-        var last = history.Histories.LastOrDefault();
-        return last == null ? string.Empty : last.Weight.ToString("0.##", CultureInfo.CurrentCulture);
     }
 
     private static void SortByTimeDesc(ObservableCollection<HistoryDisplayRow> rows)

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using SecRandom.Core.Services.HistoryQuery;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Models;
@@ -64,11 +65,12 @@ public sealed class HistoryDisplayRow
     public string DrawTime { get; init; } = string.Empty;
     public string DrawMethod { get; init; } = string.Empty;
     public int DrawNumbers { get; init; }
-    public string Weight { get; init; } = string.Empty;
+    public double? WeightValue { get; init; }
+    public string Weight => HistoryWeightFormatter.Format(WeightValue, CultureInfo.CurrentCulture);
     public double IdSortValue => double.TryParse(Id, out var value) ? value : double.MaxValue;
     public string GroupSortValue => BuildGroupSortValue(Group);
     public string DrawGroupSortValue => BuildGroupSortValue(DrawGroup);
-    public double WeightSortValue => double.TryParse(Weight, out var value) ? value : 0;
+    public double WeightSortValue => WeightValue ?? 0;
     public DateTime SortTime { get; init; } = DateTime.MinValue;
 
     private static string BuildGroupSortValue(string group)

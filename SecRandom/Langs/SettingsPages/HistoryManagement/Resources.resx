@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -14,10 +14,10 @@
     <value>历史记录</value>
   </data>
   <data name="S_History_ShowRollCall" xml:space="preserve">
-    <value>显示点名历史</value>
+    <value>显示分组字段名单的历史</value>
   </data>
   <data name="S_History_ShowLottery" xml:space="preserve">
-    <value>显示抽奖历史</value>
+    <value>显示库存字段名单的历史</value>
   </data>
   <data name="S_History_SelectWeight" xml:space="preserve">
     <value>显示权重信息</value>
@@ -26,25 +26,19 @@
     <value>筛选</value>
   </data>
   <data name="S_Filter_SelectedClassName" xml:space="preserve">
-    <value>默认名单筛选</value>
+    <value>默认名单筛选（分组字段）</value>
   </data>
   <data name="S_Filter_SelectedPoolName" xml:space="preserve">
-    <value>默认奖池筛选</value>
+    <value>默认名单筛选（库存字段）</value>
   </data>
   <data name="S_ClearHistory" xml:space="preserve">
     <value>清除历史记录</value>
   </data>
   <data name="S_ClearHistory_RollCall" xml:space="preserve">
-    <value>清除点名历史</value>
+    <value>清除名单历史</value>
   </data>
   <data name="S_ClearHistory_RollCall_D" xml:space="preserve">
-    <value>删除选定名单的全部点名历史记录，此操作不可撤销</value>
-  </data>
-  <data name="S_ClearHistory_Lottery" xml:space="preserve">
-    <value>清除抽奖历史</value>
-  </data>
-  <data name="S_ClearHistory_Lottery_D" xml:space="preserve">
-    <value>删除选定奖池的全部抽奖历史记录，此操作不可撤销</value>
+    <value>删除所选名单的全部抽取记录，此操作不可撤销</value>
   </data>
   <data name="C_Clear" xml:space="preserve">
     <value>清除</value>
@@ -61,6 +55,12 @@
   <data name="M_ClearConfirm_Content" xml:space="preserve">
     <value>确认清除“{0}”的全部历史记录？此操作不可撤销</value>
   </data>
+  <data name="M_ClearConfirm_MetricRounds" xml:space="preserve"><value>累计轮次</value></data>
+  <data name="M_ClearConfirm_MetricRecords" xml:space="preserve"><value>历史记录数</value></data>
+  <data name="M_ClearConfirm_ImpactTitle" xml:space="preserve"><value>将清除的数据</value></data>
+  <data name="M_ClearConfirm_RollCallImpact" xml:space="preserve"><value>将删除所选名单的抽取记录、轮次和历史统计，不会删除名单或影响其他名单</value></data>
+  <data name="M_ClearConfirm_Irreversible" xml:space="preserve"><value>清除后无法恢复</value></data>
+  <data name="M_ClearConfirm_Advice" xml:space="preserve"><value>需要留底时，请先用导出历史记录保存副本</value></data>
   <data name="M_ClearSuccess" xml:space="preserve">
     <value>已成功清除“{0}”的历史记录</value>
   </data>
@@ -68,34 +68,25 @@
     <value>清除失败：{0}</value>
   </data>
   <data name="M_SelectFirst" xml:space="preserve">
-    <value>请先选择要清除历史记录的项目</value>
+    <value>请先选择要清除历史记录的名单</value>
   </data>
   <data name="S_ExportHistory" xml:space="preserve">
     <value>导出历史记录</value>
   </data>
   <data name="S_ExportHistory_RollCall" xml:space="preserve">
-    <value>导出点名历史</value>
+    <value>导出名单历史</value>
   </data>
   <data name="S_ExportHistory_RollCall_D" xml:space="preserve">
-    <value>导出点名历史，可选择名单、课程、时间范围与排序，每次导出都包含所选名单的全部人员；选一个名单导出一个文件，选多个名单打包为 ZIP，未被抽到的人员同样会出现在汇总表</value>
-  </data>
-  <data name="S_ExportHistory_Lottery" xml:space="preserve">
-    <value>导出抽奖历史</value>
-  </data>
-  <data name="S_ExportHistory_Lottery_D" xml:space="preserve">
-    <value>导出抽奖历史，可选择奖池、时间范围与排序，每次导出都包含所选奖池的全部奖品；选一个奖池导出一个文件，选多个奖池打包为 ZIP，未被抽到的奖品同样会出现在汇总表</value>
+    <value>可按课程和时间筛选记录，选择多份名单时打包为 ZIP，每份名单一个文件；Excel 汇总表也包含未被抽到的成员</value>
   </data>
   <data name="C_Export" xml:space="preserve">
     <value>导出</value>
   </data>
   <data name="C_ExportRollCallName" xml:space="preserve">
-    <value>点名历史</value>
-  </data>
-  <data name="C_ExportLotteryName" xml:space="preserve">
-    <value>抽奖历史</value>
+    <value>抽取历史</value>
   </data>
   <data name="M_ExportSuccess" xml:space="preserve">
-    <value>已导出 {0} 条记录（{1} 个项目）</value>
+    <value>已导出 {1} 份名单的 {0} 条记录</value>
   </data>
   <data name="M_ExportFailed" xml:space="preserve">
     <value>导出失败：{0}</value>
@@ -106,17 +97,14 @@
   <data name="E_ProfileRollCall" xml:space="preserve">
     <value>名单</value>
   </data>
-  <data name="E_ProfileLottery" xml:space="preserve">
-    <value>奖池</value>
-  </data>
   <data name="E_DrawTime" xml:space="preserve">
     <value>抽取时间</value>
   </data>
   <data name="E_RecordNumber" xml:space="preserve">
-    <value>学号</value>
+    <value>编号</value>
   </data>
   <data name="E_RecordName" xml:space="preserve">
-    <value>姓名</value>
+    <value>名称</value>
   </data>
   <data name="E_Gender" xml:space="preserve">
     <value>性别</value>
@@ -131,7 +119,7 @@
     <value>抽取方式</value>
   </data>
   <data name="E_DrawCount" xml:space="preserve">
-    <value>抽取人数</value>
+    <value>抽取数量</value>
   </data>
   <data name="E_DrawGender" xml:space="preserve">
     <value>性别限制</value>
@@ -167,19 +155,13 @@
     <value>课间</value>
   </data>
   <data name="E_SheetRollCallRecords" xml:space="preserve">
-    <value>点名记录</value>
+    <value>抽取记录</value>
   </data>
   <data name="E_SheetRollCallSummary" xml:space="preserve">
-    <value>点名汇总</value>
-  </data>
-  <data name="E_SheetLotteryRecords" xml:space="preserve">
-    <value>抽奖记录</value>
-  </data>
-  <data name="E_SheetLotterySummary" xml:space="preserve">
-    <value>抽奖汇总</value>
+    <value>抽取汇总</value>
   </data>
   <data name="C_ExportProfiles" xml:space="preserve">
-    <value>导出范围</value>
+    <value>选择名单</value>
   </data>
   <data name="C_ExportSubject" xml:space="preserve">
     <value>课程</value>
@@ -227,7 +209,7 @@
     <value>CSV（.csv）</value>
   </data>
   <data name="M_SelectExportProfiles" xml:space="preserve">
-    <value>请至少选择一个要导出的项目</value>
+    <value>请至少选择一份要导出的名单</value>
   </data>
   <data name="M_ExportInvalidRange" xml:space="preserve">
     <value>自定义时间范围的开始或结束日期无效</value>
@@ -236,7 +218,7 @@
     <value>历史记录组</value>
   </data>
   <data name="S_HistoryGroups_Manage" xml:space="preserve">
-    <value>点名历史记录组</value>
+    <value>名单记录组</value>
   </data>
   <data name="S_HistoryGroups_Manage_D" xml:space="preserve">
     <value>在这里打开记录组管理，新建、改名或删除记录组</value>
@@ -341,12 +323,13 @@
     <value>删除记录组</value>
   </data>
   <data name="M_HistoryGroups_DeleteContent" xml:space="preserve">
-    <value>删除“{0}”后，该组记录会移回默认组，不会被删除</value>
+    <value>从名单“{1}”删除记录组“{0}”后，该组记录会移回默认组，不会被删除</value>
   </data>
   <data name="C_HistoryGroups_Class" xml:space="preserve">
-    <value>班级</value>
+    <value>选择名单</value>
   </data>
   <data name="S_HistoryGroups_Scope" xml:space="preserve">
-    <value>作用于班级：{0}</value>
+    <value>适用名单：{0}</value>
   </data>
+  <data name="M_ClearUnavailable" xml:space="preserve"><value>未找到所选名单的历史记录，请重新选择</value></data>
 </root>

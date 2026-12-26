@@ -45,6 +45,8 @@ namespace SecRandom.Langs.SettingsPages.History {
             }
         }
         
+        public static string C_NoHistory => ResourceManager.GetString("C_NoHistory", resourceCulture);
+
         public static string S_HistoryGroup {
             get {
                 return ResourceManager.GetString("S_HistoryGroup", resourceCulture);

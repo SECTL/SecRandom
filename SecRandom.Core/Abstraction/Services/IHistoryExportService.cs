@@ -1,3 +1,5 @@
+using SecRandom.Core.Services.Profiles;
+
 namespace SecRandom.Core.Abstraction.Services;
 
 /// <summary>
@@ -43,6 +45,16 @@ public sealed record HistoryExportFilter(
 public sealed record HistoryExportRequest(
     HistoryExportKind Kind,
     IReadOnlyList<string> ProfileNames,
+    HistoryExportFilter Filter,
+    HistoryExportFormat Format,
+    HistoryExportSort Sort = HistoryExportSort.TimeDescending);
+
+/// <summary>Key 用于读取名单和历史，Label 仅用于文件与表格显示，避免同名旧名单混淆。</summary>
+public sealed record HistoryExportList(DrawListKey Key, string Label);
+
+/// <summary>显式选择的名单可跨存储，空集合表示未选择，不隐式扩展成全部。</summary>
+public sealed record HistoryListExportRequest(
+    IReadOnlyList<HistoryExportList> Lists,
     HistoryExportFilter Filter,
     HistoryExportFormat Format,
     HistoryExportSort Sort = HistoryExportSort.TimeDescending);
@@ -103,6 +115,12 @@ public sealed record HistoryExportLabels
 /// </summary>
 public interface IHistoryExportService
 {
+    Task<HistoryExportResult> ExportAsync(
+        Stream output,
+        HistoryListExportRequest request,
+        HistoryExportLabels labels,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     ///     该类型下可供导出的名单/奖池（已存在的名单与已有历史的集合，按名称排序）。
     /// </summary>

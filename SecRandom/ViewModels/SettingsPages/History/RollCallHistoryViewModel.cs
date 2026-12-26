@@ -99,7 +99,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
     private readonly List<HistoryDisplayRow> _allRows = [];
     public HistoryPagination Pagination { get; } = new();
     public ObservableCollection<HistoryDisplayRow> Rows => Pagination.Rows;
-    public bool HasWeightRows => _allRows.Any(row => !string.IsNullOrWhiteSpace(row.Weight));
+    public bool HasWeightRows => _allRows.Any(row => row.WeightValue.HasValue);
     public bool HasSubjectRows => _allRows.Any(row => !string.IsNullOrWhiteSpace(row.Subject));
 
     /// <summary>
@@ -544,9 +544,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
             Group = student.Group,
             ObjectType = SR.O_ObjectStudent,
             TotalCount = GetSubjectHistoryCount(history),
-            Weight = predictedWeights.TryGetValue(student, out var weight)
-                ? FormatWeight(weight)
-                : string.Empty
+            WeightValue = predictedWeights.TryGetValue(student, out var weight) ? weight : null
         };
     }
 
@@ -591,7 +589,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
                 Group = info.Group,
                 ObjectType = SR.O_ObjectStudent,
                 TotalCount = GetSubjectHistoryCount(history),
-                Weight = FormatLatestWeight(history)
+                WeightValue = GetLatestWeight(history)
             });
         }
     }
@@ -656,7 +654,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
                 DrawTime = latest is null
                     ? string.Empty
                     : latest.DrawTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture),
-                Weight = latestFair is null ? string.Empty : FormatWeight(latestFair.Weight),
+                WeightValue = latestFair?.Weight,
                 SortTime = latest?.DrawTime ?? DateTime.MinValue
             });
         }
@@ -873,9 +871,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
             DrawTime = item.DrawTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture),
             DrawMethod = item.DrawMethod == 0 ? SR.C_MethodRandom : SR.C_MethodWeight,
             DrawNumbers = item.DrawNumbers,
-            Weight = item.DrawMethod == (int)DrawType.Fair
-                ? FormatWeight(item.Weight)
-                : string.Empty,
+            WeightValue = item.DrawMethod == (int)DrawType.Fair ? item.Weight : null,
             SortTime = item.DrawTime
         };
 
@@ -901,11 +897,6 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
             : trimmed;
     }
 
-    private static string FormatWeight(double weight)
-    {
-        return weight.ToString("0.00", CultureInfo.CurrentCulture);
-    }
-
     private static string FormatDrawGender(string gender)
     {
         return string.IsNullOrWhiteSpace(gender) ? RollCallSR.O_AllGenders : gender;
@@ -921,10 +912,8 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
         return subject == "__break__" ? SR.C_Break : subject;
     }
 
-    private string FormatLatestWeight(ProfileHistory h) =>
-        GetFilteredHistoryItems(h).LastOrDefault(item => item.DrawMethod == (int)DrawType.Fair) is { } last
-            ? FormatWeight(last.Weight)
-            : string.Empty;
+    private double? GetLatestWeight(ProfileHistory history) =>
+        GetFilteredHistoryItems(history).LastOrDefault(item => item.DrawMethod == (int)DrawType.Fair)?.Weight;
 
     private static void SortByTimeDesc(List<HistoryDisplayRow> rows)
     {

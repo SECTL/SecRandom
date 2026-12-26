@@ -3,14 +3,11 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SecRandom.Core.Abstraction;
-using SecRandom.Core.Attributes;
-using SecRandom.Core.Icons;
 using SecRandom.Models;
 using SecRandom.ViewModels.SettingsPages.History;
 
 namespace SecRandom.Views.SettingsPages.History;
 
-[PageInfo("settings.history.lottery", FluentIcons.LotteryFilled, "settings.history")]
 public partial class LotteryHistorySettingsPage : UserControl
 {
     private bool _showHistoryGroupMigration = true;
@@ -23,7 +20,6 @@ public partial class LotteryHistorySettingsPage : UserControl
         InitializeComponent();
         _isInitialized = true;
         ApplyHistoryGroupMigrationVisibility();
-        ViewModel.PropertyChanged += ViewModelOnPropertyChanged;
     }
 
     public LotteryHistoryViewModel ViewModel { get; }
@@ -47,6 +43,7 @@ public partial class LotteryHistorySettingsPage : UserControl
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
+        ViewModel.PropertyChanged += ViewModelOnPropertyChanged;
         UpdateColumns();
         ApplyHistoryGroupMigrationVisibility();
     }
@@ -54,7 +51,6 @@ public partial class LotteryHistorySettingsPage : UserControl
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged -= ViewModelOnPropertyChanged;
-        DataContext = null;
     }
 
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -15,15 +15,9 @@
         <conv:HistoryModeNameConverter x:Key="ModeNameConverter" />
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8" Classes="page-container">
-        <Grid Grid.Row="0" ColumnDefinitions="* * Auto Auto Auto Auto Auto" ColumnSpacing="4">
-            <ComboBox x:Name="TutHistoryRoster" Grid.Column="0"
-                      HorizontalAlignment="Stretch"
-                      PlaceholderText="{x:Static langs:Resources.C_SelectClass}"
-                      ItemsSource="{Binding ClassNames}"
-                      SelectedItem="{Binding SelectedClassName, Mode=TwoWay}" />
-
-            <ComboBox Grid.Column="1"
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+        <WrapPanel x:Name="HistoryFilters" Grid.Row="0" Margin="0 0 -4 -4">
+            <ComboBox x:Name="TutRollHistoryMode" Width="160" Margin="0 0 4 4"
                       HorizontalAlignment="Stretch"
                       PlaceholderText="{x:Static langs:Resources.C_SelectMode}"
                       ItemsSource="{Binding ModeOptions}"
@@ -36,7 +30,7 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <ComboBox Grid.Column="2"
+            <ComboBox Margin="0 0 4 4"
                       Width="160"
                       HorizontalAlignment="Stretch"
                       IsVisible="{Binding IsSubjectFilteringAvailable}"
@@ -52,7 +46,7 @@
             </ComboBox>
 
             <!-- 记录组筛选：与课程筛选取交集，只重新过滤已加载的快照，不重新读文件 -->
-            <ComboBox Grid.Column="3"
+            <ComboBox Margin="0 0 4 4"
                       x:Name="S_Filter_HistoryGroup"
                       Width="160"
                       HorizontalAlignment="Stretch"
@@ -67,7 +61,7 @@
             </ComboBox>
 
             <!-- 对象筛选：小组不是人，逐条记录里得先能区分「学生」和「小组」，否则它们混在一条时间线上 -->
-            <ComboBox Grid.Column="4"
+            <ComboBox Margin="0 0 4 4"
                       x:Name="S_Filter_Object"
                       Width="120"
                       HorizontalAlignment="Stretch"
@@ -83,12 +77,8 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <Button Grid.Column="5"
-                    Content="{x:Static langs:Resources.C_Refresh}"
-                    Command="{Binding RefreshCommand}" />
-
             <!-- 移到另一组：Flyout 而不是对话框，与本页交互风格一致 -->
-            <Button Grid.Column="6"
+            <Button Margin="0 0 4 4"
                     x:Name="MoveHistoryGroupButton"
                     Content="{x:Static hsr:Resources.S_HistoryGroup_Move}">
                 <Button.Flyout>
@@ -119,7 +109,7 @@
                     </Flyout>
                 </Button.Flyout>
             </Button>
-        </Grid>
+        </WrapPanel>
 
         <TextBlock Grid.Row="1"
                    x:Name="HistoryGroupMoveStatus"
@@ -205,7 +195,7 @@
                                         SortMemberPath="HistoryGroup"
                                         Binding="{Binding HistoryGroup}" />
 
-                    <DataGridTextColumn Width="0.8*" MinWidth="80" IsVisible="False"
+                    <DataGridTextColumn Width="0.8*" MinWidth="100" IsVisible="False"
                                         Header="{x:Static langs:Resources.H_Weight}"
                                         SortMemberPath="WeightSortValue"
                                         Binding="{Binding Weight}" />
@@ -228,7 +218,7 @@
             <TextBlock Text="{Binding Pagination.Status}" HorizontalAlignment="Center" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
                 <Button Content="{x:Static langs:Resources.C_PreviousPage}" Command="{Binding Pagination.PreviousCommand}" />
-                <TextBox Width="120" Text="{Binding Pagination.PageInput, Mode=TwoWay}"
+                <TextBox Width="72" Text="{Binding Pagination.PageInput, Mode=TwoWay}"
                          LostFocus="OnPageInputLostFocus" />
                 <Button Content="{x:Static langs:Resources.C_NextPage}" Command="{Binding Pagination.NextCommand}" />
             </StackPanel>

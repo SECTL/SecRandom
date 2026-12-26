@@ -8,8 +8,11 @@ using MiniExcelLibs;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services;
+using SecRandom.Core.Services.HistoryQuery;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Views.SettingsPages.General;
 
 namespace SecRandom.Core.Tests;
 
@@ -103,6 +106,40 @@ public sealed class HistoryExportTests : IDisposable
         Assert.Equal(1, Convert.ToInt32(summaries[1]["累计次数"], CultureInfo.InvariantCulture));
         Assert.Equal(0, Convert.ToInt32(summaries[2]["累计次数"], CultureInfo.InvariantCulture));
         Assert.True(string.IsNullOrEmpty(summaries[2]["最近抽取时间"]?.ToString()));
+    }
+
+    [Fact]
+    public void HistoryWeights_UseTheRequestedDecimalSeparatorAndPreserveTinyCustomValues()
+    {
+        var culture = CultureInfo.GetCultureInfo("de-DE");
+        Assert.Equal("0,0025", HistoryWeightFormatter.Format(0.0025, culture));
+        Assert.Equal("2,50", HistoryWeightFormatter.Format(2.5, culture));
+        var tiny = HistoryWeightFormatter.Format(0.000000125, culture);
+        Assert.Equal(0.000000125, double.Parse(tiny, culture));
+    }
+
+    [Fact]
+    public async Task ExportSmallFairWeight_PreservesDecimalsInWorkbookAndCsv()
+    {
+        using var provider = CreateProvider();
+        SeedRollCallList(provider, "large", withHistory: false);
+        var profile = provider.GetRequiredService<IProfileService>();
+        var student = profile.CurrentStudentList!.Students[0];
+        profile.RecordStudentHistory([student], new DateTime(2026, 8, 30), 1,
+            drawMethod: (int)DrawType.Fair, weights: new Dictionary<Student, double> { [student] = 0.003333 });
+
+        var (_, workbook) = await ExportAsync(provider,
+            Request(HistoryExportKind.RollCall, ["large"], HistoryExportFormat.Xlsx));
+        using (workbook)
+        {
+            Assert.Equal("0.003333", Assert.Single(ReadRows(workbook, Labels.RollCallRecordsSheet))[Labels.Weight]);
+            Assert.Equal("0.003333", ReadRows(workbook, Labels.RollCallSummarySheet)[0][Labels.Weight]);
+        }
+
+        var (_, csv) = await ExportAsync(provider,
+            Request(HistoryExportKind.RollCall, ["large"], HistoryExportFormat.Csv));
+        using (csv)
+            Assert.Contains("0.003333", Encoding.UTF8.GetString(csv.ToArray()));
     }
 
     [Fact]
@@ -233,6 +270,32 @@ public sealed class HistoryExportTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task StorageArchive_IncludesBothWholeDaysAndExcludesAdjacentRecords(int days)
+    {
+        using var provider = CreateProvider();
+        SeedRollCallList(provider, "class-a", withHistory: false);
+        var profile = provider.GetRequiredService<IProfileService>();
+        var student = profile.CurrentStudentList!.Students[0];
+        var start = new DateTime(2026, 12, 31);
+        var end = start.AddDays(days);
+        var nextDay = end.AddDays(1);
+        foreach (var time in new[] { start.AddTicks(-1), start, nextDay.AddTicks(-1), nextDay })
+            profile.RecordStudentHistory([student], time, 1);
+
+        var history = provider.GetRequiredService<IHistoryExportService>();
+        var request = StorageSettingsPage.BuildArchiveRequest(history, start, end);
+        using var output = new MemoryStream();
+        var result = await history.ExportAsync(output, request, Labels, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, result.RecordCount);
+        var rows = ReadRows(output, Labels.RollCallRecordsSheet);
+        Assert.Equal([end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " 23:59:59", "2026-12-31 00:00:00"],
+            rows.Select(row => row[Labels.DrawTime]?.ToString()).ToArray());
+    }
+
     [Fact]
     public async Task ExportSort_AscendingWritesOldestRecordFirst()
     {
@@ -281,6 +344,61 @@ public sealed class HistoryExportTests : IDisposable
         Assert.Equal("pool-a", Assert.Single(ReadRows(entryStream, "抽奖记录"))["奖池"]);
         Assert.Equal("pool-a", Assert.Single(ReadRows(entryStream, "抽奖汇总"))["奖池"]);
         Assert.Equal("Book", Assert.Single(ReadRows(entryStream, "A1 Book"))["姓名"]);
+    }
+
+    [Fact]
+    public async Task MixedHistory_UsesStoreKeysForSameNamedListsAndKeepsDistinctArchiveEntries()
+    {
+        using var provider = CreateProvider();
+        SeedRollCallList(provider, "shared", withHistory: true);
+        SeedPrizePool(provider, "shared");
+        var service = provider.GetRequiredService<IHistoryExportService>();
+        var labels = Labels with { RollCallFileName = "History", LotteryFileName = "History" };
+        var request = new HistoryListExportRequest(
+            [new(new DrawListKey("shared", false), "shared"), new(new DrawListKey("shared", true), "shared")],
+            new HistoryExportFilter(), HistoryExportFormat.Xlsx);
+
+        using var stream = new MemoryStream();
+        var result = await service.ExportAsync(stream, request, labels, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new HistoryExportResult(2, 4, 2), result);
+        using var archive = OpenArchive(stream);
+        Assert.Equal(["History-shared.xlsx", "History-shared (2).xlsx"], archive.Entries.Select(e => e.FullName).ToArray());
+        using var first = CopyToMemory(archive.Entries[0]);
+        using var second = CopyToMemory(archive.Entries[1]);
+        Assert.Equal(3, ReadRows(first, "点名记录").Count);
+        Assert.Equal("Book", Assert.Single(ReadRows(second, "抽奖记录"))["姓名"]);
+
+        using var empty = new MemoryStream();
+        Assert.Equal(new HistoryExportResult(0, 0, 0), await service.ExportAsync(
+            empty, request with { Lists = [] }, labels, TestContext.Current.CancellationToken));
+        Assert.Equal(0, empty.Length);
+    }
+
+    [Fact]
+    public async Task ExplicitListExport_UsesRetainedHistoryAndKeepsZipWhenOneSelectionIsEmpty()
+    {
+        using var provider = CreateProvider();
+        SeedRollCallList(provider, "shared", withHistory: true);
+        var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+        Assert.True(catalog.DeleteStudentList("shared", deleteHistory: false));
+        Assert.True(catalog.CreatePrizeList("shared"));
+
+        var request = new HistoryListExportRequest(
+            [new(new DrawListKey("shared", false), "shared · groups"), new(new DrawListKey("shared", true), "shared · stock")],
+            new HistoryExportFilter(Subject: "数学"), HistoryExportFormat.Csv);
+        using var stream = new MemoryStream();
+        var result = await provider.GetRequiredService<IHistoryExportService>()
+            .ExportAsync(stream, request, Labels, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new HistoryExportResult(1, 1, 1), result);
+        using var archive = OpenArchive(stream);
+        var entry = Assert.Single(archive.Entries);
+        Assert.Equal("点名历史-shared · groups.csv", entry.FullName);
+        using var csv = CopyToMemory(entry);
+        var text = Encoding.UTF8.GetString(csv.ToArray());
+        Assert.Contains("shared · groups", text);
+        Assert.Contains("数学", text);
     }
 
     [Fact]

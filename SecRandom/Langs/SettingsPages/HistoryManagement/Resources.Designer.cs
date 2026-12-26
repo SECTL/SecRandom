@@ -63,7 +63,7 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 默认班级筛选.
+        ///   Looks up a localized string similar to 默认名单筛选（分组字段）.
         /// </summary>
         public static string S_Filter_SelectedClassName {
             get {
@@ -71,7 +71,7 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
         /// <summary>
-        ///   Looks up a localized string similar to 默认奖池筛选.
+        ///   Looks up a localized string similar to 默认名单筛选（库存字段）.
         /// </summary>
         public static string S_Filter_SelectedPoolName {
             get {
@@ -96,7 +96,7 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
         /// <summary>
-        ///   Looks up a localized string similar to 显示抽奖历史.
+        ///   Looks up a localized string similar to 显示库存字段名单的历史.
         /// </summary>
         public static string S_History_ShowLottery {
             get {
@@ -104,7 +104,7 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
         /// <summary>
-        ///   Looks up a localized string similar to 显示点名历史.
+        ///   Looks up a localized string similar to 显示分组字段名单的历史.
         /// </summary>
         public static string S_History_ShowRollCall {
             get {
@@ -126,18 +126,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string S_ClearHistory_RollCall_D {
             get {
                 return ResourceManager.GetString("S_ClearHistory_RollCall_D", resourceCulture);
-            }
-        }
-
-        public static string S_ClearHistory_Lottery {
-            get {
-                return ResourceManager.GetString("S_ClearHistory_Lottery", resourceCulture);
-            }
-        }
-
-        public static string S_ClearHistory_Lottery_D {
-            get {
-                return ResourceManager.GetString("S_ClearHistory_Lottery_D", resourceCulture);
             }
         }
 
@@ -183,6 +171,12 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
 
+        public static string M_ClearUnavailable {
+            get {
+                return ResourceManager.GetString("M_ClearUnavailable", resourceCulture);
+            }
+        }
+
         public static string M_SelectFirst {
             get {
                 return ResourceManager.GetString("M_SelectFirst", resourceCulture);
@@ -207,18 +201,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
 
-        public static string S_ExportHistory_Lottery {
-            get {
-                return ResourceManager.GetString("S_ExportHistory_Lottery", resourceCulture);
-            }
-        }
-
-        public static string S_ExportHistory_Lottery_D {
-            get {
-                return ResourceManager.GetString("S_ExportHistory_Lottery_D", resourceCulture);
-            }
-        }
-
         public static string C_Export {
             get {
                 return ResourceManager.GetString("C_Export", resourceCulture);
@@ -231,11 +213,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
 
-        public static string C_ExportLotteryName {
-            get {
-                return ResourceManager.GetString("C_ExportLotteryName", resourceCulture);
-            }
-        }
         public static string M_ExportSuccess {
             get {
                 return ResourceManager.GetString("M_ExportSuccess", resourceCulture);
@@ -257,12 +234,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string E_ProfileRollCall {
             get {
                 return ResourceManager.GetString("E_ProfileRollCall", resourceCulture);
-            }
-        }
-
-        public static string E_ProfileLottery {
-            get {
-                return ResourceManager.GetString("E_ProfileLottery", resourceCulture);
             }
         }
 
@@ -389,18 +360,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string E_SheetRollCallSummary {
             get {
                 return ResourceManager.GetString("E_SheetRollCallSummary", resourceCulture);
-            }
-        }
-
-        public static string E_SheetLotteryRecords {
-            get {
-                return ResourceManager.GetString("E_SheetLotteryRecords", resourceCulture);
-            }
-        }
-
-        public static string E_SheetLotterySummary {
-            get {
-                return ResourceManager.GetString("E_SheetLotterySummary", resourceCulture);
             }
         }
 
@@ -743,6 +702,42 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string C_HistoryGroups_Class {
             get {
                 return ResourceManager.GetString("C_HistoryGroups_Class", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_MetricRounds {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_MetricRounds", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_MetricRecords {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_MetricRecords", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_ImpactTitle {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_ImpactTitle", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_RollCallImpact {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_RollCallImpact", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_Irreversible {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_Irreversible", resourceCulture);
+            }
+        }
+
+        public static string M_ClearConfirm_Advice {
+            get {
+                return ResourceManager.GetString("M_ClearConfirm_Advice", resourceCulture);
             }
         }
     }

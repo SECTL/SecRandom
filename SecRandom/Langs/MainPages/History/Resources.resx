@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -17,12 +17,6 @@
   </resheader>
   <data name="Page_Title" xml:space="preserve">
     <value>历史记录</value>
-  </data>
-  <data name="Tab_RollCall" xml:space="preserve">
-    <value>点名历史</value>
-  </data>
-  <data name="Tab_Lottery" xml:space="preserve">
-    <value>抽奖历史</value>
   </data>
   <data name="C_SelectClass" xml:space="preserve">
     <value>选择名单</value>
@@ -58,22 +52,22 @@
     <value>名称</value>
   </data>
   <data name="H_TotalCountRollCall" xml:space="preserve">
-    <value>点名次数</value>
+    <value>抽中次数</value>
   </data>
   <data name="H_TotalCountLottery" xml:space="preserve">
-    <value>中奖次数</value>
+    <value>抽中次数</value>
   </data>
   <data name="H_DrawTime" xml:space="preserve">
-    <value>点名时间</value>
+    <value>抽取时间</value>
   </data>
   <data name="H_LotteryTime" xml:space="preserve">
-    <value>抽奖时间</value>
+    <value>抽取时间</value>
   </data>
   <data name="H_DrawMode" xml:space="preserve">
-    <value>点名模式</value>
+    <value>抽取方式</value>
   </data>
   <data name="H_DrawNumbers" xml:space="preserve">
-    <value>点名数量</value>
+    <value>抽取数量</value>
   </data>
   <data name="H_LotteryNumbers" xml:space="preserve">
     <value>抽取数量</value>
@@ -112,6 +106,6 @@
   <data name="H_ObjectType" xml:space="preserve"><value>对象</value></data>
   <data name="H_MemberCount" xml:space="preserve"><value>组内人数</value></data>
   <data name="O_ObjectAll" xml:space="preserve"><value>全部</value></data>
-  <data name="O_ObjectStudent" xml:space="preserve"><value>学生</value></data>
+  <data name="O_ObjectStudent" xml:space="preserve"><value>成员</value></data>
   <data name="O_ObjectGroup" xml:space="preserve"><value>小组</value></data>
 </root>

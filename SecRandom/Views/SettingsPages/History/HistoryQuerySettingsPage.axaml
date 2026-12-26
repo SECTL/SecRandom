@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:langs="using:SecRandom.Langs.MainPages.History"
+             xmlns:hsr="using:SecRandom.Langs.SettingsPages.History"
+             x:Class="SecRandom.Views.SettingsPages.History.HistoryQuerySettingsPage">
+    <Grid RowDefinitions="Auto,*" Classes="page-container">
+        <WrapPanel x:Name="EmptyFilters" Margin="0 0 -4 -4">
+            <ComboBox x:Name="TutHistoryRoster" Width="160" Margin="0 0 4 4"
+                      PlaceholderText="{x:Static langs:Resources.C_SelectClass}"
+                      SelectionChanged="OnRosterChanged" />
+            <Button x:Name="RefreshHistory" Margin="0 0 4 4" Content="{x:Static langs:Resources.C_Refresh}"
+                    Click="OnRefresh" />
+        </WrapPanel>
+        <ContentControl Grid.Row="1" x:Name="HistoryTable"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <TextBlock Grid.Row="1" x:Name="EmptyHistory" Text="{x:Static hsr:Resources.C_NoHistory}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+    </Grid>
+</UserControl>
