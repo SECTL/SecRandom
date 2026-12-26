@@ -93,6 +93,12 @@ public partial class DebugSettingsPage : UserControl, INotifyPropertyChanged
         App.Current.ReplayFirstRunOobe();
     }
 
+    private void ReplayStartupSplash_OnClick(object? sender, RoutedEventArgs e)
+    {
+        // 重播启动画面：在应用运行时把那个窗口连同进度节奏再放一遍，不重启、不重建 Host。
+        App.Current.ReplayStartupSplash();
+    }
+
     private void ShowCrashRecoveryWindow_OnClick(object? sender, RoutedEventArgs e)
     {
         string reportPath = CrashRecoveryRuntime.TryWriteCrashReport(
@@ -169,15 +175,14 @@ public partial class DebugSettingsPage : UserControl, INotifyPropertyChanged
                               + $"{T("C_MainWindowCreated")}: {MainView.Current is not null}\n"
                               + $"{T("C_SettingsWindowCreated")}: {SettingsView.Current is not null}";
 
-        var dataRoot = Utils.DataRoot;
         DataAndPathDiagnostics = FormatPath(T("C_SettingsFile"), _configHandler.Data.ConfigFilePath, isDirectory: false)
-                                 + FormatPath(T("C_DataDirectory"), dataRoot, isDirectory: true)
-                                 + FormatPath(T("C_LogDirectory"), Path.Combine(dataRoot, "logs"), isDirectory: true)
-                                 + FormatPath(T("C_BackupDirectory"), Path.Combine(dataRoot, "backup"), isDirectory: true)
-                                  + FormatPath(T("C_ProofDirectory"), Path.Combine(dataRoot, "proofs"), isDirectory: true)
-                                 + FormatPath(T("C_UpdateDownloadDirectory"), Path.Combine(dataRoot, "updates", "downloads"), isDirectory: true)
-                                 + FormatPath(T("C_CourseLinkageDirectory"), Path.Combine(dataRoot, "CSES"), isDirectory: true)
-                                 + FormatPath(T("C_CrashDirectory"), Path.Combine(dataRoot, "crashes"), isDirectory: true);
+                                 + FormatPath(T("C_DataDirectory"), Utils.DataRoot, isDirectory: true)
+                                 + FormatPath(T("C_LogDirectory"), Utils.GetPath("logs"), isDirectory: true)
+                                 + FormatPath(T("C_BackupDirectory"), Utils.GetPath("backup"), isDirectory: true)
+                                  + FormatPath(T("C_ProofDirectory"), Utils.GetPath("proofs"), isDirectory: true)
+                                 + FormatPath(T("C_UpdateDownloadDirectory"), Utils.GetPath("updates", "downloads"), isDirectory: true)
+                                 + FormatPath(T("C_CourseLinkageDirectory"), Utils.GetPath("CSES"), isDirectory: true)
+                                 + FormatPath(T("C_CrashDirectory"), Utils.GetPath("crashes"), isDirectory: true);
         DataAndPathDiagnostics = DataAndPathDiagnostics.Trim();
     }
 

@@ -15,6 +15,9 @@
   <data name="C_ReplayOobe" xml:space="preserve"><value>重新播放初始引导</value></data>
   <data name="C_ReplayOobe_D" xml:space="preserve"><value>在运行中重新打开首次启动引导（OOBE），用于预览和测试引导界面与流程</value></data>
   <data name="C_ReplayOobeButton" xml:space="preserve"><value>重播</value></data>
+  <data name="C_ReplayStartupSplash" xml:space="preserve"><value>重新播放启动画面</value></data>
+  <data name="C_ReplayStartupSplash_D" xml:space="preserve"><value>在运行中重新播放启动画面，走一遍加载进度与候选点动画，用于预览启动视觉和状态文案</value></data>
+  <data name="C_ReplayStartupSplashButton" xml:space="preserve"><value>重播</value></data>
   <data name="S_CrashRecovery" xml:space="preserve"><value>崩溃恢复</value></data>
   <data name="C_ShowCrashRecovery" xml:space="preserve"><value>显示崩溃恢复窗口</value></data>
   <data name="C_ThrowDispatcherException" xml:space="preserve"><value>引发界面线程异常</value></data>

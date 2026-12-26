@@ -39,6 +39,15 @@
   <data name="C_ReplayOobeButton" xml:space="preserve">
     <value>再生</value>
   </data>
+  <data name="C_ReplayStartupSplash" xml:space="preserve">
+    <value>起動画面を再生</value>
+  </data>
+  <data name="C_ReplayStartupSplash_D" xml:space="preserve">
+    <value>実行中に起動画面を再生し、読み込みの進行とドットアニメーションを含めて表示内容や文言を確認します</value>
+  </data>
+  <data name="C_ReplayStartupSplashButton" xml:space="preserve">
+    <value>再生</value>
+  </data>
   <data name="S_CrashRecovery" xml:space="preserve">
     <value>クラッシュ復旧テスト</value>
   </data>

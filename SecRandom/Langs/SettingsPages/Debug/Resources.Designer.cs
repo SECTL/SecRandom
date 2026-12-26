@@ -23,6 +23,9 @@ public class DebugStrings
     public string C_ReplayOobe => Get(nameof(C_ReplayOobe));
     public string C_ReplayOobe_D => Get(nameof(C_ReplayOobe_D));
     public string C_ReplayOobeButton => Get(nameof(C_ReplayOobeButton));
+    public string C_ReplayStartupSplash => Get(nameof(C_ReplayStartupSplash));
+    public string C_ReplayStartupSplash_D => Get(nameof(C_ReplayStartupSplash_D));
+    public string C_ReplayStartupSplashButton => Get(nameof(C_ReplayStartupSplashButton));
     public string S_CrashRecovery => Get(nameof(S_CrashRecovery));
     public string C_ShowCrashRecovery => Get(nameof(C_ShowCrashRecovery));
     public string C_ThrowDispatcherException => Get(nameof(C_ThrowDispatcherException));

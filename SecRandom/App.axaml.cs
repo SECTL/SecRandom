@@ -210,6 +210,7 @@ public partial class App : Application
     private readonly object _shutdownGate = new();
     private bool _isStopping;
     private bool _isOobeActive;
+    private bool _isSplashReplayActive;
     private StyleInclude? _reducedMotionStyles;
     private FloatingWindowSettingsConfig? _observedFloatingWindowSettings;
     private bool _observesFloatingWindowConfigHandler;
@@ -728,7 +729,7 @@ public partial class App : Application
 
             if (IAppHost.GetService<FirstRunOobeService>().IsRequired())
             {
-                splash.Report(100, CR.Splash_Ready);
+                splash.Report(100, CR.Splash_Ready, snap: true);
                 await StartupSplashWindow.LetRenderAsync();
                 ShowFirstRunOobe(desktop, startupProtocolUri);
             }
@@ -738,7 +739,7 @@ public partial class App : Application
                 ContinueDesktopStartup(desktop, startupProtocolUri);
                 await RevealDesktopShellAsync();
 
-                splash.Report(100, CR.Splash_Ready);
+                splash.Report(100, CR.Splash_Ready, snap: true);
                 await StartupSplashWindow.LetRenderAsync();
                 WriteDesktopStartupDiagnostic("Desktop startup initialized.");
             }
@@ -1336,6 +1337,67 @@ public partial class App : Application
                 _isOobeActive = false;
         };
         return oobe;
+    }
+
+    /// <summary>
+    ///     调试页用：在应用运行期间重新播放一次启动画面，按真实启动的进度节奏走一遍。
+    ///     与启动流程不同，这里不构建 Host、不接管 <c>desktop.MainWindow</c>，
+    ///     也不触发 <see cref="ContinueDesktopStartup" />；窗口自己播完就关闭。
+    /// </summary>
+    /// <remarks>
+    ///     不看"启动窗口"设置：调试时正是要在关掉它的机器上也能预览启动画面。
+    /// </remarks>
+    public void ReplayStartupSplash()
+    {
+        if (_isSplashReplayActive)
+            return;
+
+        _isSplashReplayActive = true;
+        _ = ReplayStartupSplashAsync();
+    }
+
+    private async Task ReplayStartupSplashAsync()
+    {
+        StartupSplashWindow? splash = null;
+        try
+        {
+            splash = new StartupSplashWindow();
+            splash.Show();
+
+            // 真实启动里这些节点之间的耗时来自构建 Host，这里换成长一点的延时，
+            // 让进度条、状态文字和中景点阵动画都能被看清楚。
+            (double Percent, string Status, int Delay)[] stages =
+            [
+                (8, CR.Splash_Starting, 480),
+                (30, CR.Splash_LoadingCore, 620),
+                (62, CR.Splash_LoadingCore, 620),
+                (78, CR.Splash_PreparingInterface, 620),
+                (100, CR.Splash_Ready, 560)
+            ];
+
+            foreach (var stage in stages)
+            {
+                // 用户可能在中途手动关掉窗口：后面几段就不用再报进度了。
+                if (!splash.IsVisible)
+                    break;
+
+                splash.Report(stage.Percent, stage.Status);
+                await StartupSplashWindow.LetRenderAsync(stage.Delay);
+            }
+        }
+        catch (Exception exception)
+        {
+            // 这是调试入口：重播失败不该把正在使用的应用带进崩溃恢复。
+            WriteDesktopStartupDiagnostic("Startup splash replay failed.", exception);
+        }
+        finally
+        {
+            // 构造失败时 splash 可能是 null，这里只收尾真正开出来的窗口。
+            if (splash is { } opened)
+                CloseStartupSplash(opened);
+
+            _isSplashReplayActive = false;
+        }
     }
 
     /// <summary>

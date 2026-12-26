@@ -93,7 +93,8 @@
                                    Grid.Column="1"
                                    FontSize="11"
                                    VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Text="{Binding #BootProgress.Percentage, StringFormat={}{0:0}%}" />
                     </Grid>
                     <ProgressBar x:Name="BootProgress"
                                  Grid.Row="1"

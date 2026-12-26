@@ -39,6 +39,15 @@
   <data name="C_ReplayOobeButton" xml:space="preserve">
     <value>Replay</value>
   </data>
+  <data name="C_ReplayStartupSplash" xml:space="preserve">
+    <value>Replay startup splash</value>
+  </data>
+  <data name="C_ReplayStartupSplash_D" xml:space="preserve">
+    <value>Replay the startup splash at runtime with its loading progress and motif animation to preview the visuals and status text</value>
+  </data>
+  <data name="C_ReplayStartupSplashButton" xml:space="preserve">
+    <value>Replay</value>
+  </data>
   <data name="S_CrashRecovery" xml:space="preserve">
     <value>Crash recovery tests</value>
   </data>

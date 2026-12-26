@@ -41,6 +41,14 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
+            <fa:FASettingsExpander IconSource="{sr:FluentIconSource {sr:Fi WindowFilled}}"
+                                   Header="{Binding Strings.C_ReplayStartupSplash}"
+                                   Description="{Binding Strings.C_ReplayStartupSplash_D}">
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{Binding Strings.C_ReplayStartupSplashButton}" Click="ReplayStartupSplash_OnClick" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <fa:FASettingsExpander IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
                                    Header="{Binding Strings.S_CrashRecovery}" IsExpanded="False">
                 <fa:FASettingsExpanderItem Content="{Binding Strings.C_ShowCrashRecovery}" IsClickEnabled="True"
