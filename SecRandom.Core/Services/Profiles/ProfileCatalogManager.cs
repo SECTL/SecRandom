@@ -4,6 +4,8 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.ControlNode;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Core.Services.Stats;
 using SecRandom.Core.Models.Profiles;
@@ -223,21 +225,33 @@ internal sealed partial class ProfileCatalogManager(
 
         var list = LoadStudentList(name) ?? new StudentList(name);
 
-        // 导入是整表替换，但「同一个人」不能跟着旧对象一起丢掉：按「学号 + 姓名」精确认领，
-        // 复用 RecordId（点名历史与公平性统计挂在它上面）和成员级附加设置。
-        // 学号或姓名有一项变了就不认领——不靠姓名模糊兜底，避免重名错认，这类成员交给 Normalize 发新 Id。
-        // 同一个控件键如果本次导入已显式给出，则以导入值为准（集控 replace 载荷会携带特殊语音）。
-        foreach (var student in students)
-        {
-            var existing = list.Students.FirstOrDefault(x =>
-                string.Equals(x.Id, student.Id, StringComparison.Ordinal) &&
-                string.Equals(x.Name, student.Name, StringComparison.Ordinal));
-            if (existing is null || existing.RecordId == Guid.Empty)
-                continue;
+        // 先保留已有身份，再匹配同学号、姓名、组别和性别的行，最后处理仅变更了组别的行。
+        // 每个旧成员只能被认领一次，避免同名学生复用同一个人的历史和附加设置。
+        var claimed = new HashSet<Guid>();
+        var matched = new bool[students.Count];
+        Match(s => s.RecordId);
+        Match(s => (s.Id, s.Name, s.Group, s.Gender));
+        Match(s => (s.Id, s.Name));
 
-            student.RecordId = existing.RecordId;
-            foreach (var (controlId, value) in existing.AttachedObjects)
-                student.AttachedObjects.TryAdd(controlId, value);
+        void Match<TKey>(Func<Student, TKey> key) where TKey : notnull
+        {
+            var available = list.Students.Where(s => s.RecordId != Guid.Empty && !claimed.Contains(s.RecordId))
+                .GroupBy(key).ToDictionary(group => group.Key, group => new Queue<Student>(group));
+            for (var i = 0; i < students.Count; i++)
+            {
+                var student = students[i];
+                if (matched[i] || !available.TryGetValue(key(student), out var rows) || !rows.TryDequeue(out var existing))
+                    continue;
+                matched[i] = true;
+                claimed.Add(existing.RecordId);
+                student.RecordId = existing.RecordId;
+                foreach (var (controlId, value) in existing.AttachedObjects)
+                {
+                    // 远程合并已经在旧行上更新语音，整表替换则不能重新带回未下发的语音。
+                    if (source == RosterChangeSource.RemoteSync && controlId == ControlSpecificVoiceValues.SettingsId) continue;
+                    student.AttachedObjects.TryAdd(controlId, value);
+                }
+            }
         }
 
         list.Students.Clear();
@@ -664,7 +678,12 @@ internal sealed partial class ProfileCatalogManager(
         return true;
     }
 
-    private bool RenameList(string oldName, string newName, bool isStudent)
+    private bool RenameList(string oldName, string newName, bool isStudent) =>
+        commits is DrawCommitCoordinator coordinator
+            ? coordinator.ChangeRosterLayout(() => RenameListCore(oldName, newName, isStudent))
+            : RenameListCore(oldName, newName, isStudent);
+
+    private bool RenameListCore(string oldName, string newName, bool isStudent)
     {
         oldName = ResolveExistingName(isStudent ? GetStudentListNames() : GetPrizeListNames(), oldName) ?? string.Empty;
         newName = newName.Trim();
@@ -685,75 +704,76 @@ internal sealed partial class ProfileCatalogManager(
         var historyKind = isStudent ? HistoryGroupKind.RollCall : HistoryGroupKind.Lottery;
         if (ProfileHistoryPaths.HasAny(newName, historyKind)) return false;
         var rosterKind = isStudent ? ProfileRosterKind.RollCall : ProfileRosterKind.Lottery;
-        Action? restoreProgress = null;
-        var rosterRenamed = false;
-        var historyRenamed = false;
+        if (temporaryRecords is not ITemporaryRecordLayout records) return false;
+        var from = new DrawListKey(oldName, !isStudent);
+        var to = new DrawListKey(newName, !isStudent);
+        var data = configHandler.Data;
+        var order = data.DrawListOrder;
+        var selection = data.DefaultDrawList;
+        var roll = data.RollCallSettings.DefaultClass;
+        var quick = data.QuickDrawSettings.DefaultClass;
+        var pool = data.LotterySettings.DefaultPool;
+        var bindings = data.LinkageSettings.CourseRosterBindings.Select(b =>
+            (Binding: b, b.RollCallStudentListName, b.QuickDrawStudentListName, b.LotteryPrizeListName)).ToArray();
+        var undo = new Stack<Action>();
+        using var suspension = configHandler.SuspendAutoSave();
         try
         {
-            if (temporaryRecords is not ITemporaryRecordLayout records) return false;
-            restoreProgress = records.MoveLayout(new(oldName, !isStudent), new(newName, !isStudent));
-
+            undo.Push(records.MoveLayout(from, to));
             ProfileRosterDatabase.Rename(oldName, newName, rosterKind, logger);
-            rosterRenamed = true;
+            undo.Push(() => ProfileRosterDatabase.Rename(newName, oldName, rosterKind, logger));
             ProfileHistoryPaths.Rename(oldName, newName, historyKind);
-            historyRenamed = true;
+            undo.Push(() => ProfileHistoryPaths.Rename(newName, oldName, historyKind));
+            MoveOrchestration(from, to, undo);
 
-            if (isStudent)
+            // 默认名单通知可能立即触发切换，先解除旧档案，防止自动保存把旧行写回来。
+            if (isActive) LoadActive(newName);
+            if (isStudent && roll == oldName) data.RollCallSettings.DefaultClass = newName;
+            if (isStudent && quick == oldName) data.QuickDrawSettings.DefaultClass = newName;
+            if (!isStudent && pool == oldName) data.LotterySettings.DefaultPool = newName;
+            foreach (var (binding, student, fast, prize) in bindings)
             {
-                if (configHandler.Data.RollCallSettings.DefaultClass == oldName)
-                    configHandler.Data.RollCallSettings.DefaultClass = newName;
-                if (isActive)
-                    profileService.LoadStudentProfile(newName, saveCurrent: false);
+                if (isStudent && student == oldName) binding.RollCallStudentListName = newName;
+                if (isStudent && fast == oldName) binding.QuickDrawStudentListName = newName;
+                if (!isStudent && prize == oldName) binding.LotteryPrizeListName = newName;
             }
-            else
-            {
-                if (configHandler.Data.LotterySettings.DefaultPool == oldName)
-                    configHandler.Data.LotterySettings.DefaultPool = newName;
-                if (isActive)
-                    profileService.LoadPrizeProfile(newName, saveCurrent: false);
-            }
-
-            // A default change can immediately switch the main page. Detach the old profile first,
-            // otherwise switching with saveCurrent would write back the renamed row.
-            configHandler.Data.ReplaceDrawListKey(new(oldName, !isStudent), new(newName, !isStudent));
-            if (configHandler.Data.DefaultDrawList == new DrawListKey(oldName, !isStudent))
-                configHandler.Data.DefaultDrawList = new DrawListKey(newName, !isStudent);
+            data.ReplaceDrawListKey(from, to);
+            if (selection == from) data.DefaultDrawList = to;
             configHandler.Save();
-            if (isStudent)
-                overviewStatistics.RenameStudent(oldName, newName);
-            else
-                overviewStatistics.RenamePrize(oldName, newName);
             logger.LogInformation("已重命名{ListType}：旧名称={OldName}，新名称={NewName}。",
                 isStudent ? "点名名单" : "奖品池", oldName, newName);
-            return true;
         }
         catch
         {
-            if (historyRenamed)
+            while (undo.TryPop(out var rollback))
             {
-                try
-                {
-                    ProfileHistoryPaths.Rename(newName, oldName, historyKind);
-                }
-                catch (Exception rollbackException)
-                {
-                    logger.LogWarning(rollbackException, "回滚历史档案名称失败：{OldName} -> {NewName}", newName, oldName);
-                }
+                try { rollback(); }
+                catch (Exception error) { logger.LogError(error, "回滚名单改名失败：{Name}", oldName); }
             }
-            if (rosterRenamed)
+            if (isActive) LoadActive(oldName);
+            data.RollCallSettings.DefaultClass = roll;
+            data.QuickDrawSettings.DefaultClass = quick;
+            data.LotterySettings.DefaultPool = pool;
+            foreach (var (binding, student, fast, prize) in bindings)
             {
-                try
-                {
-                    ProfileRosterDatabase.Rename(newName, oldName, rosterKind, logger);
-                }
-                catch (Exception rollbackException)
-                {
-                    logger.LogWarning(rollbackException, "回滚名单档案名称失败：{OldName} -> {NewName}", newName, oldName);
-                }
+                binding.RollCallStudentListName = student;
+                binding.QuickDrawStudentListName = fast;
+                binding.LotteryPrizeListName = prize;
             }
-
-            restoreProgress?.Invoke();
+            if (order.Contains(from)) data.ReplaceDrawListKey(to, from);
+            data.DrawListOrder = order;
+            data.DefaultDrawList = selection;
             throw;
+        }
+
+        if (isStudent) overviewStatistics.RenameStudent(oldName, newName);
+        else overviewStatistics.RenamePrize(oldName, newName);
+        return true;
+
+        void LoadActive(string name)
+        {
+            if (isStudent) profileService.LoadStudentProfile(name, saveCurrent: false);
+            else profileService.LoadPrizeProfile(name, saveCurrent: false);
         }
     }
 }

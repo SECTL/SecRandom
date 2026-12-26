@@ -25,6 +25,109 @@ public sealed partial class MultiListDrawServiceTests
     private MainConfigHandler Config => _provider.GetRequiredService<MainConfigHandler>();
     private CancellationToken Token => TestContext.Current.CancellationToken;
 
+    private OrchestrationProfile Arrange(DrawListKey key, bool excludeAll = false, bool deferAll = false)
+    {
+        _rules.Save(key, _rules.Get(key) with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId });
+        var profile = new OrchestrationProfile
+        {
+            Id = OrchestrationStore.NewId(),
+            Name = "plan",
+            RoundCount = 2,
+            Target = key.IsPrize ? OrchestrationTarget.Lottery : OrchestrationTarget.RollCall,
+            SourceListName = key.Name,
+            IsActive = true,
+            Members = key.IsPrize ? _catalog.LoadPrizeList(key.Name)!.Prizes.Select(p => new OrchestrationMember { RecordId = p.RecordId, Name = p.Name }).ToList()
+                : _catalog.LoadStudentList(key.Name)!.Students.Select(s => new OrchestrationMember { RecordId = s.RecordId, Name = s.Name }).ToList()
+        };
+        foreach (var item in profile.Members)
+        {
+            if (excludeAll) profile.SetExcluded(item.RecordId, true);
+            if (deferAll) profile.SetSkipped(profile.GetRound(1), item.RecordId, true);
+        }
+        Store.Save(profile);
+        return profile;
+    }
+
+    [Fact]
+    public async Task RenameKeepsOrchestrationExclusions()
+    {
+        var key = AddStudents("A");
+        Arrange(key, excludeAll: true);
+        Assert.Empty(await _service.DrawAsync([key], 1, "", Token));
+        Assert.True(_catalog.RenameStudentList("A", "B"));
+        Assert.Empty(await _service.DrawAsync([new("B", false)], 1, "", Token));
+    }
+
+    [Fact]
+    public void RenameKeepsQuickDefault()
+    {
+        AddStudents("A");
+        Config.Data.QuickDrawSettings.DefaultClass = "A";
+        Assert.True(_catalog.RenameStudentList("A", "B"));
+        Assert.Equal("B", Config.Data.QuickDrawSettings.DefaultClass);
+    }
+
+    [Fact]
+    public void RenameKeepsCourseMapping()
+    {
+        var key = AddStudents("A");
+        Config.Data.LinkageSettings.CourseRosterBindings = [new() { CourseName = "Math", DrawList = key, QuickDrawStudentListName = "A" }];
+        Assert.True(_catalog.RenameStudentList("A", "B"));
+        var match = SecRandom.Core.Services.Linkage.CourseRosterBindingResolver.ResolveDrawList(Config.Data.LinkageSettings.CourseRosterBindings, default, "Math");
+        Assert.Equal("B", match?.Name);
+    }
+
+    [Fact]
+    public void DuplicatePeopleRetainTheirOwnIdsOnReimport()
+    {
+        var key = AddStudents("A");
+        Student[] Rows() => [new Student { Name = "same", Group = "A" }, new Student { Name = "same", Group = "B" }];
+        Assert.True(_catalog.ReplaceStudents(key.Name, Rows()));
+        var old = _catalog.LoadStudentList(key.Name)!.Students.ToDictionary(s => s.Group, s => s.RecordId);
+        Assert.True(_catalog.ReplaceStudents(key.Name, Rows()));
+        var updated = _catalog.LoadStudentList(key.Name)!.Students;
+        Assert.All(updated, s => Assert.Equal(old[s.Group], s.RecordId));
+    }
+
+    [Fact]
+    public void FailedRenameDoesNotRecreateTargetAfterSave()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Requires Windows file sharing semantics");
+        var key = AddStudents("A");
+        var profiles = _provider.GetRequiredService<IProfileService>();
+        profiles.LoadStudentProfile("A");
+        Config.Data.DefaultDrawList = key;
+        Config.Data.RollCallSettings.DefaultClass = "A";
+        Config.Save();
+        using (var handle = new FileStream(Config.Data.ConfigFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var ex = Record.Exception(() => _catalog.RenameStudentList("A", "B"));
+            Assert.NotNull(ex);
+            Assert.True(ex is IOException or UnauthorizedAccessException, ex.ToString());
+        }
+        Assert.True(_catalog.StudentListExists("A"));
+        Assert.False(_catalog.StudentListExists("B"));
+        profiles.SaveProfile();
+        Assert.False(_catalog.StudentListExists("B"));
+        Assert.Equal(key, Config.Data.DefaultDrawList);
+        Assert.Equal("A", profiles.StudentListConfig?.Name);
+        Assert.Equal("A", Config.Data.RollCallSettings.DefaultClass);
+    }
+
+    [Fact]
+    public async Task ReimportDoesNotMakeDrawnNamesakesEligibleAgain()
+    {
+        var key = AddStudents("A");
+        Student[] Rows() => [new Student { Name = "same", Group = "A" }, new Student { Name = "same", Group = "B" }];
+        Assert.True(_catalog.ReplaceStudents(key.Name, Rows()));
+        var drawn = await Roll.DrawAsync(new(key.Name, "B", "", 1, ""), Token);
+        Assert.NotNull(drawn);
+        Assert.Equal("B", drawn.Students.Single().Group);
+        Assert.Equal(1, _service.Remaining(key));
+        Assert.True(_catalog.ReplaceStudents(key.Name, Rows()));
+        Assert.Equal(1, _service.Remaining(key));
+    }
+
     private const SecRandom.Core.Enums.HistoryGroupKind Kind = SecRandom.Core.Enums.HistoryGroupKind.RollCall;
     private IProfileService Profiles => _provider.GetRequiredService<IProfileService>();
     private IHistoryGroupCatalog Groups => _provider.GetRequiredService<IHistoryGroupCatalog>();
