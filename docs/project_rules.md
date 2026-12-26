@@ -19,14 +19,14 @@
   - 在 `SecRandom/App.axaml.cs` 的 `BuildHost()` 里用 `services.AddMainPage<T>() / AddSettingsPage<T>()` 注册
 - 桌面主/设置子页和移动业务/设置子页都是普通 `UserControl`，不得继承 `ViewBase`。MVE 只承载独立逻辑视图（桌面 `MainView` / `SettingsView` 和崩溃恢复）；平台 UI 差异在对应 Host 的条件 DI 注册阶段决定，不通过 MVE 路由表替换页面类型。
 - 本地化必须按“每页一个文件夹”拆分，不要混在一起。
-- 文件路径统一用 `Utils.GetFilePath(...)`。桌面和便携包数据落在 package root 的 `data/...`；移动端由共享 `SecRandom.App` 在任何路径首次读取前调用一次 `Utils.ConfigureMobileDataRoot()`，选择 app-private `LocalApplicationData/SecRandom/data`，其他代码不得运行中改写根目录。
+- 文件读写使用逻辑路径，查询用 `Utils.GetPath(...)`，写入用 `Utils.GetFilePath(...)`，建目录用 `Utils.GetDirectoryPath(...)`。`DataStorageLayout` 负责启动时升级、映射到 `database`、`resources`、`plugins`、`backup` 和 `runtime`，v3 ZIP 内保持原逻辑路径。桌面根目录以 `DesktopDataRootResolver` 的结果为准。移动端由共享 `SecRandom.App` 在任何路径首次读取前调用一次 `Utils.ConfigureMobileDataRoot()`，选择 app-private `LocalApplicationData/SecRandom/data`，其他代码不得运行中改写根目录。
 - 不要在页面里随意 `new` 可复用服务；需要复用/单例/可测试的服务必须进 Host。
 - 平台功能必须使用 `SecRandom.Platforms.Abstractions` 的窄接口，经 `App.BuildHost()` 注册后调用。窗口类只能声明所需特性，不得直接添加 Win32/X11/AppKit 调用或散落的 `OperatingSystem.Is*` 分支。
-- 课程联动的数据源固定为 `0=关闭`、`1=CSES`、`2=ClassIsland`。CSES 文件由 app 层服务管理在 `data/CSES/cses_schedule.yml`，ClassIsland IPC 仅能在 app 层适配器中引用。数据源失效或状态未知时必须允许抽取；只有确认的课间状态可触发限制、浮窗隐藏或课前重置。
+- 课程联动的数据源固定为 `0=关闭`、`1=CSES`、`2=ClassIsland`。CSES 文件由 app 层服务管理在 `data/resources/courses/cses_schedule.yml`，ClassIsland IPC 仅能在 app 层适配器中引用。数据源失效或状态未知时必须允许抽取；只有确认的课间状态可触发限制、浮窗隐藏或课前重置。
 
 ## Host/依赖注入（怎么写才符合本项目）
 
-- Host 构建与注册入口：`SecRandom/App.axaml.cs` 的 `BuildHost()`。共享 `App` 按生命周期注册互斥的桌面或 SingleView 移动服务；移动前端源码位于 `SecRandom/Mobile/`、`Views/Mobile/`、`Controls/Mobile/`、`Services/Mobile/` 与 `Langs/Mobile/`，不保留独立移动 UI 程序集。`SecRandom.Android` / `SecRandom.iOS` 只提供平台入口与原生实现。
+- Host 构建与组合入口：`SecRandom/App.axaml.cs` 的 `BuildHost()`。按领域归属的一组服务可以放进清晰命名的 `IServiceCollection` 扩展，再由 `BuildHost()` 按原顺序组合；平台和功能开关仍由该入口决定。抽取用例服务通过 `SecRandom/Services/Draw/DrawServiceCollectionExtensions.cs` 注册，证明与公证服务通过 `SecRandom/Services/Verification/VerificationServiceCollectionExtensions.cs` 注册。共享 `App` 按生命周期注册互斥的桌面或 SingleView 移动服务；移动前端源码位于 `SecRandom/Mobile/`、`Views/Mobile/`、`Controls/Mobile/`、`Services/Mobile/` 与 `Langs/Mobile/`，不保留独立移动 UI 程序集。`SecRandom.Android` / `SecRandom.iOS` 只提供平台入口与原生实现。
 - 取服务统一走静态入口：
   - `IAppHost.GetService<T>()`（拿不到会抛异常）
   - `IAppHost.TryGetService<T>()`（拿不到返回 null）
@@ -81,8 +81,8 @@ services.AddSettingsPage<LotteryTablePreviewPage>(
 - 配置文件路径由 `ConfigBase.ConfigFilePath` 决定（因此天然支持“可变路径/档案切换”的设计）。
 - `ConfigHandlerBase` 默认监听 `PropertyChanged` 自动保存；`MainConfigHandler` 还会对语言/主题/字体等变更触发 UI 行为。
 - 保存/读取 JSON 由 `SecRandom.Core/Services/Config/FileConfigService.cs` 实现，并从 desktop/mobile Host 注册；它不是插件 API。
-- 安全凭据不是普通配置：只能由 `SecRandom/Services/Security/SecurityCredentialStore` 写入 `data/config/security/credentials.json`。格式版本写在内容的 `FormatVersion` 字段，密码用 Argon2id 派生 AES-256-GCM 密钥；不得使用平台密钥库或读取旧凭据文件。
-- 安全设置（防护开关、因素选择、受保护操作、Sudo、防篡改校验）也不是普通配置：只能由 `SecRandom/Services/Security/SecuritySettingsStore` 写入 `data/config/security/settings.json`，内容用 AES-256-GCM 加密，密钥是设备本地的 `settings.key`。读不出来时按最严的一档生效，绝不回落到"防护全关"；它们不出现在 `MainConfigModel` 里，也不进任何导出与备份。
+- 安全凭据不是普通配置：只能由 `SecRandom/Services/Security/SecurityCredentialStore` 写入 `data/database/config/security/credentials.json`。格式版本写在内容的 `FormatVersion` 字段，密码用 Argon2id 派生 AES-256-GCM 密钥；不得使用平台密钥库或读取旧凭据文件。
+- 安全设置（防护开关、因素选择、受保护操作、Sudo、防篡改校验）也不是普通配置：只能由 `SecRandom/Services/Security/SecuritySettingsStore` 写入 `data/database/config/security/settings.json`，内容用 AES-256-GCM 加密，密钥是设备本地的 `settings.key`。读不出来时按最严的一档生效，绝不回落到"防护全关"；它们不出现在 `MainConfigModel` 里，也不进任何导出与备份。
 
 ### 配置集合类保存（易踩坑）
 

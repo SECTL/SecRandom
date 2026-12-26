@@ -21,7 +21,7 @@
 </div>
 
 > [!NOTE]
-> SecRandom is released under GNU GPLv3. You may modify and redistribute the source, but derivative redistributions must also use GNU GPLv3. Character artwork and the character's persona are outside that grant — see "License and third-party notices" below.
+> SecRandom is released under GNU GPLv3. You may modify and redistribute the source, but derivative redistributions must also use GNU GPLv3. Character artwork and the character lines written into the app are outside that grant — see "License and third-party notices" below.
 
 ## SecRandom
 
@@ -47,6 +47,7 @@ SecRandom is an open-source draw and interaction tool designed for teaching. It 
 - Manage multiple student rosters and prize pools. On desktop, import `.xlsx`, `.xls`, and `.csv` files with column mapping and preview.
 - Review, group, and export roll-call and lottery history, with stable internal identifiers linking members to records. Random-number draws are counted separately and do not write roster history.
 - Configure desktop animations, speech, music, floating notifications, and full-screen results for the classroom.
+- For fullscreen notifications on Windows, Linux and macOS, preview optional themes in the [animation market](https://secrandom.sectl.cn/en/animations/) or build a theme using the [example pack](https://github.com/SECTL/SecRandom-AnimationPacks).
 
 ### Classroom Integration and Extensions
 
@@ -78,7 +79,7 @@ A proof helps review the recorded process. It cannot establish that a roster was
 ## License and third-party notices
 
 - SecRandom is released under [GNU GPLv3](../LICENSE).
-- **Character asset exception**: Liyou, the mascot that guides the onboarding tour, is an original character of SECTL (思拓创联). Her artwork (such as `SecRandom/Assets/Guides/liyou-avatar.png`) and her character persona — temperament, voice, and speaking style — are **not covered by the GPLv3 grant**; they are the property of SECTL and carry no GPLv3 rights. When redistributing this project or a derivative work, remove or replace the character artwork and persona expression, or obtain a separate license from SECTL.
+- **Character asset exception**: Liyou, the mascot that guides the onboarding tour, is an original character of SECTL (思拓创联). Her artwork (such as `SecRandom/Assets/Guides/liyou-avatar.png`) and **the lines written in her voice inside the shipped software** — the guide and tutorial copy, including the temperament, voice, and speaking style those lines express — are **not covered by the GPLv3 grant**; they are the property of SECTL and carry no GPLv3 rights. When redistributing this project or a derivative work, remove or replace the character artwork and those in-app character lines, or obtain a separate license from SECTL. This repository ships no standalone persona prompt document; the exception covers only the artwork and character lines distributed with the software.
 - See [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) for third-party components, copyright information, and distribution-review notes.
 - History-balanced weights and candidate filters help reduce repeat selections and improve long-term distribution. They do not replace management of real-world rosters, rules, or processes, and SecRandom does not claim to verify those conditions.
 
