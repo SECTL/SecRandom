@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -37,13 +37,13 @@
     <value>限制非上课时段操作</value>
   </data>
   <data name="S_External_InstantDrawDisable_D" xml:space="preserve">
-    <value>课程数据源确认处于课间或下课期间时，禁止点名、即时抽取与抽奖的抽取和重置；数据源断开或状态未知时不拦截；关闭后不作限制</value>
+    <value>课间或下课后限制抽取、闪抽和重置；数据源断开或状态未知时，仅在开启「数据源不可用时维持限制」后才限制操作</value>
   </data>
   <data name="S_External_OutdoorCourse" xml:space="preserve">
     <value>户外课程上课时段禁用</value>
   </data>
   <data name="S_External_OutdoorCourse_D" xml:space="preserve">
-    <value>读取 ClassIsland 课表科目的户外课程标记，当前课程被标记为户外课程时，即使处于上课时段也限制抽取和重置</value>
+    <value>当前课程在 ClassIsland 课表中标记为户外课程时，即使在上课时段也限制抽取和重置</value>
   </data>
   <data name="S_External_DataSource" xml:space="preserve">
     <value>数据源</value>
@@ -175,9 +175,10 @@
   <data name="C_AddCourse" xml:space="preserve"><value>添加科目</value></data>
   <data name="C_RefreshCourseRoster" xml:space="preserve"><value>刷新课程</value></data>
   <data name="C_Course" xml:space="preserve"><value>科目</value></data>
-  <data name="C_RollCallList" xml:space="preserve"><value>点名单</value></data>
+  <data name="C_RollCallList" xml:space="preserve"><value>抽取名单</value></data>
+  <data name="M_CourseListMissing" xml:space="preserve"><value>{0}（名单不存在）</value></data>
   <data name="C_QuickDrawList" xml:space="preserve"><value>闪抽名单</value></data>
-  <data name="C_LotteryPool" xml:space="preserve"><value>抽奖奖品池</value></data>
+  <data name="C_LotteryPool" xml:space="preserve"><value>名单（数量与权重）</value></data>
   <data name="M_CourseSearch" xml:space="preserve"><value>搜索科目</value></data>
   <data name="M_AddCoursePrompt" xml:space="preserve"><value>输入科目名称</value></data>
   <data name="M_CourseNameRequired" xml:space="preserve"><value>请输入科目名称</value></data>
@@ -188,29 +189,39 @@
   <data name="M_CourseCount" xml:space="preserve"><value>共 {0} 个科目</value></data>
   <data name="O_CourseRosterDefault" xml:space="preserve"><value>使用默认名单</value></data>
   <data name="S_External_CourseRoster" xml:space="preserve"><value>课程名单映射</value></data>
-  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>为课程绑定点名名单、闪抽名单和奖品池</value></data>
+  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>为每个科目指定抽取和闪抽使用的名单</value></data>
   <data name="C_OpenCourseRoster" xml:space="preserve"><value>管理课程名单</value></data>
   <data name="S_IntegrationChannels" xml:space="preserve"><value>第三方联动</value></data>
-  <data name="S_IntegrationChannels_D" xml:space="preserve"><value>管理第三方 SDK 应用的结果发送和浮窗联动</value></data>
-  <data name="C_IntegrationScan" xml:space="preserve"><value>立即扫描</value></data>
-  <data name="C_IntegrationRemove" xml:space="preserve"><value>删除</value></data>
+  <data name="S_IntegrationChannels_D" xml:space="preserve"><value>配对本机应用，管理通知和悬浮窗联动</value></data>
+  <data name="C_IntegrationScan" xml:space="preserve"><value>扫描</value></data>
+  <data name="C_IntegrationRemove" xml:space="preserve"><value>解除配对</value></data>
   <data name="C_IntegrationRename" xml:space="preserve"><value>重命名</value></data>
-  <data name="M_IntegrationApprovalTitle" xml:space="preserve"><value>保存通知渠道</value></data>
-  <data name="M_IntegrationApprovalContent" xml:space="preserve"><value>发现官方 SecRandom 集成 SDK 应用“{0}”（{1}）；保存后可以接收抽取结果，并可按下方设置请求隐藏本体浮窗</value></data>
-  <data name="M_IntegrationNoChannels" xml:space="preserve"><value>暂无已保存的 SDK 通知渠道</value></data>
+  <data name="M_IntegrationNoChannels" xml:space="preserve"><value>暂无已配对的应用</value></data>
   <data name="M_IntegrationOnline" xml:space="preserve"><value>在线</value></data>
   <data name="M_IntegrationOffline" xml:space="preserve"><value>离线</value></data>
-  <data name="M_IntegrationDelivery" xml:space="preserve"><value>结果发送</value></data>
-  <data name="M_IntegrationLinkage" xml:space="preserve"><value>浮窗联动</value></data>
-  <data name="M_IntegrationEnabled" xml:space="preserve"><value>允许发送抽取结果</value></data>
-  <data name="M_IntegrationDisabled" xml:space="preserve"><value>已暂停结果发送</value></data>
-  <data name="M_IntegrationLinkageEnabled" xml:space="preserve"><value>允许 SDK 隐藏本体浮窗</value></data>
-  <data name="M_IntegrationLinkageDisabled" xml:space="preserve"><value>已停用浮窗联动</value></data>
-  <data name="M_IntegrationScanned" xml:space="preserve"><value>已扫描通知渠道</value></data>
-  <data name="M_IntegrationRenameTitle" xml:space="preserve"><value>重命名通知渠道</value></data>
-  <data name="M_IntegrationRenamePlaceholder" xml:space="preserve"><value>留空则使用官方名称</value></data>
-  <data name="M_IntegrationRenamed" xml:space="preserve"><value>通知渠道已重命名</value></data>
-  <data name="M_IntegrationRemoveTitle" xml:space="preserve"><value>删除通知渠道</value></data>
-  <data name="M_IntegrationRemoveContent" xml:space="preserve"><value>删除“{0}”后，本体不再向它发送抽取结果</value></data>
-  <data name="M_IntegrationRemoved" xml:space="preserve"><value>通知渠道已删除</value></data>
+  <data name="M_IntegrationDelivery" xml:space="preserve"><value>允许接收抽取结果</value></data>
+  <data name="M_IntegrationLinkage" xml:space="preserve"><value>允许临时隐藏悬浮窗</value></data>
+  <data name="M_IntegrationScanned" xml:space="preserve"><value>扫描完成</value></data>
+  <data name="M_IntegrationRenameTitle" xml:space="preserve"><value>重命名应用</value></data>
+  <data name="M_IntegrationRenamePlaceholder" xml:space="preserve"><value>留空恢复原名</value></data>
+  <data name="M_IntegrationRenamed" xml:space="preserve"><value>应用已重命名</value></data>
+  <data name="M_IntegrationRemoveTitle" xml:space="preserve"><value>解除配对</value></data>
+  <data name="M_IntegrationRemoveContent" xml:space="preserve"><value>确认解除与“{0}”的配对？相关通知和浮窗按钮将停用</value></data>
+  <data name="M_IntegrationRemoved" xml:space="preserve"><value>已解除配对</value></data>
+  <data name="S_IntegrationPending" xml:space="preserve"><value>发现应用</value></data>
+  <data name="S_IntegrationPending_D" xml:space="preserve"><value>仅配对你信任的应用</value></data>
+  <data name="M_IntegrationNoPending" xml:space="preserve"><value>未发现新应用，请先打开应用再扫描</value></data>
+  <data name="S_IntegrationSaved" xml:space="preserve"><value>已配对</value></data>
+  <data name="S_IntegrationSaved_D" xml:space="preserve"><value>展开应用可调整权限或解除配对</value></data>
+  <data name="C_IntegrationMatch" xml:space="preserve"><value>配对</value></data>
+  <data name="C_IntegrationDismiss" xml:space="preserve"><value>忽略</value></data>
+  <data name="M_IntegrationMatchTitle" xml:space="preserve"><value>配对应用</value></data>
+  <data name="M_IntegrationMatchContent" xml:space="preserve"><value>与“{0}”（{1}）配对？&#10;{2}</value></data>
+  <data name="M_IntegrationMatched" xml:space="preserve"><value>已配对</value></data>
+  <data name="M_IntegrationDismissed" xml:space="preserve"><value>已忽略此应用</value></data>
+  <data name="M_IntegrationMatchUnavailable" xml:space="preserve"><value>应用已离线或验证失败，请重新扫描</value></data>
+  <data name="C_IntegrationNotifications" xml:space="preserve"><value>通知渠道</value></data>
+  <data name="C_IntegrationButton" xml:space="preserve"><value>自定义浮窗按钮</value></data>
+  <data name="C_IntegrationWindowLinkage" xml:space="preserve"><value>浮窗联动</value></data>
+  <data name="M_IntegrationNoFeatures" xml:space="preserve"><value>未声明可用功能</value></data>
 </root>

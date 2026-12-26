@@ -579,18 +579,6 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
             }
         }
         
-        public static string M_IntegrationApprovalTitle {
-            get {
-                return ResourceManager.GetString("M_IntegrationApprovalTitle", resourceCulture);
-            }
-        }
-        
-        public static string M_IntegrationApprovalContent {
-            get {
-                return ResourceManager.GetString("M_IntegrationApprovalContent", resourceCulture);
-            }
-        }
-        
         public static string M_IntegrationNoChannels {
             get {
                 return ResourceManager.GetString("M_IntegrationNoChannels", resourceCulture);
@@ -618,30 +606,6 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
         public static string M_IntegrationLinkage {
             get {
                 return ResourceManager.GetString("M_IntegrationLinkage", resourceCulture);
-            }
-        }
-        
-        public static string M_IntegrationEnabled {
-            get {
-                return ResourceManager.GetString("M_IntegrationEnabled", resourceCulture);
-            }
-        }
-        
-        public static string M_IntegrationDisabled {
-            get {
-                return ResourceManager.GetString("M_IntegrationDisabled", resourceCulture);
-            }
-        }
-        
-        public static string M_IntegrationLinkageEnabled {
-            get {
-                return ResourceManager.GetString("M_IntegrationLinkageEnabled", resourceCulture);
-            }
-        }
-        
-        public static string M_IntegrationLinkageDisabled {
-            get {
-                return ResourceManager.GetString("M_IntegrationLinkageDisabled", resourceCulture);
             }
         }
         
@@ -684,6 +648,102 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
         public static string M_IntegrationRemoved {
             get {
                 return ResourceManager.GetString("M_IntegrationRemoved", resourceCulture);
+            }
+        }
+
+        public static string S_IntegrationPending {
+            get {
+                return ResourceManager.GetString("S_IntegrationPending", resourceCulture);
+            }
+        }
+
+        public static string S_IntegrationPending_D {
+            get {
+                return ResourceManager.GetString("S_IntegrationPending_D", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationNoPending {
+            get {
+                return ResourceManager.GetString("M_IntegrationNoPending", resourceCulture);
+            }
+        }
+
+        public static string S_IntegrationSaved {
+            get {
+                return ResourceManager.GetString("S_IntegrationSaved", resourceCulture);
+            }
+        }
+
+        public static string S_IntegrationSaved_D {
+            get {
+                return ResourceManager.GetString("S_IntegrationSaved_D", resourceCulture);
+            }
+        }
+
+        public static string C_IntegrationDismiss {
+            get {
+                return ResourceManager.GetString("C_IntegrationDismiss", resourceCulture);
+            }
+        }
+
+        public static string C_IntegrationMatch {
+            get {
+                return ResourceManager.GetString("C_IntegrationMatch", resourceCulture);
+            }
+        }
+
+        public static string C_IntegrationNotifications {
+            get {
+                return ResourceManager.GetString("C_IntegrationNotifications", resourceCulture);
+            }
+        }
+
+        public static string C_IntegrationButton {
+            get {
+                return ResourceManager.GetString("C_IntegrationButton", resourceCulture);
+            }
+        }
+
+        public static string C_IntegrationWindowLinkage {
+            get {
+                return ResourceManager.GetString("C_IntegrationWindowLinkage", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationNoFeatures {
+            get {
+                return ResourceManager.GetString("M_IntegrationNoFeatures", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationMatchTitle {
+            get {
+                return ResourceManager.GetString("M_IntegrationMatchTitle", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationMatchContent {
+            get {
+                return ResourceManager.GetString("M_IntegrationMatchContent", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationMatched {
+            get {
+                return ResourceManager.GetString("M_IntegrationMatched", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationDismissed {
+            get {
+                return ResourceManager.GetString("M_IntegrationDismissed", resourceCulture);
+            }
+        }
+
+        public static string M_IntegrationMatchUnavailable {
+            get {
+                return ResourceManager.GetString("M_IntegrationMatchUnavailable", resourceCulture);
             }
         }
     }

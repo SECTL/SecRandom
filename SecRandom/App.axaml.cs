@@ -246,31 +246,6 @@ public partial class App : Application
         throw new InvalidOperationException("No active application TopLevel is available.");
     }
 
-    internal async Task<bool?> ConfirmIntegrationChannelAsync(IntegrationChannel channel)
-    {
-        var root = _settingsWindow as TopLevel ?? _mainWindow as TopLevel ?? _floatingWindow as TopLevel;
-        if (root is null)
-            return null;
-
-        var resources = Langs.SettingsPages.Linkage.Resources.ResourceManager;
-        var culture = Langs.SettingsPages.Linkage.Resources.Culture;
-        var content = string.Format(
-            System.Globalization.CultureInfo.CurrentCulture,
-            resources.GetString("M_IntegrationApprovalContent", culture)
-                ?? "Allow {0} ({1}) to receive draw results?",
-            channel.DisplayName,
-            channel.AppId);
-        var result = await new FAContentDialog
-        {
-            Title = resources.GetString("M_IntegrationApprovalTitle", culture) ?? "Save integration channel",
-            Content = content,
-            PrimaryButtonText = resources.GetString("C_Confirm", culture) ?? "Confirm",
-            CloseButtonText = resources.GetString("C_Cancel", culture) ?? "Cancel",
-            DefaultButton = FAContentDialogButton.Close
-        }.ShowAsync(root);
-        return result == FAContentDialogResult.Primary;
-    }
-
     public event EventHandler? AppStarted;
     public event EventHandler? AppStopping;
 

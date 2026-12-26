@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>授業連携設定</value>
@@ -22,13 +22,13 @@
     <value>授業外の操作を制限</value>
   </data>
   <data name="S_External_InstantDrawDisable_D">
-    <value>データソースが休み時間や下校後と確認している間は点名・即時抽選・抽選の開始とリセットを禁止します（データソースが切断または状態不明の場合は制限しません／オフにすると制限しません）</value>
+    <value>休み時間と授業終了後は抽選、クイック抽選、リセットを制限します（データソースの切断時や状態不明時は「データソース利用不可時も制限を維持」がオンの場合のみ制限します）</value>
   </data>
   <data name="S_External_OutdoorCourse">
     <value>授業時間中は屋外科目で抽選を無効化</value>
   </data>
   <data name="S_External_OutdoorCourse_D">
-    <value>ClassIsland 時間割の科目についている屋外フラグを読み取り、現在の授業が屋外とマークされている場合は授業時間中でも抽選とリセットを制限します。検証の例外は「授業時間外の操作制限」と共通です</value>
+    <value>ClassIsland の時間割で現在の授業が屋外授業に指定されている場合、授業中でも抽選とリセットを制限します</value>
   </data>
   <data name="S_External_DataSource">
     <value>データソース</value>
@@ -133,7 +133,7 @@
     <value>授業前の解除時刻</value>
   </data>
   <data name="S_SubjectHistory_Filter_D">
-    <value>現在の科目を抽選履歴に記録します。抽選の重みには影響しません</value>
+    <value>抽選の重みを変えずに、現在の科目を抽選履歴に記録します</value>
   </data>
   <data name="S_SubjectHistory_Filter">
     <value>科目を記録</value>
@@ -160,9 +160,10 @@
   <data name="C_AddCourse"><value>科目を追加</value></data>
   <data name="C_RefreshCourseRoster"><value>科目を更新</value></data>
   <data name="C_Course"><value>科目</value></data>
-  <data name="C_RollCallList"><value>点呼名簿</value></data>
-  <data name="C_QuickDrawList"><value>クイック抽選名簿</value></data>
-  <data name="C_LotteryPool"><value>景品プール</value></data>
+  <data name="C_RollCallList"><value>抽選リスト</value></data>
+  <data name="M_CourseListMissing"><value>{0}（リストが見つかりません）</value></data>
+  <data name="C_QuickDrawList"><value>クイック抽選リスト</value></data>
+  <data name="C_LotteryPool"><value>リスト（数量・重み）</value></data>
   <data name="M_CourseSearch"><value>科目を検索</value></data>
   <data name="M_AddCoursePrompt"><value>科目名を入力</value></data>
   <data name="M_CourseNameRequired"><value>科目名を入力してください</value></data>
@@ -173,29 +174,39 @@
   <data name="M_CourseCount"><value>{0} 科目</value></data>
   <data name="O_CourseRosterDefault"><value>既定の名簿を使用</value></data>
   <data name="S_External_CourseRoster" xml:space="preserve"><value>コース名簿の割り当て</value></data>
-  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>コースを点呼名簿、クイック抽選名簿、景品プールに割り当てます</value></data>
+  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>科目ごとに抽選とクイック抽選に使用するリストを指定します</value></data>
   <data name="C_OpenCourseRoster" xml:space="preserve"><value>コース名簿を管理</value></data>
   <data name="S_IntegrationChannels"><value>サードパーティ連携</value></data>
-  <data name="S_IntegrationChannels_D"><value>サードパーティ SDK アプリの結果送信とフローティングウィンドウ連携を管理します</value></data>
-  <data name="C_IntegrationScan"><value>今すぐスキャン</value></data>
-  <data name="C_IntegrationRemove"><value>削除</value></data>
+  <data name="S_IntegrationChannels_D"><value>ローカルアプリをペアリングし、通知とフローティングウィンドウの連携を管理</value></data>
+  <data name="C_IntegrationScan"><value>検索</value></data>
+  <data name="C_IntegrationRemove"><value>ペアリング解除</value></data>
   <data name="C_IntegrationRename"><value>名前を変更</value></data>
-  <data name="M_IntegrationApprovalTitle"><value>通知チャネルを保存</value></data>
-  <data name="M_IntegrationApprovalContent"><value>公式 SecRandom Integration SDK アプリ「{0}」（{1}）が見つかりました。保存すると結果を受信でき、連携が有効な場合はフローティングウィンドウの非表示を要求できます</value></data>
-  <data name="M_IntegrationNoChannels"><value>保存済みの SDK 通知チャネルはありません</value></data>
+  <data name="M_IntegrationNoChannels"><value>ペアリング済みのアプリはありません</value></data>
   <data name="M_IntegrationOnline"><value>オンライン</value></data>
   <data name="M_IntegrationOffline"><value>オフライン</value></data>
-  <data name="M_IntegrationDelivery"><value>結果送信</value></data>
-  <data name="M_IntegrationLinkage"><value>ウィンドウ連携</value></data>
-  <data name="M_IntegrationEnabled"><value>抽選結果の送信を許可</value></data>
-  <data name="M_IntegrationDisabled"><value>抽選結果の送信を停止</value></data>
-  <data name="M_IntegrationLinkageEnabled"><value>SDK によるフローティングウィンドウの非表示を許可</value></data>
-  <data name="M_IntegrationLinkageDisabled"><value>ウィンドウ連携は無効です</value></data>
-  <data name="M_IntegrationScanned"><value>通知チャネルをスキャンしました</value></data>
-  <data name="M_IntegrationRenameTitle"><value>通知チャネル名を変更</value></data>
-  <data name="M_IntegrationRenamePlaceholder"><value>空欄の場合は公式名を使用します</value></data>
-  <data name="M_IntegrationRenamed"><value>通知チャネル名を変更しました</value></data>
-  <data name="M_IntegrationRemoveTitle"><value>通知チャネルを削除</value></data>
-  <data name="M_IntegrationRemoveContent"><value>「{0}」への抽選結果の送信を停止します</value></data>
-  <data name="M_IntegrationRemoved"><value>通知チャネルを削除しました</value></data>
+  <data name="M_IntegrationDelivery"><value>抽選結果の受信を許可</value></data>
+  <data name="M_IntegrationLinkage"><value>フローティングウィンドウの一時非表示を許可</value></data>
+  <data name="M_IntegrationScanned"><value>検索が完了しました</value></data>
+  <data name="M_IntegrationRenameTitle"><value>アプリ名を変更</value></data>
+  <data name="M_IntegrationRenamePlaceholder"><value>空欄で元の名前に戻す</value></data>
+  <data name="M_IntegrationRenamed"><value>アプリ名を変更しました</value></data>
+  <data name="M_IntegrationRemoveTitle"><value>ペアリング解除</value></data>
+  <data name="M_IntegrationRemoveContent"><value>「{0}」とのペアリングを解除しますか？このアプリの通知とフローティングボタンは無効になります</value></data>
+  <data name="M_IntegrationRemoved"><value>ペアリングを解除しました</value></data>
+  <data name="S_IntegrationPending"><value>アプリを検索</value></data>
+  <data name="S_IntegrationPending_D"><value>信頼できるアプリのみペアリングしてください</value></data>
+  <data name="M_IntegrationNoPending"><value>新しいアプリが見つかりません。アプリを開いて再検索してください</value></data>
+  <data name="S_IntegrationSaved"><value>ペアリング済み</value></data>
+  <data name="S_IntegrationSaved_D"><value>アプリを展開して権限を変更またはペアリングを解除</value></data>
+  <data name="C_IntegrationMatch"><value>ペアリング</value></data>
+  <data name="C_IntegrationDismiss"><value>無視</value></data>
+  <data name="M_IntegrationMatchTitle"><value>アプリをペアリング</value></data>
+  <data name="M_IntegrationMatchContent"><value>「{0}」（{1}）とペアリングしますか？&#10;{2}</value></data>
+  <data name="M_IntegrationMatched"><value>ペアリングしました</value></data>
+  <data name="M_IntegrationDismissed"><value>アプリを無視しました</value></data>
+  <data name="M_IntegrationMatchUnavailable"><value>アプリがオフラインか、検証に失敗しました。再検索してください</value></data>
+  <data name="C_IntegrationNotifications" xml:space="preserve"><value>通知チャンネル</value></data>
+  <data name="C_IntegrationButton" xml:space="preserve"><value>カスタムフローティングボタン</value></data>
+  <data name="C_IntegrationWindowLinkage" xml:space="preserve"><value>ウィンドウ連携</value></data>
+  <data name="M_IntegrationNoFeatures" xml:space="preserve"><value>利用可能な機能がありません</value></data>
 </root>

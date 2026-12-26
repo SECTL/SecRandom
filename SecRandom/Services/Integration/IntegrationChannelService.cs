@@ -4,12 +4,13 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Avalonia.Threading;
-using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Core.Services.Config;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Shared;
@@ -19,11 +20,12 @@ namespace SecRandom.Services.Integration;
 
 /// <summary>
 ///     Official SDK discovery and result delivery. The service owns only local IPC and persistence;
-///     UI approval is raised as an event so the settings shell can show the confirmation dialog.
+///     newly discovered channels are exposed to the settings page for explicit matching.
 /// </summary>
 public sealed class IntegrationChannelService(
     IPluginEventBus eventBus,
-    ILogger<IntegrationChannelService> logger) : IHostedService, IDisposable
+    ILogger<IntegrationChannelService> logger,
+    MainConfigHandler configHandler) : IHostedService, IDisposable
 {
     internal const string OfficialPackageId = "SecRandom.Integration.Client";
     private const string AppId = "secrandom.app";
@@ -35,6 +37,7 @@ public sealed class IntegrationChannelService(
     private readonly string _channelsPath = Utils.GetFilePath("config", "integration-channels.json");
     private readonly string _instanceId = Guid.NewGuid().ToString("N");
     private readonly Dictionary<string, IntegrationChannel> _channels = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IntegrationChannel> _pendingChannels = new(StringComparer.Ordinal);
     private readonly HashSet<string> _seenInstances = new(StringComparer.Ordinal);
     private readonly HashSet<string> _offlineChannels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, LinkageLeaseRequest> _leases = new(StringComparer.Ordinal);
@@ -45,12 +48,25 @@ public sealed class IntegrationChannelService(
     private string? _hostManifestPath;
     private int _discoveryRunning;
 
+    internal IntegrationChannelService(IPluginEventBus eventBus, ILogger<IntegrationChannelService> logger,
+        MainConfigHandler configHandler, string discoveryDirectory, string channelsPath)
+        : this(eventBus, logger, configHandler)
+    {
+        _directory = discoveryDirectory;
+        _channelsPath = channelsPath;
+    }
+
     public string HostPipeName { get; } = "SecRandom_Integration_Host_" + Guid.NewGuid().ToString("N")[..16];
     public event Action? Changed;
     public event Action<IntegrationChannel>? ChannelDiscovered;
     public IReadOnlyList<IntegrationChannel> Channels
     {
         get { lock (_gate) return _channels.Values.OrderBy(x => x.EffectiveName, StringComparer.CurrentCultureIgnoreCase).ToArray(); }
+    }
+
+    public IReadOnlyList<IntegrationChannel> PendingChannels
+    {
+        get { lock (_gate) return _pendingChannels.Values.OrderBy(x => x.EffectiveName, StringComparer.CurrentCultureIgnoreCase).ToArray(); }
     }
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -98,21 +114,26 @@ public sealed class IntegrationChannelService(
         try
         {
             var changed = false;
+            var pendingChanged = false;
             var now = DateTimeOffset.UtcNow;
             foreach (var manifest in ReadManifests())
             {
                 if (!VerifyOfficialManifest(manifest))
                     continue;
 
+                IntegrationChannel? discovered = null;
                 lock (_gate)
                 {
                     if (_channels.TryGetValue(manifest.AppId, out var approved))
                     {
+                        var pendingKey = GetInstanceKey(manifest.AppId, manifest.InstanceId);
+                        pendingChanged |= _pendingChannels.Remove(pendingKey);
                         changed |= approved.ProcessId != manifest.ProcessId
                                    || !string.Equals(approved.InstanceId, manifest.InstanceId, StringComparison.Ordinal)
                                    || !string.Equals(approved.Endpoint, manifest.Endpoint, StringComparison.Ordinal)
                                    || !string.Equals(approved.DisplayName, manifest.DisplayName, StringComparison.Ordinal)
-                                   || !string.Equals(approved.SdkVersion, manifest.SdkVersion, StringComparison.Ordinal);
+                                   || !string.Equals(approved.SdkVersion, manifest.SdkVersion, StringComparison.Ordinal)
+                                   || !(approved.Capabilities ?? []).SequenceEqual(GetCapabilities(manifest), StringComparer.Ordinal);
                         changed |= _offlineChannels.Remove(manifest.AppId);
                         _channels[manifest.AppId] = approved with
                         {
@@ -121,19 +142,50 @@ public sealed class IntegrationChannelService(
                             ProcessId = manifest.ProcessId,
                             InstanceId = manifest.InstanceId,
                             SdkVersion = manifest.SdkVersion,
+                            Capabilities = GetCapabilities(manifest),
                             LastSeen = now
                         };
                         continue;
                     }
 
-                    if (!_seenInstances.Add(manifest.AppId + "\n" + manifest.InstanceId))
+                    var key = GetInstanceKey(manifest.AppId, manifest.InstanceId);
+                    if (_pendingChannels.TryGetValue(key, out var pending))
+                    {
+                        pendingChanged |= pending.DisplayName != manifest.DisplayName
+                                          || pending.SdkVersion != manifest.SdkVersion
+                                          || pending.Endpoint != manifest.Endpoint
+                                          || pending.ProcessId != manifest.ProcessId
+                                          || !(pending.Capabilities ?? []).SequenceEqual(GetCapabilities(manifest), StringComparer.Ordinal);
+                        _pendingChannels[key] = pending with
+                        {
+                            DisplayName = manifest.DisplayName,
+                            SdkVersion = manifest.SdkVersion,
+                            Endpoint = manifest.Endpoint,
+                            ProcessId = manifest.ProcessId,
+                            Capabilities = GetCapabilities(manifest),
+                            LastSeen = now
+                        };
                         continue;
+                    }
+
+                    if (!_seenInstances.Add(key))
+                        continue;
+
+                    foreach (var pendingKey in _pendingChannels.Keys
+                                 .Where(pendingKey => pendingKey.StartsWith(manifest.AppId + "\n", StringComparison.Ordinal))
+                                 .ToArray())
+                        _pendingChannels.Remove(pendingKey);
+
+                    discovered = new IntegrationChannel(manifest.AppId, manifest.DisplayName, manifest.SdkVersion,
+                        manifest.Endpoint, manifest.ProcessId, manifest.InstanceId, now, now)
+                    {
+                        Capabilities = GetCapabilities(manifest)
+                    };
+                    _pendingChannels[key] = discovered;
+                    pendingChanged = true;
                 }
 
-                var channel = new IntegrationChannel(manifest.AppId, manifest.DisplayName, manifest.SdkVersion,
-                    manifest.Endpoint, manifest.ProcessId, manifest.InstanceId, now, now);
-                ChannelDiscovered?.Invoke(channel);
-                QueueApprovalPrompt(channel);
+                ChannelDiscovered?.Invoke(discovered!);
             }
 
             lock (_gate)
@@ -143,13 +195,22 @@ public sealed class IntegrationChannelService(
                     if (now - channel.LastSeen > TimeSpan.FromSeconds(8))
                         changed |= _offlineChannels.Add(channel.AppId);
                 }
+
+                foreach (var entry in _pendingChannels
+                             .Where(entry => now - entry.Value.LastSeen > TimeSpan.FromSeconds(8))
+                             .ToArray())
+                {
+                    _pendingChannels.Remove(entry.Key);
+                    _seenInstances.Remove(entry.Key);
+                    pendingChanged = true;
+                }
             }
 
             if (changed)
-            {
                 SaveChannels();
+
+            if (changed || pendingChanged)
                 Changed?.Invoke();
-            }
         }
         finally
         {
@@ -157,12 +218,56 @@ public sealed class IntegrationChannelService(
         }
     }
 
-    public void Approve(IntegrationChannel channel)
+    public bool ApprovePending(IntegrationChannel channel)
     {
+        var manifest = ReadManifests().FirstOrDefault(candidate =>
+            candidate.AppId == channel.AppId
+            && candidate.ProcessId == channel.ProcessId
+            && candidate.InstanceId == channel.InstanceId
+            && candidate.Endpoint == channel.Endpoint
+            && candidate.SdkVersion == channel.SdkVersion
+            && candidate.DisplayName == channel.DisplayName
+            && GetCapabilities(candidate).SequenceEqual(channel.Capabilities, StringComparer.Ordinal));
+        if (manifest is null || !VerifyOfficialManifest(manifest))
+            return false;
+
+        var approvedAt = DateTimeOffset.UtcNow;
+        var approvedChannel = channel with
+        {
+            DisplayName = manifest.DisplayName,
+            Capabilities = GetCapabilities(manifest),
+            ApprovedAt = approvedAt,
+            LastSeen = approvedAt
+        };
+
         lock (_gate)
-            _channels[channel.AppId] = channel;
+        {
+            var key = GetInstanceKey(channel.AppId, channel.InstanceId);
+            if (!_pendingChannels.TryGetValue(key, out var pending)
+                || pending.ProcessId != channel.ProcessId
+                || pending.Endpoint != channel.Endpoint
+                || pending.SdkVersion != channel.SdkVersion)
+                return false;
+
+            _channels[channel.AppId] = approvedChannel;
+            _pendingChannels.Remove(key);
+            // Only dismissed instances should stay hidden if the user unpairs a running app.
+            _seenInstances.Remove(key);
+        }
         SaveChannels();
         Changed?.Invoke();
+        return true;
+    }
+
+    public bool DismissPending(IntegrationChannel channel)
+    {
+        bool removed;
+        lock (_gate)
+            removed = _pendingChannels.Remove(GetInstanceKey(channel.AppId, channel.InstanceId));
+
+        if (removed)
+            Changed?.Invoke();
+        return removed;
     }
 
     public bool Remove(string appId)
@@ -255,6 +360,43 @@ public sealed class IntegrationChannelService(
     public bool IsOnline(IntegrationChannel channel) =>
         IsProcessAlive(channel.ProcessId)
         && DateTimeOffset.UtcNow - channel.LastSeen <= TimeSpan.FromSeconds(8);
+
+    public bool SupportsFloatingWindowButton(string appId)
+    {
+        lock (_gate)
+            return _channels.TryGetValue(appId, out var channel) && channel.SupportsFloatingWindowButton;
+    }
+
+    public async Task<bool> InvokeFloatingWindowButtonAsync(string appId)
+    {
+        IntegrationChannel? channel;
+        lock (_gate)
+            _channels.TryGetValue(appId, out channel);
+
+        if (channel is null || !channel.SupportsFloatingWindowButton || !IsOnline(channel))
+            return false;
+
+        try
+        {
+            var manifest = ReadManifests().FirstOrDefault(candidate =>
+                string.Equals(candidate.AppId, channel.AppId, StringComparison.Ordinal)
+                && candidate.ProcessId == channel.ProcessId
+                && string.Equals(candidate.InstanceId, channel.InstanceId, StringComparison.Ordinal)
+                && string.Equals(candidate.Endpoint, channel.Endpoint, StringComparison.Ordinal));
+            if (manifest is null
+                || !VerifyOfficialManifest(manifest)
+                || !HasCapability(manifest.Capabilities, IntegrationProtocol.FloatingButtonInvoke))
+                return false;
+
+            return await SendRequestAsync(manifest, IntegrationProtocol.FloatingButtonInvoke, null, _cts.Token)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            logger.LogDebug(exception, "Floating-window button invocation failed for {AppId}.", appId);
+            return false;
+        }
+    }
 
     private async Task DiscoveryLoopAsync(CancellationToken cancellationToken)
     {
@@ -381,9 +523,25 @@ public sealed class IntegrationChannelService(
             || string.Equals(completed.PrizeListName, LotteryDrawService.NumberPrizePoolName, StringComparison.Ordinal))
             return;
 
-        IntegrationChannel[] channels;
-        lock (_gate) channels = _channels.Values.Where(x => x.Enabled).ToArray();
-        var members = completed.Channel == DrawPresentationChannel.Lottery
+        var settingsType = ResolveNotificationSettingsType(completed);
+        if (settingsType is null)
+            return;
+
+        var basicSettings = configHandler.Data.GetOverrideNotificationSettings(
+            settingsType.Value,
+            OverridableNotificationSettingsType.Basic);
+        var serviceSettings = configHandler.Data.GetOverrideNotificationSettings(
+            settingsType.Value,
+            OverridableNotificationSettingsType.Service);
+        var resultCount = settingsType == NotificationSettingsType.Lottery
+            ? completed.Prizes.Count
+            : completed.Students.Count;
+        if (!serviceSettings.HasIntegrationNotificationTargets || !basicSettings.Enabled
+            || serviceSettings.UseMainWindowWhenExceedThreshold
+            && resultCount > Math.Clamp(serviceSettings.MainWindowDisplayThreshold, 1, 100))
+            return;
+
+        var members = settingsType == NotificationSettingsType.Lottery
             ? completed.Prizes.Select(prize => new { id = prize.RecordId.ToString("N"), name = prize.Name,
                 gender = (string?)null, group = (string?)null, enabled = prize.Exists, weight = prize.Weight }).ToArray()
             : completed.Students.Select(student => new { id = student.RecordId.ToString("N"), name = student.Name,
@@ -391,7 +549,7 @@ public sealed class IntegrationChannelService(
         var result = new
         {
             round_id = completed.RoundId,
-            roster_id = completed.Channel == DrawPresentationChannel.Lottery ? completed.PrizeListName : completed.ListName,
+            roster_id = settingsType == NotificationSettingsType.Lottery ? completed.PrizeListName : completed.ListName,
             mode = completed.DrawType switch
             {
                 DrawType.Random => 0,
@@ -402,43 +560,120 @@ public sealed class IntegrationChannelService(
             at = new DateTimeOffset(completed.DrawTime).ToUniversalTime(),
             idempotency_key = completed.RoundId,
             source_app_id = AppId,
-            roster_kind = completed.Channel == DrawPresentationChannel.Lottery ? 1 : 0
+            roster_kind = settingsType == NotificationSettingsType.Lottery ? 1 : 0
         };
 
+        await SendResultToSelectedChannelsAsync(serviceSettings, result).ConfigureAwait(false);
+    }
+
+    public Task<bool> SendTestNotificationAsync(
+        NotificationSettingsType settingsType,
+        NotificationChannelSettings serviceSettings)
+    {
+        var id = "test-" + Guid.NewGuid().ToString("N");
+        var result = new
+        {
+            round_id = id,
+            roster_id = "SecRandom test",
+            mode = (int?)0,
+            members = new[]
+            {
+                new { id = Guid.NewGuid().ToString("N"), name = "SecRandom test", gender = (string?)null,
+                    group = (string?)null, enabled = true, weight = 1d }
+            },
+            at = DateTimeOffset.UtcNow,
+            idempotency_key = id,
+            source_app_id = AppId,
+            roster_kind = settingsType == NotificationSettingsType.Lottery ? 1 : 0
+        };
+
+        return SendResultToSelectedChannelsAsync(serviceSettings, result);
+    }
+
+    private async Task<bool> SendResultToSelectedChannelsAsync(NotificationChannelSettings serviceSettings, object result)
+    {
+        // The legacy selection contains only built-in destinations. Pairing alone never selects a receiver.
+        var targets = serviceSettings.EffectiveNotificationServiceTargets.ToHashSet(StringComparer.Ordinal);
+        var channels = Channels.Where(channel => channel.Enabled && channel.SupportsNotificationResults
+            && targets.Contains(NotificationChannelSettings.GetIntegrationNotificationTarget(channel.AppId))).ToArray();
+        if (channels.Length == 0)
+            return false;
+
+        var payload = JsonSerializer.SerializeToElement(result, IntegrationJson.Options);
+        var delivered = false;
         foreach (var channel in channels)
         {
             try
             {
-                var manifest = ReadManifests().FirstOrDefault(x =>
-                    string.Equals(x.AppId, channel.AppId, StringComparison.Ordinal)
-                    && x.ProcessId == channel.ProcessId
-                    && string.Equals(x.InstanceId, channel.InstanceId, StringComparison.Ordinal)
-                    && string.Equals(x.Endpoint, channel.Endpoint, StringComparison.Ordinal));
-                if (manifest is null || !VerifyOfficialManifest(manifest))
+                var manifest = ReadManifests().FirstOrDefault(candidate =>
+                    candidate.AppId == channel.AppId && candidate.ProcessId == channel.ProcessId
+                    && candidate.InstanceId == channel.InstanceId && candidate.Endpoint == channel.Endpoint);
+                if (manifest is null || !VerifyOfficialManifest(manifest)
+                    || !HasCapability(manifest.Capabilities, IntegrationProtocol.NotificationResult))
                     continue;
-                await SendResultAsync(manifest.Endpoint, manifest.ProcessId, result).ConfigureAwait(false);
+
+                delivered |= await SendRequestAsync(manifest, IntegrationProtocol.NotificationResult, payload, _cts.Token)
+                    .ConfigureAwait(false);
             }
-            catch (Exception exception) { logger.LogDebug(exception, "Integration result delivery failed for {AppId}.", channel.AppId); }
+            catch (Exception exception)
+            {
+                logger.LogDebug(exception, "Integration result delivery failed for {AppId}.", channel.AppId);
+            }
         }
+
+        return delivered;
     }
 
-    private static async Task SendResultAsync(string pipeName, int expectedProcessId, object result)
+    private static async Task<bool> SendRequestAsync(IntegrationManifest manifest, string method, JsonElement? payload,
+        CancellationToken cancellationToken)
     {
-        using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        using var pipe = new NamedPipeClientStream(".", manifest.Endpoint, PipeDirection.InOut,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        await pipe.ConnectAsync(2000).ConfigureAwait(false);
+        await pipe.ConnectAsync(timeout.Token).ConfigureAwait(false);
         if (!TryGetPipePeerProcessId(pipe.SafePipeHandle.DangerousGetHandle(), localIsServer: false,
                 out var serverProcessId)
-            || serverProcessId != (uint)expectedProcessId)
-            throw new IOException("The SDK notification pipe belongs to a different process.");
+            || serverProcessId != (uint)manifest.ProcessId)
+            throw new IOException("The SDK pipe belongs to a different process.");
+
+        var requestId = Guid.NewGuid().ToString("N");
         using var writer = new StreamWriter(pipe, StrictUtf8, 4096, true);
         using var reader = new StreamReader(pipe, StrictUtf8, false, 4096, true);
-        var request = new IntegrationFrame(IntegrationProtocol.Version, "rpc", Guid.NewGuid().ToString("N"),
-            "notification.result", JsonSerializer.SerializeToElement(result, IntegrationJson.Options));
-        await writer.WriteLineAsync(JsonSerializer.Serialize(request, IntegrationJson.Options)).ConfigureAwait(false);
-        await writer.FlushAsync().ConfigureAwait(false);
-        _ = await reader.ReadLineAsync().ConfigureAwait(false);
+        var request = new IntegrationFrame(IntegrationProtocol.Version, "rpc", requestId, method, payload);
+        await writer.WriteLineAsync(JsonSerializer.Serialize(request, IntegrationJson.Options).AsMemory(), timeout.Token)
+            .ConfigureAwait(false);
+        await writer.FlushAsync(timeout.Token).ConfigureAwait(false);
+        var line = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false);
+        if (line is null || Encoding.UTF8.GetByteCount(line) > IntegrationProtocol.MaxFrameBytes)
+            return false;
+
+        var response = JsonSerializer.Deserialize<IntegrationFrame>(line, IntegrationJson.Options);
+        return response is { Version: IntegrationProtocol.Version, Type: "rpc", Error: null }
+               && string.Equals(response.Id, requestId, StringComparison.Ordinal)
+               && response.Result is JsonElement result
+               && result.ValueKind == JsonValueKind.Object
+               && result.TryGetProperty("accepted", out var accepted)
+               && accepted.ValueKind == JsonValueKind.True;
     }
+
+    private static NotificationSettingsType? ResolveNotificationSettingsType(HostEvents.DrawCompleted completed) =>
+        completed.Channel switch
+        {
+            DrawPresentationChannel.RollCall => NotificationSettingsType.RollCall,
+            DrawPresentationChannel.QuickDraw => NotificationSettingsType.QuickDraw,
+            DrawPresentationChannel.Lottery => NotificationSettingsType.Lottery,
+            DrawPresentationChannel.RemoteDraw or DrawPresentationChannel.MobileDraw =>
+                completed.Prizes.Count > 0 ? NotificationSettingsType.Lottery : NotificationSettingsType.RollCall,
+            _ => null
+        };
+
+    private static IReadOnlyList<string> GetCapabilities(IntegrationManifest manifest) =>
+        manifest.Capabilities?.Where(capability => !string.IsNullOrWhiteSpace(capability))
+            .Distinct(StringComparer.Ordinal).ToArray() ?? [];
+
+    private static bool HasCapability(IReadOnlyList<string>? capabilities, string capability) =>
+        capabilities?.Contains(capability, StringComparer.Ordinal) == true;
 
     private void RemoveDeadLeases()
     {
@@ -477,7 +712,9 @@ public sealed class IntegrationChannelService(
 
     private bool VerifyOfficialManifest(IntegrationManifest manifest)
     {
-        if (manifest.Protocol != IntegrationProtocol.Name || !IsValidEndpoint(manifest.Endpoint)
+        if (manifest.Protocol != IntegrationProtocol.Name || string.IsNullOrWhiteSpace(manifest.AppId)
+            || string.IsNullOrWhiteSpace(manifest.DisplayName) || string.IsNullOrWhiteSpace(manifest.InstanceId)
+            || string.IsNullOrWhiteSpace(manifest.Endpoint) || !IsValidEndpoint(manifest.Endpoint)
             || !IsProcessAlive(manifest.ProcessId) || string.IsNullOrWhiteSpace(manifest.PublisherProof))
             return false;
         try
@@ -489,11 +726,15 @@ public sealed class IntegrationChannelService(
                 .FirstOrDefault(x => x.Key == "SecRandomIntegrationPublicKey")?.Value;
             if (!VerifyProof(proof, key)) return false;
             using var process = Process.GetProcessById(manifest.ProcessId);
-            foreach (ProcessModule module in process.Modules)
+            // Check the usual SDK file first. A renamed assembly still needs the same signed digest.
+            foreach (var module in process.Modules.Cast<ProcessModule>().OrderByDescending(module =>
+                         string.Equals(module.ModuleName, OfficialPackageId + ".dll", StringComparison.OrdinalIgnoreCase)))
             {
                 try
                 {
-                    if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(module.FileName))).Equals(
+                    if (string.IsNullOrWhiteSpace(module.FileName)) continue;
+                    using var file = File.OpenRead(module.FileName);
+                    if (Convert.ToHexString(SHA256.HashData(file)).Equals(
                             proof.AssemblySha256, StringComparison.OrdinalIgnoreCase)) return true;
                 }
                 catch (IOException) { }
@@ -501,7 +742,7 @@ public sealed class IntegrationChannelService(
             }
         }
         catch (Exception exception) when (exception is JsonException or FormatException or CryptographicException
-                                             or InvalidOperationException or NotSupportedException
+                                             or ArgumentException or InvalidOperationException or NotSupportedException
                                              or System.ComponentModel.Win32Exception)
         {
             logger.LogDebug(exception, "SDK manifest verification failed for {AppId}.", manifest.AppId);
@@ -568,9 +809,15 @@ public sealed class IntegrationChannelService(
 
     private static bool IsProcessAlive(int processId)
     {
-        try { return Process.GetProcessById(processId) is { HasExited: false }; }
+        if (processId <= 0) return false;
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return !process.HasExited;
+        }
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
+        catch (System.ComponentModel.Win32Exception) { return false; }
     }
 
     private bool IsApprovedRequester(LinkageLeaseRequest request)
@@ -579,7 +826,7 @@ public sealed class IntegrationChannelService(
             return _channels.TryGetValue(request.AppId, out var channel)
                    && channel.ProcessId == request.ProcessId
                    && string.Equals(channel.InstanceId, request.InstanceId, StringComparison.Ordinal)
-                   && channel.LinkageEnabled
+                   && channel.SupportsWindowLinkage && channel.LinkageEnabled
                    && DateTimeOffset.UtcNow - channel.LastSeen < TimeSpan.FromSeconds(8)
                    && IsProcessAlive(request.ProcessId);
     }
@@ -666,28 +913,7 @@ public sealed class IntegrationChannelService(
         public uint GroupId;
     }
 
-    private void QueueApprovalPrompt(IntegrationChannel channel)
-    {
-        Dispatcher.UIThread.Post(() => _ = PromptForChannelAsync(channel));
-    }
-
-    private async Task PromptForChannelAsync(IntegrationChannel channel)
-    {
-        try
-        {
-            var accepted = await Dispatcher.UIThread.InvokeAsync(
-                () => App.Current.ConfirmIntegrationChannelAsync(channel));
-            if (accepted is true)
-                Approve(channel);
-            else if (accepted is null)
-                lock (_gate) _seenInstances.Remove(channel.AppId + "\n" + channel.InstanceId);
-        }
-        catch (Exception exception)
-        {
-            lock (_gate) _seenInstances.Remove(channel.AppId + "\n" + channel.InstanceId);
-            logger.LogDebug(exception, "Integration channel confirmation was unavailable.");
-        }
-    }
+    private static string GetInstanceKey(string appId, string instanceId) => appId + "\n" + instanceId;
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]

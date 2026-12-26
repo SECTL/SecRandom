@@ -21,10 +21,8 @@ namespace SecRandom.Views.SettingsPages.Linkage;
 public partial class IntegrationChannelsSettingsPage : UserControl
 {
     private bool _isSubscribed;
-    public static readonly StyledProperty<bool> HasIntegrationChannelsProperty =
-        AvaloniaProperty.Register<IntegrationChannelsSettingsPage, bool>(nameof(HasIntegrationChannels));
-    public static readonly StyledProperty<bool> NoIntegrationChannelsProperty =
-        AvaloniaProperty.Register<IntegrationChannelsSettingsPage, bool>(nameof(NoIntegrationChannels));
+    public static readonly StyledProperty<string> DiscoveryHintProperty =
+        AvaloniaProperty.Register<IntegrationChannelsSettingsPage, string>(nameof(DiscoveryHint));
 
     public IntegrationChannelsSettingsPage()
     {
@@ -35,20 +33,12 @@ public partial class IntegrationChannelsSettingsPage : UserControl
 
     private IntegrationChannelService? IntegrationService { get; } = IAppHost.TryGetService<IntegrationChannelService>();
     public ObservableCollection<IntegrationChannelRow> IntegrationChannels { get; } = [];
-    public bool HasIntegrationChannels
+    public ObservableCollection<IntegrationChannel> PendingChannels { get; } = [];
+    public string DiscoveryHint
     {
-        get => GetValue(HasIntegrationChannelsProperty);
-        private set => SetValue(HasIntegrationChannelsProperty, value);
+        get => GetValue(DiscoveryHintProperty);
+        private set => SetValue(DiscoveryHintProperty, value);
     }
-    public bool NoIntegrationChannels
-    {
-        get => GetValue(NoIntegrationChannelsProperty);
-        private set => SetValue(NoIntegrationChannelsProperty, value);
-    }
-    public string IntegrationChannelsTitle => GetLinkageText("S_IntegrationChannels", "Third-party linkage");
-    public string IntegrationChannelsDescription => GetLinkageText("S_IntegrationChannels_D", "Manage third-party SDK channels");
-    public string IntegrationChannelsEmptyText => GetLinkageText("M_IntegrationNoChannels", "No saved third-party channels");
-    public string IntegrationChannelsScanLabel => GetLinkageText("C_IntegrationScan", "Scan now");
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
@@ -71,27 +61,77 @@ public partial class IntegrationChannelsSettingsPage : UserControl
 
     private void RefreshIntegrationChannels()
     {
-        IntegrationChannels.Clear();
-        foreach (var channel in IntegrationService?.Channels ?? [])
+        PendingChannels.Clear();
+        foreach (var channel in IntegrationService?.PendingChannels ?? [])
+            PendingChannels.Add(channel);
+        DiscoveryHint = PendingChannels.Count == 0 ? LR.M_IntegrationNoPending : LR.S_IntegrationPending_D;
+
+        if (IntegrationService is null)
+            return;
+
+        // Reuse rows so changing a switch or rescanning does not collapse the open card.
+        var channels = IntegrationService.Channels;
+        for (var index = 0; index < channels.Count; index++)
         {
-            var online = IntegrationService?.IsOnline(channel) == true;
-            IntegrationChannels.Add(new IntegrationChannelRow(
-                channel,
-                IntegrationService!,
-                GetLinkageText("C_IntegrationRemove", "Remove"),
-                GetLinkageText("C_IntegrationRename", "Rename"),
-                online
-                    ? GetLinkageText("M_IntegrationOnline", "Online")
-                    : GetLinkageText("M_IntegrationOffline", "Offline"),
-                GetLinkageText("M_IntegrationDelivery", "Result delivery"),
-                GetLinkageText("M_IntegrationLinkage", "Floating-window linkage"),
-                GetLinkageText("M_IntegrationEnabled", "Result delivery enabled"),
-                GetLinkageText("M_IntegrationDisabled", "Result delivery disabled"),
-                GetLinkageText("M_IntegrationLinkageEnabled", "Floating-window linkage enabled"),
-                GetLinkageText("M_IntegrationLinkageDisabled", "Floating-window linkage disabled")));
+            var channel = channels[index];
+            var row = IntegrationChannels.FirstOrDefault(item => item.Channel.AppId == channel.AppId);
+            if (row is null)
+                IntegrationChannels.Insert(index, new IntegrationChannelRow(channel, IntegrationService));
+            else
+            {
+                var previous = IntegrationChannels.IndexOf(row);
+                if (previous != index)
+                    IntegrationChannels.Move(previous, index);
+                row.Refresh(channel);
+            }
         }
-        HasIntegrationChannels = IntegrationChannels.Count > 0;
-        NoIntegrationChannels = !HasIntegrationChannels;
+        while (IntegrationChannels.Count > channels.Count)
+            IntegrationChannels.RemoveAt(IntegrationChannels.Count - 1);
+    }
+
+    private async void MatchIntegrationChannel_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (IntegrationService is null || (sender as Control)?.DataContext is not IntegrationChannel pending)
+            return;
+
+        if (!IntegrationService.PendingChannels.Any(channel =>
+                channel.AppId == pending.AppId && channel.InstanceId == pending.InstanceId))
+            return;
+
+        var content = string.Format(
+            CultureInfo.CurrentCulture,
+            LR.M_IntegrationMatchContent,
+            pending.DisplayName,
+            pending.AppId,
+            IntegrationChannelRow.DescribeFeatures(pending));
+        var result = await new FAContentDialog
+        {
+            Title = LR.M_IntegrationMatchTitle,
+            Content = content,
+            PrimaryButtonText = LR.C_Confirm,
+            CloseButtonText = LR.C_Cancel,
+            DefaultButton = FAContentDialogButton.Primary
+        }.ShowAsync(TopLevel.GetTopLevel(this));
+        if (result != FAContentDialogResult.Primary)
+            return;
+
+        if (!IntegrationService.ApprovePending(pending))
+        {
+            this.ShowWarningToast(LR.M_IntegrationMatchUnavailable);
+            RefreshIntegrationChannels();
+            return;
+        }
+
+        this.ShowSuccessToast(LR.M_IntegrationMatched);
+    }
+
+    private void DismissIntegrationChannel_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (IntegrationService is null || (sender as Control)?.DataContext is not IntegrationChannel pending)
+            return;
+
+        if (IntegrationService.DismissPending(pending))
+            this.ShowSuccessToast(LR.M_IntegrationDismissed);
     }
 
     private async void DiscoverIntegrationChannels_OnClick(object? sender, RoutedEventArgs e)
@@ -100,8 +140,7 @@ public partial class IntegrationChannelsSettingsPage : UserControl
             return;
 
         await Task.Run(IntegrationService.DiscoverNow);
-        RefreshIntegrationChannels();
-        this.ShowSuccessToast(GetLinkageText("M_IntegrationScanned", "Notification channels scanned"));
+        this.ShowSuccessToast(LR.M_IntegrationScanned);
     }
 
     private async void RenameIntegrationChannel_OnClick(object? sender, RoutedEventArgs e)
@@ -112,19 +151,19 @@ public partial class IntegrationChannelsSettingsPage : UserControl
         var editor = new TextBox
         {
             Text = row.Channel.CustomName ?? string.Empty,
-            PlaceholderText = GetLinkageText("M_IntegrationRenamePlaceholder", "Leave empty to use the official name"),
+            PlaceholderText = LR.M_IntegrationRenamePlaceholder,
             MaxLength = 64
         };
         var result = await new FAContentDialog
         {
-            Title = GetLinkageText("M_IntegrationRenameTitle", "Rename notification channel"),
+            Title = LR.M_IntegrationRenameTitle,
             Content = editor,
             PrimaryButtonText = LR.C_Confirm,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Primary
         }.ShowAsync(TopLevel.GetTopLevel(this));
         if (result == FAContentDialogResult.Primary && IntegrationService.SetCustomName(row.Channel.AppId, editor.Text))
-            this.ShowSuccessToast(GetLinkageText("M_IntegrationRenamed", "Notification channel renamed"));
+            this.ShowSuccessToast(LR.M_IntegrationRenamed);
     }
 
     private async void RemoveIntegrationChannel_OnClick(object? sender, RoutedEventArgs e)
@@ -133,95 +172,64 @@ public partial class IntegrationChannelsSettingsPage : UserControl
             return;
 
         var content = string.Format(CultureInfo.CurrentCulture,
-            GetLinkageText("M_IntegrationRemoveContent", "SecRandom will stop sending results to {0}."),
+            LR.M_IntegrationRemoveContent,
             row.Channel.EffectiveName);
         var result = await new FAContentDialog
         {
-            Title = GetLinkageText("M_IntegrationRemoveTitle", "Remove notification channel"),
+            Title = LR.M_IntegrationRemoveTitle,
             Content = content,
             PrimaryButtonText = LR.C_Confirm,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Close
         }.ShowAsync(TopLevel.GetTopLevel(this));
         if (result == FAContentDialogResult.Primary && IntegrationService.Remove(row.Channel.AppId))
-            this.ShowSuccessToast(GetLinkageText("M_IntegrationRemoved", "Notification channel removed"));
+            this.ShowSuccessToast(LR.M_IntegrationRemoved);
     }
-
-    private static string GetLinkageText(string key, string fallback) =>
-        LR.ResourceManager.GetString(key, LR.Culture) ?? fallback;
 }
 
-public sealed class IntegrationChannelRow : ObservableObject
+public sealed class IntegrationChannelRow(IntegrationChannel channel, IntegrationChannelService service) : ObservableObject
 {
-    private readonly IntegrationChannelService _service;
-    private IntegrationChannel _channel;
+    public IntegrationChannel Channel { get; private set; } = channel;
+    public string StatusLabel { get; private set; } = service.IsOnline(channel) ? LR.M_IntegrationOnline : LR.M_IntegrationOffline;
+    public string Features => DescribeFeatures(Channel);
 
-    public IntegrationChannelRow(
-        IntegrationChannel channel,
-        IntegrationChannelService service,
-        string removeLabel,
-        string renameLabel,
-        string statusLabel,
-        string deliveryLabel,
-        string linkageLabel,
-        string enabledLabel,
-        string disabledLabel,
-        string linkageEnabledLabel,
-        string linkageDisabledLabel)
+    internal static string DescribeFeatures(IntegrationChannel channel)
     {
-        _channel = channel;
-        _service = service;
-        RemoveLabel = removeLabel;
-        RenameLabel = renameLabel;
-        StatusLabel = statusLabel;
-        DeliveryLabel = deliveryLabel;
-        LinkageLabel = linkageLabel;
-        EnabledLabel = enabledLabel;
-        DisabledLabel = disabledLabel;
-        LinkageEnabledLabel = linkageEnabledLabel;
-        LinkageDisabledLabel = linkageDisabledLabel;
+        List<string> features = [];
+        if (channel.SupportsNotificationResults) features.Add(LR.C_IntegrationNotifications);
+        if (channel.SupportsFloatingWindowButton) features.Add(LR.C_IntegrationButton);
+        if (channel.SupportsWindowLinkage) features.Add(LR.C_IntegrationWindowLinkage);
+        return features.Count == 0 ? LR.M_IntegrationNoFeatures : string.Join(" · ", features);
     }
 
-    public IntegrationChannel Channel => _channel;
-    public string RemoveLabel { get; }
-    public string RenameLabel { get; }
-    public string StatusLabel { get; }
-    public string DeliveryLabel { get; }
-    public string LinkageLabel { get; }
-    public string EnabledLabel { get; }
-    public string DisabledLabel { get; }
-    public string LinkageEnabledLabel { get; }
-    public string LinkageDisabledLabel { get; }
-    public string Name => Channel.EffectiveName;
-    public string Details => Channel.SdkVersion;
     public bool IsEnabled
     {
         get => Channel.Enabled;
-        set => UpdateChannel(Channel with { Enabled = value }, () => _service.SetEnabled(Channel.AppId, value));
+        set
+        {
+            if (value != Channel.Enabled && service.SetEnabled(Channel.AppId, value))
+                Refresh(Channel with { Enabled = value });
+        }
     }
+
     public bool IsLinkageEnabled
     {
         get => Channel.LinkageEnabled;
-        set => UpdateChannel(Channel with { LinkageEnabled = value }, () => _service.SetLinkageEnabled(Channel.AppId, value));
+        set
+        {
+            if (value != Channel.LinkageEnabled && service.SetLinkageEnabled(Channel.AppId, value))
+                Refresh(Channel with { LinkageEnabled = value });
+        }
     }
-    public string EnabledTooltip => Channel.Enabled ? EnabledLabel : DisabledLabel;
-    public string LinkageTooltip => Channel.LinkageEnabled ? LinkageEnabledLabel : LinkageDisabledLabel;
 
-    private void UpdateChannel(IntegrationChannel updated, Func<bool> update)
+    internal void Refresh(IntegrationChannel channel)
     {
-        if (updated == Channel)
-            return;
-
-        if (!update())
-            return;
-
-        _channel = updated;
+        Channel = channel;
+        StatusLabel = service.IsOnline(channel) ? LR.M_IntegrationOnline : LR.M_IntegrationOffline;
         OnPropertyChanged(nameof(Channel));
+        OnPropertyChanged(nameof(Features));
+        OnPropertyChanged(nameof(StatusLabel));
         OnPropertyChanged(nameof(IsEnabled));
         OnPropertyChanged(nameof(IsLinkageEnabled));
-        OnPropertyChanged(nameof(Name));
-        OnPropertyChanged(nameof(Details));
-        OnPropertyChanged(nameof(EnabledTooltip));
-        OnPropertyChanged(nameof(LinkageTooltip));
     }
 }

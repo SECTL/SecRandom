@@ -1,72 +1,74 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Linkage"
+             xmlns:integration="clr-namespace:SecRandom.Services.Integration"
+             xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.Linkage"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="SecRandom.Views.SettingsPages.Linkage.IntegrationChannelsSettingsPage"
              x:DataType="local:IntegrationChannelsSettingsPage"
              Loaded="OnLoaded" Unloaded="OnUnloaded">
     <ScrollViewer>
-        <StackPanel Classes="page-container animated-intro settings" Spacing="12">
-            <sr:IconText x:Name="S_IntegrationChannels"
-                         Text="{Binding IntegrationChannelsTitle}"
-                         Glyph="{sr:Fi PlugConnectedFilled}" />
-            <TextBlock Text="{Binding IntegrationChannelsDescription}"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       TextWrapping="Wrap" />
-            <Button HorizontalAlignment="Left"
-                    Content="{Binding IntegrationChannelsScanLabel}"
-                    Click="DiscoverIntegrationChannels_OnClick" />
-            <TextBlock Text="{Binding IntegrationChannelsEmptyText}"
-                       IsVisible="{Binding NoIntegrationChannels}"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding IntegrationChannels}"
-                          IsVisible="{Binding HasIntegrationChannels}">
+        <StackPanel Classes="page-container animated-intro settings">
+            <sr:IconText x:Name="S_IntegrationChannels" Text="{x:Static lsp:Resources.S_IntegrationChannels}"
+                         Glyph="{sr:Fi PlugConnectedFilled}" Margin="0 0 0 4" />
+            <fa:FASettingsExpander x:Name="S_IntegrationPending" Header="{x:Static lsp:Resources.S_IntegrationPending}"
+                                   Description="{Binding DiscoveryHint}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{x:Static lsp:Resources.C_IntegrationScan}" Click="DiscoverIntegrationChannels_OnClick" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <ItemsControl ItemsSource="{Binding PendingChannels}" IsVisible="{Binding !!PendingChannels.Count}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="integration:IntegrationChannel">
+                        <fa:FASettingsExpander Header="{Binding DisplayName}" Description="{Binding AppId}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi PlugConnectedFilled}}" Margin="0 0 0 4">
+                            <fa:FASettingsExpander.Footer>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="{x:Static lsp:Resources.C_IntegrationMatch}" Classes="accent"
+                                            Click="MatchIntegrationChannel_OnClick" />
+                                    <Button Content="{x:Static lsp:Resources.C_IntegrationDismiss}" Click="DismissIntegrationChannel_OnClick" />
+                                </StackPanel>
+                            </fa:FASettingsExpander.Footer>
+                        </fa:FASettingsExpander>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <sr:IconText x:Name="S_IntegrationSaved" Text="{x:Static lsp:Resources.S_IntegrationSaved}"
+                         Glyph="{sr:Fi AppsListDetailFilled}" Margin="0 12 0 4" />
+            <TextBlock Text="{x:Static lsp:Resources.M_IntegrationNoChannels}" IsVisible="{Binding !IntegrationChannels.Count}"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding IntegrationChannels}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="local:IntegrationChannelRow">
-                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}"
-                                BorderThickness="0 0 0 1" Padding="0 4">
-                            <Expander>
-                                <Expander.Header>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinHeight="40">
-                                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Details}" Opacity="0.72" FontSize="12" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding StatusLabel}"
-                                                   VerticalAlignment="Center" Opacity="0.72" />
-                                    </Grid>
-                                </Expander.Header>
-                                <StackPanel Spacing="10" Margin="12 4 8 8">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                        <TextBlock Text="{Binding Channel.AppId}" Opacity="0.62"
-                                                   FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                            <Button Content="{Binding RenameLabel}"
-                                                    Click="RenameIntegrationChannel_OnClick" />
-                                            <Button Content="{Binding RemoveLabel}"
-                                                    Click="RemoveIntegrationChannel_OnClick" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <WrapPanel Orientation="Horizontal">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0 0 24 0">
-                                            <TextBlock Text="{Binding DeliveryLabel}" VerticalAlignment="Center" />
-                                            <ToggleSwitch IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                          ToolTip.Tip="{Binding EnabledTooltip}" />
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding LinkageLabel}" VerticalAlignment="Center" />
-                                            <ToggleSwitch IsChecked="{Binding IsLinkageEnabled, Mode=TwoWay}"
-                                                          ToolTip.Tip="{Binding LinkageTooltip}" />
-                                        </StackPanel>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Expander>
-                        </Border>
+                        <fa:FASettingsExpander Header="{Binding Channel.EffectiveName}" Description="{Binding Features}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi PlugConnectedFilled}}" Margin="0 0 0 4">
+                            <fa:FASettingsExpander.Footer>
+                                <TextBlock Text="{Binding StatusLabel}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </fa:FASettingsExpander.Footer>
+                            <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.M_IntegrationDelivery}"
+                                                       IsVisible="{Binding Channel.SupportsNotificationResults}">
+                                <fa:FASettingsExpanderItem.Footer>
+                                    <ToggleSwitch IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
+                                </fa:FASettingsExpanderItem.Footer>
+                            </fa:FASettingsExpanderItem>
+                            <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.M_IntegrationLinkage}"
+                                                       IsVisible="{Binding Channel.SupportsWindowLinkage}">
+                                <fa:FASettingsExpanderItem.Footer>
+                                    <ToggleSwitch IsChecked="{Binding IsLinkageEnabled, Mode=TwoWay}" />
+                                </fa:FASettingsExpanderItem.Footer>
+                            </fa:FASettingsExpanderItem>
+                            <fa:FASettingsExpanderItem Content="{Binding Channel.AppId}" Description="{Binding Channel.SdkVersion}">
+                                <fa:FASettingsExpanderItem.Footer>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Content="{x:Static lsp:Resources.C_IntegrationRename}" Click="RenameIntegrationChannel_OnClick" />
+                                        <Button Content="{x:Static lsp:Resources.C_IntegrationRemove}" Click="RemoveIntegrationChannel_OnClick" />
+                                    </StackPanel>
+                                </fa:FASettingsExpanderItem.Footer>
+                            </fa:FASettingsExpanderItem>
+                        </fa:FASettingsExpander>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

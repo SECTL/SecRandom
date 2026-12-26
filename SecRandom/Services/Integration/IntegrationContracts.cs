@@ -6,6 +6,8 @@ namespace SecRandom.Services.Integration;
 internal static class IntegrationProtocol
 {
     public const int Version = 1;
+    public const string NotificationResult = "notification.result";
+    public const string FloatingButtonInvoke = "floating.button.invoke";
     public const int MaxFrameBytes = 256 * 1024;
     public const string Name = "secrandom.integration.v1";
 }
@@ -69,7 +71,15 @@ public sealed record IntegrationChannel(
     public string? CustomName { get; init; }
     public bool Enabled { get; init; } = true;
     public bool LinkageEnabled { get; init; } = true;
+    public IReadOnlyList<string> Capabilities { get; init; } = [];
+
+    [JsonIgnore] public bool SupportsNotificationResults => HasCapability(IntegrationProtocol.NotificationResult);
+    [JsonIgnore] public bool SupportsFloatingWindowButton => HasCapability(IntegrationProtocol.FloatingButtonInvoke);
+    [JsonIgnore] public bool SupportsWindowLinkage => HasCapability("linkage.acquire") && HasCapability("linkage.release");
 
     /// <summary>用户可改的显示名只影响设置页，不参与身份验证或 IPC 协议。</summary>
     public string EffectiveName => string.IsNullOrWhiteSpace(CustomName) ? DisplayName : CustomName;
+
+    private bool HasCapability(string capability) =>
+        Capabilities?.Contains(capability, StringComparer.Ordinal) == true;
 }

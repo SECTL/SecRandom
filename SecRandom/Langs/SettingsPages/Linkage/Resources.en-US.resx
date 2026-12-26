@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Page_Title">
     <value>Course Linkage</value>
@@ -22,13 +22,13 @@
     <value>Restrict off-class operations</value>
   </data>
   <data name="S_External_InstantDrawDisable_D">
-    <value>Block drawing and reset in roll-call, quick draw and lottery while the course source confirms a break or after-class period; an unavailable or unknown source is not blocked; turn off for no restriction</value>
+    <value>Restrict draws, Quick Draw and resets during breaks and after class; if the source is unavailable or its status is unknown, restrictions apply only when “Keep restricting when data is unavailable” is on</value>
   </data>
   <data name="S_External_OutdoorCourse">
     <value>Disable draws during outdoor courses</value>
   </data>
   <data name="S_External_OutdoorCourse_D">
-    <value>Reads each subject's outdoor-course flag from the ClassIsland timetable: while the current course is marked outdoor, drawing and resetting stay limited even during class; shares the verification exception with the non-class-time restriction</value>
+    <value>Restrict draws and resets even during class when ClassIsland marks the current course as outdoors</value>
   </data>
   <data name="S_External_DataSource">
     <value>Data source</value>
@@ -160,9 +160,10 @@
   <data name="C_AddCourse"><value>Add subject</value></data>
   <data name="C_RefreshCourseRoster"><value>Refresh courses</value></data>
   <data name="C_Course"><value>Subject</value></data>
-  <data name="C_RollCallList"><value>Roll-call list</value></data>
+  <data name="C_RollCallList"><value>Draw list</value></data>
+  <data name="M_CourseListMissing"><value>{0} (list not found)</value></data>
   <data name="C_QuickDrawList"><value>Quick Draw list</value></data>
-  <data name="C_LotteryPool"><value>Lottery prize pool</value></data>
+  <data name="C_LotteryPool"><value>List (quantity and weight)</value></data>
   <data name="M_CourseSearch"><value>Search subjects</value></data>
   <data name="M_AddCoursePrompt"><value>Enter a subject name</value></data>
   <data name="M_CourseNameRequired"><value>Enter a subject name</value></data>
@@ -173,29 +174,39 @@
   <data name="M_CourseCount"><value>{0} subjects</value></data>
   <data name="O_CourseRosterDefault"><value>Use default list</value></data>
   <data name="S_External_CourseRoster" xml:space="preserve"><value>Course roster mapping</value></data>
-  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>Bind courses to roll-call lists, Quick Draw lists, and prize pools</value></data>
+  <data name="S_External_CourseRoster_D" xml:space="preserve"><value>Choose lists for Draw and Quick Draw for each subject</value></data>
   <data name="C_OpenCourseRoster" xml:space="preserve"><value>Manage course rosters</value></data>
   <data name="S_IntegrationChannels"><value>Third-party linkage</value></data>
-  <data name="S_IntegrationChannels_D"><value>Manage result delivery and floating-window linkage for third-party SDK apps</value></data>
-  <data name="C_IntegrationScan"><value>Scan now</value></data>
-  <data name="C_IntegrationRemove"><value>Remove</value></data>
+  <data name="S_IntegrationChannels_D"><value>Pair local apps and manage notifications and window controls</value></data>
+  <data name="C_IntegrationScan"><value>Scan</value></data>
+  <data name="C_IntegrationRemove"><value>Unpair</value></data>
   <data name="C_IntegrationRename"><value>Rename</value></data>
-  <data name="M_IntegrationApprovalTitle"><value>Save notification channel</value></data>
-  <data name="M_IntegrationApprovalContent"><value>Official SecRandom Integration SDK application “{0}” ({1}) was found. Saving it allows result delivery and lets it request floating-window hiding when linkage is enabled</value></data>
-  <data name="M_IntegrationNoChannels"><value>No saved SDK notification channels</value></data>
+  <data name="M_IntegrationNoChannels"><value>No paired apps</value></data>
   <data name="M_IntegrationOnline"><value>Online</value></data>
   <data name="M_IntegrationOffline"><value>Offline</value></data>
-  <data name="M_IntegrationDelivery"><value>Result delivery</value></data>
-  <data name="M_IntegrationLinkage"><value>Window linkage</value></data>
-  <data name="M_IntegrationEnabled"><value>Allow draw result delivery</value></data>
-  <data name="M_IntegrationDisabled"><value>Draw result delivery paused</value></data>
-  <data name="M_IntegrationLinkageEnabled"><value>Allow the SDK to hide the floating window</value></data>
-  <data name="M_IntegrationLinkageDisabled"><value>Floating-window linkage disabled</value></data>
-  <data name="M_IntegrationScanned"><value>Notification channels scanned</value></data>
-  <data name="M_IntegrationRenameTitle"><value>Rename notification channel</value></data>
-  <data name="M_IntegrationRenamePlaceholder"><value>Leave empty to use the official name</value></data>
-  <data name="M_IntegrationRenamed"><value>Notification channel renamed</value></data>
-  <data name="M_IntegrationRemoveTitle"><value>Remove notification channel</value></data>
-  <data name="M_IntegrationRemoveContent"><value>SecRandom will stop sending draw results to “{0}”</value></data>
-  <data name="M_IntegrationRemoved"><value>Notification channel removed</value></data>
+  <data name="M_IntegrationDelivery"><value>Allow this app to receive draw results</value></data>
+  <data name="M_IntegrationLinkage"><value>Allow this app to temporarily hide the floating window</value></data>
+  <data name="M_IntegrationScanned"><value>Scan complete</value></data>
+  <data name="M_IntegrationRenameTitle"><value>Rename app</value></data>
+  <data name="M_IntegrationRenamePlaceholder"><value>Leave blank to restore the original name</value></data>
+  <data name="M_IntegrationRenamed"><value>App renamed</value></data>
+  <data name="M_IntegrationRemoveTitle"><value>Unpair app</value></data>
+  <data name="M_IntegrationRemoveContent"><value>Unpair “{0}”? Its notifications and floating buttons will stop working.</value></data>
+  <data name="M_IntegrationRemoved"><value>App unpaired</value></data>
+  <data name="S_IntegrationPending"><value>Find apps</value></data>
+  <data name="S_IntegrationPending_D"><value>Only pair apps you trust</value></data>
+  <data name="M_IntegrationNoPending"><value>No new apps found. Open the app and scan again</value></data>
+  <data name="S_IntegrationSaved"><value>Paired apps</value></data>
+  <data name="S_IntegrationSaved_D"><value>Expand an app to change permissions or unpair it</value></data>
+  <data name="C_IntegrationMatch"><value>Pair</value></data>
+  <data name="C_IntegrationDismiss"><value>Dismiss</value></data>
+  <data name="M_IntegrationMatchTitle"><value>Pair app</value></data>
+  <data name="M_IntegrationMatchContent"><value>Pair with “{0}” ({1})?&#10;{2}</value></data>
+  <data name="M_IntegrationMatched"><value>App paired</value></data>
+  <data name="M_IntegrationDismissed"><value>App ignored</value></data>
+  <data name="M_IntegrationMatchUnavailable"><value>The app is offline or could not be verified. Scan again</value></data>
+  <data name="C_IntegrationNotifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="C_IntegrationButton" xml:space="preserve"><value>Custom floating button</value></data>
+  <data name="C_IntegrationWindowLinkage" xml:space="preserve"><value>Window linkage</value></data>
+  <data name="M_IntegrationNoFeatures" xml:space="preserve"><value>No supported features declared</value></data>
 </root>
