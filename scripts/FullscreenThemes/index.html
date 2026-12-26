@@ -89,8 +89,12 @@ footer small { color: white; text-shadow: 0 1px 4px #02040f88; opacity: .8; font
 <script src="example/aurora.js"></script>
 <script>
 'use strict';
-const pool = '叶星河 方晓 陈景安 杨牧 周知远 李欣然 林初夏 许乐 张雨桐 沈书言 程予安 吴越 蓝云帆 郑一诺 袁望舒 徐可 孙茉 季闻溪 白清越 唐昭 何小满 刘思齐 宋佳宁 夏天 秦若水 温以辰 罗新月 黄悦 王子涵 顾南风 石竹 郭青禾 韩宇 田安然 林墨 杜雨珊'.split(' ');
-const winners = ['林初夏', '周知远', '许乐', '唐昭', '陈景安', '郭青禾', '杨牧', '沈书言', '白清越', '季闻溪', '温以辰', '顾南风'];
+const pool = [
+    '黎泽懿_Aionflux', 'ArthurX', 'Linkong', '本新同学', 'Busy Baise', '翎',
+    '佐祐理', 'F35A', 'Saskia', 'Jursin', '叶背影', 'lrs2187',
+    '鹅鹅鹅鹅', 'chenjintang', '苏中霍', 'Hongbro886', '我是小鸭头', 'Itz_NanGua',
+    '阳光男孩', 'MacrosMeng', 'PANDA-JSR', 'ShiMingXuanSimon', 'Thomas_Lee', 'ydssj233',
+];
 const canvas = document.querySelector('canvas'), play = document.querySelector('#play');
 const full = document.querySelector('#full'), readout = document.querySelector('#readout');
 const counts = [...document.querySelectorAll('[data-count]')];
@@ -113,7 +117,7 @@ async function reveal() {
     play.lastElementChild.textContent = '揭晓中…';
     const scene = current;
     if (again && !reduced.matches) await new Promise(done => setTimeout(done, 1100));
-    const items = winners.slice(0, count);
+    const items = pool.slice(0, count);
     if (current !== scene || !await scene.reveal(items) || current !== scene) return;
     readout.textContent = '示例结果，' + items.join('、');
     play.lastElementChild.textContent = '重新播放';
