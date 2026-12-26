@@ -55,7 +55,7 @@
         <PackageReference Include="HotAvalonia" Version="3.1.4" />
         <PackageReference Include="HotAvalonia.Core" Version="3.1.4" />
         <PackageReference Include="QRCoder" Version="1.8.0" />
-        <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+        <PackageReference Include="SkiaSharp" Version="3.119.4" />
         <PackageReference Include="CameraView.Avalonia" Version="1.0.18" />
         <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260627" />
         <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260302" />

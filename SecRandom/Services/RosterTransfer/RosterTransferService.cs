@@ -5,10 +5,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using QRCoder;
+using SecRandom.Helpers;
 using SecRandom.Services.Configuration;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 using ZXing;
 using ZXing.Common;
 
@@ -28,6 +27,8 @@ public sealed class RosterTransferService
     private const int FrameIndexDigits = 4;
     private const int FrameOffsetDigits = 7;
     private const int MaximumFrameCount = 4096;
+    private const int MaxQrDimension = 960;
+    private const int MaxDecodePixels = 8192 * 8192;
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
     private readonly string? _apiKey;
 
@@ -104,16 +105,23 @@ public sealed class RosterTransferService
         return await Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            using var image = Image.Load<Rgba32>(imageStream);
-            if (Math.Max(image.Width, image.Height) > 960)
-                image.Mutate(context => context.Resize(new ResizeOptions
-                {
-                    Mode = ResizeMode.Max,
-                    Size = new Size(960, 960)
-                }));
-            var pixels = new byte[image.Width * image.Height * 4];
-            image.CopyPixelDataTo(pixels);
-            var source = new RGBLuminanceSource(pixels, image.Width, image.Height,
+            // The codec owns its wrapper, not the caller's camera stream.
+            using var codec = SKCodec.Create(new SKManagedStream(imageStream, false))
+                              ?? throw new InvalidDataException("Unsupported QR image format.");
+            var size = codec.Info.Size;
+            var longest = Math.Max(size.Width, size.Height);
+            // JPEG can downsample during decoding; other formats may still need a final resize.
+            if (longest > MaxQrDimension)
+                size = codec.GetScaledDimensions((float)MaxQrDimension / longest);
+            if (size.Width <= 0 || size.Height <= 0 || (long)size.Width * size.Height > MaxDecodePixels)
+                throw new InvalidDataException("Invalid QR image dimensions.");
+
+            using var image = new SKBitmap(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+            if (codec.GetPixels(image.Info, image.GetPixels()) != SKCodecResult.Success)
+                throw new InvalidDataException("Unable to decode the QR image.");
+            using var resized = ImageScaling.DownscaleIfNeeded(image, MaxQrDimension);
+            var frame = resized ?? image;
+            var source = new RGBLuminanceSource(frame.Bytes, frame.Width, frame.Height,
                 RGBLuminanceSource.BitmapFormat.RGBA32);
             var reader = new BarcodeReaderGeneric
             {

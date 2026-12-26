@@ -1,4 +1,5 @@
 using SecRandom.Services.RosterTransfer;
+using SkiaSharp;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -133,9 +134,8 @@ public sealed class RosterTransferServiceTests
         var wrongKeyImport = new RosterTransferService(new string('B', 43)).CreateImportAccumulator();
         Assert.Equal(RosterQrFrameImportResult.Rejected, wrongKeyImport.Add(manifest));
 
-        var parts = manifest.Split('|');
-        parts[^1] = parts[^1][..^1] + (parts[^1][^1] == 'A' ? 'B' : 'A');
-        Assert.Equal(RosterQrFrameImportResult.Rejected, transfer.CreateImportAccumulator().Add(string.Join('|', parts)));
+        Assert.Equal(RosterQrFrameImportResult.Rejected,
+            transfer.CreateImportAccumulator().Add(WithChangedTag(manifest)));
 
         Assert.Equal(RosterQrFrameImportResult.Rejected,
             transfer.CreateImportAccumulator().Add("SRQR1M|0123456789abcdef0123456789abcdef|Y2xhc3MuanNvbg|1|1|ABCDEF"));
@@ -149,6 +149,22 @@ public sealed class RosterTransferServiceTests
 
         Assert.Equal("扫啥呢，示例二维码而已，好奇心太重了",
             await transfer.DecodeQrTextAsync(stream, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Jpeg)]
+    [InlineData(SKEncodedImageFormat.Png)]
+    public async Task DecodeQrText_LargeFrameKeepsPayloadAndLeavesStreamOpen(SKEncodedImageFormat format)
+    {
+        var transfer = new RosterTransferService(OfflineQrApiKey);
+        using var qr = SKBitmap.Decode(transfer.CreateExampleQrPng());
+        using var frame = qr.Resize(new SKSizeI(1440, 1440), new SKSamplingOptions(SKFilterMode.Nearest));
+        using var encoded = frame.Encode(format, 90);
+        using var stream = new MemoryStream(encoded.ToArray(), writable: false);
+
+        Assert.Equal("扫啥呢，示例二维码而已，好奇心太重了",
+            await transfer.DecodeQrTextAsync(stream, TestContext.Current.CancellationToken));
+        Assert.True(stream.CanRead);
     }
 
     [Fact]
@@ -214,9 +230,7 @@ public sealed class RosterTransferServiceTests
                 ?? throw new InvalidDataException("Generated QR frame could not be decoded."));
         }
 
-        var manifestParts = decodedFrames[0].Split('|');
-        manifestParts[^1] = (manifestParts[^1][..^1]) + (manifestParts[^1][^1] == 'A' ? 'B' : 'A');
-        Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, import.Add(string.Join('|', manifestParts)));
+        Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, import.Add(WithChangedTag(decodedFrames[0])));
 
         var wrongKeyImport = new SettingsTransferQrService(new string('B', 43)).CreateImportAccumulator();
         Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, wrongKeyImport.Add(decodedFrames[0]));
@@ -237,6 +251,15 @@ public sealed class RosterTransferServiceTests
             SyncTransferLimits.EnsurePayloadSize(SyncTransferLimits.MaxPayloadBytes + 1));
 
         Assert.Contains("1 MiB", exception.Message);
+    }
+
+    private static string WithChangedTag(string manifest)
+    {
+        // The last Base64Url character can contain padding bits. Change a full sextet instead.
+        var parts = manifest.Split('|');
+        var tag = parts[^1];
+        parts[^1] = (tag[0] == 'A' ? 'B' : 'A') + tag[1..];
+        return string.Join('|', parts);
     }
 
     private static (int Width, int Height) ReadPngSize(byte[] png)

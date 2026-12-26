@@ -2,11 +2,10 @@ using System.Collections.Concurrent;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.FloatingWindow;
+using SecRandom.Helpers;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Shared;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace SecRandom.Services.FloatingWindow;
 
@@ -80,18 +79,7 @@ public sealed class FloatingWindowIconService
 
         try
         {
-            var info = Image.Identify(bytes);
-            if (info is null)
-                return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
-            if ((long)info.Width * info.Height > MaxSourcePixels)
-                return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.TooLarge);
-
-            using var image = Image.Load(bytes);
-            return await SaveNormalizedAsync(image, cancellationToken);
-        }
-        catch (Exception e) when (e is UnknownImageFormatException or InvalidImageContentException or NotSupportedException)
-        {
-            return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
+            return await ImportEncodedAsync(bytes, cancellationToken);
         }
         catch (Exception e)
         {
@@ -124,21 +112,18 @@ public sealed class FloatingWindowIconService
         try
         {
             var icon = extracted.Image;
-            Image image = icon.Format switch
-            {
-                PlatformIconPixelFormat.Png => Image.Load(icon.Pixels),
-                PlatformIconPixelFormat.Bgra32 => Image.LoadPixelData<Bgra32>(icon.Pixels, icon.Width, icon.Height),
-                _ => throw new NotSupportedException("Unknown icon pixel format.")
-            };
+            if (icon.Format == PlatformIconPixelFormat.Png)
+                return await ImportEncodedAsync(icon.Pixels, cancellationToken);
 
-            using (image)
-            {
-                return await SaveNormalizedAsync(image, cancellationToken);
-            }
-        }
-        catch (Exception e) when (e is UnknownImageFormatException or InvalidImageContentException or NotSupportedException)
-        {
-            return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
+            var pixels = (long)icon.Width * icon.Height;
+            if (icon.Format != PlatformIconPixelFormat.Bgra32 || pixels > icon.Pixels.Length / 4)
+                return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
+            if (pixels > MaxSourcePixels)
+                return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.TooLarge);
+
+            using var image = new SKBitmap(icon.Width, icon.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+            icon.Pixels.AsSpan(0, image.ByteCount).CopyTo(image.GetPixelSpan());
+            return await SaveNormalizedAsync(image, cancellationToken);
         }
         catch (Exception e)
         {
@@ -219,51 +204,49 @@ public sealed class FloatingWindowIconService
         }
     }
 
-    private async Task<FloatingWindowIconImportResult> SaveNormalizedAsync(
-        Image image,
+    private static async Task<FloatingWindowIconImportResult> ImportEncodedAsync(
+        byte[] bytes,
         CancellationToken cancellationToken)
     {
-        Image? frame = null;
+        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false));
+        if (codec is null)
+            return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
+        var info = codec.Info;
+        if ((long)info.Width * info.Height > MaxSourcePixels)
+            return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.TooLarge);
+
+        // Decode only the first frame, including for animated GIF and WebP icons.
+        using var image = new SKBitmap(info.Width, info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        if (codec.GetPixels(image.Info, image.GetPixels()) != SKCodecResult.Success)
+            return new FloatingWindowIconImportResult(null, FloatingWindowIconImportError.UnsupportedFormat);
+        return await SaveNormalizedAsync(image, cancellationToken);
+    }
+
+    private static async Task<FloatingWindowIconImportResult> SaveNormalizedAsync(
+        SKBitmap image,
+        CancellationToken cancellationToken)
+    {
+        using var resized = ImageScaling.DownscaleIfNeeded(image, MaxStoredDimension);
+        using var png = (resized ?? image).Encode(SKEncodedImageFormat.Png, 100)
+                        ?? throw new InvalidDataException("Unable to encode the icon as PNG.");
+
+        var directory = DirectoryPath;
+        Directory.CreateDirectory(directory);
+        var fileName = $"{Guid.NewGuid():N}.png";
+        var targetPath = Path.Combine(directory, fileName);
+        var temporaryPath = targetPath + ".tmp";
         try
         {
-            if (image.Frames.Count > 1)
-            {
-                frame = image.Frames.CloneFrame(0);
-                image = frame;
-            }
-
-            if (image.Width > MaxStoredDimension || image.Height > MaxStoredDimension)
-            {
-                image.Mutate(context => context.Resize(new ResizeOptions
-                {
-                    Size = new Size(MaxStoredDimension, MaxStoredDimension),
-                    Mode = ResizeMode.Max,
-                    Sampler = KnownResamplers.Lanczos3
-                }));
-            }
-
-            var directory = DirectoryPath;
-            Directory.CreateDirectory(directory);
-            var fileName = $"{Guid.NewGuid():N}.png";
-            var targetPath = Path.Combine(directory, fileName);
-            var temporaryPath = targetPath + ".tmp";
-            try
-            {
-                await image.SaveAsPngAsync(temporaryPath, cancellationToken);
-                File.Move(temporaryPath, targetPath, true);
-            }
-            catch
-            {
-                TryDeleteFile(temporaryPath);
-                throw;
-            }
-
-            return new FloatingWindowIconImportResult(fileName, FloatingWindowIconImportError.None);
+            await File.WriteAllBytesAsync(temporaryPath, png.ToArray(), cancellationToken);
+            File.Move(temporaryPath, targetPath, true);
         }
-        finally
+        catch
         {
-            frame?.Dispose();
+            TryDeleteFile(temporaryPath);
+            throw;
         }
+
+        return new FloatingWindowIconImportResult(fileName, FloatingWindowIconImportError.None);
     }
 
     private static async Task<byte[]?> ReadBoundedAsync(Stream stream, CancellationToken cancellationToken)
