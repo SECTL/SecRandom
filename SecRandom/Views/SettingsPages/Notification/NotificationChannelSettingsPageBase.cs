@@ -224,9 +224,21 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(NotificationChannelSettings.Enabled)
-            or nameof(NotificationChannelSettings.Animation))
-            OverrideSettings?.OverrideBasicSettings = true;
+        // 目标列表和旧版渠道值会同时通知这些只读属性，只在实际配置项变化时写盘。
+        if (e.PropertyName is nameof(NotificationChannelSettings.EffectiveNotificationServiceTargets)
+            or nameof(NotificationChannelSettings.HasIntegrationNotificationTargets)
+            or nameof(NotificationChannelSettings.UsesBuiltInNotificationService)
+            or nameof(NotificationChannelSettings.UsesExternalNotificationService)
+            or nameof(NotificationChannelSettings.UsesFullscreenNotificationService))
+            return;
+
+        if ((e.PropertyName is nameof(NotificationChannelSettings.Enabled) or nameof(NotificationChannelSettings.Animation))
+            && OverrideSettings is { OverrideBasicSettings: false } settings)
+        {
+            // 覆盖开关自身的变更通知会将两个值一起保存。
+            settings.OverrideBasicSettings = true;
+            return;
+        }
 
         if (e.PropertyName is nameof(NotificationChannelSettings.NotificationServiceType)
             or nameof(NotificationChannelSettings.NotificationServiceTargets))
@@ -235,7 +247,9 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
             if (!_savingNotificationTargets)
                 RefreshNotificationServiceSelector();
         }
-        ConfigHandler.Save();
+
+        if (!ConfigHandler.TrySave())
+            this.ShowErrorToast(LR.M_NotificationSaveFailed);
     }
 
     internal async void HandleTestNotificationAsync(object? sender, RoutedEventArgs e)

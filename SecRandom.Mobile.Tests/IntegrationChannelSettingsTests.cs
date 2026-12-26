@@ -17,6 +17,7 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Core.Models.UI;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.Messaging;
@@ -57,9 +58,10 @@ public sealed class IntegrationChannelSettingsTests
         box.IsDropDownOpen = true;
         Dispatcher.UIThread.RunJobs();
         Option(notify).IsSelected = true;
+        Assert.Equal(saves + 1, scope.Store.SaveCount);
         Option(dual).IsSelected = true;
         Dispatcher.UIThread.RunJobs();
-        Assert.True(scope.Store.SaveCount > saves);
+        Assert.Equal(saves + 2, scope.Store.SaveCount);
         Assert.Equal([NotificationChannelSettings.BuiltInFloatingTarget, notify, dual],
             page.ChannelSettings.NotificationServiceTargets);
         Assert.True(scope.Service.SetCustomName("dual", "Renamed"));
@@ -67,8 +69,10 @@ public sealed class IntegrationChannelSettingsTests
         Assert.True(Option(dual).IsSelected);
         Assert.True(Option(notify).IsSelected);
         Assert.Equal("Renamed", Assert.IsType<NotificationServiceOption>(Option(dual).DataContext).Label);
+        saves = scope.Store.SaveCount;
         box.Remove(Option(notify).DataContext!);
         Dispatcher.UIThread.RunJobs();
+        Assert.Equal(saves + 1, scope.Store.SaveCount);
         Assert.Equal([NotificationChannelSettings.BuiltInFloatingTarget, dual], page.ChannelSettings.NotificationServiceTargets);
         box.IsDropDownOpen = false;
         scope.Show(new Border());
@@ -81,6 +85,62 @@ public sealed class IntegrationChannelSettingsTests
 
         MultiComboBoxItem Option(string id) => box.Presenter!.Panel!.Children.OfType<MultiComboBoxItem>()
             .Single(c => c.DataContext is NotificationServiceOption option && option.Id == id);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NotificationPickerReportsFailedSaveOnceAndKeepsSelectionForNextSave(bool accessDenied)
+    {
+        await using var scope = new SettingsScope();
+        await scope.StartAsync();
+        var page = new DefaultNotificationSettingsPage();
+        scope.Show(page);
+        var messages = new List<ToastMessage>();
+        page.AddHandler(AppToastAdorner.ShowToastEvent, (_, args) => messages.Add(args.Message));
+        var box = Assert.Single(page.GetVisualDescendants().OfType<MultiComboBox>());
+        var option = page.NotificationServiceOptions.Single(o => o.Id == NotificationChannelSettings.ClassIslandTarget);
+        var saves = scope.Store.SaveCount;
+        var saved = 0;
+        IAppHost.GetService<MainConfigHandler>().Saved += (_, _) => saved++;
+        scope.Store.SaveFailure = accessDenied ? new UnauthorizedAccessException() : new IOException();
+
+        box.SelectedItems!.Add(option);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(saves + 1, scope.Store.SaveCount);
+        Assert.Equal(0, saved);
+        var error = Assert.Single(messages);
+        Assert.Equal(FAInfoBarSeverity.Error, error.Severity);
+        Assert.NotEmpty(error.Message);
+        Assert.Contains(option, box.SelectedItems.OfType<NotificationServiceOption>());
+        Assert.Contains(option.Id, page.ChannelSettings.EffectiveNotificationServiceTargets);
+        scope.Store.SaveFailure = null;
+        page.ChannelSettings.DisplayDuration++;
+        Assert.Equal(saves + 2, scope.Store.SaveCount);
+        Assert.Equal(1, saved);
+        Assert.Single(messages);
+    }
+
+    [AvaloniaFact]
+    public async Task NotificationChangesSaveLegacyTargetsAndBasicOverridesOnce()
+    {
+        await using var scope = new SettingsScope();
+        await scope.StartAsync();
+        var page = new RollCallNotificationSettingsPage();
+        scope.Show(page);
+        var settings = Assert.IsType<OverridableNotificationChannelSettings>(page.ChannelSettings);
+        var saves = scope.Store.SaveCount;
+
+        settings.NotificationServiceType = 1;
+        Assert.True(page.UsesExternalNotificationServiceOnly);
+        Assert.Equal(saves + 1, scope.Store.SaveCount);
+        Assert.False(settings.OverrideBasicSettings);
+        settings.Enabled = true;
+        Assert.True(settings.OverrideBasicSettings);
+        Assert.Equal(saves + 2, scope.Store.SaveCount);
+        settings.Animation = false;
+        Assert.Equal(saves + 3, scope.Store.SaveCount);
     }
 
     [AvaloniaFact]
@@ -224,9 +284,15 @@ public sealed class IntegrationChannelSettingsTests
     private sealed class TestConfigService(MainConfigModel config) : ConfigServiceBase
     {
         public int SaveCount { get; private set; }
+        public Exception? SaveFailure { get; set; }
         public override bool IsConfigExists<T>(T fallback) => true;
         public override T LoadConfig<T>(T fallback) => config is T typed ? typed : fallback;
-        public override void SaveConfig<T>(T value) => SaveCount++;
+        public override void SaveConfig<T>(T value)
+        {
+            SaveCount++;
+            if (SaveFailure is { } error)
+                throw error;
+        }
         public override void DeleteConfig<T>(T value) { }
     }
 

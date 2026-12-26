@@ -112,6 +112,7 @@
   <data name="S_FloatingWindow_Preview" xml:space="preserve"><value>Floating notification preview</value></data><data name="S_FloatingWindow_Preview_D" xml:space="preserve"><value>Show a sample result with the current floating-window settings without performing a real draw</value></data><data name="C_FloatingWindowPreview" xml:space="preserve"><value>Show preview</value></data>
   <data name="C_TestNotification" xml:space="preserve"><value>Show test</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>The notification test is not available</value></data>
+  <data name="M_NotificationSaveFailed" xml:space="preserve"><value>Notification settings are active but could not be saved. Check whether the configuration file is in use and whether you have write permission</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom test</value></data>
   <data name="M_NotificationTestStudent1" xml:space="preserve"><value>Sample result 1</value></data>
   <data name="M_NotificationTestStudent2" xml:space="preserve"><value>Sample result 2</value></data>

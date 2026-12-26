@@ -1360,6 +1360,8 @@ namespace SecRandom.Langs.SettingsPages.Notification {
             }
         }
 
+        public static string M_NotificationSaveFailed => ResourceManager.GetString("M_NotificationSaveFailed", resourceCulture);
+
 
 
 

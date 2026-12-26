@@ -112,6 +112,7 @@
   <data name="S_FloatingWindow_Preview" xml:space="preserve"><value>フローティング通知プレビュー</value></data><data name="S_FloatingWindow_Preview_D" xml:space="preserve"><value>実際の抽選を行わず、現在のフローティングウィンドウ設定でサンプル結果を表示します</value></data><data name="C_FloatingWindowPreview" xml:space="preserve"><value>プレビューを表示</value></data>
   <data name="C_TestNotification" xml:space="preserve"><value>テストを表示</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>通知テストを利用できません</value></data>
+  <data name="M_NotificationSaveFailed" xml:space="preserve"><value>通知設定は反映されましたが、保存できませんでした。設定ファイルが使用中でないか、書き込み権限があるかを確認してください</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom テスト</value></data>
   <data name="M_NotificationTestStudent1" xml:space="preserve"><value>結果の例 1</value></data>
   <data name="M_NotificationTestStudent2" xml:space="preserve"><value>結果の例 2</value></data>

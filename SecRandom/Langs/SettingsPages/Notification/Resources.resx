@@ -477,6 +477,7 @@
   <data name="C_FloatingWindowPreview" xml:space="preserve"><value>显示预览</value></data>
   <data name="C_TestNotification" xml:space="preserve"><value>显示测试</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>通知测试暂时不可用</value></data>
+  <data name="M_NotificationSaveFailed" xml:space="preserve"><value>通知设置已生效，但尚未保存到磁盘，请检查配置文件是否被占用或缺少写入权限</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom 测试</value></data>
   <data name="M_NotificationTestStudent1" xml:space="preserve"><value>示例结果 1</value></data>
   <data name="M_NotificationTestStudent2" xml:space="preserve"><value>示例结果 2</value></data>
