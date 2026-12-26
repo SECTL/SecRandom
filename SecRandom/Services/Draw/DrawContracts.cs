@@ -17,7 +17,7 @@ public sealed record RollCallDrawSnapshot(
 {
     public int TotalCount => Candidates.Count;
     public int RemainingCount => Remaining.Count;
-    internal OrchestrationProfile? ActiveOrchestration { get; init; }
+    internal OrchestrationSelection? ActiveOrchestration { get; init; }
 }
 
 public sealed record RollCallDrawRequest(string ListName, string Group, string Gender, int Count, string CourseName,
@@ -53,6 +53,7 @@ public sealed class QuickDrawOrchestrationPlan
         CanAdvanceWhenEmpty = canAdvanceWhenEmpty;
     }
 
+    internal OrchestrationSelection? Selection { get; init; }
     internal OrchestrationProfile Profile { get; }
     public string ListName { get; }
     public int Round { get; }

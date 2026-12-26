@@ -49,7 +49,7 @@ public static class GroupDrawCandidates
         students.Where(student => DrawCandidateFilter.MatchesScope(student, "", gender))
             .Where(student => !string.IsNullOrWhiteSpace(student.Group))
             .DistinctBy(ProfileRecordIdentity.EnsureRecordId)
-            .GroupBy(student => student.Group, StringComparer.Ordinal)
+            .GroupBy(student => student.Group.Trim(), StringComparer.Ordinal)
             .OrderBy(group => group.Key, StringComparer.CurrentCulture)
             .Select(group => new Group(group.Key, group.ToArray()))
             .ToArray();

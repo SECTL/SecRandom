@@ -86,15 +86,17 @@ public sealed class RollCallDrawService(
             : null;
         var mode = profile is null ? DrawModeSelection.ResolveRepeatPolicy(settings) : DrawMode.Orchestrated;
         var threshold = DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat);
-        var remaining = DrawCandidateFilter.FilterEligibleStudents(candidates, group, gender,
-                temporaryRecords.GetStudentCounts(listName, gender, group), threshold)
-            .OrderForList().ToArray();
+        var counts = temporaryRecords.GetStudentCounts(listName, gender, group);
+        var selection = profile is null ? null : OrchestrationSelection.Resolve(profile, orchestrationStore!,
+            candidates.Select(s => s.RecordId), counts, group.Length == 0 && gender.Length == 0);
+        var remaining = DrawCandidateFilter.FilterEligibleStudents(candidates, group, gender, counts, threshold,
+            student => selection is null || selection.Eligible.Contains(student.RecordId)).OrderForList().ToArray();
         return new RollCallDrawSnapshot(
             profileCatalogManager.GetStudentListNames(),
             Values(student => student.Group),
             Values(student => student.Gender),
             candidates,
-            remaining) { ActiveOrchestration = profile };
+            remaining) { ActiveOrchestration = selection };
     }
 
     public bool ResetIfExhausted(
@@ -108,7 +110,7 @@ public sealed class RollCallDrawService(
             return false;
         listName ??= GetListName();
         var snapshot = GetSnapshot(group, gender, drawGroups, courseName, listName);
-        if (snapshot.TotalCount <= 0 || snapshot.RemainingCount > 0)
+        if (snapshot.ActiveOrchestration is not null || snapshot.TotalCount <= 0 || snapshot.RemainingCount > 0)
             return false;
 
         Reset(group, gender, drawGroups, listName);
@@ -186,14 +188,7 @@ public sealed class RollCallDrawService(
         {
             if (plan is not null)
             {
-                if (plan.Order.Count == 0)
-                {
-                    if (pending is null && plan.CanAdvanceWhenEmpty)
-                        AdvanceOrchestration(plan, request, 0);
-                    return null;
-                }
-                // Exclude/defer rules may leave fewer drawable members than the requested count.
-                // Keep the proof, commit metadata, and event count aligned with the actual plan prefix.
+                if (plan.Order.Count == 0) return null;
                 count = Math.Min(count, plan.Order.Count);
                 outcome = await verification.DrawOrchestratedStudentsAsync(
                     plan.Order.Take(count).ToArray(),
@@ -276,7 +271,11 @@ public sealed class RollCallDrawService(
                 request.CourseName,
                 pending?.RoundId ?? edit?.OverrideRoundId,
                 request.HistoryGroup,
-                recordGroup) { NextRoundStart = request.NextRoundStart };
+                recordGroup)
+        {
+            NextRoundStart = request.NextRoundStart,
+            StartNewRound = snapshot.ActiveOrchestration?.StartsNewRound == true
+        };
         string drawRoundId;
         if (pending is not null)
         {
@@ -300,8 +299,12 @@ public sealed class RollCallDrawService(
             PublishProof(outcome);
             if (supplement is not null)
                 PublishProof(supplement);
-            if (plan is not null)
-                AdvanceOrchestration(plan, request, Math.Min(count, plan.Order.Count));
+            if (plan is not null && request.Group.Length == 0 && request.Gender.Length == 0)
+            {
+                var exhausted = count >= plan.Order.Count;
+                snapshot.ActiveOrchestration!.Complete(orchestrationStore!, exhausted);
+                if (exhausted) temporaryRecords.ClearStudentScope(request.ListName, "", "");
+            }
             usageReport.RecordRollCall();
             using (DrawExecutionTrace.Measure("roll-call.event-publish"))
                 eventBus?.Publish(new HostEvents.DrawCompleted(
@@ -328,7 +331,7 @@ public sealed class RollCallDrawService(
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         var members = GetSnapshot("", gender, courseName: courseName, listName: listName).Candidates;
-        return FilterEligibleGroups(GroupDrawCandidates.Build(members, gender), listName);
+        return members.Count == 0 ? [] : FilterEligibleGroups(GroupDrawCandidates.Build(members, gender), listName);
     }
 
     private async Task<RollCallDrawResult?> DrawGroupsAsync(RollCallDrawRequest request, PendingDrawColumn? pending,
@@ -365,7 +368,7 @@ public sealed class RollCallDrawService(
             CourseName: request.CourseName, DrawRoundId: pending?.RoundId, HistoryGroup: request.HistoryGroup,
             RecordGroup: HistoryRecordGroup.Resolve(historyGroupCatalog, logger, HistoryGroupKind.RollCall,
                 settings.HistoryGroup, request.HistoryGroup),
-            GroupWinners: outcome.Winners.Select(student => student.Group).ToArray(),
+            GroupWinners: outcome.Winners.Select(student => student.Group.Trim()).ToArray(),
             IncludeGroupMember: settings.GroupMemberDisplay != GroupMemberDisplayMode.GroupOnly);
         string roundId;
         if (pending is not null)
@@ -432,50 +435,12 @@ public sealed class RollCallDrawService(
     {
         if (orchestrationStore is null || orchestrationScheduler is null)
             return null;
-        var profile = snapshot.ActiveOrchestration;
-        if (profile is null)
-            return null;
-
-        var runtime = orchestrationStore.GetRuntime(profile);
-        var drawn = new HashSet<Guid>();
-        foreach (var key in temporaryRecords.GetStudentCounts(GetListName(), request.Gender, request.Group).Keys)
-        {
-            if (Guid.TryParse(key, out var recordId))
-                drawn.Add(recordId);
-        }
-
-        var round = profile.GetRound(runtime.Round);
-        var order = orchestrationScheduler.OrderRound(
-            profile,
-            round,
-            snapshot.Remaining,
-            drawn,
-            randomSource ?? FallbackRandom,
-            request.CourseName,
-            request.HistoryGroup);
-        var nonExcludedIds = snapshot.Remaining
-            .Select(student =>
-            {
-                ProfileRecordIdentity.EnsureRecordId(student);
-                return student.RecordId;
-            })
-            .Where(recordId => profile.FindMember(recordId) is not { IsExcluded: true })
-            .Distinct()
-            .ToArray();
-        var canAdvanceWhenEmpty = nonExcludedIds.Length > 0
-            && (nonExcludedIds.All(drawn.Contains)
-                || (profile.Rules.Defer && round.Skipped.Count > 0 && nonExcludedIds.All(round.Skipped.Contains)));
-        return new OrchestrationPlan(profile, runtime.Round, profile.EffectiveRoundCount, order, canAdvanceWhenEmpty);
-    }
-
-    private void AdvanceOrchestration(OrchestrationPlan plan, RollCallDrawRequest request, int drawnCount)
-    {
-        if (orchestrationStore is null || drawnCount < plan.Order.Count || request.Group.Length != 0 || request.Gender.Length != 0)
-            return;
-
-        orchestrationStore.SaveRuntime(AdvanceRuntime(plan.Profile, orchestrationStore.GetRuntime(plan.Profile)));
-        // 下一轮所有人重新入池：不清掉本轮临时记录，下一轮开局就会人人被判为「已抽」。
-        temporaryRecords.ClearStudentScope(request.ListName, request.Gender, request.Group);
+        if (snapshot.ActiveOrchestration is not { } selection) return null;
+        var profile = selection.Profile;
+        var order = orchestrationScheduler.OrderRound(profile, profile.GetRound(selection.Round),
+            snapshot.Candidates, selection.Counts.Keys.ToHashSet(), randomSource ?? FallbackRandom,
+            request.CourseName, request.HistoryGroup);
+        return new OrchestrationPlan(selection.Round, profile.EffectiveRoundCount, order);
     }
 
     private IReadOnlyList<GroupDrawCandidates.Group> FilterEligibleGroups(
@@ -496,12 +461,7 @@ public sealed class RollCallDrawService(
         return runtime;
     }
 
-    private sealed record OrchestrationPlan(
-        OrchestrationProfile Profile,
-        int Round,
-        int RoundCount,
-        IReadOnlyList<Student> Order,
-        bool CanAdvanceWhenEmpty);
+    private sealed record OrchestrationPlan(int Round, int RoundCount, IReadOnlyList<Student> Order);
 
     /// <summary>Legacy display name for number draws. Storage uses a separate scope.</summary>
     public const string NumberListName = "__number_list__";

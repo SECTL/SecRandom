@@ -32,6 +32,7 @@ public sealed record StudentDrawCommit(
 {
     /// <summary>For a full-list no-repeat draw spanning two rounds, only this suffix belongs to the new round.</summary>
     public int? NextRoundStart { get; init; }
+    internal bool StartNewRound { get; init; }
 }
 
 /// <summary>
@@ -56,7 +57,10 @@ public sealed record LotteryDrawCommit(
     string? RecordGroup = null,
     string? StudentRecordGroup = null,
     IReadOnlyList<string>? GroupWinners = null,
-    bool IncludeGroupMember = false);
+    bool IncludeGroupMember = false)
+{
+    internal bool StartNewRound { get; init; }
+}
 
 /// <summary>
 ///     One logical "no roster" number-range draw. Number tickets are synthetic, so the commit writes temporary

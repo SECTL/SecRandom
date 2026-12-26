@@ -88,7 +88,12 @@ public sealed class OrchestrationScheduler(DrawEngine drawEngine)
         IReadOnlyList<Prize> participants,
         IReadOnlyDictionary<Guid, int> drawnCounts,
         IRandomSource random,
-        bool expandInventory = false)
+        bool expandInventory = false) =>
+        OrderRound(profile, round, participants, drawnCounts, random, expandInventory, int.MaxValue);
+
+    internal IReadOnlyList<Prize> OrderRound(OrchestrationProfile profile, OrchestrationRound round,
+        IReadOnlyList<Prize> participants, IReadOnlyDictionary<Guid, int> drawnCounts, IRandomSource random,
+        bool expandInventory, int maxUnits)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(round);
@@ -141,6 +146,7 @@ public sealed class OrchestrationScheduler(DrawEngine drawEngine)
             .SelectMany(recordId => Enumerable.Repeat(
                 byRecordId[recordId],
                 Math.Max(0, byRecordId[recordId].Count - drawnCounts.GetValueOrDefault(recordId))))
+            .Take(maxUnits)
             .ToList();
     }
 

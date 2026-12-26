@@ -36,7 +36,8 @@ public sealed record LotteryDrawSnapshot(
 {
     public int TotalCount { get; init; }
     public int RemainingCount { get; init; }
-    internal OrchestrationProfile? ActiveOrchestration { get; init; }
+    internal OrchestrationSelection? ActiveOrchestration { get; init; }
+    internal bool HasDeferredStock { get; init; }
     public IReadOnlyList<LotteryPrizeProgress> Progress { get; init; } = [];
 }
 
@@ -147,6 +148,19 @@ public sealed class LotteryDrawService(
             prizes = prizes.Where(DrawCandidateFilter.HasPositiveWeight).ToArray();
         var remaining = DrawCandidateFilter.FilterEligiblePrizes(prizes, counts, settings.DrawType,
             DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat)).OrderForList().ToArray();
+        var inventory = settings.DrawType == LotteryDrawType.Count;
+        var selection = profile is null ? null : OrchestrationSelection.Resolve(profile, orchestrationStore!,
+            remaining.Select(p => p.RecordId), counts, allowAdvance: true, inventory: inventory);
+        var deferred = selection is not null && inventory && remaining.Any(p => !selection.Eligible.Contains(p.RecordId)
+            && (!profile!.Rules.Exclude || profile.FindMember(p.RecordId)?.IsExcluded != true));
+        if (selection is not null) remaining = remaining.Where(p => selection.Eligible.Contains(p.RecordId)).ToArray();
+        var progress = BuildPrizeProgress(prizes.OrderForList(), counts, settings.DrawType, mode, settings.HalfRepeat);
+        if (selection is not null)
+            progress = progress.Select(row => row with
+            {
+                RemainingCount = !selection.Eligible.Contains(row.Prize.RecordId) ? 0 : inventory ? row.RemainingCount : 1,
+                DrawnCount = !inventory && selection.StartsNewRound ? 0 : row.DrawnCount
+            }).ToArray();
         return new LotteryDrawSnapshot(
             profileCatalogManager.GetPrizeListNames(),
             profileCatalogManager.GetStudentListNames(),
@@ -156,14 +170,17 @@ public sealed class LotteryDrawService(
             remaining,
             students)
         {
-            TotalCount = settings.DrawType == LotteryDrawType.Count ? prizes.Sum(prize => Math.Max(0, prize.Count)) : prizes.Length,
-            RemainingCount = settings.DrawType == LotteryDrawType.Count
-                ? remaining.Sum(prize => Math.Max(0, prize.Count - counts.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(prize))))
-                : remaining.Length,
-            Progress = BuildPrizeProgress(prizes.OrderForList(), counts, settings.DrawType, mode, settings.HalfRepeat),
-            ActiveOrchestration = profile
+            TotalCount = inventory ? CountUnits(prizes, null) : prizes.Length,
+            RemainingCount = inventory ? CountUnits(remaining, counts) : remaining.Length,
+            Progress = progress,
+            ActiveOrchestration = selection,
+            HasDeferredStock = deferred
         };
     }
+
+    private static int CountUnits(IEnumerable<Prize> prizes, IReadOnlyDictionary<string, int>? counts) =>
+        (int)Math.Min(int.MaxValue, prizes.Sum(prize => Math.Max(0L, (long)prize.Count -
+            (counts?.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(prize)) ?? 0))));
 
     public void SwitchPrizePool(string name, bool persistAsDefault = true)
     {
@@ -241,22 +258,17 @@ public sealed class LotteryDrawService(
         if (snapshot.RemainingCount == 0)
             return default;
         var count = Math.Min(request.Count, snapshot.RemainingCount);
+        // 普通库存多抽的证明需要每一份库存占一个候选项。无法放入数组时在展开前结束，
+        // 单抽使用压缩权重，编排只展开本次所需数量，均不受库存总量限制。
+        if (count > 1 && snapshot.ActiveOrchestration is null && snapshot.RemainingCount > Array.MaxLength
+            && configHandler.Data.EffectiveLotterySettings.DrawType == LotteryDrawType.Count)
+            return default;
         using var fallback = snapshot.ActiveOrchestration is null && configHandler.Data.EffectiveLotterySettings.DrawMode == DrawMode.Orchestrated
             ? configHandler.Data.UseSampledFallback(isPrize: true) : null;
-        var plan = PrepareOrchestration(snapshot, prizePoolName);
+        var plan = PrepareOrchestration(snapshot, count);
         if (plan is not null)
         {
-            if (plan.Order.Count == 0)
-            {
-                // A round with only deferred/already-drawn participants is complete even when the
-                // raw snapshot still contains entries. Global exclusion is different: keep the
-                // empty state visible instead of silently cycling through rounds forever.
-                if (pending is null && plan.CanAdvanceWhenEmpty)
-                    AdvanceOrchestration(plan);
-                return default;
-            }
-            // Exclude/defer rules may leave fewer drawable inventory units than the raw
-            // snapshot. Commit and student assignment must use the actual planned count.
+            if (plan.Order.Count == 0) return default;
             count = Math.Min(count, plan.Order.Count);
         }
         var groupCandidates = request.DrawGroups && hasStudentAssignment
@@ -351,8 +363,12 @@ public sealed class LotteryDrawService(
                 request.HistoryGroup,
                 recordGroup,
                 studentRecordGroup,
-                request.DrawGroups ? assigned.Select(student => student.Group).ToArray() : null,
-                request.DrawGroups && configHandler.Data.EffectiveLotterySettings.ShowGroupMember);
+                request.DrawGroups ? assigned.Select(student => student.Group.Trim()).ToArray() : null,
+                request.DrawGroups && configHandler.Data.EffectiveLotterySettings.ShowGroupMember)
+        {
+            StartNewRound = snapshot.ActiveOrchestration?.StartsNewRound == true &&
+                            configHandler.Data.EffectiveLotterySettings.DrawType != LotteryDrawType.Count
+        };
         string roundId;
         if (pending is not null)
         {
@@ -380,9 +396,13 @@ public sealed class LotteryDrawService(
                     PublishProof(assignedOutcome);
             }
             // 实物库存耗尽时等明确重置再推进，避免重置时跳过一轮。延后项尚有库存时只推进编排。
-            if (plan is not null && count >= plan.Order.Count
-                && (commit.PrizeDrawMethod != (int)LotteryDrawType.Count || count < snapshot.RemainingCount))
-                AdvanceOrchestration(plan);
+            if (snapshot.ActiveOrchestration is { } selection)
+            {
+                var inventory = commit.PrizeDrawMethod == (int)LotteryDrawType.Count;
+                var exhausted = count >= snapshot.RemainingCount && (!inventory || snapshot.HasDeferredStock);
+                selection.Complete(orchestrationStore!, exhausted);
+                if (exhausted && !inventory) temporaryRecords.ClearPrizeList(prizePoolName);
+            }
             usageReport.RecordLottery();
             using (DrawExecutionTrace.Measure("lottery.event-publish"))
                 eventBus?.Publish(new HostEvents.DrawCompleted(
@@ -458,6 +478,7 @@ public sealed class LotteryDrawService(
         else
         {
             var snapshot = GetSnapshot(studentListName, group, gender, courseName, prizePoolName);
+            if (snapshot.ActiveOrchestration is not null && snapshot.RemainingCount == 0) return false;
             totalCount = snapshot.TotalCount;
             remainingCount = snapshot.RemainingCount;
         }
@@ -498,54 +519,16 @@ public sealed class LotteryDrawService(
         return reset;
     }
 
-    private LotteryOrchestrationPlan? PrepareOrchestration(LotteryDrawSnapshot snapshot, string prizePoolName)
+    private static readonly CryptoRandomSource FallbackRandom = new();
+
+    private LotteryOrchestrationPlan? PrepareOrchestration(LotteryDrawSnapshot snapshot, int count)
     {
-        if (orchestrationStore is null || orchestrationScheduler is null)
-            return null;
-        var profile = snapshot.ActiveOrchestration;
-        if (profile is null)
-            return null;
-
-        var runtime = orchestrationStore.GetRuntime(profile);
-        var drawn = new Dictionary<Guid, int>();
-        foreach (var entry in temporaryRecords.GetPrizeCounts(prizePoolName))
-        {
-            // Temporary prize records use the canonical D-format key, while older stores may use N.
-            // Accept both so Count orchestration expands only the inventory units still drawable.
-            if (Guid.TryParse(entry.Key, out var recordId))
-                drawn[recordId] = entry.Value;
-        }
-
-        var round = profile.GetRound(runtime.Round);
-        var expandInventory = configHandler.Data.EffectiveLotterySettings.DrawType == LotteryDrawType.Count;
-        var order = orchestrationScheduler.OrderRound(
-            profile,
-            round,
-            snapshot.Remaining,
-            drawn,
-            randomSource ?? FallbackRandom,
-            expandInventory: expandInventory);
-        var nonExcludedIds = snapshot.Remaining
-            .Select(prize => prize.RecordId)
-            .Where(recordId => profile.FindMember(recordId) is not { IsExcluded: true })
-            .Distinct()
-            .ToArray();
-        var canAdvanceWhenEmpty = nonExcludedIds.Length > 0
-            && (nonExcludedIds.All(recordId => drawn.GetValueOrDefault(recordId) > 0)
-                || (profile.Rules.Defer && round.Skipped.Count > 0 && nonExcludedIds.All(round.Skipped.Contains)));
-        return new LotteryOrchestrationPlan(prizePoolName, profile, runtime.Round, profile.EffectiveRoundCount, order,
-            canAdvanceWhenEmpty);
-    }
-
-    private void AdvanceOrchestration(LotteryOrchestrationPlan plan)
-    {
-        if (orchestrationStore is null)
-            return;
-
-        orchestrationStore.SaveRuntime(AdvanceRuntime(plan.Profile, orchestrationStore.GetRuntime(plan.Profile)));
-        // 库存与发放次数共用记录；推进编排不能把已发放的实物补回奖池。
-        if (configHandler.Data.EffectiveLotterySettings.DrawType != LotteryDrawType.Count)
-            temporaryRecords.ClearPrizeList(plan.PrizePoolName);
+        if (orchestrationScheduler is null || snapshot.ActiveOrchestration is not { } selection) return null;
+        var profile = selection.Profile;
+        var order = orchestrationScheduler.OrderRound(profile, profile.GetRound(selection.Round),
+            snapshot.Remaining, selection.Counts, randomSource ?? FallbackRandom,
+            configHandler.Data.EffectiveLotterySettings.DrawType == LotteryDrawType.Count, count);
+        return new LotteryOrchestrationPlan(selection.Round, profile.EffectiveRoundCount, order);
     }
 
     private static OrchestrationRuntime AdvanceRuntime(OrchestrationProfile profile, OrchestrationRuntime runtime)
@@ -555,15 +538,7 @@ public sealed class LotteryDrawService(
         return runtime;
     }
 
-    private sealed record LotteryOrchestrationPlan(
-        string PrizePoolName,
-        OrchestrationProfile Profile,
-        int Round,
-        int RoundCount,
-        IReadOnlyList<Prize> Order,
-        bool CanAdvanceWhenEmpty);
-
-    private static readonly CryptoRandomSource FallbackRandom = new();
+    private sealed record LotteryOrchestrationPlan(int Round, int RoundCount, IReadOnlyList<Prize> Order);
 
     /// <summary>Legacy display name for number draws. Storage uses a separate scope.</summary>
     public const string NumberPrizePoolName = "__number_prize_pool__";

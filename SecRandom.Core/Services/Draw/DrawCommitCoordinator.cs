@@ -112,6 +112,11 @@ internal sealed class DrawCommitCoordinator(
         }
     }
 
+    internal string? TryCommitStudentDraw(StudentDrawCommit commit, Func<bool> stillEligible)
+    {
+        lock (_gate) return stillEligible() ? CommitStudentDraw(commit) : null;
+    }
+
     public string CommitStudentDraw(StudentDrawCommit commit) => CommitStudentDraw(commit, null);
 
     private string CommitStudentDraw(StudentDrawCommit commit, Action<Action>? registerRollback)
@@ -146,6 +151,8 @@ internal sealed class DrawCommitCoordinator(
                                 commit.IncludeGroupMember);
                             return;
                         }
+                        if (commit.StartNewRound)
+                            temporaryRecordService.ClearStudentScope(commit.ListName, "", "");
                         if (commit.NextRoundStart is { } split)
                         {
                             if (split <= 0 || split >= commit.Winners.Count || commit.GroupScope.Length != 0 || commit.GenderScope.Length != 0
@@ -232,6 +239,7 @@ internal sealed class DrawCommitCoordinator(
                 {
                     historyStore.ExecuteHistoryBatch(hasAssignedStudents || hasGroups, includePrize: true, () =>
                     {
+                        if (commit.StartNewRound) temporaryRecordService.ResetPrizeList(commit.PrizeListName);
                         temporaryRecordService.RecordPrizes(commit.PrizeListName, commit.Prizes);
                         historyStore.RecordPrizeHistory(commit.Prizes, commit.DrawTime, commit.RequestedCount, commit.PrizeDrawMethod, roundId,
                             commit.CourseName, commit.RecordGroup ?? commit.HistoryGroup);

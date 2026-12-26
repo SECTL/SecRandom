@@ -60,7 +60,7 @@ public sealed class QuickDrawDrawService(
         if (snapshot.CandidatePool.Count == 0 || snapshot.EligibleCandidates.Count > 0 || !IsActiveList(listName))
             return snapshot.EligibleCandidates;
 
-        temporaryRecords.ResetStudentList(listName);
+        temporaryRecords.ClearStudentScope(listName, "", "");
         return FilterEligible(snapshot.CandidatePool, listName);
     }
 
@@ -70,7 +70,7 @@ public sealed class QuickDrawDrawService(
         if (snapshot.CandidatePool.Count == 0 || snapshot.EligibleCandidates.Count > 0 || !IsActiveList(listName))
             return false;
 
-        temporaryRecords.ResetStudentList(listName);
+        temporaryRecords.ClearStudentScope(listName, "", "");
         return true;
     }
 
@@ -121,23 +121,38 @@ public sealed class QuickDrawDrawService(
         var candidates = GetCandidatePool(listName, courseName);
         if (candidates.Count == 0)
             return new QuickDrawCandidateSnapshot([], []);
-        return new QuickDrawCandidateSnapshot(candidates, FilterEligible(candidates, listName));
+        try
+        {
+            var eligible = FilterEligible(candidates, listName);
+            // 编排没有可用成员时不要触发普通抽取的自动清空。
+            if (eligible.Count == 0 && FindPlan(listName) is not null) return new([], []);
+            return new(candidates, eligible);
+        }
+        catch (DrawProgressReadException) { return new([], []); }
     }
 
     private IReadOnlyList<Student> FilterEligible(IReadOnlyList<Student> candidates, string listName)
     {
         using var scope = listName == NumberTickets.RecordScope ? null : rules?.Use(new DrawListKey(listName, false));
         var settings = configHandler.Data.EffectiveQuickDrawSettings;
-        var hasPlan = settings.DrawMode == DrawMode.Orchestrated && listName != NumberTickets.RecordScope
-            && orchestrationScheduler is not null && orchestrationStore?.FindActive(OrchestrationTarget.RollCall, listName).Any() == true;
-        var mode = hasPlan ? DrawMode.Orchestrated : DrawModeSelection.ResolveRepeatPolicy(settings);
-        var threshold = DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat);
-        var counts = temporaryRecords.GetStudentCounts(listName, string.Empty, string.Empty);
-        return DrawCandidateFilter.FilterEligibleStudents(
-            candidates, string.Empty, string.Empty, counts, threshold);
+        var counts = temporaryRecords.GetStudentCounts(listName, "", "");
+        if (listName != NumberTickets.RecordScope && FindPlan(listName) is { } profile)
+        {
+            var selection = OrchestrationSelection.Resolve(profile, orchestrationStore!,
+                candidates.Select(s => s.RecordId), counts, allowAdvance: true);
+            return candidates.Where(s => selection.Eligible.Contains(s.RecordId)).ToArray();
+        }
+        var threshold = DrawRepeatPolicy.ResolveThreshold(DrawModeSelection.ResolveRepeatPolicy(settings), settings.HalfRepeat);
+        return DrawCandidateFilter.FilterEligibleStudents(candidates, "", "", counts, threshold);
     }
 
-    // 闪抽和点名共用数字票与临时记录，但重复上限取自闪抽；预览和证明使用同一份冻结快照。
+    private OrchestrationProfile? FindPlan(string listName)
+    {
+        using var scope = rules?.Use(new DrawListKey(listName, false));
+        return configHandler.Data.EffectiveQuickDrawSettings.DrawMode == DrawMode.Orchestrated && orchestrationScheduler is not null
+            ? orchestrationStore?.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault() : null;
+    }
+
     internal RollCallNumberSnapshot GetNumbersForDraw()
     {
         var settings = configHandler.Data.EffectiveRandomNumberSettings;
@@ -174,16 +189,25 @@ public sealed class QuickDrawDrawService(
         using var drawTrace = DrawExecutionTrace.BeginIfMissing(logger, "quick-draw");
         if (numbers is null && !IsActiveList(request.ListName))
             throw new InvalidOperationException("The active quick-draw roster changed before verification.");
+        // 预览到验证之间可能已经发生普通抽取。失效的候选快照不能再用于生成结果。
+        IReadOnlyDictionary<string, int>? expectedCounts = null;
+        if (numbers is null)
+        {
+            try { expectedCounts = temporaryRecords.GetStudentCounts(request.ListName, "", ""); }
+            catch (DrawProgressReadException) { return null; }
+            var eligible = GetEligibleCandidates(request.ListName, request.CourseName).Select(s => s.RecordId).ToHashSet();
+            if (request.Candidates.Any(student => !eligible.Contains(student.RecordId))) return null;
+        }
         var plan = request.OrchestrationPlan;
         if (numbers is null && plan is null && configHandler.Data.EffectiveQuickDrawSettings.DrawMode == DrawMode.Orchestrated)
             plan = PrepareOrchestrationPlan(request.ListName, request.Candidates, request.CourseName, request.HistoryGroup);
         using var fallback = numbers is null && plan is null && configHandler.Data.EffectiveQuickDrawSettings.DrawMode == DrawMode.Orchestrated
             ? configHandler.Data.UseSampledFallback(isPrize: false) : null;
-        if (plan is not null && plan.Order.Count == 0)
+        if (plan is not null)
         {
-            if (plan.CanAdvanceWhenEmpty)
-                AdvanceOrchestration(plan);
-            return null;
+            var candidateIds = request.Candidates.Select(student => student.RecordId).ToHashSet();
+            if (plan.Order.Count == 0 || plan.ListName != request.ListName ||
+                plan.Order.Any(student => !candidateIds.Contains(student.RecordId))) return null;
         }
 
         var drawCount = Math.Min(request.Count, plan?.Order.Count ?? request.Candidates.Count);
@@ -274,17 +298,28 @@ public sealed class QuickDrawDrawService(
                         logger,
                         HistoryGroupKind.RollCall,
                         configHandler.Data.EffectiveQuickDrawSettings.HistoryGroup,
-                        request.HistoryGroup));
+                        request.HistoryGroup)) { StartNewRound = plan?.Selection?.StartsNewRound == true };
                 // 验证可能等待网络，后处理插件也可能切换名单。绝不能把结果写入别班的活动历史。
                 if (!IsActiveList(request.ListName))
                     throw new InvalidOperationException("The active quick-draw roster changed before commit.");
-                drawRoundId = drawCommits.CommitStudentDraw(commit);
+                bool StillEligible()
+                {
+                    if (!IsActiveList(request.ListName)) return false;
+                    var counts = temporaryRecords.GetStudentCounts(request.ListName, "", "");
+                    return expectedCounts is not null && expectedCounts.Count == counts.Count &&
+                           expectedCounts.All(pair => counts.TryGetValue(pair.Key, out var current) && current == pair.Value);
+                }
+                var committed = drawCommits is DrawCommitCoordinator coordinator
+                    ? coordinator.TryCommitStudentDraw(commit, StillEligible)
+                    : StillEligible() ? drawCommits.CommitStudentDraw(commit) : null;
+                if (committed is null) return null;
+                drawRoundId = committed;
             }
         }
 
         using (DrawExecutionTrace.Measure("quick-draw.event-publish"))
             eventBus?.Publish(new HostEvents.DrawCompleted(
-                numbers is null ? DrawPresentationChannel.RollCall : DrawPresentationChannel.QuickDraw,
+                DrawPresentationChannel.QuickDraw,
                 outcome.Winners,
                 [],
                 request.ListName,
@@ -308,8 +343,12 @@ public sealed class QuickDrawDrawService(
                 outcome.Proof.ProofId);
         }
 
-        if (plan is not null && drawCount >= plan.Order.Count)
-            AdvanceOrchestration(plan);
+        if (plan?.Selection is { } selection)
+        {
+            var exhausted = drawCount >= plan.Order.Count;
+            selection.Complete(orchestrationStore!, exhausted);
+            if (exhausted) temporaryRecords.ClearStudentScope(plan.ListName, "", "");
+        }
 
         DrawExecutionTrace.MarkMilestone("draw-service-result-ready");
         return new QuickDrawDrawResult(
@@ -337,46 +376,13 @@ public sealed class QuickDrawDrawService(
         if (profile is null)
             return null;
 
-        var runtime = orchestrationStore.GetRuntime(profile);
-        var drawn = new HashSet<Guid>();
-        foreach (var key in temporaryRecords.GetStudentCounts(listName, string.Empty, string.Empty).Keys)
-        {
-            if (Guid.TryParse(key, out var recordId))
-                drawn.Add(recordId);
-        }
-
-        var round = profile.GetRound(runtime.Round);
-        var order = orchestrationScheduler.OrderRound(
-            profile,
-            round,
-            candidates,
-            drawn,
-            new CryptoRandomSource(),
-            courseName,
-            historyGroup);
-        var nonExcludedIds = candidates
-            .Select(student =>
-            {
-                ProfileRecordIdentity.EnsureRecordId(student);
-                return student.RecordId;
-            })
-            .Where(recordId => profile.FindMember(recordId) is not { IsExcluded: true })
-            .Distinct()
-            .ToArray();
-        var canAdvanceWhenEmpty = nonExcludedIds.Length > 0
-            && (nonExcludedIds.All(drawn.Contains)
-                || (profile.Rules.Defer && round.Skipped.Count > 0 && nonExcludedIds.All(round.Skipped.Contains)));
-        return new QuickDrawOrchestrationPlan(
-            profile, listName, runtime.Round, profile.EffectiveRoundCount, order, canAdvanceWhenEmpty);
-    }
-
-    private void AdvanceOrchestration(QuickDrawOrchestrationPlan plan)
-    {
-        if (orchestrationStore is null)
-            return;
-
-        orchestrationStore.SaveRuntime(AdvanceRuntime(plan.Profile, orchestrationStore.GetRuntime(plan.Profile)));
-        temporaryRecords.ClearStudentScope(plan.ListName, string.Empty, string.Empty);
+        var counts = temporaryRecords.GetStudentCounts(listName, "", "");
+        var selection = OrchestrationSelection.Resolve(profile, orchestrationStore,
+            candidates.Select(s => s.RecordId), counts, allowAdvance: true);
+        var order = orchestrationScheduler.OrderRound(profile, profile.GetRound(selection.Round),
+            candidates, selection.Counts.Keys.ToHashSet(), new CryptoRandomSource(), courseName, historyGroup);
+        return new QuickDrawOrchestrationPlan(profile, listName, selection.Round, profile.EffectiveRoundCount, order,
+            canAdvanceWhenEmpty: false) { Selection = selection };
     }
 
     private static OrchestrationRuntime AdvanceRuntime(OrchestrationProfile profile, OrchestrationRuntime runtime)

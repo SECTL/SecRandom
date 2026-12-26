@@ -78,6 +78,21 @@ public sealed partial class MultiListDrawServiceTests
     }
 
     [Fact]
+    public async Task QuickAutoResetPreservesGroupProgress()
+    {
+        var key = AddStudents("A");
+        Assert.True(_catalog.ReplaceStudents(key.Name, [new Student { Name = "one", Group = "G1" }, new Student { Name = "two", Group = "G2" }]));
+        var quick = _provider.GetRequiredService<QuickDrawDrawService>();
+        quick.SwitchList(key.Name);
+        var drawn = await Roll.DrawAsync(new(key.Name, "", "", 1, "", null, true), Token);
+        Assert.NotNull(drawn);
+        Assert.Single(Records.GetGroupCounts(key.Name));
+        Assert.NotNull(await quick.DrawAsync(new(key.Name, quick.GetCandidatesForDraw(key.Name, ""), 2, "", null), Token));
+        Assert.True(quick.ResetRoundIfExhausted(key.Name, ""));
+        Assert.Single(Records.GetGroupCounts(key.Name));
+    }
+
+    [Fact]
     public async Task NumberResetPreservesRealListProgress()
     {
         var list = AddStudents(RollCallDrawService.NumberListName);
@@ -101,6 +116,81 @@ public sealed partial class MultiListDrawServiceTests
     }
 
     [Fact]
+    public async Task OrchestratedRemainingMatchesActualCapacity()
+    {
+        var key = AddStudents("A");
+        Arrange(key);
+        Assert.Single(await _service.DrawAsync([key], 1, "", Token));
+        var stock = AddPrizes("P", 2);
+        var advertised = _service.Remaining(key);
+        Assert.Equal(2, _service.Remaining(stock));
+        Assert.Empty(await _service.DrawAsync([key, stock], 2, "", Token));
+        Assert.Equal(1, advertised);
+    }
+
+    [Fact]
+    public async Task MultiListDeferredRoundCanAdvance()
+    {
+        var key = AddStudents("A");
+        var profile = Arrange(key, deferAll: true);
+        var stock = AddPrizes("B");
+        Assert.Equal(1, Store.GetRuntime(profile).Round);
+        Assert.Equal(2, (await _service.DrawAsync([key, stock], 1, "", Token)).Count);
+        Assert.Equal(1, _service.Remaining(stock));
+        Assert.Equal(2, Store.GetRuntime(profile).Round);
+    }
+
+    [Fact]
+    public async Task SingleInventoryDeferredRoundCanAdvance()
+    {
+        var stock = AddPrizes("B");
+        var profile = Arrange(stock, deferAll: true);
+        Assert.Single(await _service.DrawAsync([stock], 1, "", Token));
+        Assert.Equal(1, _service.Remaining(stock));
+        Assert.Equal(2, Store.GetRuntime(profile).Round);
+    }
+
+    [Fact]
+    public async Task InventoryTotalDoesNotOverflow()
+    {
+        var stock = AddPrizes("B");
+        Assert.True(_catalog.ReplacePrizes(stock.Name,
+            [new Prize { Name = "one", Count = 1_500_000_000 }, new Prize { Name = "two", Count = 1_500_000_000 }]));
+        Assert.Equal(int.MaxValue, _service.Remaining(stock));
+        Assert.Empty(await _service.DrawAsync([stock], 2, "", Token));
+        Assert.Empty(Records.GetPrizeCounts(stock.Name));
+        Assert.Single(Assert.Single(await _service.DrawAsync([stock], 1, "", Token)).Prizes);
+        Arrange(stock);
+        Assert.Equal(2, Assert.Single(await _service.DrawAsync([stock], 2, "", Token)).Prizes.Count);
+    }
+
+    [Fact]
+    public async Task QuickEventUsesQuickChannel()
+    {
+        var key = AddStudents("A");
+        var bus = new SecRandom.Core.Services.Messaging.PluginEventBus();
+        var quick = ActivatorUtilities.CreateInstance<QuickDrawDrawService>(_provider, bus);
+        string? channel = null;
+        using var subscription = bus.Subscribe<SecRandom.Core.Abstraction.Services.Messaging.HostEvents.DrawCompleted>(evt => { channel = evt.Channel.ToString(); });
+        quick.SwitchList(key.Name);
+        Assert.NotNull(await quick.DrawAsync(new(key.Name, quick.GetCandidatesForDraw(key.Name, ""), 1, "", null), Token));
+        Assert.Equal("QuickDraw", channel);
+    }
+
+    [Fact]
+    public async Task QuickSnapshotHonorsInterveningRollCall()
+    {
+        var key = AddStudents("A");
+        var quick = _provider.GetRequiredService<QuickDrawDrawService>();
+        quick.SwitchList(key.Name);
+        var frozen = quick.GetCandidatesForDraw(key.Name, "");
+        var first = await Roll.DrawAsync(new(key.Name, "", "", 1, ""), Token);
+        Assert.NotNull(first);
+        var second = await quick.DrawAsync(new(key.Name, frozen, 2, "", null), Token);
+        Assert.True(second == null || second.Students.All(s => s.RecordId != first.Students.Single().RecordId), "The same person was drawn twice");
+    }
+
+    [Fact]
     public void DuplicatePeopleRetainTheirOwnIdsOnReimport()
     {
         var key = AddStudents("A");
@@ -110,6 +200,15 @@ public sealed partial class MultiListDrawServiceTests
         Assert.True(_catalog.ReplaceStudents(key.Name, Rows()));
         var updated = _catalog.LoadStudentList(key.Name)!.Students;
         Assert.All(updated, s => Assert.Equal(old[s.Group], s.RecordId));
+    }
+
+    [Fact]
+    public void FilterOptionsMatchPersistedWhitespace()
+    {
+        var key = AddStudents("A");
+        Assert.True(_catalog.ReplaceStudents(key.Name, [new Student { Name = "one", Group = " G " }]));
+        var offered = Assert.Single(Roll.GetSnapshot("", "", listName: key.Name).Groups);
+        Assert.Equal(1, Roll.GetSnapshot(offered, "", listName: key.Name).RemainingCount);
     }
 
     private sealed class ResetPresenter : IControlDrawResetPresenter
@@ -130,6 +229,21 @@ public sealed partial class MultiListDrawServiceTests
         Assert.True(result.Ok);
         Assert.Empty(Records.GetGroupCounts(key.Name));
         Assert.Equal(1, result.Payload!.Value.GetProperty("cleared").GetInt32());
+    }
+
+    [Fact]
+    public async Task DeferredAndPreviouslyDrawnCanFinishRound()
+    {
+        var key = AddStudents("A");
+        Assert.True(_catalog.ReplaceStudents("A", [new Student { Name = "one", Group = "G1" }, new Student { Name = "two", Group = "G2" }]));
+        var profile = Arrange(key);
+        var second = profile.Members.Single(m => m.Name == "two");
+        profile.SetSkipped(profile.GetRound(1), second.RecordId, true);
+        Store.Save(profile);
+        Assert.NotNull(await Roll.DrawAsync(new("A", "G1", "", 1, ""), Token));
+        Assert.NotNull(await Roll.DrawAsync(new("A", "", "", 1, ""), Token));
+        Assert.Equal(1, _service.Remaining(key));
+        Assert.Equal(2, Store.GetRuntime(profile).Round);
     }
 
     [Fact]
@@ -356,6 +470,19 @@ public sealed partial class MultiListDrawServiceTests
         Assert.Equal(2, _service.Remaining(stock));
         Profiles.LoadStudentProfile(first.Name);
         Assert.Equal(0, HistoryRows);
+        Assert.Empty(_provider.GetRequiredService<DrawProofExportService>().EnumerateProofPaths());
+    }
+
+    [Fact]
+    public async Task FailedBatchDoesNotAdvanceDeferredRoundOrPublishResults()
+    {
+        var first = AddStudents("first");
+        var profile = Arrange(first, deferAll: true);
+        var stock = AddPrizes("second", 1);
+        Assert.Equal(2, _service.Remaining(first));
+        Assert.Empty(await _service.DrawAsync([first, stock], 2, "", Token));
+        Assert.Equal(1, Store.GetRuntime(profile).Round);
+        Assert.Equal(2, _service.Remaining(first));
         Assert.Empty(_provider.GetRequiredService<DrawProofExportService>().EnumerateProofPaths());
     }
 

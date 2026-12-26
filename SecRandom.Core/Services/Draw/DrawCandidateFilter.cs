@@ -19,8 +19,8 @@ public static class DrawCandidateFilter
     public static bool MatchesScope(Student student, string groupScope, string genderScope)
     {
         return student.IsCandidate
-               && (string.IsNullOrEmpty(groupScope) || student.Group == groupScope)
-               && (string.IsNullOrEmpty(genderScope) || student.Gender == genderScope);
+               && (string.IsNullOrWhiteSpace(groupScope) || student.Group?.Trim() == groupScope.Trim())
+               && (string.IsNullOrWhiteSpace(genderScope) || student.Gender?.Trim() == genderScope.Trim());
     }
 
     public static List<Student> FilterEligibleStudents(
