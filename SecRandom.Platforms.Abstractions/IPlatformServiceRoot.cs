@@ -6,6 +6,8 @@ public interface IPlatformServiceRoot
 
     PlatformCapabilities Capabilities { get; }
 
+    IPlatformGlobalShortcuts? GlobalShortcuts => null;
+
     IWindowFeatureService WindowFeatures { get; }
 
     IRemovableStorageCatalog RemovableStorage { get; }

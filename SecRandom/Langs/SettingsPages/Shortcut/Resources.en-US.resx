@@ -1,0 +1,80 @@
+<root>
+  <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
+    <xsd:element name="root" msdata:IsDataSet="true" />
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Page_Title" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="S_Shortcut_Enable" xml:space="preserve">
+    <value>Enable shortcuts</value>
+  </data>
+  <data name="S_Shortcut_Enable_D" xml:space="preserve">
+    <value>Available on Windows, macOS and Linux. Global shortcuts work in the background. Wayland may ask for confirmation.</value>
+  </data>
+  <data name="S_Shortcut_OpenRollCallPage" xml:space="preserve">
+    <value>Open draw page</value>
+  </data>
+  <data name="S_Shortcut_OpenRollCallPage_D" xml:space="preserve">
+    <value>Set the shortcut for opening the draw page</value>
+  </data>
+  <data name="S_Shortcut_QuickDraw" xml:space="preserve">
+    <value>Run quick draw</value>
+  </data>
+  <data name="S_Shortcut_QuickDraw_D" xml:space="preserve">
+    <value>Set the shortcut for running quick draw</value>
+  </data>
+  <data name="S_Shortcut_IncreaseRollCallCount" xml:space="preserve">
+    <value>Increase draw count</value>
+  </data>
+  <data name="S_Shortcut_DecreaseRollCallCount" xml:space="preserve">
+    <value>Decrease draw count</value>
+  </data>
+  <data name="S_Shortcut_StartRollCall" xml:space="preserve">
+    <value>Start or stop drawing</value>
+  </data>
+  <data name="C_ShortcutCapture" xml:space="preserve">
+    <value>Press keys…</value>
+  </data>
+  <data name="C_ShortcutClear" xml:space="preserve">
+    <value>Clear shortcut</value>
+  </data>
+  <data name="C_ShortcutConflict" xml:space="preserve">
+    <value>Conflicts with {0}</value>
+  </data>
+  <data name="C_Gestures" xml:space="preserve">
+    <value>Key bindings</value>
+  </data>
+  <data name="C_Instructions" xml:space="preserve">
+    <value>Select a card and press the keys together, Esc to cancel, Backspace to clear</value>
+  </data>
+  <data name="C_Unassigned" xml:space="preserve">
+    <value>Click to assign</value>
+  </data>
+  <data name="C_Registering" xml:space="preserve">
+    <value>Registering with the system…</value>
+  </data>
+  <data name="C_Global" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="C_MainWindowOnly" xml:space="preserve">
+    <value>Main window only</value>
+  </data>
+  <data name="C_SystemBinding" xml:space="preserve">
+    <value>System shortcut is {0}</value>
+  </data>
+  <data name="C_Invalid" xml:space="preserve">
+    <value>Unrecognized shortcut. Record it again.</value>
+  </data>
+</root>

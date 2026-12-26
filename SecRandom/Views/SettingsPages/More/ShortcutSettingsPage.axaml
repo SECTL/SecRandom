@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SecRandom.Views.SettingsPages.More"
+             xmlns:fa="using:FluentAvalonia.UI.Controls"
+             xmlns:lr="using:SecRandom.Langs.SettingsPages.Shortcut"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             x:Class="SecRandom.Views.SettingsPages.More.ShortcutSettingsPage"
+             x:DataType="local:ShortcutSettingsPage">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page-container animated-intro settings">
+            <fa:FASettingsExpander x:Name="S_Shortcut_Enable"
+                                   Header="{x:Static lr:Resources.S_Shortcut_Enable}"
+                                   Description="{x:Static lr:Resources.S_Shortcut_Enable_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi KeyboardFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.EnableShortcut, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <sr:IconText Text="{x:Static lr:Resources.C_Gestures}" Glyph="{sr:Fi KeyboardFilled}" Margin="0,16,0,0" />
+            <TextBlock Text="{x:Static lr:Resources.C_Instructions}" TextWrapping="Wrap" Margin="0,0,0,6"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <UniformGrid x:Name="Cards" Columns="2" ColumnSpacing="10" RowSpacing="10" SizeChanged="Cards_OnSizeChanged">
+                <local:ShortcutCard x:Name="S_Shortcut_OpenRollCallPage" Glyph="{sr:Fi WindowNewFilled}"
+                                    Title="{x:Static lr:Resources.S_Shortcut_OpenRollCallPage}"
+                                    Shortcut="{Binding Settings.OpenRollCallPageShortcut, Mode=TwoWay}" />
+                <local:ShortcutCard x:Name="S_Shortcut_QuickDraw" Glyph="{sr:Fi FlashFilled}"
+                                    Title="{x:Static lr:Resources.S_Shortcut_QuickDraw}"
+                                    IsVisible="{Binding IsQuickDrawAvailable}"
+                                    Shortcut="{Binding Settings.QuickDrawShortcut, Mode=TwoWay}" />
+                <local:ShortcutCard x:Name="S_Shortcut_StartRollCall" Glyph="{sr:Fi PlayFilled}"
+                                    Title="{x:Static lr:Resources.S_Shortcut_StartRollCall}"
+                                    Shortcut="{Binding Settings.StartRollCallShortcut, Mode=TwoWay}" />
+                <local:ShortcutCard x:Name="S_Shortcut_IncreaseRollCallCount" Glyph="{sr:Fi AddFilled}"
+                                    Title="{x:Static lr:Resources.S_Shortcut_IncreaseRollCallCount}"
+                                    Shortcut="{Binding Settings.IncreaseRollCallCountShortcut, Mode=TwoWay}" />
+                <local:ShortcutCard x:Name="S_Shortcut_DecreaseRollCallCount" Glyph="{sr:Fi SubtractFilled}"
+                                    Title="{x:Static lr:Resources.S_Shortcut_DecreaseRollCallCount}"
+                                    Shortcut="{Binding Settings.DecreaseRollCallCountShortcut, Mode=TwoWay}" />
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

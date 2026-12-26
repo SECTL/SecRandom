@@ -1587,6 +1587,7 @@ public partial class App : Application
                     var desktopViews = services.AddViewEngine()
                         .AddView<MainView>(DesktopViewIds.Main)
                         .AddView<SettingsView>(DesktopViewIds.Settings)
+                        .AddView<ShortcutSettingsView>(ShortcutSettingsView.Id)
                         .AddView<RemainingListView>(RemainingListViewService.ViewId, ViewPresentation.Modal);
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Timer))
                         desktopViews.AddView<TimerView>(TimerViewService.ViewId, ViewPresentation.Modal);
@@ -1708,9 +1709,12 @@ public partial class App : Application
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.AutomaticBackup))
                     services.AddHostedService<AutomaticBackupService>();
                 services.AddHostedService<TaskBarIconService>();
-                services.AddSingleton<GlobalShortcutService>();
-                services.AddHostedService(serviceProvider =>
-                    serviceProvider.GetRequiredService<GlobalShortcutService>());
+                if (!isMobile)
+                {
+                    services.AddSingleton<GlobalShortcutService>();
+                    services.AddHostedService(serviceProvider =>
+                        serviceProvider.GetRequiredService<GlobalShortcutService>());
+                }
                 services.AddSingleton<DesktopIntegrationService>();
                 services.AddSingleton<IExternalLauncher, ExternalLauncher>();
                 services.AddHttpClient("updates", client => client.Timeout = TimeSpan.FromSeconds(30));
@@ -2060,6 +2064,8 @@ public partial class App : Application
                         Langs.SettingsPages.Linkage.Resources.ResourceManager.GetString("S_IntegrationChannels", Langs.SettingsPages.Linkage.Resources.Culture)
                         ?? "Third-party linkage");
                 services.AddSettingsPage<MoreSettingsPage>(Langs.SettingsPages.More.Resources.Page_Title);
+                if (!isMobile)
+                    services.AddSettingsPage<ShortcutSettingsPage>(Langs.SettingsPages.Shortcut.Resources.Page_Title);
 
                 services.AddSettingsPageSeparator();
 

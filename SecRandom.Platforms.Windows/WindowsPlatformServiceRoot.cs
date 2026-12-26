@@ -11,6 +11,8 @@ public sealed class WindowsPlatformServiceRoot : IPlatformServiceRoot
 
     public PlatformKind Kind => PlatformKind.Windows;
 
+    public IPlatformGlobalShortcuts GlobalShortcuts { get; } = new WindowsGlobalShortcuts();
+
     public PlatformCapabilities Capabilities { get; } = new(
         Kind: PlatformKind.Windows,
         SupportsSingleView: false,

@@ -115,7 +115,6 @@ public sealed class ShortcutService(
         if (!_settings.EnableShortcut)
             return;
 
-        // 简洁模式回归抽取本身：保留点名与闪抽快捷键，抽奖动作仍由抽奖开关决定
         var bindings = new List<(ShortcutAction Action, string Gesture)>
         {
             (ShortcutAction.OpenRollCallPage, _settings.OpenRollCallPageShortcut),
@@ -124,14 +123,6 @@ public sealed class ShortcutService(
             (ShortcutAction.DecreaseRollCallCount, _settings.DecreaseRollCallCountShortcut),
             (ShortcutAction.StartRollCall, _settings.StartRollCallShortcut)
         };
-
-        if (featureAvailability.IsLotteryEnabled)
-        {
-            bindings.Add((ShortcutAction.OpenLotteryPage, _settings.OpenLotteryPageShortcut));
-            bindings.Add((ShortcutAction.IncreaseLotteryCount, _settings.IncreaseLotteryCountShortcut));
-            bindings.Add((ShortcutAction.DecreaseLotteryCount, _settings.DecreaseLotteryCountShortcut));
-            bindings.Add((ShortcutAction.StartLottery, _settings.StartLotteryShortcut));
-        }
 
         var id = 1;
         foreach (var binding in bindings)

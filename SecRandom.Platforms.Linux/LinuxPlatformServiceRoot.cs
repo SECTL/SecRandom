@@ -11,6 +11,9 @@ public sealed class LinuxPlatformServiceRoot : IPlatformServiceRoot
 
     public PlatformKind Kind => PlatformKind.Linux;
 
+    private static readonly IPlatformGlobalShortcuts? Shortcuts = LinuxGlobalShortcuts.Create();
+    public IPlatformGlobalShortcuts? GlobalShortcuts => Shortcuts;
+
     public PlatformCapabilities Capabilities { get; } = new(
         Kind: PlatformKind.Linux,
         SupportsSingleView: false,
@@ -22,7 +25,7 @@ public sealed class LinuxPlatformServiceRoot : IPlatformServiceRoot
         SupportsClickThrough: false,
         SupportsCaptureExclusion: false,
         SupportsTrayIcon: true,
-        SupportsGlobalShortcuts: false,
+        SupportsGlobalShortcuts: Shortcuts != null,
         SupportsUrlSchemeRegistration: true,
         SupportsUiAccess: false,
         SupportsBackgroundResidency: true);

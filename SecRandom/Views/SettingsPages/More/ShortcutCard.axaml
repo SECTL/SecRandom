@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lr="using:SecRandom.Langs.SettingsPages.Shortcut"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             x:Class="SecRandom.Views.SettingsPages.More.ShortcutCard">
+    <UserControl.Styles>
+        <Style Selector="Button.recording">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <Button x:Name="Capture" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                CornerRadius="8" Padding="14,12" MinHeight="102" Click="Capture_OnClick">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Margin="0,0,26,0" MinHeight="26">
+                    <sr:FluentIcon x:Name="Icon" FontSize="19" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="Label" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextWrapping="Wrap" />
+                </Grid>
+                <Grid MinHeight="30">
+                    <TextBlock x:Name="Prompt" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <ItemsControl x:Name="Keycaps">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border CornerRadius="5" BorderThickness="1,1,1,2" Padding="8,3" Margin="0,1,5,1"
+                                        BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <TextBlock Text="{Binding}" FontSize="13" FontWeight="SemiBold" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+                <TextBlock x:Name="Conflict" IsVisible="False" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                <TextBlock x:Name="Status" IsVisible="False" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Button>
+        <Button x:Name="Clear" Theme="{StaticResource TransparentButton}" HorizontalAlignment="Right"
+                VerticalAlignment="Top" Margin="6" Width="32" Height="32" Padding="0"
+                ToolTip.Tip="{x:Static lr:Resources.C_ShortcutClear}" Click="Clear_OnClick">
+            <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" FontSize="15" />
+        </Button>
+    </Grid>
+</UserControl>

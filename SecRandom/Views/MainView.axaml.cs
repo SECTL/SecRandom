@@ -1,12 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using DynamicData;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +31,7 @@ using SecRandom.Helpers;
 using SecRandom.Mobile;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services;
+using SecRandom.Services.Desktop;
 using SecRandom.Services.Mobile;
 using SecRandom.ViewModels;
 using SecRandom.Views.Mobile;
@@ -78,6 +82,8 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         _navigationView = this.FindControl<FANavigationView>("NavigationView");
 
         _navigationFrame?.NavigationPageFactory = this;
+        if (IAppHost.TryGetService<GlobalShortcutService>() is { } shortcuts)
+            AttachLocalShortcuts(shortcuts);
         BuildNavigationMenuItems();
         SelectNavigationItemById(DefaultMainPageId);
         Closed += (_, _) =>
@@ -87,6 +93,21 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         };
 
         UiRenderQuality.Apply(this);
+    }
+
+    private void AttachLocalShortcuts(GlobalShortcutService shortcuts)
+    {
+        var pressed = new HashSet<Key>();
+        KeyDown += (_, e) =>
+        {
+            if (e.Handled || e.Source is TextBox || e.Source is Control source && source.FindAncestorOfType<TextBox>() != null ||
+                ShortcutKeys.FromEvent(e) is not { } gesture || shortcuts.LocalAction(gesture) is not { } action) return;
+            e.Handled = true;
+            if (pressed.Add(e.Key)) shortcuts.Execute(action);
+        };
+        AddHandler(KeyUpEvent, (_, e) => pressed.Remove(e.Key), RoutingStrategies.Tunnel, handledEventsToo: true);
+        LostFocus += (_, _) => { if (!IsKeyboardFocusWithin) pressed.Clear(); };
+        DetachedFromVisualTree += (_, _) => pressed.Clear();
     }
 
     public static MainView? Current { get; private set; }

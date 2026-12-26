@@ -8,6 +8,8 @@ public sealed class MacOsPlatformServiceRoot : IPlatformServiceRoot
 {
     public PlatformKind Kind => PlatformKind.MacOs;
 
+    public IPlatformGlobalShortcuts GlobalShortcuts { get; } = new MacOsGlobalShortcuts();
+
     public PlatformCapabilities Capabilities { get; } = new(
         Kind: PlatformKind.MacOs,
         SupportsSingleView: false,
@@ -19,7 +21,7 @@ public sealed class MacOsPlatformServiceRoot : IPlatformServiceRoot
         SupportsClickThrough: true,
         SupportsCaptureExclusion: false,
         SupportsTrayIcon: true,
-        SupportsGlobalShortcuts: false,
+        SupportsGlobalShortcuts: true,
         SupportsUrlSchemeRegistration: true,
         SupportsUiAccess: false,
         SupportsBackgroundResidency: true);
