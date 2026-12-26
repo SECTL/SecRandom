@@ -60,12 +60,15 @@
   <data name="C_ToggleFloatingWindow" xml:space="preserve"><value>显隐浮窗</value></data>
   <data name="C_Restart" xml:space="preserve"><value>重启应用</value></data>
   <data name="C_Exit" xml:space="preserve"><value>退出应用</value></data>
-  <data name="C_RollCallStart" xml:space="preserve"><value>点名开始</value></data>
-  <data name="C_RollCallReset" xml:space="preserve"><value>点名重置</value></data>
+  <data name="C_DrawStart" xml:space="preserve"><value>开始抽取</value></data>
+  <data name="C_DrawReset" xml:space="preserve"><value>重置抽取</value></data>
   <data name="C_QuickDrawStart" xml:space="preserve"><value>闪抽开始</value></data>
   <data name="C_QuickDrawReset" xml:space="preserve"><value>闪抽清空</value></data>
-  <data name="C_LotteryStart" xml:space="preserve"><value>抽奖开始</value></data>
-  <data name="C_LotteryReset" xml:space="preserve"><value>抽奖重置</value></data>
+  <data name="S_ManagementOperations" xml:space="preserve"><value>集控与数据清理</value></data>
+  <data name="S_ManagementOperations_D" xml:space="preserve"><value>勾选的操作每次都需要输入安全密码，保护历史记录或概览数据后，删除名单也要验证</value></data>
+  <data name="C_ControlSettings" xml:space="preserve"><value>进入集控设置</value></data>
+  <data name="C_ClearHistory" xml:space="preserve"><value>清除历史记录</value></data>
+  <data name="C_ClearOverview" xml:space="preserve"><value>清除概览数据</value></data>
   <data name="C_CurrentPassword" xml:space="preserve"><value>当前密码</value></data>
   <data name="C_NewPassword" xml:space="preserve"><value>新密码</value></data>
   <data name="C_ConfirmPassword" xml:space="preserve"><value>确认新密码</value></data>

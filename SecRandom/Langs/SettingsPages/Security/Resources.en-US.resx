@@ -40,12 +40,15 @@
   <data name="C_ToggleFloatingWindow" xml:space="preserve"><value>Show/Hide Floating Window</value></data>
   <data name="C_Restart" xml:space="preserve"><value>Restart App</value></data>
   <data name="C_Exit" xml:space="preserve"><value>Exit App</value></data>
-  <data name="C_RollCallStart" xml:space="preserve"><value>Start Roll Call</value></data>
-  <data name="C_RollCallReset" xml:space="preserve"><value>Reset Roll Call</value></data>
+  <data name="C_DrawStart" xml:space="preserve"><value>Start Draw</value></data>
+  <data name="C_DrawReset" xml:space="preserve"><value>Reset Draw</value></data>
   <data name="C_QuickDrawStart" xml:space="preserve"><value>Start Quick Draw</value></data>
   <data name="C_QuickDrawReset" xml:space="preserve"><value>Clear Quick Draw</value></data>
-  <data name="C_LotteryStart" xml:space="preserve"><value>Start Lottery</value></data>
-  <data name="C_LotteryReset" xml:space="preserve"><value>Reset Lottery</value></data>
+  <data name="S_ManagementOperations" xml:space="preserve"><value>Remote control and data removal</value></data>
+  <data name="S_ManagementOperations_D" xml:space="preserve"><value>Selected actions always require the security password, including list deletion when history or overview data is protected</value></data>
+  <data name="C_ControlSettings" xml:space="preserve"><value>Open remote control settings</value></data>
+  <data name="C_ClearHistory" xml:space="preserve"><value>Clear draw history</value></data>
+  <data name="C_ClearOverview" xml:space="preserve"><value>Clear overview statistics</value></data>
   <data name="C_CurrentPassword" xml:space="preserve"><value>Current Password</value></data>
   <data name="C_NewPassword" xml:space="preserve"><value>New Password</value></data>
   <data name="C_ConfirmPassword" xml:space="preserve"><value>Confirm Password</value></data>

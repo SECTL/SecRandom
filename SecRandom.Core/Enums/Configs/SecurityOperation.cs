@@ -15,5 +15,8 @@ public enum SecurityOperation
     LotteryReset,
     LinkageAction,
     BypassClassTimeRestriction,
-    ChangeSecuritySettings
+    ChangeSecuritySettings,
+    OpenControlSettings,
+    ClearHistory,
+    ClearOverview
 }

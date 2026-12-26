@@ -73,7 +73,7 @@ public sealed class SecuritySettingsStoreTests : IDisposable
         Assert.True(tampered.IsIntegrityCompromised);
         Assert.True(tampered.Data.SecurityEnabled);
         Assert.True(tampered.Data.ProtectExit);
-        Assert.True(tampered.Data.ProtectRollCallStart);
+        Assert.True(tampered.Data.ProtectDrawStart);
     }
 
     [Fact]

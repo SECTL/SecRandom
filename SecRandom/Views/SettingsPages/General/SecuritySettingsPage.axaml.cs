@@ -383,13 +383,13 @@ public partial class SecuritySettingsPage : UserControl, INotifyPropertyChanged
                 getValue = () => Settings.ProtectExit;
                 setValue = value => Settings.ProtectExit = value;
                 return true;
-            case nameof(SecuritySettingsConfig.ProtectRollCallStart):
-                getValue = () => Settings.ProtectRollCallStart;
-                setValue = value => Settings.ProtectRollCallStart = value;
+            case nameof(SecuritySettingsConfig.ProtectDrawStart):
+                getValue = () => Settings.ProtectDrawStart;
+                setValue = value => Settings.ProtectDrawStart = value;
                 return true;
-            case nameof(SecuritySettingsConfig.ProtectRollCallReset):
-                getValue = () => Settings.ProtectRollCallReset;
-                setValue = value => Settings.ProtectRollCallReset = value;
+            case nameof(SecuritySettingsConfig.ProtectDrawReset):
+                getValue = () => Settings.ProtectDrawReset;
+                setValue = value => Settings.ProtectDrawReset = value;
                 return true;
             case nameof(SecuritySettingsConfig.ProtectQuickDrawStart):
                 getValue = () => Settings.ProtectQuickDrawStart;
@@ -399,13 +399,17 @@ public partial class SecuritySettingsPage : UserControl, INotifyPropertyChanged
                 getValue = () => Settings.ProtectQuickDrawReset;
                 setValue = value => Settings.ProtectQuickDrawReset = value;
                 return true;
-            case nameof(SecuritySettingsConfig.ProtectLotteryStart):
-                getValue = () => Settings.ProtectLotteryStart;
-                setValue = value => Settings.ProtectLotteryStart = value;
+            case nameof(SecuritySettingsConfig.ProtectControlSettings):
+                getValue = () => Settings.ProtectControlSettings;
+                setValue = value => Settings.ProtectControlSettings = value;
                 return true;
-            case nameof(SecuritySettingsConfig.ProtectLotteryReset):
-                getValue = () => Settings.ProtectLotteryReset;
-                setValue = value => Settings.ProtectLotteryReset = value;
+            case nameof(SecuritySettingsConfig.ProtectClearHistory):
+                getValue = () => Settings.ProtectClearHistory;
+                setValue = value => Settings.ProtectClearHistory = value;
+                return true;
+            case nameof(SecuritySettingsConfig.ProtectClearOverview):
+                getValue = () => Settings.ProtectClearOverview;
+                setValue = value => Settings.ProtectClearOverview = value;
                 return true;
             default:
                 getValue = null!;

@@ -258,6 +258,8 @@ internal sealed class SecurityCredentialStore
         }
     }
 
+    public bool StandaloneTotpFileExists() => File.Exists(StandaloneTotpPath);
+
     public void SaveStandaloneTotp(string secret)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(secret);

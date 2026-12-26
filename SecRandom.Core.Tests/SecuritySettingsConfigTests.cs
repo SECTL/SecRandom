@@ -6,6 +6,27 @@ using SecuritySettingsConfig = global::SecRandom.Core.Models.SubConfigs.Security
 public class SecuritySettingsConfigTests
 {
     [Fact]
+    public void UnifiedOperationsKeepTheStricterLegacyProtectionUntilExplicitlyChanged()
+    {
+        var options = SecRandom.Core.Abstraction.ConfigServiceBase.JsonOptions;
+        var settings = System.Text.Json.JsonSerializer.Deserialize<SecuritySettingsConfig>("""
+            {"protect_lottery_start":true,"protect_roll_call_reset":true,"protect_roll_call_start":false,
+             "protect_lottery_reset":false,"verify_before_sensitive_operations":true,"protect_quick_draw_start":false}
+            """, options)!;
+        Assert.True(settings.ProtectDrawStart);
+        Assert.True(settings.ProtectDrawReset);
+        Assert.False(settings.ProtectQuickDrawStart);
+        settings.ProtectDrawStart = false;
+        var json = System.Text.Json.JsonSerializer.Serialize(settings, options);
+        Assert.DoesNotContain("lottery", json);
+        Assert.DoesNotContain("roll_call", json);
+        Assert.DoesNotContain("verify_before", json);
+        var saved = System.Text.Json.JsonSerializer.Deserialize<SecuritySettingsConfig>(json, options)!;
+        Assert.False(saved.ProtectDrawStart);
+        Assert.True(saved.ProtectDrawReset);
+    }
+
+    [Fact]
     public void Defaults_DoNotProtectOperationsBeforeCredentialsAreConfigured()
     {
         SecuritySettingsConfig settings = new();
@@ -16,8 +37,8 @@ public class SecuritySettingsConfigTests
         Assert.False(settings.UsbBindingEnabled);
         Assert.False(settings.RequireAllSelectedFactors);
         Assert.False(settings.ProtectOpenSettings);
-        Assert.False(settings.ProtectRollCallStart);
-        Assert.False(settings.ProtectLotteryReset);
+        Assert.False(settings.ProtectDrawStart);
+        Assert.False(settings.ProtectDrawReset);
     }
 
     [Fact]
@@ -30,12 +51,13 @@ public class SecuritySettingsConfigTests
         Assert.False(settings.ProtectToggleFloatingWindow);
         Assert.False(settings.ProtectRestart);
         Assert.False(settings.ProtectExit);
-        Assert.False(settings.ProtectRollCallStart);
-        Assert.False(settings.ProtectRollCallReset);
+        Assert.False(settings.ProtectDrawStart);
+        Assert.False(settings.ProtectDrawReset);
         Assert.False(settings.ProtectQuickDrawStart);
         Assert.False(settings.ProtectQuickDrawReset);
-        Assert.False(settings.ProtectLotteryStart);
-        Assert.False(settings.ProtectLotteryReset);
+        Assert.False(settings.ProtectControlSettings);
+        Assert.False(settings.ProtectClearHistory);
+        Assert.False(settings.ProtectClearOverview);
         Assert.False(settings.ProtectLinkage);
     }
 
@@ -53,27 +75,14 @@ public class SecuritySettingsConfigTests
     }
 
     [Fact]
-    public void LegacySensitiveOperationsBridge_UpdatesAllDrawStartProtections()
+    public void LegacyAggregateSwitchesAreReadOnlyMigrationInputs()
     {
-        SecuritySettingsConfig settings = new();
-
-        settings.VerifyBeforeSensitiveOperations = true;
-
-        Assert.True(settings.ProtectRollCallStart);
+        var settings = System.Text.Json.JsonSerializer.Deserialize<SecuritySettingsConfig>("""
+            {"verify_before_sensitive_operations":true,"verify_before_linkage_operations":true}
+            """, SecRandom.Core.Abstraction.ConfigServiceBase.JsonOptions)!;
+        Assert.True(settings.ProtectDrawStart);
         Assert.True(settings.ProtectQuickDrawStart);
-        Assert.True(settings.ProtectLotteryStart);
-        Assert.True(settings.VerifyBeforeSensitiveOperations);
-    }
-
-    [Fact]
-    public void LegacyLinkageBridge_MapsToDedicatedProtection()
-    {
-        SecuritySettingsConfig settings = new();
-
-        settings.VerifyBeforeLinkageOperations = true;
-
         Assert.True(settings.ProtectLinkage);
-        Assert.True(settings.VerifyBeforeLinkageOperations);
     }
 
     [Fact]

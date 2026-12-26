@@ -54,6 +54,7 @@ internal sealed class SecurityService(
         lock (_gate)
         {
             var metadata = credentialStore.LoadMetadata();
+            DisableTotpWhenStandaloneCopyIsMissing(metadata.HasTotp);
             var remaining = GetLockoutRemaining(metadata.LockedUntilUtc);
             var hasPassword = metadata.Password is not null;
             var hasTotp = metadata.HasTotp;
@@ -70,10 +71,25 @@ internal sealed class SecurityService(
         }
     }
 
+    private bool RequiresFreshPassword(SecurityOperation operation) => operation switch
+    {
+        SecurityOperation.OpenControlSettings => Settings.ProtectControlSettings,
+        SecurityOperation.ClearHistory => Settings.ProtectClearHistory,
+        SecurityOperation.ClearOverview => Settings.ProtectClearOverview,
+        _ => false
+    };
+
     public bool RequiresVerification(SecurityOperation operation)
     {
         if (!Settings.SecurityEnabled)
             return false;
+
+        var metadata = credentialStore.LoadMetadata();
+        if (metadata.IsReadable)
+            DisableTotpWhenStandaloneCopyIsMissing(metadata.HasTotp);
+
+        if (RequiresFreshPassword(operation))
+            return true;
 
         // 这两项不接受任何免验证状态：放宽安全设置本身要重新验证，
         // 「上课时间禁止抽取」的例外验证也不能被一段 Sudo 窗口覆盖
@@ -95,7 +111,6 @@ internal sealed class SecurityService(
                 return false;
         }
 
-        var metadata = credentialStore.LoadMetadata();
         if (!metadata.IsReadable)
             return true;
         if (GetRequiredFactors(metadata).Count == 0)
@@ -108,12 +123,10 @@ internal sealed class SecurityService(
             SecurityOperation.ToggleFloatingWindow => Settings.ProtectToggleFloatingWindow,
             SecurityOperation.RestartApplication => Settings.ProtectRestart,
             SecurityOperation.ExitApplication => Settings.ProtectExit,
-            SecurityOperation.RollCallStart => Settings.ProtectRollCallStart,
-            SecurityOperation.RollCallReset => Settings.ProtectRollCallReset,
+            SecurityOperation.RollCallStart or SecurityOperation.LotteryStart => Settings.ProtectDrawStart,
+            SecurityOperation.RollCallReset or SecurityOperation.LotteryReset => Settings.ProtectDrawReset,
             SecurityOperation.QuickDrawStart => Settings.ProtectQuickDrawStart,
             SecurityOperation.QuickDrawReset => Settings.ProtectQuickDrawReset,
-            SecurityOperation.LotteryStart => Settings.ProtectLotteryStart,
-            SecurityOperation.LotteryReset => Settings.ProtectLotteryReset,
             SecurityOperation.LinkageAction => Settings.ProtectLinkage,
             SecurityOperation.BypassClassTimeRestriction => true,
             SecurityOperation.ChangeSecuritySettings => true,
@@ -140,6 +153,11 @@ internal sealed class SecurityService(
             return true;
         }
 
+        // 管理操作每次都要主密码。要求全部因素时继续走完整验证，避免削弱多因素防护。
+        var requirePassword = operations.Any(RequiresFreshPassword);
+        if (requirePassword && !Settings.RequireAllSelectedFactors)
+            return await AuthorizePasswordAsync(VerificationRootWindow, action, cancellationToken);
+
         await _authorizationGate.WaitAsync(cancellationToken);
         try
         {
@@ -150,6 +168,8 @@ internal sealed class SecurityService(
             }
 
             var metadata = credentialStore.LoadMetadata();
+            if (requirePassword && metadata.Password is null)
+                return false;
             var request = new SecurityVerificationRequest(
                 GetRequiredFactors(metadata),
                 Settings.RequireAllSelectedFactors,
@@ -162,7 +182,7 @@ internal sealed class SecurityService(
                 return false;
             }
 
-            ActivateGlobalSudoMode();
+            if (!requirePassword) ActivateGlobalSudoMode();
 
             await action();
             return true;
@@ -254,16 +274,26 @@ internal sealed class SecurityService(
             {
                 var snapshot = SecuritySettingsSnapshot.Capture(Settings);
                 update();
-                NormalizeSettings(credentialStore.LoadMetadata());
-                if (!snapshot.IsProtectionDowngrade(SecuritySettingsSnapshot.Capture(Settings)) ||
-                    IsProtectionDowngradeAuthorized())
+                var factorConfigurationChanged =
+                    snapshot.RequireAllSelectedFactors != Settings.RequireAllSelectedFactors ||
+                    snapshot.TotpEnabled != Settings.TotpEnabled;
+                if (factorConfigurationChanged)
                 {
-                    settingsStore.Save();
-                    return Task.FromResult(true);
+                    snapshot.Restore(Settings);
                 }
+                else
+                {
+                    NormalizeSettings(credentialStore.LoadMetadata());
+                    if (!snapshot.IsProtectionDowngrade(SecuritySettingsSnapshot.Capture(Settings)) ||
+                        IsProtectionDowngradeAuthorized())
+                    {
+                        settingsStore.Save();
+                        return Task.FromResult(true);
+                    }
 
-                // 放宽防护的改动不能靠设置页 sudo 免验证：先撤回这次试改，再走密码验证
-                snapshot.Restore(Settings);
+                    // 放宽防护的改动不能靠设置页 sudo 免验证：先撤回这次试改，再走密码验证
+                    snapshot.Restore(Settings);
+                }
             }
         }
 
@@ -273,14 +303,23 @@ internal sealed class SecurityService(
             {
                 var snapshot = SecuritySettingsSnapshot.Capture(Settings);
                 var requireAllBefore = Settings.RequireAllSelectedFactors;
+                var totpEnabledBefore = Settings.TotpEnabled;
                 update();
-                NormalizeSettings(context.Credentials);
-                if (requireAllBefore != Settings.RequireAllSelectedFactors && !TrySaveCredentials(context))
+                var credentialCopyNeedsSync = requireAllBefore != Settings.RequireAllSelectedFactors ||
+                                              totpEnabledBefore != Settings.TotpEnabled;
+                var credentialsSaved = !credentialCopyNeedsSync || TrySaveCredentials(context);
+                if (!credentialsSaved)
                 {
-                    // 「任意已选验证方式」模式需要 TOTP 免密副本；副本写入失败时回滚模式，
-                    // 而不是留下一个无法在磁盘上执行的配置
+                    // 「任意已选验证方式」模式需要 TOTP 免密副本；副本写入失败时回滚这次
+                    // 因素/模式变更，而不是留下一个无法在磁盘上执行的配置
                     Settings.RequireAllSelectedFactors = requireAllBefore;
+                    Settings.TotpEnabled = totpEnabledBefore;
                 }
+                else if (credentialCopyNeedsSync && !Settings.TotpEnabled && !Settings.RequireAllSelectedFactors)
+                {
+                    DiscardStandaloneTotp();
+                }
+                NormalizeSettings(context.Credentials);
 
                 if (snapshot.IsProtectionDowngrade(SecuritySettingsSnapshot.Capture(Settings)))
                     _protectionDowngradeAuthorizationUtc = _timeProvider.GetUtcNow();
@@ -407,6 +446,8 @@ internal sealed class SecurityService(
             Task<SecurityVerificationResult> VerifyPasswordAsync(
                 SecurityVerificationResponse response, CancellationToken ct)
             {
+                if (response.Cancelled)
+                    return Task.FromResult(new SecurityVerificationResult(false, SecurityVerificationFailure.Cancelled));
                 lock (_gate)
                 {
                     var metadata = credentialStore.LoadMetadata();
@@ -601,7 +642,7 @@ internal sealed class SecurityService(
             if (credentials.Password is null)
                 return Task.FromResult(false);
             credentials.TotpSecret = secret;
-            if (!TrySaveCredentials(context))
+            if (!TrySaveCredentials(context, forceStandaloneTotp: true))
                 return Task.FromResult(false);
             _pendingTotpSecret = null;
             _pendingTotpContext = null;
@@ -907,6 +948,7 @@ internal sealed class SecurityService(
 
     private List<SecurityFactor> GetRequiredFactors(SecurityCredentialMetadata metadata)
     {
+        DisableTotpWhenStandaloneCopyIsMissing(metadata.HasTotp);
         var factors = new List<SecurityFactor>();
         if (metadata.Password is not null)
             factors.Add(SecurityFactor.Password);
@@ -919,6 +961,7 @@ internal sealed class SecurityService(
 
     private List<SecurityFactor> GetRequiredFactors(SecurityCredentials credentials)
     {
+        DisableTotpWhenStandaloneCopyIsMissing(!string.IsNullOrWhiteSpace(credentials.TotpSecret));
         var factors = new List<SecurityFactor>();
         if (credentials.Password is not null)
             factors.Add(SecurityFactor.Password);
@@ -927,6 +970,24 @@ internal sealed class SecurityService(
         if (Settings.UsbBindingEnabled && HasActiveUsbBindings(credentials.UsbBindings))
             factors.Add(SecurityFactor.Usb);
         return factors;
+    }
+
+    private void DisableTotpWhenStandaloneCopyIsMissing(bool hasTotp)
+    {
+        if (Settings.RequireAllSelectedFactors ||
+            !Settings.TotpEnabled ||
+            !hasTotp ||
+            credentialStore.StandaloneTotpFileExists())
+            return;
+
+        lock (_gate)
+        {
+            if (!Settings.RequireAllSelectedFactors &&
+                Settings.TotpEnabled &&
+                hasTotp &&
+                !credentialStore.StandaloneTotpFileExists())
+                Settings.TotpEnabled = false;
+        }
     }
 
     private static bool HasActiveUsbBindings(IEnumerable<UsbBindingCredential> bindings) =>
@@ -966,7 +1027,7 @@ internal sealed class SecurityService(
             GetLockoutRemaining(metadata.LockedUntilUtc));
     }
 
-    private bool TrySaveCredentials(SecurityCredentialContext context)
+    private bool TrySaveCredentials(SecurityCredentialContext context, bool forceStandaloneTotp = false)
     {
         try
         {
@@ -991,7 +1052,9 @@ internal sealed class SecurityService(
         // 信封先落盘，再同步免密 TOTP 副本，避免出现「新种子 / 旧信封」的错配
         try
         {
-            if (Settings.RequireAllSelectedFactors || string.IsNullOrWhiteSpace(context.Credentials.TotpSecret))
+            if (Settings.RequireAllSelectedFactors ||
+                (!Settings.TotpEnabled && !forceStandaloneTotp) ||
+                string.IsNullOrWhiteSpace(context.Credentials.TotpSecret))
                 credentialStore.DeleteStandaloneTotp();
             else
                 credentialStore.SaveStandaloneTotp(context.Credentials.TotpSecret);
@@ -1100,12 +1163,13 @@ internal sealed class SecurityService(
         bool ProtectToggleFloatingWindow,
         bool ProtectRestart,
         bool ProtectExit,
-        bool ProtectRollCallStart,
-        bool ProtectRollCallReset,
+        bool ProtectDrawStart,
+        bool ProtectDrawReset,
         bool ProtectQuickDrawStart,
         bool ProtectQuickDrawReset,
-        bool ProtectLotteryStart,
-        bool ProtectLotteryReset,
+        bool ProtectControlSettings,
+        bool ProtectClearHistory,
+        bool ProtectClearOverview,
         bool ProtectLinkage,
         int SudoModeDurationSeconds,
         bool SudoModeEnabled)
@@ -1122,12 +1186,13 @@ internal sealed class SecurityService(
             settings.ProtectToggleFloatingWindow,
             settings.ProtectRestart,
             settings.ProtectExit,
-            settings.ProtectRollCallStart,
-            settings.ProtectRollCallReset,
+            settings.ProtectDrawStart,
+            settings.ProtectDrawReset,
             settings.ProtectQuickDrawStart,
             settings.ProtectQuickDrawReset,
-            settings.ProtectLotteryStart,
-            settings.ProtectLotteryReset,
+            settings.ProtectControlSettings,
+            settings.ProtectClearHistory,
+            settings.ProtectClearOverview,
             settings.ProtectLinkage,
             settings.SudoModeDurationSeconds,
             settings.SudoModeEnabled);
@@ -1144,12 +1209,13 @@ internal sealed class SecurityService(
             settings.ProtectToggleFloatingWindow = ProtectToggleFloatingWindow;
             settings.ProtectRestart = ProtectRestart;
             settings.ProtectExit = ProtectExit;
-            settings.ProtectRollCallStart = ProtectRollCallStart;
-            settings.ProtectRollCallReset = ProtectRollCallReset;
+            settings.ProtectDrawStart = ProtectDrawStart;
+            settings.ProtectDrawReset = ProtectDrawReset;
             settings.ProtectQuickDrawStart = ProtectQuickDrawStart;
             settings.ProtectQuickDrawReset = ProtectQuickDrawReset;
-            settings.ProtectLotteryStart = ProtectLotteryStart;
-            settings.ProtectLotteryReset = ProtectLotteryReset;
+            settings.ProtectControlSettings = ProtectControlSettings;
+            settings.ProtectClearHistory = ProtectClearHistory;
+            settings.ProtectClearOverview = ProtectClearOverview;
             settings.ProtectLinkage = ProtectLinkage;
             settings.SudoModeDurationSeconds = SudoModeDurationSeconds;
             settings.SudoModeEnabled = SudoModeEnabled;
@@ -1171,12 +1237,13 @@ internal sealed class SecurityService(
             || Removed(ProtectToggleFloatingWindow, after.ProtectToggleFloatingWindow)
             || Removed(ProtectRestart, after.ProtectRestart)
             || Removed(ProtectExit, after.ProtectExit)
-            || Removed(ProtectRollCallStart, after.ProtectRollCallStart)
-            || Removed(ProtectRollCallReset, after.ProtectRollCallReset)
+            || Removed(ProtectDrawStart, after.ProtectDrawStart)
+            || Removed(ProtectDrawReset, after.ProtectDrawReset)
             || Removed(ProtectQuickDrawStart, after.ProtectQuickDrawStart)
             || Removed(ProtectQuickDrawReset, after.ProtectQuickDrawReset)
-            || Removed(ProtectLotteryStart, after.ProtectLotteryStart)
-            || Removed(ProtectLotteryReset, after.ProtectLotteryReset)
+            || Removed(ProtectControlSettings, after.ProtectControlSettings)
+            || Removed(ProtectClearHistory, after.ProtectClearHistory)
+            || Removed(ProtectClearOverview, after.ProtectClearOverview)
             || Removed(ProtectLinkage, after.ProtectLinkage)
             || after.SudoModeDurationSeconds > SudoModeDurationSeconds;
 
@@ -1220,12 +1287,13 @@ internal sealed class SecurityService(
         Settings.ProtectToggleFloatingWindow = false;
         Settings.ProtectRestart = false;
         Settings.ProtectExit = false;
-        Settings.ProtectRollCallStart = false;
-        Settings.ProtectRollCallReset = false;
+        Settings.ProtectDrawStart = false;
+        Settings.ProtectDrawReset = false;
         Settings.ProtectQuickDrawStart = false;
         Settings.ProtectQuickDrawReset = false;
-        Settings.ProtectLotteryStart = false;
-        Settings.ProtectLotteryReset = false;
+        Settings.ProtectControlSettings = false;
+        Settings.ProtectClearHistory = false;
+        Settings.ProtectClearOverview = false;
         Settings.ProtectLinkage = false;
     }
 

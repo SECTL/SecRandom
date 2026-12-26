@@ -199,15 +199,15 @@
                                     Header="{x:Static lsp:Resources.S_DrawOperations}"
                                    Description="{x:Static lsp:Resources.S_DrawOperations_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
-                <CheckBox Content="{x:Static lsp:Resources.C_RollCallStart}"
-                          IsChecked="{Binding Settings.ProtectRollCallStart, Mode=OneWay}"
-                          Tag="ProtectRollCallStart"
+                <CheckBox Content="{x:Static lsp:Resources.C_DrawStart}"
+                          IsChecked="{Binding Settings.ProtectDrawStart, Mode=OneWay}"
+                          Tag="ProtectDrawStart"
                           IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
                           IsEnabled="{Binding CanEditProtectedOperations}" />
 
-                <CheckBox Content="{x:Static lsp:Resources.C_RollCallReset}"
-                          IsChecked="{Binding Settings.ProtectRollCallReset, Mode=OneWay}"
-                          Tag="ProtectRollCallReset"
+                <CheckBox Content="{x:Static lsp:Resources.C_DrawReset}"
+                          IsChecked="{Binding Settings.ProtectDrawReset, Mode=OneWay}"
+                          Tag="ProtectDrawReset"
                           IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
                           IsEnabled="{Binding CanEditProtectedOperations}" />
 
@@ -222,21 +222,30 @@
                           Tag="ProtectQuickDrawReset"
                           IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
                           IsEnabled="{Binding CanEditProtectedOperations}" />
+            </fa:FASettingsExpander>
 
-                <CheckBox Content="{x:Static lsp:Resources.C_LotteryStart}"
-                          IsChecked="{Binding Settings.ProtectLotteryStart, Mode=OneWay}"
-                          Tag="ProtectLotteryStart"
+            <fa:FASettingsExpander x:Name="S_ManagementOperations"
+                                   Header="{x:Static lsp:Resources.S_ManagementOperations}"
+                                   Description="{x:Static lsp:Resources.S_ManagementOperations_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi LockClosedFilled}}">
+                <CheckBox Content="{x:Static lsp:Resources.C_ControlSettings}"
+                          IsChecked="{Binding Settings.ProtectControlSettings, Mode=OneWay}"
+                          Tag="ProtectControlSettings"
                           IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
                           IsEnabled="{Binding CanEditProtectedOperations}" />
 
-                <CheckBox Content="{x:Static lsp:Resources.C_LotteryReset}"
-                          IsChecked="{Binding Settings.ProtectLotteryReset, Mode=OneWay}"
-                          Tag="ProtectLotteryReset"
+                <CheckBox Content="{x:Static lsp:Resources.C_ClearHistory}"
+                          IsChecked="{Binding Settings.ProtectClearHistory, Mode=OneWay}"
+                          Tag="ProtectClearHistory"
+                          IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
+                          IsEnabled="{Binding CanEditProtectedOperations}" />
+
+                <CheckBox Content="{x:Static lsp:Resources.C_ClearOverview}"
+                          IsChecked="{Binding Settings.ProtectClearOverview, Mode=OneWay}"
+                          Tag="ProtectClearOverview"
                           IsCheckedChanged="SecurityOption_OnIsCheckedChanged"
                           IsEnabled="{Binding CanEditProtectedOperations}" />
             </fa:FASettingsExpander>
-
-            
 
             <TextBlock Text="{Binding LockoutText}"
                        IsVisible="{Binding IsLockedOut}"

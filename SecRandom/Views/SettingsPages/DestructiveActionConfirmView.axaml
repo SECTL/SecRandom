@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages"
+             xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             mc:Ignorable="d"
+             d:DesignWidth="480"
+             x:Class="SecRandom.Views.SettingsPages.DestructiveActionConfirmView"
+             x:DataType="local:DestructiveActionConfirmView">
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="480" Spacing="12">
+        <Border Classes="card" Padding="16,14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="44" Height="44" CornerRadius="6" VerticalAlignment="Top">
+                    <Grid>
+                        <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.12" />
+                        <sr:FluentIcon Glyph="{sr:Fi DeleteFilled}"
+                                       FontSize="22"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="{Binding SubjectName}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SubjectType}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding Metrics}"
+                                  Margin="0,5,0,0"
+                                  IsVisible="{Binding HasMetrics}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:DestructiveActionMetric">
+                                <Border Classes="chip">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Label}"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Value}" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <fa:FAInfoBar IsOpen="True"
+                      IsClosable="False"
+                      Severity="Warning"
+                      Title="{Binding ImpactTitle}"
+                      Message="{Binding ImpactMessage}" />
+
+        <Border CornerRadius="4"
+                ClipToBounds="True"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource SystemFillColorCriticalBrush}">
+            <Grid>
+                <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.10" />
+                <Grid ColumnDefinitions="4,*">
+                    <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.85" />
+                    <StackPanel Grid.Column="1" Margin="16,14" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi WarningFilled}"
+                                           FontSize="15"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding IrreversibleText}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding AdviceText}"
+                                   IsVisible="{Binding HasAdvice}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

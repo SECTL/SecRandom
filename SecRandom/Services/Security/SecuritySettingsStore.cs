@@ -204,12 +204,13 @@ internal sealed class SecuritySettingsStore
         ProtectToggleFloatingWindow = true,
         ProtectRestart = true,
         ProtectExit = true,
-        ProtectRollCallStart = true,
-        ProtectRollCallReset = true,
+        ProtectDrawStart = true,
+        ProtectDrawReset = true,
         ProtectQuickDrawStart = true,
         ProtectQuickDrawReset = true,
-        ProtectLotteryStart = true,
-        ProtectLotteryReset = true,
+        ProtectControlSettings = true,
+        ProtectClearHistory = true,
+        ProtectClearOverview = true,
         ProtectLinkage = true
     };
 

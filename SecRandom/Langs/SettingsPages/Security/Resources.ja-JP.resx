@@ -41,12 +41,15 @@
   <data name="C_ToggleFloatingWindow" xml:space="preserve"><value>フローティングウィンドウを表示/非表示</value></data>
   <data name="C_Restart" xml:space="preserve"><value>アプリを再起動</value></data>
   <data name="C_Exit" xml:space="preserve"><value>アプリを終了</value></data>
-  <data name="C_RollCallStart" xml:space="preserve"><value>点呼を開始</value></data>
-  <data name="C_RollCallReset" xml:space="preserve"><value>点呼をリセット</value></data>
+  <data name="C_DrawStart" xml:space="preserve"><value>抽選を開始</value></data>
+  <data name="C_DrawReset" xml:space="preserve"><value>抽選をリセット</value></data>
   <data name="C_QuickDrawStart" xml:space="preserve"><value>クイック抽選を開始</value></data>
   <data name="C_QuickDrawReset" xml:space="preserve"><value>クイック抽選をクリア</value></data>
-  <data name="C_LotteryStart" xml:space="preserve"><value>抽選を開始</value></data>
-  <data name="C_LotteryReset" xml:space="preserve"><value>抽選をリセット</value></data>
+  <data name="S_ManagementOperations" xml:space="preserve"><value>集中管理とデータの消去</value></data>
+  <data name="S_ManagementOperations_D" xml:space="preserve"><value>選択した操作には毎回パスワードが必要です　履歴または概要の統計を保護すると名簿の削除時にも確認します</value></data>
+  <data name="C_ControlSettings" xml:space="preserve"><value>集中管理設定を開く</value></data>
+  <data name="C_ClearHistory" xml:space="preserve"><value>抽選履歴を消去</value></data>
+  <data name="C_ClearOverview" xml:space="preserve"><value>概要の統計を消去</value></data>
   <data name="C_CurrentPassword" xml:space="preserve"><value>現在のパスワード</value></data>
   <data name="C_NewPassword" xml:space="preserve"><value>新しいパスワード</value></data>
   <data name="C_ConfirmPassword" xml:space="preserve"><value>新しいパスワードを確認</value></data>

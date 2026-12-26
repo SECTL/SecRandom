@@ -386,27 +386,73 @@ public sealed class SecurityServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task VerifyAsync_WhenStandaloneTotpCopyIsMissing_RejectsUntilThePasswordIsVerifiedOnce()
+    public async Task VerifyAsync_WhenStandaloneTotpCopyIsMissing_DisablesTheTotpFactor()
     {
         var (fixture, secret) = await CreateTotpFixtureAsync();
         fixture.SecuritySettings.RequireAllSelectedFactors = false;
+        fixture.SecuritySettings.ProtectOpenSettings = true;
         File.Delete(fixture.StandaloneTotpPath);
+
+        Assert.True(fixture.Service.RequiresVerification(SecurityOperation.OpenSettings));
+        var state = fixture.Service.GetUiState();
+        Assert.True(state.HasTotp);
+        Assert.False(fixture.SecuritySettings.TotpEnabled);
+        Assert.False(fixture.ReadPersistedSettings().TotpEnabled);
+
+        var opened = await fixture.Service.AuthorizeSettingsAsync(
+            () => Task.CompletedTask,
+            () => Task.CompletedTask,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(opened.IsAuthorized);
+        Assert.Equal([SecurityFactor.Password], fixture.Prompt.Requests[^1].RequiredFactors);
 
         var rejected = await fixture.Service.VerifyAsync(
             new SecurityVerificationResponse(string.Empty, CreateTotpCode(secret), UsbPresent: false),
             TestContext.Current.CancellationToken);
 
         Assert.False(rejected.IsAuthorized);
-        Assert.Null(fixture.CredentialStore.LoadStandaloneTotp());
+        Assert.Equal(SecurityVerificationFailure.InvalidCredentials, rejected.Failure);
 
         var passwordResult = await fixture.Service.VerifyAsync(Password("secret1"), TestContext.Current.CancellationToken);
         Assert.True(passwordResult.IsAuthorized);
-        Assert.Equal(secret, fixture.CredentialStore.LoadStandaloneTotp());
+        Assert.False(fixture.SecuritySettings.TotpEnabled);
+        Assert.Null(fixture.CredentialStore.LoadStandaloneTotp());
 
         var authorized = await fixture.Service.VerifyAsync(
             new SecurityVerificationResponse(string.Empty, CreateTotpCode(secret), UsbPresent: false),
             TestContext.Current.CancellationToken);
-        Assert.True(authorized.IsAuthorized);
+        Assert.False(authorized.IsAuthorized);
+        Assert.Equal(SecurityVerificationFailure.InvalidCredentials, authorized.Failure);
+
+        var reenabled = await fixture.Service.UpdateSecuritySettingsAsync(
+            null!,
+            () => fixture.SecuritySettings.TotpEnabled = true,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(reenabled);
+        Assert.True(fixture.SecuritySettings.TotpEnabled);
+        Assert.Equal(secret, fixture.CredentialStore.LoadStandaloneTotp());
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenStandaloneTotpCopyIsMissingInAllFactorsMode_KeepsTotpEnabled()
+    {
+        var (fixture, secret) = await CreateTotpFixtureAsync();
+        fixture.SecuritySettings.RequireAllSelectedFactors = true;
+        File.Delete(fixture.StandaloneTotpPath);
+
+        var state = fixture.Service.GetUiState();
+        Assert.True(state.HasTotp);
+        Assert.True(fixture.SecuritySettings.TotpEnabled);
+
+        var result = await fixture.Service.VerifyAsync(
+            new SecurityVerificationResponse("secret1", CreateTotpCode(secret), UsbPresent: false),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsAuthorized);
+        Assert.True(fixture.SecuritySettings.TotpEnabled);
+        Assert.False(File.Exists(fixture.StandaloneTotpPath));
     }
 
     [Fact]
@@ -422,6 +468,7 @@ public sealed class SecurityServiceTests : IDisposable
 
         Assert.False(result.IsAuthorized);
         Assert.Equal(SecurityVerificationFailure.InvalidCredentials, result.Failure);
+        Assert.True(fixture.SecuritySettings.TotpEnabled);
     }
 
     [Fact]
@@ -476,6 +523,49 @@ public sealed class SecurityServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateSecuritySettingsAsync_WhenTotpIsDeselected_OnlyRequiresPasswordAfterward()
+    {
+        var fixture = CreateFixture(Password("secret1"));
+        await fixture.Service.SetPasswordAsync("secret1", cancellationToken: TestContext.Current.CancellationToken);
+        var secret = await fixture.Service.BeginTotpSetupAsync(null!, TestContext.Current.CancellationToken);
+        Assert.NotNull(secret);
+        Assert.True(await fixture.Service.ConfirmTotpAsync(
+            secret, CreateTotpCode(secret), TestContext.Current.CancellationToken));
+        fixture.SecuritySettings.SecurityEnabled = true;
+        fixture.SecuritySettings.TotpEnabled = true;
+        var requireAll = await fixture.Service.UpdateSecuritySettingsAsync(
+            null!,
+            () => fixture.SecuritySettings.RequireAllSelectedFactors = true,
+            TestContext.Current.CancellationToken);
+        Assert.True(requireAll);
+        Assert.True(fixture.SecuritySettings.TotpEnabled);
+        Assert.False(File.Exists(fixture.StandaloneTotpPath));
+        fixture.SecuritySettings.ProtectOpenSettings = true;
+
+        var updated = await fixture.Service.UpdateSecuritySettingsAsync(
+            null!,
+            () => fixture.SecuritySettings.TotpEnabled = false,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(updated);
+        Assert.False(fixture.SecuritySettings.TotpEnabled);
+        Assert.False(fixture.ReadPersistedSettings().TotpEnabled);
+        Assert.Null(fixture.CredentialStore.LoadStandaloneTotp());
+
+        fixture.Service.DeactivateSettingsSudoMode();
+        fixture.Prompt.Response = Password("secret1");
+        var opened = await fixture.Service.AuthorizeSettingsAsync(
+            () => Task.CompletedTask,
+            () => Task.CompletedTask,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(opened.IsAuthorized);
+        var request = fixture.Prompt.Requests[^1];
+        Assert.True(request.RequireAllSelectedFactors);
+        Assert.Equal([SecurityFactor.Password], request.RequiredFactors);
+    }
+
+    [Fact]
     public async Task RemovePasswordAsync_WhenTotpIsConfigured_DeletesTheStandaloneTotpCopy()
     {
         var (fixture, _) = await CreateTotpFixtureAsync();
@@ -490,6 +580,8 @@ public sealed class SecurityServiceTests : IDisposable
     public async Task RemoveTotpAsync_WhenPasswordIsConfirmed_RemovesTheSeedAndDisablesTheFactor()
     {
         var (fixture, secret) = await CreateTotpFixtureAsync();
+        fixture.SecuritySettings.RequireAllSelectedFactors = true;
+        fixture.SecuritySettings.ProtectOpenSettings = true;
         Assert.True(fixture.SecuritySettings.TotpEnabled);
         Assert.True(fixture.Service.GetUiState().HasTotp);
         Assert.True(File.Exists(fixture.StandaloneTotpPath));
@@ -509,6 +601,17 @@ public sealed class SecurityServiceTests : IDisposable
         Assert.False(fixture.ReadPersistedSettings().TotpEnabled);
         // 密码仍然存在，所以安全保护本身不受影响
         Assert.True(fixture.Service.GetUiState().HasPassword);
+
+        fixture.Prompt.Response = Password("secret1");
+        var opened = await fixture.Service.AuthorizeSettingsAsync(
+            () => Task.CompletedTask,
+            () => Task.CompletedTask,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(opened.IsAuthorized);
+        var request = fixture.Prompt.Requests[^1];
+        Assert.True(request.RequireAllSelectedFactors);
+        Assert.Equal([SecurityFactor.Password], request.RequiredFactors);
     }
 
     [Fact]
@@ -786,6 +889,67 @@ public sealed class SecurityServiceTests : IDisposable
         Assert.False(File.Exists(keyPath));
     }
 
+    [Theory]
+    [InlineData(SecurityOperation.OpenControlSettings)]
+    [InlineData(SecurityOperation.ClearHistory)]
+    [InlineData(SecurityOperation.ClearOverview)]
+    public async Task ProtectedManagementActionsRequireFreshPasswordAndRespectCancellation(SecurityOperation operation)
+    {
+        var fixture = await CreateProtectedFixtureAsync();
+        var settings = fixture.SecuritySettings;
+        settings.ProtectExit = true;
+        var ct = TestContext.Current.CancellationToken;
+        Assert.True(await fixture.Service.AuthorizeAsync(SecurityOperation.ExitApplication, () => Task.CompletedTask, ct));
+        Assert.False(fixture.Service.RequiresVerification(operation));
+        settings.ProtectControlSettings = operation == SecurityOperation.OpenControlSettings;
+        settings.ProtectClearHistory = operation == SecurityOperation.ClearHistory;
+        settings.ProtectClearOverview = operation == SecurityOperation.ClearOverview;
+        Assert.True(fixture.Service.RequiresVerification(operation));
+        Assert.Equal(settings.ProtectClearOverview, fixture.ReadPersistedSettings().ProtectClearOverview);
+        Assert.Equal(settings.ProtectClearHistory, fixture.ReadPersistedSettings().ProtectClearHistory);
+        Assert.Equal(settings.ProtectControlSettings, fixture.ReadPersistedSettings().ProtectControlSettings);
+        var calls = 0;
+        Task Action() { calls++; return Task.CompletedTask; }
+        fixture.Prompt.Response = Password("secret1") with { Cancelled = true };
+        Assert.False(await fixture.Service.AuthorizeAsync(operation, Action, ct));
+        fixture.Prompt.Response = Password("wrong");
+        Assert.False(await fixture.Service.AuthorizeAsync(operation, Action, ct));
+        Assert.Equal(0, calls);
+        fixture.Prompt.Response = Password("secret1");
+        Assert.True(await fixture.Service.AuthorizeAsync(operation, Action, ct));
+        Assert.Equal(1, calls);
+        Assert.True(fixture.Service.RequiresVerification(operation));
+        Assert.Equal(SecurityFactor.Password, Assert.Single(fixture.Prompt.Requests.Last().RequiredFactors));
+    }
+
+    [Fact]
+    public async Task ClearOverviewHonorsAllSelectedFactors()
+    {
+        var (fixture, secret) = await CreateTotpFixtureAsync();
+        fixture.SecuritySettings.ProtectClearOverview = true;
+        fixture.SecuritySettings.RequireAllSelectedFactors = true;
+        var ct = TestContext.Current.CancellationToken;
+        fixture.Prompt.Response = Password("secret1");
+        Assert.False(await fixture.Service.AuthorizeAsync(SecurityOperation.ClearOverview, () => Task.CompletedTask, ct));
+        fixture.Prompt.Response = new SecurityVerificationResponse("secret1", CreateTotpCode(secret), false);
+        Assert.True(await fixture.Service.AuthorizeAsync(SecurityOperation.ClearOverview, () => Task.CompletedTask, ct));
+        Assert.Contains(SecurityFactor.Password, fixture.Prompt.Requests.Last().RequiredFactors);
+        Assert.Contains(SecurityFactor.Totp, fixture.Prompt.Requests.Last().RequiredFactors);
+    }
+
+    [Fact]
+    public void OnlyExplicitNumberStatisticsResetRequiresOverviewAuthorization()
+    {
+        var reset = SecRandom.Services.Draw.DrawResetRequest.Create(SecurityOperation.RollCallReset, true,
+            RandomNumberResetBehavior.TemporaryAndStatistics);
+        Assert.Contains(SecurityOperation.ClearOverview, reset.Operations());
+        Assert.Contains(SecurityOperation.LinkageAction, reset.Operations(true));
+        Assert.DoesNotContain(SecurityOperation.ClearOverview, SecRandom.Services.Draw.DrawResetRequest.Create(
+            SecurityOperation.QuickDrawReset, false, RandomNumberResetBehavior.TemporaryAndStatistics).Operations());
+        Assert.DoesNotContain(SecurityOperation.ClearOverview, SecRandom.Services.Draw.DrawResetRequest.Create(
+            SecurityOperation.LotteryReset, true, RandomNumberResetBehavior.TemporaryOnly).Operations());
+    }
+
     [Fact]
     public async Task SudoMode_DefaultsToEnabledAndStopsApplyingOnceDisabled()
     {
@@ -794,7 +958,7 @@ public sealed class SecurityServiceTests : IDisposable
         Assert.True(settings.SudoModeEnabled);
         Assert.Equal(20, settings.SudoModeDurationSeconds);
 
-        settings.ProtectRollCallStart = true;
+        settings.ProtectDrawStart = true;
         settings.ProtectOpenSettings = true;
 
         await fixture.Service.AuthorizeAsync(
@@ -850,7 +1014,7 @@ public sealed class SecurityServiceTests : IDisposable
         var fixture = await CreateProtectedFixtureAsync();
         var settings = fixture.SecuritySettings;
         settings.ProtectOpenSettings = true;
-        settings.ProtectRollCallStart = true;
+        settings.ProtectDrawStart = true;
 
         await fixture.Service.AuthorizeAsync(
             SecurityOperation.RollCallStart, () => Task.CompletedTask, TestContext.Current.CancellationToken);
@@ -865,7 +1029,7 @@ public sealed class SecurityServiceTests : IDisposable
     public async Task RequiresVerification_WhenTheClassTimeExceptionIsRequested_IgnoresSudoMode()
     {
         var fixture = await CreateProtectedFixtureAsync();
-        fixture.SecuritySettings.ProtectRollCallStart = true;
+        fixture.SecuritySettings.ProtectDrawStart = true;
 
         await fixture.Service.AuthorizeAsync(
             SecurityOperation.RollCallStart, () => Task.CompletedTask, TestContext.Current.CancellationToken);
@@ -887,7 +1051,7 @@ public sealed class SecurityServiceTests : IDisposable
         var settings = fixture.SecuritySettings;
         settings.ProtectOpenSettings = true;
         settings.ProtectExit = true;
-        settings.ProtectRollCallStart = true;
+        settings.ProtectDrawStart = true;
 
         await fixture.Service.AuthorizeSettingsAsync(
             () => Task.CompletedTask, () => Task.CompletedTask, TestContext.Current.CancellationToken);
@@ -902,10 +1066,10 @@ public sealed class SecurityServiceTests : IDisposable
 
         // 同一次新鲜验证之后，这个窗口内的其余放宽改动不再重复验证
         var loosenedAgain = await fixture.Service.UpdateSecuritySettingsAsync(
-            null!, () => settings.ProtectRollCallStart = false, TestContext.Current.CancellationToken);
+            null!, () => settings.ProtectDrawStart = false, TestContext.Current.CancellationToken);
 
         Assert.True(loosenedAgain);
-        Assert.False(settings.ProtectRollCallStart);
+        Assert.False(settings.ProtectDrawStart);
         Assert.Equal(2, fixture.Prompt.Requests.Count);
     }
 
