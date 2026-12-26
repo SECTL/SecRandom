@@ -37,6 +37,7 @@ public sealed class AutomationEventServer(
     };
 
     private readonly SemaphoreSlim _subscriberGate = new(MaxSubscribers, MaxSubscribers);
+    internal string PipeName { get; init; } = SingleInstanceService.EventPipeName;
     private CancellationTokenSource? _cts;
     private Task? _acceptLoop;
 
@@ -81,7 +82,7 @@ public sealed class AutomationEventServer(
                 await _subscriberGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 gateEntered = true;
                 server = new NamedPipeServerStream(
-                    SingleInstanceService.EventPipeName,
+                    PipeName,
                     PipeDirection.InOut,
                     MaxSubscribers,
                     PipeTransmissionMode.Byte,

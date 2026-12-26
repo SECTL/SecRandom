@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.SingleInstance;
 using SecRandom.Services.Ipc;
 
 namespace SecRandom.Core.Tests;
@@ -16,12 +15,15 @@ public sealed class AutomationEventGateTests
     {
         var config = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new MemoryConfig());
         config.Data.General.Basic.AutomationIpcEnabled = false;
-        var server = new AutomationEventServer(new AutomationEventBus(), config, NullLogger<AutomationEventServer>.Instance);
+        var server = new AutomationEventServer(new AutomationEventBus(), config, NullLogger<AutomationEventServer>.Instance)
+        {
+            PipeName = $"SecRandom.Events.Tests.{Guid.NewGuid():N}"
+        };
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await server.StartAsync(timeout.Token);
         try
         {
-            using (var disabled = await ConnectAsync(timeout.Token))
+            using (var disabled = await ConnectAsync(server.PipeName, timeout.Token))
             {
                 using var reader = new StreamReader(disabled, Encoding.UTF8, leaveOpen: true);
                 await using var writer = new StreamWriter(disabled, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
@@ -31,7 +33,7 @@ public sealed class AutomationEventGateTests
             }
 
             config.Data.General.Basic.AutomationIpcEnabled = true;
-            using var enabled = await ConnectAsync(timeout.Token);
+            using var enabled = await ConnectAsync(server.PipeName, timeout.Token);
             using var eventReader = new StreamReader(enabled, Encoding.UTF8, leaveOpen: true);
             await using var eventWriter = new StreamWriter(enabled, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
             await eventWriter.WriteLineAsync("{\"type\":\"subscribe\"}");
@@ -47,9 +49,9 @@ public sealed class AutomationEventGateTests
         }
     }
 
-    private static async Task<NamedPipeClientStream> ConnectAsync(CancellationToken token)
+    private static async Task<NamedPipeClientStream> ConnectAsync(string pipeName, CancellationToken token)
     {
-        var pipe = new NamedPipeClientStream(".", SingleInstanceService.EventPipeName, PipeDirection.InOut,
+        var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         await pipe.ConnectAsync(token);
         return pipe;
