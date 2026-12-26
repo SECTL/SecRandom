@@ -84,7 +84,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         configHandler.Data.RollCallSettings.DrawType = DrawType.Random;
         configHandler.Save();
 
-        var profile = provider.GetRequiredService<IProfileService>();
+        var profile = CreateLists(provider, "mobile-class", "mobile-pool");
         var student = new Student { Name = "Ada", RecordId = Guid.NewGuid() };
         var prize = new Prize { Name = "Book", RecordId = Guid.NewGuid() };
         profile.CurrentStudentList!.Students.Add(student);
@@ -121,8 +121,8 @@ public sealed class CoreRuntimeServicesTests : IDisposable
 
         Assert.Empty(temporaryRecords.GetStudentCounts("reset-class", string.Empty, string.Empty));
         Assert.Empty(temporaryRecords.GetPrizeCounts("reset-pool"));
-        Assert.True(File.Exists(Utils.GetFilePath("TEMP", "roll_call_record_reset-class.json")));
-        Assert.True(File.Exists(Utils.GetFilePath("TEMP", "lottery_record_reset-pool.json")));
+        Assert.True(File.Exists(Utils.GetFilePath("TEMP", "draw_record_0_reset-class.json")));
+        Assert.True(File.Exists(Utils.GetFilePath("TEMP", "draw_record_1_reset-pool.json")));
     }
 
     [Fact]
@@ -136,6 +136,8 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         configHandler.Save();
 
         var profile = provider.GetRequiredService<IProfileService>();
+        provider.GetRequiredService<IProfileCatalogManager>().CreateStudentList("draw-class");
+        profile.LoadStudentProfile("draw-class", saveCurrent: false);
         profile.CurrentStudentList!.Students.Add(new Student { Name = "Grace", RecordId = Guid.NewGuid() });
         profile.SaveProfile();
 
@@ -161,7 +163,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         config.Data.LotterySettings.DefaultPool = "history-pool";
         config.Save();
 
-        var profile = provider.GetRequiredService<IProfileService>();
+        var profile = CreateLists(provider, "history-class");
         var student = new Student { Name = "Lin", RecordId = Guid.NewGuid() };
         profile.CurrentStudentList!.Students.Add(student);
         profile.SaveProfile();
@@ -186,7 +188,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         config.Data.RollCallSettings.DrawType = DrawType.Fair;
         config.Save();
 
-        var profile = provider.GetRequiredService<IProfileService>();
+        var profile = CreateLists(provider, "session-class");
         var student = new Student { Name = "Kai", RecordId = Guid.NewGuid() };
         profile.CurrentStudentList!.Students.Add(student);
         profile.SaveProfile();
@@ -203,6 +205,31 @@ public sealed class CoreRuntimeServicesTests : IDisposable
     }
 
     [Fact]
+    public void SamplingSessions_KeepSavedRepeatLimitWhenNoOrchestrationIsRun()
+    {
+        using var provider = CreateProvider();
+        var config = provider.GetRequiredService<MainConfigHandler>().Data;
+        config.RollCallSettings.DrawMode = DrawMode.NoRepeat;
+        config.LotterySettings.DrawMode = DrawMode.NoRepeat;
+        config.LotterySettings.DrawType = LotteryDrawType.Pan;
+        DrawModeSelection.SelectOrchestrated(config.RollCallSettings);
+        DrawModeSelection.SelectOrchestrated(config.LotterySettings);
+        var profile = CreateLists(provider, "class", "prizes");
+        profile.CurrentStudentList!.Students.Add(new Student { Name = "Kai", RecordId = Guid.NewGuid() });
+        profile.CurrentPrizeList!.Prizes.Add(new Prize { Name = "Book", RecordId = Guid.NewGuid(), Weight = 1 });
+        profile.SaveProfile();
+
+        var roll = provider.GetRequiredService<IRollCallSession>();
+        var lottery = provider.GetRequiredService<ILotterySession>();
+        Assert.True(roll.DrawOnce().IsSuccess);
+        Assert.True(lottery.DrawOnce().IsSuccess);
+        Assert.Empty(roll.GetEligibleStudents());
+        Assert.Empty(lottery.GetEligiblePrizes());
+        Assert.Equal(DrawStatus.NoEligibleCandidates, roll.DrawOnce().Status);
+        Assert.Equal(DrawStatus.NoEligibleCandidates, lottery.DrawOnce().Status);
+    }
+
+    [Fact]
     public void LotterySession_CountModeUsesInventoryAndCommitsBothRecords()
     {
         using var provider = CreateProvider();
@@ -211,7 +238,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         config.Data.LotterySettings.DrawMode = DrawMode.Repeat;
         config.Save();
 
-        var profile = provider.GetRequiredService<IProfileService>();
+        var profile = CreateLists(provider, pool: "session-stock");
         var prize = new Prize { Name = "Notebook", Count = 1, RecordId = Guid.NewGuid() };
         profile.CurrentPrizeList!.Prizes.Add(prize);
         profile.SaveProfile();
@@ -232,7 +259,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
     public void ProfileCatalogEditor_UsesRecordIdsAndPersistsMutations()
     {
         using var provider = CreateProvider();
-        var profile = provider.GetRequiredService<IProfileService>();
+        var profile = CreateLists(provider, "editor", "editor");
         var editor = provider.GetRequiredService<IProfileCatalogEditor>();
 
         Assert.True(editor.AddStudent("  Mei ", "  07 "));
@@ -250,6 +277,26 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         var prize = Assert.Single(editor.GetPrizes());
         Assert.True(editor.RemovePrize(prize.RecordId.ToString("D")));
         Assert.Empty(profile.CurrentPrizeList!.Prizes);
+    }
+
+    private static IProfileService CreateLists(IServiceProvider provider, string? roster = null, string? pool = null)
+    {
+        var profile = provider.GetRequiredService<IProfileService>();
+        var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+        // Configuring a default alone must not silently create a roster on startup.
+        Assert.Null(profile.CurrentStudentList);
+        Assert.Null(profile.CurrentPrizeList);
+        if (roster is not null)
+        {
+            Assert.True(catalog.CreateStudentList(roster));
+            profile.LoadStudentProfile(roster);
+        }
+        if (pool is not null)
+        {
+            Assert.True(catalog.CreatePrizeList(pool));
+            profile.LoadPrizeProfile(pool);
+        }
+        return profile;
     }
 
     [Fact]
@@ -310,6 +357,8 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         config.Save();
 
         var profile = provider.GetRequiredService<IProfileService>();
+        provider.GetRequiredService<IProfileCatalogManager>().CreateStudentList("shield-class");
+        profile.LoadStudentProfile("shield-class", saveCurrent: false);
         var student = new Student { Name = "Shielded", RecordId = Guid.NewGuid() };
         profile.CurrentStudentList!.Students.Add(student);
         profile.SaveProfile();

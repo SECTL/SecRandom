@@ -48,6 +48,7 @@ public static class GroupDrawCandidates
     public static IReadOnlyList<Group> Build(IEnumerable<Student> students, string gender = "") =>
         students.Where(student => DrawCandidateFilter.MatchesScope(student, "", gender))
             .Where(student => !string.IsNullOrWhiteSpace(student.Group))
+            .DistinctBy(ProfileRecordIdentity.EnsureRecordId)
             .GroupBy(student => student.Group, StringComparer.Ordinal)
             .OrderBy(group => group.Key, StringComparer.CurrentCulture)
             .Select(group => new Group(group.Key, group.ToArray()))

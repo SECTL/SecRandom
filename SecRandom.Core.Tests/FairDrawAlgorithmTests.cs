@@ -9,10 +9,12 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Interfaces;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Draw;
 using SecRandom.Core.Models.Verification;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
+using SecRandom.Core.Services.Verification;
 using SecRandom.Shared.Abstraction;
 using SecRandom.Shared.Models.Profile;
 
@@ -20,6 +22,261 @@ namespace SecRandom.Core.Tests;
 
 public sealed class FairDrawAlgorithmTests
 {
+    [Fact]
+    public void AssignmentOverride_UsesTheRequestedStrategyAndHalfRepeatLimitInProof()
+    {
+        var first = new Student { Name = "First", RecordId = Guid.NewGuid() };
+        var second = new Student { Name = "Second", RecordId = Guid.NewGuid() };
+        var config = CreateConfig(new() { Mode = FairDrawMode.RandomFirst });
+        config.RollCallSettings.DrawMode = DrawMode.Orchestrated;
+        config.RollCallSettings.HalfRepeat = 3;
+        config.RollCallSettings.AlgorithmId = "builtin.random";
+        var history = new StudentHistory { Students = { [first.RecordId.ToString("D")] = new History { TotalCount = 1 } } };
+        using var host = CreateHost(config, new TestProfileService(history, new() { Students = [first, second] }));
+        var input = CreateEngine(host).CreateStudentVerificationInput(1, [first, second], DrawSettingsType.RollCall,
+            drawModeOverride: DrawMode.HalfRepeat, drawTypeOverride: DrawType.Fair);
+        Assert.Equal(VerificationAlgorithmProfile.StudentFairHalfRepeat, input.AlgorithmProfile);
+        Assert.Equal(second.RecordId, Assert.Single(input.Candidates, c => c.WeightMicros > 0).RecordId);
+        using var audit = JsonDocument.Parse(input.AuditPayload);
+        Assert.Equal(3, audit.RootElement.GetProperty("fairness").GetProperty("halfRepeatLimit").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("builtin.random")]
+    [InlineData("builtin.fair")]
+    public void PreparedMembers_DuplicateRecordCannotWinTwiceButNamesMayMatch(string algorithm)
+    {
+        var first = new Student { Name = "Same", RecordId = Guid.NewGuid() };
+        var duplicate = new Student { Name = "Alias", RecordId = first.RecordId };
+        var second = new Student { Name = "Same", RecordId = Guid.NewGuid() };
+        Student[] prepared = [first, duplicate, second];
+        var config = CreateConfig(new());
+        config.RollCallSettings.AlgorithmId = algorithm;
+        using var host = CreateHost(config, new TestProfileService(new(), new() { Students = [first, second] }));
+        var engine = CreateEngine(host, new WeightedScriptedRandomSource(0, 0));
+        var result = engine.DrawPreparedStudents(2, prepared, DrawSettingsType.RollCall);
+        Assert.Equal([first, second], result.Result);
+        var input = engine.CreateStudentVerificationInput(2, prepared, DrawSettingsType.RollCall);
+        Assert.Equal(2, input.Candidates.Count);
+        Assert.All(input.Candidates, candidate => Assert.Equal(0u, candidate.OccurrenceIndex));
+    }
+
+    [Theory]
+    [InlineData(FairDrawMode.UniformFirst)]
+    [InlineData(FairDrawMode.RandomFirst)]
+    public void FairDraw_ShieldedMembersCannotTakeUpBatchSlots(FairDrawMode mode)
+    {
+        var fresh = new Student { Name = "Fresh", RecordId = Guid.NewGuid() };
+        var recent = new Student { Name = "Recent", RecordId = Guid.NewGuid() };
+        var older = new Student { Name = "Older", RecordId = Guid.NewGuid() };
+        var students = new StudentList { Students = [older, recent, fresh] };
+        var history = new StudentHistory
+        {
+            Students =
+            {
+                [recent.RecordId.ToString("D")] = new History { TotalCount = 1, LastDrawnTime = DateTime.Now },
+                [older.RecordId.ToString("D")] = new History { TotalCount = 2, LastDrawnTime = DateTime.Now.AddDays(-1) }
+            }
+        };
+        var config = CreateConfig(new FairDrawSettingsConfig { Mode = mode, ShieldEnabled = true, ShieldTime = 10 });
+        config.RollCallSettings.DrawMode = DrawMode.Repeat;
+        using var host = CreateHost(config, new TestProfileService(history, students));
+        var engine = CreateEngine(host, new WeightedScriptedRandomSource(0));
+
+        var draw = engine.DrawPreparedStudents(2, students.Students, DrawSettingsType.RollCall);
+        Assert.Equal(DrawStatus.Success, draw.Status);
+        Assert.Equal([fresh, older], draw.Result);
+        var input = engine.CreateStudentVerificationInput(2, students.Students, DrawSettingsType.RollCall);
+        Assert.Equal(fresh.RecordId, Assert.Single(input.Candidates, c => c.IsGuaranteed).RecordId);
+        Assert.Equal(2, input.Candidates.Count(c => c.WeightMicros > 0));
+        Assert.DoesNotContain(input.Candidates, c => c.RecordId == recent.RecordId && c.WeightMicros > 0);
+    }
+
+    [Theory]
+    [InlineData(1e20, 1)]
+    [InlineData(double.MaxValue, double.MaxValue)]
+    public void WeightedDraw_LargeWeightsStillFillEverySlot(double first, double second)
+    {
+        var engine = new WeightedDrawEngine<string>(new WeightedScriptedRandomSource(0, 0.75, 0));
+        var result = engine.Draw(new DrawRequest<string>
+        {
+            Count = 3,
+            Candidates = [new() { Candidate = "a", Weight = first }, new() { Candidate = "b", Weight = second },
+                new() { Candidate = "zero", Weight = 0 }, new() { Candidate = "c", Weight = second }]
+        });
+        Assert.Equal(DrawStatus.Success, result.Status);
+        Assert.Equal(["a", "c", "b"], result.Result);
+    }
+
+    [Fact]
+    public void PanLottery_LegacyTypeUsesWeightsWithoutExpandingInventory()
+    {
+        var first = new Prize { Name = "A", RecordId = Guid.NewGuid(), Count = 6, Weight = 1 };
+        var second = new Prize { Name = "B", RecordId = Guid.NewGuid(), Count = 0, Weight = 9 };
+        var config = CreateConfig(new FairDrawSettingsConfig());
+        config.LotterySettings.DrawType = LotteryDrawType.Pan;
+        using var host = CreateHost(config, new TestProfileService(new(), new(), new() { Prizes = [first, second] }));
+        var engine = CreateEngine(host, new WeightedScriptedRandomSource(0.5));
+        Assert.Same(second, Assert.Single(engine.DrawPrize(1, _ => true).Result));
+        var input = engine.CreatePrizeVerificationInput(2, new Dictionary<string, int>());
+        Assert.Equal(2, input.Candidates.Count);
+        Assert.Equal(9_000_000, Assert.Single(input.Candidates, c => c.RecordId == second.RecordId).WeightMicros);
+    }
+
+    [Theory]
+    [InlineData(1e-30, 2e-30)]
+    [InlineData(1e300, 2e300)]
+    public void WeightedPrizes_FreezeExtremeValuesTogetherAndPreserveRatios(double a, double b)
+    {
+        var first = new Prize { Name = "A", Weight = a };
+        var second = new Prize { Name = "B", Weight = b };
+        var config = CreateConfig(new());
+        config.LotterySettings.DrawType = LotteryDrawType.Pan;
+        config.LotterySettings.AlgorithmId = "builtin.weighted";
+        using var host = CreateHost(config, new TestProfileService(new(), new(), new() { Prizes = [first, second] }));
+        var input = CreateEngine(host).CreatePrizeVerificationInput(2, new Dictionary<string, int>());
+        var weights = input.Candidates.ToDictionary(c => c.RecordId, c => c.WeightMicros);
+        Assert.True(weights[first.RecordId] > 0);
+        Assert.Equal(2, (double)weights[second.RecordId] / weights[first.RecordId], 9);
+        Assert.True(weights.Values.Sum() > 0);
+    }
+
+    [Theory]
+    [InlineData(DrawSettingsType.RollCall)]
+    [InlineData(DrawSettingsType.QuickDraw)]
+    public void LegacyRandom_EmptyAlgorithmIdHonorsRandomType(DrawSettingsType channel)
+    {
+        var config = CreateConfig(new());
+        config.RollCallSettings.DrawType = config.QuickDrawSettings.DrawType = DrawType.Random;
+        config.RollCallSettings.AlgorithmId = config.QuickDrawSettings.AlgorithmId = "";
+        var a = new Student { Name = "A", RecordId = Guid.NewGuid() };
+        var b = new Student { Name = "B", RecordId = Guid.NewGuid() };
+        var history = new StudentHistory { Students = { [a.RecordId.ToString("D")] = new History { TotalCount = 3 } } };
+        using var host = CreateHost(config, new TestProfileService(history, new() { Students = [a, b] }));
+        var input = CreateEngine(host).CreateStudentVerificationInput(1, [a, b], channel);
+        Assert.Equal(VerificationSamplingMode.WeightedWithoutReplacement, input.SamplingMode);
+        Assert.Equal(2, input.Candidates.Count);
+        Assert.All(input.Candidates, c => Assert.Equal(1_000_000, c.WeightMicros));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void InventoryLottery_RejectsInvalidCount(int count)
+    {
+        using var host = CreateHost(CreateConfig(new()), new TestProfileService(new(), new(),
+            new() { Prizes = [new Prize { Name = "A", Count = 2 }] }));
+        var engine = CreateEngine(host);
+        Assert.Equal(DrawStatus.Failure, engine.DrawPrize(count, _ => true).Status);
+        Assert.Equal(DrawStatus.Failure, engine.DrawPrizeWithTemporaryCounts(count, _ => true, new Dictionary<string, int>()).Status);
+    }
+
+    [Theory]
+    [InlineData(FairDrawMode.UniformFirst, DrawSettingsType.RollCall, true)]
+    [InlineData(FairDrawMode.RandomFirst, DrawSettingsType.QuickDraw, true)]
+    [InlineData(FairDrawMode.RandomFirst, DrawSettingsType.RollCall, false)]
+    public void FairDraw_MissingHistoryComesBeforeRepeatsEvenWhenAverageIsOne(
+        FairDrawMode mode, DrawSettingsType channel, bool legacyWeighting)
+    {
+        var once = new Student { Name = "Once", RecordId = Guid.NewGuid() };
+        var twice = new Student { Name = "Twice", RecordId = Guid.NewGuid() };
+        var fresh = new Student { Name = "Fresh", RecordId = Guid.NewGuid() };
+        var students = new StudentList { Students = [once, twice, fresh] };
+        var history = new StudentHistory
+        {
+            Students =
+            {
+                [once.RecordId.ToString("D")] = new History { TotalCount = 1 },
+                [twice.RecordId.ToString("D")] = new History { TotalCount = 2 }
+            }
+        };
+        var config = CreateConfig(new FairDrawSettingsConfig { Mode = mode, FairDraw = legacyWeighting });
+        config.RollCallSettings.DrawMode = config.QuickDrawSettings.DrawMode = DrawMode.Repeat;
+        using var host = CreateHost(config, new TestProfileService(history, students));
+        var engine = CreateEngine(host, new WeightedScriptedRandomSource(0, 0));
+
+        Assert.Same(fresh, Assert.Single(engine.DrawStudent(1, _ => true, channel).Result));
+        Assert.Same(fresh, Assert.Single(engine.DrawPreparedStudents(1, students.Students, channel).Result));
+        var input = engine.CreateStudentVerificationInput(1, students.Students, channel);
+        Assert.Equal(fresh.RecordId, Assert.Single(input.Candidates, item => item.WeightMicros > 0).RecordId);
+        Assert.DoesNotContain(input.Candidates, item => item.IsGuaranteed);
+    }
+
+    [Theory]
+    [InlineData(FairDrawMode.UniformFirst, DrawSettingsType.RollCall)]
+    [InlineData(FairDrawMode.RandomFirst, DrawSettingsType.QuickDraw)]
+    public void FairDraw_BatchTakesEveryUndrawnMemberInScopeBeforeFillingRemainingPlaces(
+        FairDrawMode mode, DrawSettingsType channel)
+    {
+        var students = Enumerable.Range(0, 5)
+            .Select(i => new Student { Name = i.ToString(), RecordId = Guid.NewGuid() }).ToList();
+        var history = new StudentHistory();
+        foreach (var student in students.Take(4))
+            history.Students[student.RecordId.ToString("D")] = new History
+            {
+                TotalCount = 1,
+                Histories = [new HistoryItem { HistoryGroup = student == students[3] ? "B" : "A" }]
+            };
+        var config = CreateConfig(new FairDrawSettingsConfig { Mode = mode });
+        config.RollCallSettings.DrawMode = config.QuickDrawSettings.DrawMode = DrawMode.Repeat;
+        using var host = CreateHost(config, new TestProfileService(history, new StudentList { Students = [.. students] }));
+        var engine = CreateEngine(host, new WeightedScriptedRandomSource(0, 0, 0));
+        var fresh = students.Skip(3).Select(student => student.RecordId).ToHashSet();
+
+        var exact = engine.CreateStudentVerificationInput(2, students, channel, historyGroup: "A");
+        Assert.True(fresh.SetEquals(exact.Candidates.Where(c => c.WeightMicros > 0).Select(c => c.RecordId)));
+        Assert.DoesNotContain(exact.Candidates, c => c.IsGuaranteed);
+
+        var local = engine.DrawPreparedStudents(3, students, channel, historyGroup: "A");
+        Assert.True(local.IsSuccess);
+        Assert.Equal(3, local.Result.Distinct().Count());
+        Assert.True(fresh.SetEquals(local.Result.Take(2).Select(student => student.RecordId)));
+
+        var input = engine.CreateStudentVerificationInput(3, students, channel, historyGroup: "A");
+        Assert.True(fresh.SetEquals(input.Candidates.Where(c => c.IsGuaranteed).Select(c => c.RecordId)));
+        using var audit = JsonDocument.Parse(input.AuditPayload);
+        Assert.All(audit.RootElement.GetProperty("candidates").EnumerateArray(), candidate =>
+            Assert.Equal(candidate.GetProperty("historyCount").GetInt32() == 0,
+                candidate.GetProperty("IsGuaranteed").GetBoolean()));
+        var winners = new ManagedVerificationKernel().Draw(input, new byte[32]).Winners;
+        Assert.Equal(3, winners.Select(w => w.RecordId).Distinct().Count());
+        Assert.True(fresh.SetEquals(winners.Take(2).Select(w => w.RecordId)));
+    }
+
+    [Theory]
+    [InlineData(FairDrawMode.UniformFirst)]
+    [InlineData(FairDrawMode.RandomFirst)]
+    public void FairDraw_TwoBatchesOfThreeCoverFiveEligibleMembersBeforeFirstRepeat(FairDrawMode mode)
+    {
+        var students = new StudentList
+        {
+            Students = [.. Enumerable.Range(0, 6).Select(i => new Student
+            {
+                Name = i.ToString(), RecordId = Guid.NewGuid(), Exists = i != 0
+            })]
+        };
+        var history = new StudentHistory();
+        var config = CreateConfig(new FairDrawSettingsConfig { Mode = mode });
+        config.RollCallSettings.DrawMode = DrawMode.Repeat;
+        using var host = CreateHost(config, new TestProfileService(history, students));
+        var engine = CreateEngine(host);
+        var kernel = new ManagedVerificationKernel();
+        Guid[] DrawBatch()
+        {
+            var input = engine.CreateStudentVerificationInput(3, students.Students, DrawSettingsType.RollCall);
+            return kernel.Draw(input, new byte[32]).Winners.Select(w => w.RecordId).ToArray();
+        }
+
+        var first = DrawBatch();
+        foreach (var id in first)
+            history.Students[id.ToString("D")] = new History { TotalCount = 1 };
+        var second = DrawBatch();
+
+        Assert.Equal(5, first.Concat(second.Take(2)).Distinct().Count());
+        Assert.Contains(second[2], first);
+        Assert.DoesNotContain(students.Students[0].RecordId, first.Concat(second));
+    }
+
     [Fact]
     public void FairDraw_ExcludesAboveAverageCandidatesWhenLowerCandidatesCanSatisfyDraw()
     {
@@ -343,11 +600,12 @@ public sealed class FairDrawAlgorithmTests
         var input = engine.CreateStudentVerificationInput(2, students, DrawSettingsType.RollCall);
         var local = engine.DrawPreparedStudents(2, students, DrawSettingsType.RollCall);
 
-        // The minimum is 0, so the ceiling is 2: only the zero-count member is drawable at first. Asking
-        // for two members relaxes the ceiling to 11, which pulls every tied 10-count member back in.
+        // The three tied members compete for only the second place.
         Assert.Equal(4, input.Candidates.Count);
+        Assert.Equal(zero.RecordId, Assert.Single(input.Candidates, item => item.IsGuaranteed).RecordId);
         Assert.True(local.IsSuccess);
         Assert.Equal(2, local.Result.Count);
+        Assert.Same(zero, local.Result[0]);
     }
 
     /// <summary>
@@ -409,13 +667,16 @@ public sealed class FairDrawAlgorithmTests
             var uniformEngine = CreateEngine(uniformHost);
 
             var gated = uniformEngine.CreateStudentVerificationInput(1, students, DrawSettingsType.RollCall);
-            Assert.Equal(2, gated.Candidates.Count);
-            Assert.DoesNotContain(gated.Candidates, candidate => candidate.RecordId == second.RecordId);
+            Assert.Equal(zero.RecordId, Assert.Single(gated.Candidates).RecordId);
 
             var pool = new List<Student> { zero, first };
             var uniformWeights = uniformEngine.CalculateStudentWeight(pool);
-            Assert.Equal(0.666667, uniformWeights.Single(candidate => candidate.Candidate == zero).Weight, 6);
-            Assert.Equal(0.333333, uniformWeights.Single(candidate => candidate.Candidate == first).Weight, 6);
+            Assert.Equal(1.0, uniformWeights.Single(candidate => candidate.Candidate == zero).Weight);
+            Assert.Equal(0.0, uniformWeights.Single(candidate => candidate.Candidate == first).Weight);
+
+            var orderedWeights = uniformEngine.CalculateOrchestrationWeights(pool, "", null);
+            Assert.Equal(0.666667, orderedWeights.Single(candidate => candidate.Candidate == zero).Weight, 6);
+            Assert.Equal(0.333333, orderedWeights.Single(candidate => candidate.Candidate == first).Weight, 6);
         }
     }
 

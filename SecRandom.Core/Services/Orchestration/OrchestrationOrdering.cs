@@ -1,5 +1,6 @@
 using SecRandom.Core.Interfaces;
 using SecRandom.Core.Models.Orchestration;
+using SecRandom.Core.Services.Draw;
 
 namespace SecRandom.Core.Services.Orchestration;
 
@@ -105,7 +106,9 @@ public static class OrchestrationOrdering
         var manual = rules.Weight && round.Weights.TryGetValue(candidate.RecordId, out var configured)
             ? configured
             : 1d;
-        return Math.Max(0d, candidate.SamplingWeight) * Math.Clamp(manual, 0d, 100d);
+        if (!double.IsFinite(candidate.SamplingWeight) || !double.IsFinite(manual))
+            return 0d;
+        return Math.Min(double.MaxValue, Math.Max(0d, candidate.SamplingWeight) * Math.Clamp(manual, 0d, 100d));
     }
 
     private static IEnumerable<Guid> WeightedOrder(
@@ -118,14 +121,7 @@ public static class OrchestrationOrdering
         var weights = pool.Select(candidate => EffectiveWeight(candidate, round, rules)).ToList();
         for (var drawn = 0; drawn < pool.Count; drawn++)
         {
-            var total = weights.Sum();
-            var target = random.NextDouble() * total;
-            var index = 0;
-            while (index < remaining.Count - 1 && target >= weights[index])
-            {
-                target -= weights[index];
-                index++;
-            }
+            var index = WeightedSampling.SelectPositiveIndex(weights, random);
 
             yield return remaining[index].RecordId;
             remaining.RemoveAt(index);

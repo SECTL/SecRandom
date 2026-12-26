@@ -36,7 +36,7 @@ public sealed class OrchestrationScheduler(DrawEngine drawEngine)
         if (pool.Count == 0)
             return [];
 
-        var weights = drawEngine.CalculateStudentWeight(pool, null, courseName, historyGroup);
+        var weights = drawEngine.CalculateOrchestrationWeights(pool, courseName, historyGroup);
         var figures = drawEngine.GetStudentHistoryFigures(pool, courseName, historyGroup);
 
         var candidates = new List<OrchestrationCandidate>(weights.Count);

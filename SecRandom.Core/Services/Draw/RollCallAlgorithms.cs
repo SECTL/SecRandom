@@ -14,6 +14,10 @@ public sealed class FairRollCallAlgorithm : IRollCallAlgorithm
         FairDrawPolicySnapshot fairSettings,
         string courseName)
     {
+        // An old disabled weighting toggle must not bypass the first pass of an explicitly selected fair draw.
+        if (!fairSettings.FairDraw && eligibleCandidates.Any(s => (history.GetValueOrDefault(s)?.TotalCount ?? 0) <= 0))
+            fairSettings = fairSettings with { FairDraw = true };
+
         return engine.CalculateStudentWeight(eligibleCandidates.ToList(), fairSettings, history, courseName);
     }
 }

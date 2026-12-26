@@ -19,7 +19,7 @@ public partial class DrawEngine
     ///     which is what keeps a 3-vs-0 history from ever appearing: a member two draws ahead can be drawn (to
     ///     three) only after the minimum has moved to one.
     /// </summary>
-    internal const int MaxLeadTiers = 2;
+    internal const int MaxLeadTiers = StudentEligibilityGate.MaxLeadTiers;
 
     /// <summary>
     ///     Keeps every positive weight drawable after the fixed-point freeze, so a mathematically tiny weight is
@@ -61,26 +61,24 @@ public partial class DrawEngine
             : candidates
                 .Where(historyCacheOverride.ContainsKey)
                 .ToDictionary(candidate => candidate, candidate => historyCacheOverride[candidate]);
+        var shielded = candidates
+            .Select(candidate => historyCache.TryGetValue(candidate, out var history)
+                && IsStudentShielded(history.LastDrawnTime, fairSettings))
+            .ToArray();
         if (!fairSettings.FairDraw)
-            return candidates.Select(s => new WeightedCandidate<Student> { Candidate = s, Weight = baseWeight }).ToList();
+            return candidates.Select((s, i) => new WeightedCandidate<Student>
+                { Candidate = s, Weight = shielded[i] ? 0 : baseWeight }).ToList();
 
         var counts = candidates
             .Select(candidate => Math.Max(0, historyCache.GetValueOrDefault(candidate)?.TotalCount ?? 0))
-            .ToArray();
-        var shielded = candidates
-            .Select((candidate, index) => historyCache.TryGetValue(candidate, out var history)
-                && IsStudentShielded(history.LastDrawnTime, fairSettings))
             .ToArray();
 
         return CalculateDeficitWeights(candidates, counts, shielded, fairSettings);
     }
 
     /// <summary>
-    ///     The one weight function shared by both fair-draw modes: a candidate's weight is the distance to the
-    ///     average tier (<c>floor(mean) + 0.5</c>), so counts above the average drop to exactly zero while the
-    ///     average tier itself keeps half a share. Uniform-first runs it on the average-gap pool and keeps the
-    ///     whole pool drawable; random-first runs it on every eligible candidate and only requires the requested
-    ///     count, which is how a hard candidate gate becomes a zero probability without changing the math.
+    ///     Both modes give undrawn members the first pass. After that, uniform-first keeps its gated pool
+    ///     drawable and random-first gives zero weight to counts at or above the deficit ceiling.
     /// </summary>
     private static List<WeightedCandidate<Student>> CalculateDeficitWeights(
         List<Student> candidates,
@@ -88,21 +86,15 @@ public partial class DrawEngine
         bool[] shielded,
         FairDrawPolicySnapshot fairSettings)
     {
-        var minCount = counts.Length == 0 ? 0 : counts.Min();
-        // While somebody is still at zero, cap the lead at one draw: nobody can be drawn a second time before
-        // everyone has been drawn once. That first full round is the part a class actually watches; only after
-        // it completes does the wider two-draw ceiling apply and the real randomness show up.
-        var leadCap = minCount == 0 ? 1 : MaxLeadTiers;
-        var ceiling = minCount + leadCap;
-
-        var required = fairSettings.Mode == FairDrawMode.UniformFirst
-            ? candidates.Count
-            : Math.Clamp(fairSettings.RequiredCount, 1, candidates.Count);
-        if (counts.Count(count => count < ceiling) < required)
-        {
-            var sortedCounts = counts.OrderBy(count => count).ToArray();
-            ceiling = Math.Max(ceiling, sortedCounts[Math.Clamp(required, 1, sortedCounts.Length) - 1] + 1);
-        }
+        var drawable = counts.Where((_, index) => !shielded[index]).ToArray();
+        if (drawable.Length == 0)
+            return candidates.Select(s => new WeightedCandidate<Student> { Candidate = s, Weight = 0 }).ToList();
+        var undrawn = drawable.Count(count => count == 0);
+        var required = fairSettings.Mode == FairDrawMode.UniformFirst && undrawn == 0
+            ? drawable.Length
+            : Math.Clamp(fairSettings.RequiredCount, 1, drawable.Length);
+        // 权重台阶与名单管理页的资格体检共用一份实现，门槛才会和提示一致。
+        var ceiling = StudentEligibilityGate.ComputeDeficitCeiling(drawable, required);
 
         var weights = counts
             .Select(count => Math.Max(ceiling - count, 0.0))
@@ -119,7 +111,13 @@ public partial class DrawEngine
             var probability = activeWeightSum > 0.0 ? weights[index] / activeWeightSum : 0.0;
             if (probability > 0.0)
                 probability = Math.Max(probability, MinimumPositiveProbability);
-            return new WeightedCandidate<Student> { Candidate = candidate, Weight = probability };
+            return new WeightedCandidate<Student>
+            {
+                Candidate = candidate,
+                Weight = probability,
+                // 放宽门槛只是为了补足人数，不能让已抽过的人挤掉剩下的零次成员。
+                IsGuaranteed = counts[index] == 0 && undrawn < required
+            };
         }).ToList();
     }
 

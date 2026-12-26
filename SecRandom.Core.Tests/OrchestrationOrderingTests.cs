@@ -230,6 +230,16 @@ public class OrchestrationOrderingTests
     }
 
     [Fact]
+    public void InvalidWeightsCannotDropMembersFromTheRound()
+    {
+        var round = Round();
+        round.Weights[Id(1)] = double.NaN;
+        var order = Resolve([Candidate(1), Candidate(2, weight: double.NaN), Candidate(3)], round);
+        Assert.Equal(Id(3), order[0]);
+        Assert.Equal(3, order.Distinct().Count());
+    }
+
+    [Fact]
     public void ManualWeightIsAppliedAsAMultiplier()
     {
         var round = Round();

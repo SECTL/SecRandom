@@ -18,6 +18,11 @@ public static class LotteryAlgorithmRegistryService
 
 internal sealed class LotteryAlgorithmRegistry(IEnumerable<ILotteryAlgorithm> algorithms) : ILotteryAlgorithmRegistry
 {
+    internal static bool IsBuiltIn(string? id) => string.IsNullOrWhiteSpace(id)
+        || string.Equals(id, "builtin.inventory", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(id, "builtin.weighted", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(id, "builtin.orchestrated", StringComparison.OrdinalIgnoreCase);
+
     private readonly IReadOnlyDictionary<string, ILotteryAlgorithm> _algorithms = BuildMap(algorithms);
 
     private static IReadOnlyDictionary<string, ILotteryAlgorithm> BuildMap(IEnumerable<ILotteryAlgorithm> algorithms)

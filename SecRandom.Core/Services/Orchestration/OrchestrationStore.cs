@@ -30,7 +30,7 @@ public interface IOrchestrationStore
     IReadOnlyList<OrchestrationProfile> FindActive(OrchestrationTarget target, string listName);
 }
 
-public sealed class OrchestrationStore : IOrchestrationStore
+public sealed partial class OrchestrationStore : IOrchestrationStore
 {
     private const string FormatMarker = "SecRandomOrchestrationDatabase/v1";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
@@ -160,30 +160,6 @@ public sealed class OrchestrationStore : IOrchestrationStore
         profile.FormatVersion = OrchestrationProfile.CurrentFormatVersion;
     }
 
-    /// <summary>
-    ///     Folds format-1 pins into the round queue: the pinned members first, in pin order, then whatever the old
-    ///     order copy already held. A pinned member used to be seated at an absolute slot in the shrinking
-    ///     remainder, which is exactly what the queue replaced, so the position number itself is not preserved —
-    ///     only the relative order it expressed.
-    /// </summary>
-    private static List<Guid> MergeLegacyPins(OrchestrationRound round)
-    {
-        var seen = new HashSet<Guid>();
-        var merged = new List<Guid>();
-        foreach (var recordId in round.LegacyPins!
-                     .Where(pin => pin.Position >= 1)
-                     .OrderBy(pin => pin.Position)
-                     .Select(pin => pin.RecordId))
-            if (seen.Add(recordId))
-                merged.Add(recordId);
-
-        foreach (var recordId in round.Order)
-            if (seen.Add(recordId))
-                merged.Add(recordId);
-
-        return merged;
-    }
-
     private static List<Guid> KeepKnown(IEnumerable<Guid> recordIds, IReadOnlySet<Guid> memberIds)
     {
         var seen = new HashSet<Guid>();
@@ -288,14 +264,6 @@ public sealed class OrchestrationStore : IOrchestrationStore
 
     public static string NewId() => Guid.NewGuid().ToString("N");
 
-    private static string ProfileDirectory() => Utils.GetFilePath("config", "orchestration");
-
-    private static string LegacyProfilePath(string id) =>
-        Path.Combine(ProfileDirectory(), $"{id}.json");
-
-    private static string LegacyRuntimePath(string id) =>
-        Path.Combine(ProfileDirectory(), "runtime", $"{id}.json");
-
     internal static string DatabasePath() =>
         Utils.GetFilePath("config", $"orchestration{Utils.OrchestrationDatabaseExtension}");
 
@@ -365,156 +333,6 @@ public sealed class OrchestrationStore : IOrchestrationStore
         }.ConnectionString);
         connection.Open();
         return connection;
-    }
-
-    internal static void MigrateLegacyProfiles()
-    {
-        var directory = ProfileDirectory();
-        if (!Directory.Exists(directory))
-            return;
-
-        foreach (var path in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly))
-        {
-            try
-            {
-                var profile = JsonSerializer.Deserialize<OrchestrationProfile>(File.ReadAllText(path), JsonOptions);
-                if (profile is null)
-                    continue;
-                if (!IsValidId(profile.Id))
-                    profile.Id = Path.GetFileNameWithoutExtension(path);
-                if (!IsValidId(profile.Id))
-                    continue;
-                Normalize(profile);
-                if (!HasProfileRow(profile.Id))
-                {
-                    EnsureDatabase();
-                    using var connection = Open(SqliteOpenMode.ReadWriteCreate);
-                    using var transaction = connection.BeginTransaction();
-                    using var command = connection.CreateCommand();
-                    command.Transaction = transaction;
-                    command.CommandText = "INSERT INTO profiles(id,payload) VALUES($id,$payload) ON CONFLICT(id) DO NOTHING";
-                    command.Parameters.AddWithValue("$id", profile.Id);
-                    command.Parameters.AddWithValue("$payload", JsonSerializer.Serialize(profile, JsonOptions));
-                    command.ExecuteNonQuery();
-                    transaction.Commit();
-                }
-
-                ArchiveLegacyProfile(profile.Id);
-            }
-            catch (Exception exception) when (exception is JsonException or SqliteException or IOException or InvalidDataException)
-            {
-                // Leave malformed legacy input in place; it may be needed for manual recovery.
-            }
-        }
-
-        var runtimeDirectory = Path.Combine(directory, "runtime");
-        if (!Directory.Exists(runtimeDirectory))
-            return;
-        foreach (var path in Directory.EnumerateFiles(runtimeDirectory, "*.json", SearchOption.TopDirectoryOnly))
-        {
-            try
-            {
-                var runtime = JsonSerializer.Deserialize<OrchestrationRuntime>(File.ReadAllText(path), JsonOptions);
-                if (runtime is null)
-                    continue;
-                if (!IsValidId(runtime.ProfileId))
-                    runtime.ProfileId = Path.GetFileNameWithoutExtension(path);
-                if (!IsValidId(runtime.ProfileId))
-                    continue;
-                EnsureDatabase();
-                using var connection = Open(SqliteOpenMode.ReadWriteCreate);
-                using var transaction = connection.BeginTransaction();
-                using var command = connection.CreateCommand();
-                command.Transaction = transaction;
-                command.CommandText = "INSERT INTO runtime(id,payload) VALUES($id,$payload) ON CONFLICT(id) DO NOTHING";
-                command.Parameters.AddWithValue("$id", runtime.ProfileId);
-                command.Parameters.AddWithValue("$payload", JsonSerializer.Serialize(runtime, JsonOptions));
-                command.ExecuteNonQuery();
-                transaction.Commit();
-                ArchiveJson(path);
-            }
-            catch (Exception exception) when (exception is JsonException or SqliteException or IOException or InvalidDataException)
-            {
-                // Leave malformed legacy input in place; it may be needed for manual recovery.
-            }
-        }
-    }
-
-    private static bool HasProfileRow(string id)
-    {
-        if (!File.Exists(DatabasePath()))
-            return false;
-        try
-        {
-            using var connection = Open(SqliteOpenMode.ReadOnly);
-            if (!IsCurrentDatabase(connection))
-                return false;
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT 1 FROM profiles WHERE id = $id";
-            command.Parameters.AddWithValue("$id", id);
-            return command.ExecuteScalar() is not null;
-        }
-        catch (SqliteException)
-        {
-            return false;
-        }
-    }
-
-    private static void ArchiveLegacyProfile(string id)
-    {
-        ArchiveJson(LegacyProfilePath(id));
-    }
-
-    private static void ArchiveLegacyRuntime(string id)
-    {
-        ArchiveJson(LegacyRuntimePath(id));
-    }
-
-    private static void ArchiveJson(string path)
-    {
-        if (!File.Exists(path))
-            return;
-        var backup = path + ".migrated";
-        if (!File.Exists(backup))
-        {
-            File.Move(path, backup);
-            return;
-        }
-
-        if (FilesEqual(path, backup))
-        {
-            File.Delete(path);
-            return;
-        }
-
-        for (var index = 1; ; index++)
-        {
-            var alternate = $"{backup}.{index}";
-            if (!File.Exists(alternate))
-            {
-                File.Move(path, alternate);
-                return;
-            }
-        }
-    }
-
-    private static bool FilesEqual(string left, string right)
-    {
-        var leftInfo = new FileInfo(left);
-        var rightInfo = new FileInfo(right);
-        if (leftInfo.Length != rightInfo.Length)
-            return false;
-
-        using var leftStream = File.OpenRead(left);
-        using var rightStream = File.OpenRead(right);
-        var buffer = new byte[81920];
-        var compare = new byte[buffer.Length];
-        int read;
-        while ((read = leftStream.Read(buffer, 0, buffer.Length)) > 0)
-            if (rightStream.Read(compare, 0, read) != read || !buffer.AsSpan(0, read).SequenceEqual(compare.AsSpan(0, read)))
-                return false;
-
-        return rightStream.ReadByte() == -1;
     }
 
     private static bool IsCurrentDatabase(SqliteConnection connection)

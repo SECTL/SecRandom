@@ -6,7 +6,7 @@ namespace SecRandom.Core.Services.Draw;
 
 public partial class DrawEngine
 {
-    internal const int AverageGapProtectionThreshold = 1;
+    internal const int AverageGapProtectionThreshold = StudentEligibilityGate.AverageGapThreshold;
 
     private List<Student> FilterStudents(
         Func<Student, bool> filter,
@@ -14,7 +14,7 @@ public partial class DrawEngine
         IReadOnlyDictionary<Student, History>? historyCacheOverride = null,
         bool applyAverageGapProtection = false)
     {
-        var filteredList = StudentList.Students.Where(filter).ToList();
+        var filteredList = StudentList.Students.Where(filter).DistinctBy(EnsureRecordId).ToList();
         var historyCache = historyCacheOverride ?? BuildStudentHistoryCache(filteredList);
 
         return ApplyAverageGapProtection(filteredList, drawCount, historyCache, applyAverageGapProtection);
@@ -26,7 +26,7 @@ public partial class DrawEngine
         IReadOnlyDictionary<Student, History>? historyCacheOverride,
         StudentDrawExecutionPolicy executionPolicy)
     {
-        var filteredList = StudentList.Students.Where(filter).ToList();
+        var filteredList = StudentList.Students.Where(filter).DistinctBy(EnsureRecordId).ToList();
         var historyCache = historyCacheOverride ?? BuildStudentHistoryCache(filteredList);
 
         return ApplyAverageGapProtection(filteredList, drawCount, historyCache, executionPolicy);
@@ -38,7 +38,7 @@ public partial class DrawEngine
         IReadOnlyDictionary<Student, History>? historyCacheOverride = null,
         bool applyAverageGapProtection = false)
     {
-        var filteredList = candidates.Where(student => student.IsCandidate).ToList();
+        var filteredList = candidates.Where(student => student.IsCandidate).DistinctBy(EnsureRecordId).ToList();
         var historyCache = historyCacheOverride ?? BuildStudentHistoryCache(filteredList);
 
         return ApplyAverageGapProtection(filteredList, drawCount, historyCache, applyAverageGapProtection);
@@ -50,7 +50,7 @@ public partial class DrawEngine
         IReadOnlyDictionary<Student, History>? historyCacheOverride,
         StudentDrawExecutionPolicy executionPolicy)
     {
-        var filteredList = candidates.Where(student => student.IsCandidate).ToList();
+        var filteredList = candidates.Where(student => student.IsCandidate).DistinctBy(EnsureRecordId).ToList();
         var historyCache = historyCacheOverride ?? BuildStudentHistoryCache(filteredList);
 
         return ApplyAverageGapProtection(filteredList, drawCount, historyCache, executionPolicy);
@@ -94,26 +94,29 @@ public partial class DrawEngine
         if (executionPolicy.FairDrawSettings.Mode == FairDrawMode.RandomFirst)
             return filteredList;
 
-        var countByStudent = filteredList.ToDictionary(
+        // 保护期内的人仍可出现在审计里，但不能占用抽取名额或压低其他人的门槛。
+        var drawable = filteredList.Where(student => !historyCache.TryGetValue(student, out var history)
+            || !IsStudentShielded(history.LastDrawnTime, executionPolicy.FairDrawSettings)).ToList();
+        if (drawable.Count <= drawCount)
+            return filteredList;
+
+        var countByStudent = drawable.ToDictionary(
             s => s,
-            s => historyCache.GetValueOrDefault(s)?.TotalCount ?? 0
+            s => Math.Max(0, historyCache.GetValueOrDefault(s)?.TotalCount ?? 0)
         );
 
-        var avg = countByStudent.Values.Average();
-        var minDrawCount = countByStudent.Values.Min();
-        var maxDrawCount = countByStudent.Values.Max();
-        var maxEligibleDrawCount = avg;
-        if (maxDrawCount - minDrawCount > AverageGapProtectionThreshold)
-            maxEligibleDrawCount = Math.Min(maxEligibleDrawCount, minDrawCount + AverageGapProtectionThreshold);
+        // 与名单管理页的资格体检共用同一份门槛公式，提示与抽取不允许出现第二套算法。
+        var (_, maxEligibleDrawCount) =
+            StudentEligibilityGate.ComputeAverageGate(countByStudent.Values.ToArray());
 
-        var pool = filteredList
+        var pool = drawable
             .Where(s => countByStudent[s] <= maxEligibleDrawCount)
             .ToList();
 
         if (pool.Count < drawCount)
         {
-            foreach (var level in filteredList
-                         .Where(student => !pool.Contains(student))
+            foreach (var level in drawable
+                         .Where(student => countByStudent[student] > maxEligibleDrawCount)
                          .GroupBy(student => countByStudent[student])
                          .OrderBy(group => group.Key))
             {
@@ -123,9 +126,8 @@ public partial class DrawEngine
             }
         }
 
-        if (pool.Count == 0 || pool.Count < drawCount)
-            throw new RepeatLimitExhaustedException();
-
+        if (drawable.Count < filteredList.Count)
+            pool.AddRange(filteredList.Where(student => !countByStudent.ContainsKey(student)));
         return pool;
     }
 
@@ -142,6 +144,7 @@ public partial class DrawEngine
         var currentPool = PrizeList.Prizes
             .Where(p => p.IsCandidate)
             .Where(filter)
+            .DistinctBy(EnsureRecordId)
             .ToList();
 
         if (currentPool.Count == 0)
@@ -159,6 +162,8 @@ public partial class DrawEngine
             return currentPool;
         }
 
+        if (DrawCandidateFilter.UsesPrizeWeights(ConfigData.LotterySettings))
+            currentPool = currentPool.Where(DrawCandidateFilter.HasPositiveWeight).ToList();
         var repeatThreshold = GetLotteryRepeatThreshold();
         if (repeatThreshold > 0)
             currentPool = currentPool
@@ -210,22 +215,8 @@ public partial class DrawEngine
     ///     therefore matches only the records that carry no group marker. Those two must stay distinct: an empty
     ///     value must never fall back to the unfiltered history.
     /// </param>
-    private static History FilterHistoryForScope(History history, string? historyGroup)
-    {
-        var matches = history.Histories
-            .Where(item => historyGroup is null
-                           || string.Equals(item.HistoryGroup, historyGroup, StringComparison.Ordinal))
-            .OrderBy(item => item.DrawTime)
-            .ToArray();
-        History result = new()
-        {
-            TotalCount = matches.Length,
-            LastDrawnTime = matches.LastOrDefault()?.DrawTime ?? DateTime.MinValue
-        };
-        foreach (var item in matches)
-            result.Histories.Add(item);
-        return result;
-    }
+    private static History FilterHistoryForScope(History history, string? historyGroup) =>
+        HistoryScope.Filter(history, historyGroup);
 
     private Dictionary<Prize, History> BuildPrizeHistoryCache(
         IEnumerable<Prize> candidates,

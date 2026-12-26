@@ -257,7 +257,10 @@ public sealed class PreviewAnimationFairnessTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.None));
         services.AddCoreRuntimeServices();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        Assert.True(provider.GetRequiredService<IProfileCatalogManager>().CreateStudentList("preview"));
+        provider.GetRequiredService<IProfileService>().LoadStudentProfile("preview");
+        return provider;
     }
 
     private static void ConfigureDataRoot(string dataRoot)

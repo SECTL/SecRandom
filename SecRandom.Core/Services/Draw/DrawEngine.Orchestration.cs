@@ -1,9 +1,22 @@
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.Draw;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.Draw;
 
 public partial class DrawEngine
 {
+    internal List<WeightedCandidate<Student>> CalculateOrchestrationWeights(
+        List<Student> pool, string courseName, string? historyGroup)
+    {
+        // Uniform-first ordering ranks a whole round. A single-pick gate would send previously drawn
+        // members to the deterministic zero-weight tail and ignore their manual multipliers.
+        var settings = FairDrawPolicySnapshot.FromConfig(ConfigData.FairDrawSettings);
+        if (settings.Mode == FairDrawMode.UniformFirst)
+            settings = settings with { RequiredCount = pool.Count };
+        return CalculateStudentWeight(pool, settings, courseName: courseName, historyGroup: historyGroup);
+    }
+
     /// <summary>
     ///     Per-student history figures for the scheduler: how often each candidate was drawn and when it was last
     ///     drawn, read through exactly the same course/history-group scope as the fairness weights.

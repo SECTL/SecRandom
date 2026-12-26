@@ -39,9 +39,8 @@ public sealed record FairDrawPolicySnapshot(
     public FairDrawMode Mode { get; init; } = FairDrawMode.UniformFirst;
 
     /// <summary>
-    ///     How many winners the draw has to produce. Only <see cref="FairDrawMode.RandomFirst" /> reads it: the
-    ///     zero-probability threshold is relaxed just enough that this many candidates stay drawable, so a
-    ///     multi-pick draw never starves on its own average gate. Public callers keep the single-winner default.
+    ///     Both modes use the requested count to decide whether the batch needs to draw beyond the first pass.
+    ///     Public callers keep the single-winner default.
     /// </summary>
     public int RequiredCount { get; init; } = 1;
 

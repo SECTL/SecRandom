@@ -58,8 +58,7 @@ public partial class DrawEngine
             throw new InvalidOperationException("The prepared student pool cannot satisfy this draw.");
 
         var drawType = drawTypeOverride ?? GetStudentDrawType(drawSettingsType);
-        // 覆盖只为一个场景存在：抽奖轮里附带的「分配学生」是这一轮自己的随机分配，点名通道即便配了编排，
-        // 也不该把那轮的点名排布塞进抽奖证明里。其它调用方一律沿用配置里的模式。
+        // 分配学生沿用接收名单的重复规则，不执行点名编排。证明也要记录这次实际使用的规则。
         var drawMode = drawModeOverride ?? GetStudentDrawMode(drawSettingsType);
         // An orchestrated draw does not sample: the participant comes from the arranged schedule, and its proof
         // must commit those positions (StudentOrchestrated + SequentialOrder) instead of a weighted pool. Routing
@@ -69,11 +68,11 @@ public partial class DrawEngine
             throw new InvalidOperationException(
                 "Orchestrated draws must build their verification input from the arranged schedule.");
         var executionPolicy = StudentDrawExecutionPolicy.DesktopConfigured(drawType, ConfigData.FairDrawSettings,
-            drawTypeOverride == DrawType.Random ? "builtin.random" : drawSettingsType switch
+            drawTypeOverride switch
             {
-                DrawSettingsType.RollCall => ConfigData.RollCallSettings.AlgorithmId,
-                DrawSettingsType.QuickDraw => ConfigData.QuickDrawSettings.AlgorithmId,
-                _ => null
+                DrawType.Random => "builtin.random",
+                DrawType.Fair => "builtin.fair",
+                _ => GetStudentAlgorithmId(drawSettingsType)
             });
         DrawPreparedStudentsSnapshot prepared;
         try
@@ -98,7 +97,7 @@ public partial class DrawEngine
                 fairDraw = drawType == DrawType.Fair,
                 algorithmProfile = algorithmProfile.ToString(),
                 repeatMode = ToAuditName(drawMode),
-                halfRepeatLimit = drawMode == DrawMode.HalfRepeat ? GetStudentRepeatThreshold(drawSettingsType) : (int?)null,
+                halfRepeatLimit = drawMode == DrawMode.HalfRepeat ? GetStudentRepeatThreshold(drawSettingsType, drawMode) : (int?)null,
                 // Declares which slice of the profile history the per-candidate historyCount/lastDrawnUtc below
                 // were taken from. The group name itself never leaves the device: it is user-typed text that can
                 // contain a class or a person's name. A narrowed scope is exactly what makes these counts legal to
@@ -209,44 +208,73 @@ public partial class DrawEngine
         int count,
         IReadOnlyDictionary<string, int> temporaryCounts,
         string? historyGroup = null,
-        string rosterDigest = "")
+        string rosterDigest = "") => CreatePreparedPrizeVerificationInput(count, temporaryCounts, PrizeList.Prizes, rosterDigest);
+
+    internal VerificationDrawInput CreatePreparedPrizeVerificationInput(
+        int count,
+        IReadOnlyDictionary<string, int> temporaryCounts,
+        IReadOnlyCollection<Prize> candidates,
+        string rosterDigest)
     {
+        if (count <= 0)
+            throw new InvalidOperationException("The prepared prize pool cannot satisfy this draw.");
+        // Intersect the prepared IDs with the active roster. The roster commitment still covers the whole list.
+        var allowed = candidates.Select(EnsureRecordId).ToHashSet();
         var historyCache = BuildPrizeTemporaryHistoryCache(PrizeList.Prizes, temporaryCounts);
         List<Prize> usable;
         try
         {
-            usable = FilterPrizes(_ => true, count, historyCache);
+            usable = FilterPrizes(prize => allowed.Contains(prize.RecordId), count, historyCache);
         }
         catch (Exception exception) when (exception is CandidateNotFoundException or RepeatLimitExhaustedException)
         {
             throw new NoEligibleCandidatesException("The prepared prize pool has no drawable candidate.", exception);
         }
 
-        var weighted = BuildPrizeCandidates(usable, historyCache);
-        if (count <= 0 || count > weighted.Count)
-            throw new InvalidOperationException("The prepared prize pool cannot satisfy this draw.");
-
-        var frozen = FreezeCandidates(weighted);
-        if (count > frozen.Count)
-            throw new InvalidOperationException("The prepared prize pool cannot satisfy this draw.");
-        EnsureDrawableWeight(frozen, count);
         var lotteryDrawType = ConfigData.LotterySettings.DrawType;
         var lotteryDrawMode = ConfigData.LotterySettings.DrawMode;
         if (lotteryDrawMode == DrawMode.Orchestrated)
             throw new InvalidOperationException(
                 "Orchestrated draws must build their verification input from the arranged schedule.");
-        var samplingMode = lotteryDrawType == LotteryDrawType.Count
+
+        // A one-prize inventory draw is exactly a weighted category draw where each prize's weight is its
+        // remaining stock. Keeping one candidate per prize avoids expanding a large stock count into hundreds
+        // of thousands of identical wire entries while preserving the same distribution and replayability.
+        var compressedInventory = lotteryDrawType == LotteryDrawType.Count && count == 1;
+        var weighted = compressedInventory
+            ? usable.Select(prize => new WeightedCandidate<Prize>
+            {
+                Candidate = prize,
+                Weight = Math.Max(0, prize.Count - (historyCache.GetValueOrDefault(prize)?.TotalCount ?? 0))
+            }).ToList()
+            : BuildPrizeCandidates(usable, historyCache);
+        if (count > weighted.Count)
+            throw new NoEligibleCandidatesException("The prepared prize pool cannot satisfy this draw.");
+
+        if (lotteryDrawType == LotteryDrawType.Pan)
+            ScalePrizeWeightsForVerification(weighted);
+        var frozen = FreezeCandidates(weighted);
+        if (count > frozen.Count)
+            throw new InvalidOperationException("The prepared prize pool cannot satisfy this draw.");
+        EnsureDrawableWeight(frozen, count);
+        var samplingMode = compressedInventory
+            ? VerificationSamplingMode.WeightedWithoutReplacement
+            : lotteryDrawType == LotteryDrawType.Count
             ? VerificationSamplingMode.InventoryPermutation
             : VerificationSamplingMode.WeightedWithoutReplacement;
+        var algorithmProfile = compressedInventory
+            ? VerificationAlgorithmProfile.LotteryPanNoRepeat
+            : GetLotteryAlgorithmProfile(lotteryDrawType, lotteryDrawMode);
         var auditPayload = CreateAuditPayload("prize", count, frozen, historyCache, new
         {
             samplingAlgorithm = samplingMode == VerificationSamplingMode.InventoryPermutation
                 ? "inventory-partial-permutation"
                 : "weighted-without-replacement",
             inventoryEntriesEqualWeight = samplingMode == VerificationSamplingMode.InventoryPermutation,
+            inventoryCompressed = compressedInventory,
             // Reserved compatibility marker; count-mode draws no longer have an insider fallback.
             internalRulesRequireWeightedFallback = false,
-            algorithmProfile = GetLotteryAlgorithmProfile(lotteryDrawType, lotteryDrawMode).ToString(),
+            algorithmProfile = algorithmProfile.ToString(),
             lotteryMode = lotteryDrawType == LotteryDrawType.Count ? "count" : "pan",
             repeatMode = lotteryDrawType == LotteryDrawType.Pan ? ToAuditName(lotteryDrawMode) : null,
             halfRepeatLimit = lotteryDrawType == LotteryDrawType.Pan && lotteryDrawMode == DrawMode.HalfRepeat
@@ -257,7 +285,7 @@ public partial class DrawEngine
         {
             Kind = VerificationDrawKind.Prize,
             SamplingMode = samplingMode,
-            AlgorithmProfile = GetLotteryAlgorithmProfile(lotteryDrawType, lotteryDrawMode),
+            AlgorithmProfile = algorithmProfile,
             Count = count,
             Candidates = frozen,
             AuditPayload = auditPayload,
@@ -274,7 +302,12 @@ public partial class DrawEngine
     ///     already uses for equal-probability inventory. Only the range leaves the device in the anonymous audit
     ///     payload; there is no roster behind these tickets, so no roster digest is emitted.
     /// </summary>
-    public VerificationDrawInput CreateNumberVerificationInput(int count, int rangeStart, int rangeEnd)
+    public VerificationDrawInput CreateNumberVerificationInput(int count, int rangeStart, int rangeEnd) =>
+        CreateNumberVerificationInput(count, rangeStart, rangeEnd, null);
+
+    /// <summary>Commit only tickets still eligible in this round, validating them against the inclusive range.</summary>
+    public VerificationDrawInput CreateNumberVerificationInput(int count, int rangeStart, int rangeEnd,
+        IReadOnlyCollection<Guid>? eligibleTickets)
     {
         if (!RosterSelection.IsValidRange(rangeStart, rangeEnd))
             throw new InvalidOperationException("The prepared number range cannot satisfy this draw.");
@@ -282,10 +315,16 @@ public partial class DrawEngine
         if (count <= 0 || count > total)
             throw new InvalidOperationException("The prepared number range cannot satisfy this draw.");
 
+        var eligible = eligibleTickets?.ToHashSet();
         List<VerificationCandidate> candidates = new(total);
-        for (var number = rangeStart; number <= rangeEnd; number++)
-            candidates.Add(new VerificationCandidate(
-                NumberTickets.CreateRecordId(rangeStart, rangeEnd, number), 0, 1_000_000, false));
+        for (var offset = 0; offset < total; offset++)
+        {
+            var id = NumberTickets.CreateRecordId(rangeStart, rangeEnd, rangeStart + offset);
+            if (eligible is null || eligible.Contains(id))
+                candidates.Add(new VerificationCandidate(id, 0, 1_000_000, false));
+        }
+        if (count > candidates.Count || (eligibleTickets is not null && candidates.Count != eligibleTickets.Count))
+            throw new InvalidOperationException("The eligible tickets do not match the prepared number range.");
         candidates.Sort((left, right) =>
         {
             var byRecordId = string.CompareOrdinal(left.RecordId.ToString("N"), right.RecordId.ToString("N"));
@@ -423,7 +462,7 @@ public partial class DrawEngine
                 recordId,
                 occurrence,
                 ToWeightMicros(weighted.Weight),
-                false));
+                weighted.IsGuaranteed));
         }
 
         return result;
@@ -455,6 +494,30 @@ public partial class DrawEngine
     // older readers that expect a timestamp keep parsing the audit payload.
     private static DateTime CoarsenLastDrawn(DateTime value) =>
         DateTime.SpecifyKind(value.ToUniversalTime().Date, DateTimeKind.Utc);
+
+    private static void ScalePrizeWeightsForVerification(List<WeightedCandidate<Prize>> candidates)
+    {
+        // Leave ordinary values unchanged. For extreme inputs scale the entire pool together so the
+        // integer total fits and small positive prizes do not disappear when rounded to millionths.
+        var max = candidates.Max(candidate => candidate.Weight);
+        // Keep the sum below half of Int64.MaxValue even after conversion to millionths.
+        var limit = (long.MaxValue / 2_000_000d) / candidates.Count;
+        if (max <= 0 || (max <= limit && candidates.All(c => c.Weight is 0 or >= 1e-6)))
+            return;
+
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var item = candidates[i];
+            if (item.Weight <= 0)
+                continue;
+            candidates[i] = new WeightedCandidate<Prize>
+            {
+                Candidate = item.Candidate,
+                Weight = Math.Max(1e-6, item.Weight / max * limit),
+                IsGuaranteed = item.IsGuaranteed
+            };
+        }
+    }
 
     private static long ToWeightMicros(double weight)
     {

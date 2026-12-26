@@ -55,10 +55,10 @@ public static class NumberTickets
     {
         if (!IsValidRange(rangeStart, rangeEnd))
             yield break;
-        for (var number = rangeStart; number <= rangeEnd; number++)
-            yield return number;
+        for (var offset = 0; offset <= rangeEnd - rangeStart; offset++)
+            yield return rangeStart + offset;
     }
 
     public static bool IsValidRange(int rangeStart, int rangeEnd) =>
-        rangeStart >= 0 && rangeEnd >= rangeStart && rangeEnd - rangeStart + 1 <= MaxSpan;
+        RosterSelection.IsValidRange(rangeStart, rangeEnd);
 }

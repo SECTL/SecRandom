@@ -1,4 +1,5 @@
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.Draw;
@@ -10,6 +11,11 @@ namespace SecRandom.Core.Services.Draw;
 /// </summary>
 public static class DrawCandidateFilter
 {
+    internal static bool HasPositiveWeight(Prize prize) => double.IsFinite(prize.Weight) && prize.Weight > 0;
+
+    internal static bool UsesPrizeWeights(LotterySettingsConfig settings) =>
+        settings.DrawType == LotteryDrawType.Pan && LotteryAlgorithmRegistry.IsBuiltIn(settings.AlgorithmId);
+
     public static bool MatchesScope(Student student, string groupScope, string genderScope)
     {
         return student.IsCandidate
@@ -28,6 +34,7 @@ public static class DrawCandidateFilter
         return students
             .Where(student => MatchesScope(student, groupScope, genderScope))
             .Where(student => additionalFilter is null || additionalFilter(student))
+            .DistinctBy(ProfileRecordIdentity.EnsureRecordId)
             .Where(student => !DrawRepeatPolicy.HasReachedLimit(
                 temporaryCounts.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(student)),
                 repeatThreshold))
@@ -44,6 +51,8 @@ public static class DrawCandidateFilter
         var candidates = prizes.Where(prize => prize.IsCandidate);
         if (additionalFilter is not null)
             candidates = candidates.Where(additionalFilter);
+
+        candidates = candidates.DistinctBy(ProfileRecordIdentity.EnsureRecordId);
 
         if (drawType == LotteryDrawType.Count)
         {

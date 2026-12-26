@@ -1,10 +1,10 @@
+using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Models.Draw;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Profiles;
-using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.Draw;
@@ -15,10 +15,10 @@ internal sealed class LotterySession(
     IDrawTemporaryRecordService temporaryRecordService,
     IDrawCommitService drawCommitService,
     DrawEngine drawEngine,
-    IHistoryGroupCatalog historyGroupCatalog) : ILotterySession
+    IHistoryGroupCatalog historyGroupCatalog,
+    ILogger<LotterySession> logger) : ILotterySession
 {
-    private LotterySettingsConfig Settings =>
-        configHandler.Data.SimpleModeEnabled ? SimpleModeDefaults.LotterySettings : configHandler.Data.LotterySettings;
+    private LotterySettingsConfig Settings => configHandler.Data.EffectiveLotterySettings;
 
     public IReadOnlyList<Prize> GetEligiblePrizes()
     {
@@ -29,29 +29,37 @@ internal sealed class LotterySession(
             prizes,
             counts,
             settings.DrawType,
-            DrawRepeatPolicy.ResolveThreshold(settings.DrawMode, settings.HalfRepeat));
+            DrawRepeatPolicy.ResolveThreshold(DrawModeSelection.ResolveRepeatPolicy(settings), settings.HalfRepeat),
+            DrawCandidateFilter.UsesPrizeWeights(settings) ? DrawCandidateFilter.HasPositiveWeight : null);
     }
 
     public DrawResult<Prize> DrawOnce()
     {
-        var candidates = GetEligiblePrizes();
+        using var drawTrace = DrawExecutionTrace.Begin(logger, "lottery-session");
+        IReadOnlyList<Prize> candidates;
+        using (DrawExecutionTrace.Measure("lottery-session.snapshot"))
+            candidates = GetEligiblePrizes();
         if (candidates.Count == 0)
             return new DrawResult<Prize> { Status = DrawStatus.NoEligibleCandidates };
 
-        var output = drawEngine.DrawPrizeWithTemporaryCounts(
-            1,
-            prize => candidates.Contains(prize),
-            temporaryRecordService.GetPrizeCounts(GetListName()));
+        DrawResult<Prize> output;
+        using (DrawExecutionTrace.Measure("lottery-session.sample"))
+            output = drawEngine.DrawPrizeWithTemporaryCounts(
+                1,
+                prize => candidates.Contains(prize),
+                temporaryRecordService.GetPrizeCounts(GetListName()));
         if (!output.IsSuccess || output.Result.Count == 0)
             return output;
 
-        drawCommitService.CommitLotteryDraw(new LotteryDrawCommit(
-            output.Result,
-            DateTime.Now,
-            1,
-            GetListName(),
-            PrizeDrawMethod: (int)Settings.DrawType,
-            RecordGroup: ResolveRecordGroup()));
+        using (DrawExecutionTrace.Measure("lottery-session.commit"))
+            drawCommitService.CommitLotteryDraw(new LotteryDrawCommit(
+                output.Result,
+                DateTime.Now,
+                1,
+                GetListName(),
+                PrizeDrawMethod: (int)Settings.DrawType,
+                RecordGroup: ResolveRecordGroup()));
+        DrawExecutionTrace.MarkMilestone("draw-commit-completed");
         return output;
     }
 

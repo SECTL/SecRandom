@@ -6,7 +6,6 @@ using SecRandom.Core.Interfaces;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.Draw;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Core.Services.Draw.Exceptions;
 using SecRandom.Shared.Extensions;
 using SecRandom.Shared.Models.Profile;
@@ -41,10 +40,9 @@ public partial class DrawEngine
     }
 
     /// <summary>
-    ///     抽取设置来源：简洁模式下隐藏的抽取设置页不再生效，改读默认配置；默认模型只读，绝不写回配置文件。
+    ///     抽取、预览及验证必须读取同一份名单规则；未指定名单时沿用通道设置与简洁模式默认值。
     /// </summary>
-    private MainConfigModel ConfigData =>
-        _configHandler.Data.SimpleModeEnabled ? SimpleModeDefaults.Model : _configHandler.Data;
+    private MainConfigModel ConfigData => _configHandler.Data.EffectiveDrawConfig;
     private StudentHistory StudentHistory => _profileService.CurrentStudentHistory ?? new StudentHistory();
     private PrizeHistory PrizeHistory => _profileService.CurrentPrizeHistory ?? new PrizeHistory();
     private StudentList StudentList => _profileService.CurrentStudentList ?? new StudentList();
@@ -237,7 +235,7 @@ public partial class DrawEngine
         return DrawWeightedCandidates(prepared.WeightedCandidates, count);
     }
 
-    private int GetStudentRepeatThreshold(DrawSettingsType drawSettingsType)
+    private int GetStudentRepeatThreshold(DrawSettingsType drawSettingsType, DrawMode? drawModeOverride = null)
     {
         var (drawMode, halfRepeat) = drawSettingsType switch
         {
@@ -246,19 +244,14 @@ public partial class DrawEngine
             _ => (ConfigData.RollCallSettings.DrawMode, ConfigData.RollCallSettings.HalfRepeat)
         };
 
-        return DrawRepeatPolicy.ResolveThreshold(drawMode, halfRepeat);
+        return DrawRepeatPolicy.ResolveThreshold(drawModeOverride ?? drawMode, halfRepeat);
     }
 
     private DrawType GetStudentDrawType(DrawSettingsType drawSettingsType)
     {
-        if (drawSettingsType == DrawSettingsType.RollCall)
-            return string.Equals(ConfigData.RollCallSettings.AlgorithmId, "builtin.random", StringComparison.OrdinalIgnoreCase)
-                ? DrawType.Random
-                : DrawType.Fair;
-        if (drawSettingsType == DrawSettingsType.QuickDraw)
-            return string.Equals(ConfigData.QuickDrawSettings.AlgorithmId, "builtin.random", StringComparison.OrdinalIgnoreCase)
-                ? DrawType.Random
-                : DrawType.Fair;
+        var id = GetStudentAlgorithmId(drawSettingsType);
+        if (!string.IsNullOrWhiteSpace(id))
+            return string.Equals(id, "builtin.random", StringComparison.OrdinalIgnoreCase) ? DrawType.Random : DrawType.Fair;
 
         return drawSettingsType switch
         {
@@ -282,8 +275,9 @@ public partial class DrawEngine
         string courseName,
         int batchSize)
     {
-        var algorithm = _rollCallAlgorithms.Resolve(executionPolicy.AlgorithmId ??
-            (executionPolicy.DrawType == DrawType.Fair ? "builtin.fair" : "builtin.random"));
+        var algorithm = _rollCallAlgorithms.Resolve(string.IsNullOrWhiteSpace(executionPolicy.AlgorithmId)
+            ? executionPolicy.DrawType == DrawType.Fair ? "builtin.fair" : "builtin.random"
+            : executionPolicy.AlgorithmId);
         var fairSettings = executionPolicy.FairDrawSettings with
         {
             BatchSize = Math.Max(1, batchSize),
@@ -300,6 +294,8 @@ public partial class DrawEngine
 
     public DrawResult<Prize> DrawPrize(int count, Func<Prize, bool> filter, string? historyGroup = null)
     {
+        if (count <= 0)
+            return new DrawResult<Prize> { Status = DrawStatus.Failure };
         var historyCache = BuildPrizeHistoryCache(PrizeList.Prizes, historyGroup: historyGroup);
         _logger.LogInformation("开始奖品抽取：请求数量={Count}，抽取模式={DrawMode}，抽取类型={DrawType}.",
             count, ConfigData.LotterySettings.DrawMode, ConfigData.LotterySettings.DrawType);
@@ -334,6 +330,8 @@ public partial class DrawEngine
         IReadOnlyDictionary<string, int> temporaryCounts,
         string? historyGroup = null)
     {
+        if (count <= 0)
+            return new DrawResult<Prize> { Status = DrawStatus.Failure };
         // Temporary records are deliberately scope-independent: a repeat limit must not reset just because
         // the caller narrowed the persistent-history scope, so historyGroup does not enter this cache.
         var historyCache = BuildPrizeTemporaryHistoryCache(PrizeList.Prizes, temporaryCounts);
@@ -386,11 +384,16 @@ public partial class DrawEngine
         List<Prize> prizes,
         IReadOnlyDictionary<Prize, History> historyCache)
     {
-        var fallback = ConfigData.LotterySettings.DrawType == LotteryDrawType.Count
+        var settings = ConfigData.LotterySettings;
+        var fallback = settings.DrawType == LotteryDrawType.Count
             ? "builtin.inventory"
             : "builtin.weighted";
-        return _lotteryAlgorithms.Resolve(ConfigData.LotterySettings.AlgorithmId ?? fallback)
-            .BuildCandidates(prizes, historyCache).ToList();
+        // Legacy configs can contain only DrawType, leaving the constructor's inventory ID in place.
+        var algorithm = _lotteryAlgorithms.Resolve(LotteryAlgorithmRegistry.IsBuiltIn(settings.AlgorithmId)
+            ? fallback : settings.AlgorithmId);
+        if (algorithm is InventoryLotteryAlgorithm && settings.DrawType == LotteryDrawType.Pan)
+            algorithm = _lotteryAlgorithms.Resolve(fallback);
+        return algorithm.BuildCandidates(prizes, historyCache).ToList();
     }
 
     private DrawResult<Prize> DrawPrizeCandidates(IReadOnlyList<WeightedCandidate<Prize>> candidates, int count)

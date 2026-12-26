@@ -26,29 +26,21 @@ public class WeightedDrawEngine<TCandidate>
         if (request.Candidates.Any(c => c.Weight < 0 || double.IsNaN(c.Weight) || double.IsInfinity(c.Weight)))
             return new DrawResult<TCandidate> { Status = DrawStatus.InvalidWeight };
 
-        if (request.Count > request.Candidates.Count(c => c.Weight > 0))
+        if (request.Count > request.Candidates.Count(c => c.IsGuaranteed || c.Weight > 0))
             return new DrawResult<TCandidate> { Status = DrawStatus.NoEligibleCandidates };
 
-        var totalW = request.Candidates.Sum(c => c.Weight);
-        if (totalW <= 0)
-            return new DrawResult<TCandidate> { Status = DrawStatus.NoEligibleCandidates };
-
-        var candidates = request.Candidates.ToList();
-        List<TCandidate> res = [];
-        for (var i = 1; i <= request.Count; i++)
+        // Match the verification kernel. Only the places left after the first pass are sampled by weight.
+        var guaranteed = request.Candidates.Where(c => c.IsGuaranteed).ToList();
+        var onlyGuaranteed = guaranteed.Count >= request.Count;
+        List<TCandidate> res = onlyGuaranteed ? [] : guaranteed.Select(c => c.Candidate).ToList();
+        var candidates = onlyGuaranteed ? guaranteed : request.Candidates.Where(c => !c.IsGuaranteed && c.Weight > 0).ToList();
+        var weights = candidates.Select(c => onlyGuaranteed ? 1.0 : c.Weight).ToList();
+        for (var i = res.Count; i < request.Count; i++)
         {
-            var r = _random.NextDouble() * totalW;
-            for (var j = 0; j < candidates.Count; j++)
-            {
-                r -= candidates[j].Weight;
-                if (r < 0)
-                {
-                    res.Add(candidates[j].Candidate);
-                    totalW -= candidates[j].Weight;
-                    candidates.RemoveAt(j);
-                    break;
-                }
-            }
+            var index = WeightedSampling.SelectPositiveIndex(weights, _random);
+            res.Add(candidates[index].Candidate);
+            candidates.RemoveAt(index);
+            weights.RemoveAt(index);
         }
 
         return new DrawResult<TCandidate>
@@ -56,5 +48,31 @@ public class WeightedDrawEngine<TCandidate>
             Status = DrawStatus.Success,
             Result = res
         };
+    }
+}
+
+internal static class WeightedSampling
+{
+    // Both callers supply only finite, positive weights. Recompute after each removal so a large
+    // winner cannot cancel the entire remaining sum through floating-point subtraction.
+    internal static int SelectPositiveIndex(List<double> weights, IRandomSource random)
+    {
+        var total = weights.Sum();
+        var scale = 1d;
+        if (!double.IsFinite(total))
+        {
+            scale = weights.Max();
+            total = weights.Sum(weight => weight / scale);
+        }
+
+        var target = random.NextDouble() * total;
+        for (var i = 0; i < weights.Count - 1; i++)
+        {
+            target -= weights[i] / scale;
+            if (target < 0)
+                return i;
+        }
+        // Rounding to the upper boundary still consumes exactly one positive ticket.
+        return weights.Count - 1;
     }
 }
