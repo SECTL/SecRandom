@@ -10,20 +10,22 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.AttachedSettings;
+using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
 using SecRandom.Shared.DataRoot;
 using SecRandom.Shared.Extensions;
 using SecRandom.Shared.Interfaces;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Views.SettingsPages.ListManagement;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
 /// <summary>
-/// Right-side drawer that batch-matches avatars for a selected member list or the
-/// current prize pool from the first-level images of a picked directory. Each row can
+/// Right-side drawer that batch-matches avatars for the selected list from the
+/// first-level images of a picked directory. Each row can
 /// re-pick an external image file with its own button. Non-local files (Android SAF) are
 /// copied into the managed images folder on confirm so the record keeps its avatar.
-/// Confirm applies only the active tab's rows (the selected roster or the prize pool).
 /// </summary>
 public partial class BatchAvatarDrawer : UserControl
 {
@@ -33,49 +35,26 @@ public partial class BatchAvatarDrawer : UserControl
         ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp"
     };
 
-    private readonly IProfileService _profileService = IAppHost.GetService<IProfileService>();
     private readonly IProfileCatalogManager _catalogManager = IAppHost.GetService<IProfileCatalogManager>();
 
     private IReadOnlyList<BatchAvatarFileEntry> _availableFiles = [];
-    private IReadOnlyList<string> _rosterNames = [];
-    private IReadOnlyList<string> _prizePoolNames = [];
     private StudentList? _studentListSnapshot;
     private PrizeList? _prizeListSnapshot;
     private readonly ObservableCollection<BatchAvatarRow> _studentRows = [];
     private readonly ObservableCollection<BatchAvatarRow> _prizeRows = [];
+    internal event Action? ImagesSaved;
 
     public BatchAvatarDrawer()
     {
         DataContext = this;
         InitializeComponent();
 
-        _rosterNames = _catalogManager.GetStudentListNames().ToArray();
-        RosterComboBox.ItemsSource = _rosterNames;
-        SelectDefaultRoster();
-
-        _prizePoolNames = _catalogManager.GetPrizeListNames().ToArray();
-        PrizeComboBox.ItemsSource = _prizePoolNames;
-        SelectDefaultPrizePool();
+        var choices = RosterChoice.Load(_catalogManager, true);
+        var key = RosterSelection.ResolveDefault(IAppHost.GetService<MainConfigHandler>().Data, choices.Select(item => item.Key));
+        RosterComboBox.ItemsSource = choices;
+        RosterComboBox.SelectedItem = choices.FirstOrDefault(item => item.Key == key) ?? choices.FirstOrDefault();
 
         UpdateGridAndSummary();
-    }
-
-    private void SelectDefaultRoster()
-    {
-        var currentName = _profileService.CurrentStudentList?.Name;
-        if (!string.IsNullOrWhiteSpace(currentName) && _rosterNames.Contains(currentName))
-            RosterComboBox.SelectedItem = currentName;
-        else if (_rosterNames.Count > 0)
-            RosterComboBox.SelectedIndex = 0;
-    }
-
-    private void SelectDefaultPrizePool()
-    {
-        var currentName = _profileService.CurrentPrizeList?.Name;
-        if (!string.IsNullOrWhiteSpace(currentName) && _prizePoolNames.Contains(currentName))
-            PrizeComboBox.SelectedItem = currentName;
-        else if (_prizePoolNames.Count > 0)
-            PrizeComboBox.SelectedIndex = 0;
     }
 
     private async void ChooseDirectoryButton_OnClick(object? sender, RoutedEventArgs e)
@@ -146,20 +125,13 @@ public partial class BatchAvatarDrawer : UserControl
 
     private void RosterComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (RosterComboBox.SelectedItem is not string rosterName)
+        if (RosterComboBox.SelectedItem is not RosterChoice choice)
             return;
 
-        _studentListSnapshot = _catalogManager.LoadStudentList(rosterName);
+        var key = choice.Key;
+        _studentListSnapshot = key.IsPrize ? null : _catalogManager.LoadStudentList(key.Name);
+        _prizeListSnapshot = key.IsPrize ? _catalogManager.LoadPrizeList(key.Name) : null;
         BuildStudentRows();
-        UpdateGridAndSummary();
-    }
-
-    private void PrizeComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (PrizeComboBox.SelectedItem is not string prizePoolName)
-            return;
-
-        _prizeListSnapshot = _catalogManager.LoadPrizeList(prizePoolName);
         BuildPrizeRows();
         UpdateGridAndSummary();
     }
@@ -203,7 +175,6 @@ public partial class BatchAvatarDrawer : UserControl
             _prizeRows.Add(row);
         }
 
-        PrizeTabItem.IsEnabled = _prizeListSnapshot.Prizes.Count > 0;
     }
 
     private string? FindMatch(string recordId, string recordName)
@@ -229,28 +200,17 @@ public partial class BatchAvatarDrawer : UserControl
         return string.Join(" ", parts).Trim();
     }
 
-    private bool IsRosterTab => AvatarTabStrip.SelectedIndex == 0;
+    private ObservableCollection<BatchAvatarRow> CurrentRows => _prizeListSnapshot is null ? _studentRows : _prizeRows;
 
     private void UpdateGridAndSummary()
     {
-        var rows = IsRosterTab ? _studentRows : _prizeRows;
+        var rows = CurrentRows;
         RowsGrid.ItemsSource = rows;
 
         var matchedCount = rows.Count(row => row.IsSet);
         MatchSummaryTextBlock.Text = matchedCount == 0
             ? string.Empty
             : string.Format(Langs.SettingsPages.Picking.Resources.C_BatchAvatarMatchSummary, matchedCount);
-    }
-
-    private void AvatarTabStrip_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (RowsGrid is null)
-            return;
-
-        var isRosterTab = IsRosterTab;
-        RosterSelector.IsVisible = isRosterTab;
-        PrizeSelector.IsVisible = !isRosterTab;
-        UpdateGridAndSummary();
     }
 
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e)
@@ -260,8 +220,9 @@ public partial class BatchAvatarDrawer : UserControl
 
     private async void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        var rows = IsRosterTab ? _studentRows : _prizeRows;
-        var selectedRows = rows.Where(row => row.IsSet).ToArray();
+        var studentList = _studentListSnapshot;
+        var prizeList = _prizeListSnapshot;
+        var selectedRows = CurrentRows.Where(row => row.IsSet).ToArray();
         if (selectedRows.Length == 0)
         {
             SettingsView.Current?.CloseDrawer();
@@ -293,18 +254,16 @@ public partial class BatchAvatarDrawer : UserControl
             applied++;
         }
 
-        if (IsRosterTab)
-        {
-            if (_studentListSnapshot is not null)
-                _catalogManager.SaveStudentList(_studentListSnapshot);
-        }
-        else if (_prizeListSnapshot is not null)
-        {
-            _catalogManager.SavePrizeList(_prizeListSnapshot);
-        }
+        if (studentList is not null)
+            _catalogManager.SaveStudentList(studentList);
+        else if (prizeList is not null)
+            _catalogManager.SavePrizeList(prizeList);
 
         if (applied > 0)
+        {
+            ImagesSaved?.Invoke();
             this.ShowSuccessToast(string.Format(Langs.SettingsPages.Picking.Resources.M_BatchAvatarApplied, applied));
+        }
 
         SettingsView.Current?.CloseDrawer();
     }

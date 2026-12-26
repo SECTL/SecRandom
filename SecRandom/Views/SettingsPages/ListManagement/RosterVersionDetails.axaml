@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterVersionDetails"
+             x:DataType="local:RosterVersionDiff">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.added">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style Selector="TextBlock.removed">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+        <StackPanel Spacing="6" Margin="0,0,0,8" IsVisible="{Binding ShowSummary}">
+            <TextBlock Text="{Binding Description}" IsVisible="{Binding IsPreview}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Impact}" IsVisible="{Binding IsPreview}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="13" />
+        </StackPanel>
+        <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                IsVisible="{Binding HasChanges}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                <ItemsControl ItemsSource="{Binding Changes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:RosterVersionDetailRow">
+                            <Grid ColumnSpacing="8" Margin="0,8,4,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Padding="6,2" CornerRadius="4" VerticalAlignment="Top"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <TextBlock Text="{Binding Action}" FontSize="12" HorizontalAlignment="Center"
+                                               Classes.added="{Binding IsAdded}" Classes.removed="{Binding IsRemoved}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="3">
+                                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <SelectableTextBlock Text="{Binding Fields}" IsVisible="{Binding HasFields}" TextWrapping="Wrap"
+                                                         FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

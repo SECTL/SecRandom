@@ -46,5 +46,8 @@
         <Style Selector="^.in-listbox">
             <Setter Property="Margin" Value="-8 -8 0 -8" />
         </Style>
+        <Style Selector="^.roster /template/ Viewbox">
+            <Setter Property="MaxWidth" Value="18" />
+        </Style>
     </Style>
 </Styles>

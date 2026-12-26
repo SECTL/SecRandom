@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.ListManagement.RollCallList"
+             xmlns:lp="clr-namespace:SecRandom.Langs.SettingsPages.Picking"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterRuleEditor"
+             x:DataType="local:RosterRuleEditor">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="440">
+        <StackPanel Spacing="12" MaxWidth="380" MinWidth="240" Margin="0,0,8,2">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static lp:Resources.S_Orchestration_Name}" />
+                <TextBox x:Name="ListNameBox" PlaceholderText="{x:Static lr:Resources.M_ListNamePlaceholder}"
+                         AutomationProperties.Name="{x:Static lp:Resources.S_Orchestration_Name}" />
+                <TextBlock x:Name="NameError" IsVisible="False" TextWrapping="Wrap"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+            </StackPanel>
+            <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                <StackPanel Spacing="10">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Static lp:Resources.S_DrawType}" />
+                        <ListBox x:Name="AlgorithmPicker" SelectionMode="AlwaysSelected"
+                                 Background="Transparent" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="{x:Static lp:Resources.S_DrawType}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="MinHeight" Value="36" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="Padding" Value="8,5" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="CornerRadius" Value="5" />
+                                    <Setter Property="BorderThickness" Value="1" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextAlignment="Center" TextWrapping="Wrap"
+                                               MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="MethodHint" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel x:Name="FairRow" Spacing="4">
+                        <TextBlock Text="{x:Static lp:Resources.S_FairDrawMode}" />
+                        <ComboBox x:Name="FairPicker" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{x:Static lp:Resources.S_FairDrawMode}">
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_FairDrawModeUniform}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_FairDrawModeRandom}" />
+                        </ComboBox>
+                        <TextBlock Text="{x:Static lp:Resources.S_FairDrawMode_D}" FontSize="12"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel x:Name="RepeatRow" Spacing="4">
+                        <TextBlock Text="{Binding RepeatLabel}" />
+                        <ComboBox x:Name="RepeatPicker" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding RepeatLabel}">
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_Repeat}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_NoRepeat}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_HalfRepeat}" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel x:Name="ThresholdRow" Spacing="4">
+                        <TextBlock Text="{x:Static lp:Resources.S_HalfRepeat}" />
+                        <NumericUpDown x:Name="ThresholdBox" Minimum="2" Maximum="100" FormatString="0"
+                                       AutomationProperties.Name="{x:Static lp:Resources.S_HalfRepeat}" />
+                        <TextBlock Text="{x:Static lp:Resources.S_HalfRepeat_D}" FontSize="12"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Static lp:Resources.S_ClearRecord}" />
+                        <ComboBox x:Name="ResetPicker" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{x:Static lp:Resources.S_ClearRecord}">
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_Restarted}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.O_Cleared}" />
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

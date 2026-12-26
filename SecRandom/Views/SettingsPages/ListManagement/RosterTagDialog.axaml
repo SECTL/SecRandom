@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterTagDialog"
+             x:DataType="local:RosterTagDialog">
+    <ScrollViewer MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="8" MinWidth="240" MaxWidth="390" Margin="0,0,8,2">
+            <TextBlock x:Name="EntryName" FontWeight="SemiBold" TextWrapping="Wrap" IsVisible="False" />
+            <ComboBox x:Name="Operation" HorizontalAlignment="Stretch" SelectedIndex="0">
+                <ComboBoxItem Content="{x:Static local:RosterTagEditor.AddLabel}" />
+                <ComboBoxItem Content="{x:Static local:RosterTagDialog.RemoveLabel}" />
+            </ComboBox>
+            <local:RosterTagEditor x:Name="Editor" />
+            <StackPanel x:Name="Targets" Spacing="6">
+                <TextBox x:Name="SearchBox" TextChanged="SearchBox_OnTextChanged">
+                    <TextBox.InnerRightContent>
+                        <sr:FluentIcon Glyph="{sr:Fi SearchFilled}" Margin="8,0,10,0" IsHitTestVisible="False" />
+                    </TextBox.InnerRightContent>
+                </TextBox>
+                <WrapPanel>
+                    <Button x:Name="SelectMatches" Content="{x:Static local:RosterTagDialog.SelectLabel}"
+                            Margin="0,0,6,0" Click="SelectMatches_OnClick" />
+                    <Button x:Name="ClearSelection" Content="{x:Static local:RosterTagDialog.ClearLabel}"
+                            Click="ClearSelection_OnClick" />
+                </WrapPanel>
+                <TextBlock x:Name="SelectionCount" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="NoMatches" Text="{x:Static local:RosterTagDialog.NoMatchesLabel}" Margin="0,8" />
+                <ScrollViewer x:Name="RowsScroll" MaxHeight="208" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="Entries">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:RosterTagRow">
+                                <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch" Padding="8,4,12,4">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Tags}" ToolTip.Tip="{Binding Tags}" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding Tags, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

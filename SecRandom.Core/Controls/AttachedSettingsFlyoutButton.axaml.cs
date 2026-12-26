@@ -21,6 +21,12 @@ public partial class AttachedSettingsFlyoutButton : Button
     public AttachedSettingsFlyoutButton()
     {
         InitializeComponent();
+        // 专属音乐等编辑器会读取其他名单，表格生成或复用行时只绑定目标。
+        if (Flyout is Flyout flyout)
+        {
+            flyout.Opening += (_, _) => LoadEditors();
+            flyout.Closed += (_, _) => ClearEditors();
+        }
     }
 
     public IAttachableSettingsObject? TargetObject
@@ -39,22 +45,29 @@ public partial class AttachedSettingsFlyoutButton : Button
     {
         base.OnPropertyChanged(e);
 
-        if (e.Property == TargetObjectProperty || e.Property == ControlInfosProperty)
-            UpdateAttachedSettingsContent();
+        if ((e.Property == TargetObjectProperty || e.Property == ControlInfosProperty) && Flyout?.IsOpen == true)
+            Flyout.Hide();
     }
 
-    private void UpdateAttachedSettingsContent()
+    private void LoadEditors()
     {
+        ClearEditors();
         if (TargetObject == null || ControlInfos == null)
-        {
-            AttachedSettingsItemsControl.ItemsSource = null;
             return;
-        }
 
         AttachedSettingsItemsControl.ItemsSource = ControlInfos
             .OfType<AttachedSettingsControlInfo>()
             .Select(CreatePresenter)
             .ToList();
+    }
+
+    private void ClearEditors()
+    {
+        if (AttachedSettingsItemsControl.ItemsSource is IEnumerable<AttachedSettingsControlPresenter> presenters)
+            foreach (var presenter in presenters)
+                presenter.DetachSettings();
+
+        AttachedSettingsItemsControl.ItemsSource = null;
     }
 
     private AttachedSettingsControlPresenter CreatePresenter(AttachedSettingsControlInfo info)

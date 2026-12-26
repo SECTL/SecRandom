@@ -8,22 +8,30 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.Logging;
+using SecRandom.Services.Security;
+using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Core.Services.Draw;
+using SecRandom.Core.Services.Stats;
+using SecRandom.Core.Enums;
 using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Views.SettingsPages;
+using ProfileHistory = SecRandom.Shared.Models.Profile.History;
 using LR = SecRandom.Langs.SettingsPages.ListManagement.LotteryList.Resources;
 
 namespace SecRandom.Views.SettingsPages.ListManagement;
 
-[PageInfo("settings.listManagement.lotteryList", FluentIcons.LotteryFilled, "settings.listManagement")]
+[PageInfo("settings.listManagement.lotteryList", FluentIcons.LotteryFilled, "settings.listManagement", isHide: true)]
 public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChanged
 {
     private string _selectedPrizeListName = string.Empty;
@@ -32,15 +40,43 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         IAppHost.GetService<ILogger<LotteryListSettingsPage>>();
     private readonly IProfileCatalogManager _catalogManager =
         IAppHost.GetService<IProfileCatalogManager>();
+    private readonly IHistoryQueryService _historyQueryService =
+        IAppHost.GetService<IHistoryQueryService>();
+    private readonly IRosterEligibilityGuard _eligibilityGuard =
+        IAppHost.GetService<IRosterEligibilityGuard>();
 
     public bool IsDesktop => App.IsDesktop;
     public string ExportListLabel => RosterTransferText.Get("C_Export");
 
-    public LotteryListSettingsPage()
+    public string VersionsLabel => RosterTransferText.Get("C_RosterVersions");
+
+    public LotteryListSettingsPage() : this(embedded: false) { }
+
+    // 旧路由仍可直接打开；统一名单页只复用表格和条目操作，选择与保存由外层管理。
+    internal LotteryListSettingsPage(bool embedded)
     {
         DataContext = this;
         InitializeComponent();
-        RefreshPrizeLists();
+        if (!embedded)
+        {
+            RefreshPrizeLists();
+            return;
+        }
+
+        Unloaded -= OnUnloaded;
+        StandaloneToolbar.IsVisible = false;
+        TableLayout.RowSpacing = 0;
+        TableLayout.Classes.Remove("page-container");
+        TableLayout.Classes.Remove("animated-intro");
+    }
+
+    internal void SetEmbeddedList(string name)
+    {
+        SelectedPrizeListName = name;
+        SelectedPrizeList = name.Length == 0 ? null : _catalogManager.LoadPrizeList(name);
+        OnPropertyChanged(nameof(SelectedPrizeList));
+        OnPropertyChanged(nameof(HasAnyList));
+        OnPropertyChanged(nameof(HasSelectedList));
     }
 
     public ObservableCollection<string> PrizeListNames { get; } = [];
@@ -62,7 +98,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
     public PrizeList? SelectedPrizeList { get; private set; }
 
     /// <summary>没有奖品池是合法状态：界面据此显示"还没有名单"而不是一张空表。</summary>
-    public bool HasAnyList => PrizeListNames.Count > 0;
+    public bool HasAnyList => PrizeListNames.Count > 0 || SelectedPrizeList != null;
 
     public bool HasSelectedList => SelectedPrizeList != null;
 
@@ -111,11 +147,9 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         OnPropertyChanged(nameof(HasSelectedList));
     }
 
-    private void SaveSelectedPrizeList()
+    internal bool SaveSelectedPrizeList()
     {
-        if (SelectedPrizeList != null)
-            _catalogManager.SavePrizeList(SelectedPrizeList);
-        _catalogManager.SetDefaultPrizePool(SelectedPrizeListName);
+        return SelectedPrizeList == null || _catalogManager.SavePrizeList(SelectedPrizeList);
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
@@ -138,6 +172,95 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         RefreshPrizeLists();
     }
 
+    /// <summary>
+    ///     奖品池里的「启用」勾选：先按历史记录体检（剩余数量 / 重复上限），通过才写回
+    ///     <see cref="Prize.Exists" />；取消时把勾还原，模型不会被误改。
+    /// </summary>
+    private async void ExistsCheckBox_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox box || box.DataContext is not Prize prize || SelectedPrizeList == null)
+            return;
+
+        var enable = box.IsChecked == true;
+        if (prize.Exists == enable)
+            return;
+
+        if (!await ConfirmRosterChangeAsync(prize, enable ? RosterChangeKind.Enable : RosterChangeKind.Disable))
+        {
+            box.IsChecked = prize.Exists;
+            return;
+        }
+
+        prize.Exists = enable;
+        SaveSelectedPrizeList();
+        OnPropertyChanged(nameof(SelectedPrizeList));
+    }
+
+    private async Task<bool> ConfirmRosterChangeAsync(Prize prize, RosterChangeKind change)
+    {
+        if (SelectedPrizeList == null)
+            return true;
+
+        var assessment = _eligibilityGuard.AssessPrizes(SelectedPrizeListName, SelectedPrizeList, change, prize);
+
+        switch (assessment.Status)
+        {
+            case EligibilityStatus.Allow:
+                return true;
+
+            case EligibilityStatus.Block:
+                this.ShowWarningToast(LR.M_PrizeEligibilityNoCandidate);
+                return false;
+
+            default:
+                var result = await new FAContentDialog
+                {
+                    Title = LR.M_PrizeEligibilityTitle,
+                    Content = BuildPrizeEligibilityContent(assessment, prize),
+                    PrimaryButtonText = LR.C_PrizeEligibilityContinue,
+                    CloseButtonText = LR.C_Cancel,
+                    DefaultButton = FAContentDialogButton.Close
+                }.ShowAsync(TopLevel.GetTopLevel(this));
+                return result == FAContentDialogResult.Primary;
+        }
+    }
+
+    private static string BuildPrizeEligibilityContent(RosterEligibilityResult assessment, Prize prize)
+    {
+        var lines = new List<string>();
+        var name = string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name;
+        if (assessment.TargetHistoryCount > 0)
+            lines.Add(string.Format(LR.M_PrizeEligibilityTargetCount, name, assessment.TargetHistoryCount));
+
+        if (assessment.HasBlockedMembers)
+        {
+            var names = string.Join("、", assessment.BlockedNames);
+            lines.Add(assessment.Reason == EligibilityReason.PrizeExhausted
+                ? string.Format(LR.M_PrizeEligibilityExhausted, names)
+                : string.Format(LR.M_PrizeEligibilityRepeat, assessment.Threshold, names));
+        }
+
+        if (!assessment.ListIsActive)
+            lines.Add(LR.M_PrizeEligibilityInactive);
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private async void EditTagsButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { CommandParameter: Prize entry }) await EditTagsAsync(entry);
+    }
+
+    private async void BatchTagsButton_OnClick(object? sender, RoutedEventArgs e) => await EditTagsAsync();
+
+    internal Task EditTagsAsync(Prize? entry = null)
+    {
+        var list = SelectedPrizeList;
+        if (list == null) return Task.CompletedTask;
+        return RosterTagDialog.ShowAsync(this, list.Prizes.Select(item => new RosterTagRow(item)).ToArray(),
+            entry, () => ReferenceEquals(list, SelectedPrizeList), SaveSelectedPrizeList, _logger);
+    }
+
     private async void EditPrizeButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { CommandParameter: Prize prize } || SelectedPrizeList == null)
@@ -150,12 +273,15 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         var name = AddInputField(form, LR.C_Name, prize.Name);
         var weight = AddInputField(form, LR.C_Weight, prize.Weight.ToString(System.Globalization.CultureInfo.CurrentCulture));
         var count = AddInputField(form, LR.C_Count, prize.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
-        var tags = AddInputField(form, LR.C_Tags, prize.Tags);
+        var tags = RosterTagEditor.AppendTo(form, SelectedPrizeList.Prizes.Select(item => item.Tags), prize.Tags);
 
         var result = await new FAContentDialog
         {
             Title = LR.C_Edit,
-            Content = form,
+            Content = new ScrollViewer
+            {
+                MaxHeight = 420, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = form
+            },
             PrimaryButtonText = LR.M_ListNameDialogPrimary_Rename,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Primary
@@ -178,12 +304,17 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
             return;
         }
 
-        prize.Exists = exists.IsChecked == true;
+        var nextExists = exists.IsChecked == true;
+        if (nextExists != prize.Exists && !await ConfirmRosterChangeAsync(prize,
+                nextExists ? RosterChangeKind.Enable : RosterChangeKind.Disable))
+            return;
+
+        prize.Exists = nextExists;
         prize.Id = prizeId;
         prize.Name = prizeName;
         prize.Weight = prizeWeight;
         prize.Count = prizeCount;
-        prize.Tags = tags.Text?.Trim() ?? string.Empty;
+        prize.Tags = tags.Value;
         SaveSelectedPrizeList();
         OnPropertyChanged(nameof(SelectedPrizeList));
     }
@@ -200,6 +331,10 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         var choice = await SequenceNumberRemovalPrompt.ShowAsync(this, removal, displayName,
             SelectedPrizeListName, prizes.Select(item => item.Name).ToList(), CreateRemovalText());
         if (choice == SequenceNumberRemovalChoice.Cancel)
+            return;
+
+        // 删除会改变奖品池的可用数量，先按历史记录体检再落盘。
+        if (!await ConfirmRosterChangeAsync(prize, RosterChangeKind.Remove))
             return;
 
         var shiftedCount = 0;
@@ -242,10 +377,11 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
             return;
 
         SaveSelectedPrizeList();
-        _catalogManager.CreatePrizeList(listName);
+        if (!_catalogManager.CreatePrizeList(listName)) return;
         RefreshPrizeLists(listName);
         _logger.LogInformation("已创建奖品池：奖品池={ListName}。", listName);
         this.ShowSuccessToast(string.Format(LR.M_AddListSuccess, listName));
+        IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.created");
     }
 
     private async void DeleteListButton_OnClick(object? sender, RoutedEventArgs e)
@@ -257,9 +393,11 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         }
 
         var deleteName = SelectedPrizeListName;
-        if (!await ConfirmDeleteAsync(deleteName))
+        if (!await ConfirmDeleteAsync(deleteName, SelectedPrizeList.Prizes.Count))
             return;
 
+        if (!await IAppHost.GetService<ISecurityService>().AuthorizeAsync(
+                [SecurityOperation.ClearHistory, SecurityOperation.ClearOverview], () => System.Threading.Tasks.Task.CompletedTask)) return;
         SelectedPrizeList = null;
         _catalogManager.DeletePrizeList(deleteName, deleteHistory: true);
 
@@ -298,7 +436,9 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         this.ShowSuccessToast(string.Format(LR.M_RenameListSuccess, newName));
     }
 
-    private void ImportButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ImportButton_OnClick(object? sender, RoutedEventArgs e) => ImportItems();
+
+    internal void ImportItems()
     {
         if (SelectedPrizeList == null)
         {
@@ -311,7 +451,9 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         _logger.LogInformation("打开奖品池导入面板：目标奖品池={ListName}。", SelectedPrizeListName);
     }
 
-    private void ExportButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ExportButton_OnClick(object? sender, RoutedEventArgs e) => ExportItems();
+
+    internal void ExportItems()
     {
         if (SelectedPrizeList is null)
         {
@@ -325,7 +467,16 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
             SelectedPrizeList.Prizes.Count);
     }
 
-    private async void AddPrizeButton_OnClick(object? sender, RoutedEventArgs e)
+    private void VersionsButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (!HasSelectedList) return;
+        var name = SelectedPrizeListName;
+        SettingsView.Current?.OpenDrawer(new RosterVersionDrawer(name, ProfileRosterKind.Lottery, () => SetEmbeddedList(name)));
+    }
+
+    private async void AddPrizeButton_OnClick(object? sender, RoutedEventArgs e) => await AddItemAsync();
+
+    internal async Task AddItemAsync()
     {
         if (SelectedPrizeList == null)
         {
@@ -410,12 +561,16 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         var name = AddInputField(form, LR.C_Name, previous?.Name ?? string.Empty);
         var weight = AddInputField(form, LR.C_Weight, previous?.Weight ?? "1");
         var count = AddInputField(form, LR.C_Count, previous?.Count ?? "1");
-        var tags = AddInputField(form, LR.C_Tags, previous?.Tags ?? string.Empty);
+        var tags = RosterTagEditor.AppendTo(form, SelectedPrizeList?.Prizes.Select(item => item.Tags) ?? [],
+            previous?.Tags);
 
         var dialog = new FAContentDialog
         {
             Title = LR.M_AddPrizeTitle,
-            Content = form,
+            Content = new ScrollViewer
+            {
+                MaxHeight = 420, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = form
+            },
             PrimaryButtonText = LR.C_AddPrize,
             CloseButtonText = LR.C_Cancel,
             IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(previous?.Id) ||
@@ -440,7 +595,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
             name.Text?.Trim() ?? string.Empty,
             weight.Text?.Trim() ?? string.Empty,
             count.Text?.Trim() ?? string.Empty,
-            tags.Text?.Trim() ?? string.Empty);
+            tags.Value);
     }
 
     private async Task CommitNewPrizeAsync(PrizeDraft draft, string id, double weight, int count, int? insertIndex,
@@ -463,11 +618,20 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         else
             SelectedPrizeList.Prizes.Add(prize);
 
-        SaveSelectedPrizeList();
+        if (!SaveSelectedPrizeList()) return;
         OnPropertyChanged(nameof(SelectedPrizeList));
         _logger.LogInformation("已向奖品池新增奖品：奖品池={ListName}，当前奖品数={Count}，顺延编号个数={ShiftedCount}。",
             SelectedPrizeListName, SelectedPrizeList.Prizes.Count, shiftedCount);
-        this.ShowSuccessToast(toastMessage);
+
+        // 新奖品可能因历史次数已达上限而立刻不可用：这时候提示比"添加成功"更有用。
+        var assessment = _eligibilityGuard.AssessPrizes(SelectedPrizeListName, SelectedPrizeList,
+            RosterChangeKind.Add, prize);
+        if (assessment.TargetBlocked)
+            this.ShowWarningToast(string.Format(LR.M_PrizeEligibilityAddedBlocked,
+                string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name));
+        else
+            this.ShowSuccessToast(toastMessage);
+        IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.prize.added");
     }
 
     private static SequenceNumberRemovalText CreateRemovalText() => new(
@@ -524,12 +688,38 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         return result == FAContentDialogResult.Primary;
     }
 
-    private async Task<bool> ConfirmDeleteAsync(string listName)
+    internal async Task<bool> ConfirmDeleteAsync(string listName, int prizeCount)
     {
+        var history = _historyQueryService.LoadPrizeHistory(listName);
+        var overview = IAppHost.GetService<IOverviewStatisticsService>().Load();
+        overview.Lottery.TryGetValue(listName, out var statistics);
+        var request = new DestructiveActionConfirmRequest(
+            LR.Page_Title,
+            listName,
+            [
+                new DestructiveActionMetric(LR.M_DeleteList_MetricPrizes, prizeCount.ToString("N0")),
+                new DestructiveActionMetric(LR.M_DeleteList_MetricHistoryRounds,
+                    history?.TotalRounds.ToString("N0") ?? "—"),
+                new DestructiveActionMetric(LR.M_DeleteList_MetricHistoryRecords,
+                    history is null ? "—" : CountHistoryRecords(history.Prizes.Values).ToString("N0")),
+                new DestructiveActionMetric(LR.M_DeleteList_MetricOverviewRounds,
+                    (statistics?.TotalRounds ?? 0).ToString("N0")),
+                new DestructiveActionMetric(LR.M_DeleteList_MetricOverviewDraws,
+                    (statistics?.TotalDrawnCount ?? 0).ToString("N0"))
+            ],
+            LR.M_DeleteList_ImpactTitle,
+            LR.M_DeleteList_Impact,
+            LR.M_DeleteList_Irreversible,
+            LR.M_DeleteList_Advice);
         var result = await new FAContentDialog
         {
             Title = LR.M_DeleteListTitle,
-            Content = string.Format(LR.M_DeleteListContent, listName),
+            Content = new ScrollViewer
+            {
+                MaxHeight = 540,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new DestructiveActionConfirmView(request)
+            },
             PrimaryButtonText = LR.M_DeleteListPrimary,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Close
@@ -537,6 +727,9 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
         return result == FAContentDialogResult.Primary;
     }
+
+    private static long CountHistoryRecords(IEnumerable<ProfileHistory> records) =>
+        records.Sum(record => (long)(record?.Histories?.Count ?? 0));
 
     private async Task<string?> ShowListNameDialogAsync(string title, string primaryButtonText, string listName)
     {
@@ -606,12 +799,27 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         if (currentCount > 0 && !await ConfirmOverwriteAsync(currentCount, prizes.Count))
             return;
 
-        _catalogManager.ReplacePrizes(SelectedPrizeListName, prizes);
+        if (!_catalogManager.ReplacePrizes(SelectedPrizeListName, prizes))
+        {
+            this.ShowWarningToast(RosterTransferText.Get("M_RuleSaveFailed"));
+            return;
+        }
+
         SelectedPrizeList = _catalogManager.LoadPrizeList(SelectedPrizeListName);
         OnPropertyChanged(nameof(SelectedPrizeList));
         SettingsView.Current?.CloseDrawer();
         _logger.LogInformation("已导入奖品池：目标奖品池={ListName}，导入数量={Count}。", SelectedPrizeListName, prizes.Count);
         this.ShowSuccessToast(string.Format(LR.M_ImportSuccess, prizes.Count, SelectedPrizeListName));
+        IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.done");
+
+        // 整表替换后按历史记录体检一次：只提示，不拦。
+        if (SelectedPrizeList != null)
+        {
+            var assessment = _eligibilityGuard.AssessPrizes(SelectedPrizeListName, SelectedPrizeList,
+                RosterChangeKind.Replace);
+            if (assessment.HasBlockedMembers)
+                this.ShowWarningToast(string.Format(LR.M_PrizeEligibilityImportWarn, assessment.BlockedNames.Count));
+        }
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

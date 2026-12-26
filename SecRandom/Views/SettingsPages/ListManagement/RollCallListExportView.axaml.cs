@@ -10,6 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using MiniExcelLibs;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.RosterTransfer;
@@ -169,7 +170,7 @@ public partial class RosterListExportView : UserControl, INotifyPropertyChanged,
         {
             var rows = CreateFileRows();
             if (extension == ".csv")
-                await File.WriteAllTextAsync(temporaryPath, CreateCsv(rows));
+                await File.WriteAllTextAsync(temporaryPath, RosterCsv.Write(rows), System.Text.Encoding.UTF8);
             else
                 MiniExcel.SaveAs(temporaryPath, rows);
 
@@ -325,15 +326,6 @@ public partial class RosterListExportView : UserControl, INotifyPropertyChanged,
 
     private IReadOnlyList<Dictionary<string, object?>> CreateFileRows() => _fileRows;
 
-    private static string CreateCsv(IReadOnlyList<Dictionary<string, object?>> rows)
-    {
-        var headers = rows.FirstOrDefault()?.Keys.ToArray() ?? [];
-        var lines = new List<string> { string.Join(',', headers.Select(EscapeCsv)) };
-        lines.AddRange(rows.Select(row => string.Join(',', headers.Select(header => EscapeCsv(row[header]?.ToString() ?? string.Empty)))));
-        return string.Join(Environment.NewLine, lines);
-    }
-
-    private static string EscapeCsv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
     private static Bitmap CreateImage(byte[] png) => new(new MemoryStream(png));
     private static string FormatBytes(long bytes) => bytes switch
     {

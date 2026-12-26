@@ -573,6 +573,12 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.RollCallList {
                 return ResourceManager.GetString("K_TagsColumns", resourceCulture);
             }
         }
+
+        public static string K_EnabledColumns {
+            get {
+                return ResourceManager.GetString("K_EnabledColumns", resourceCulture);
+            }
+        }
         
         public static string C_ExportTitle {
             get {
@@ -853,6 +859,102 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.RollCallList {
         public static string C_NoList_D {
             get {
                 return ResourceManager.GetString("C_NoList_D", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityTitle {
+            get {
+                return ResourceManager.GetString("M_EligibilityTitle", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityTargetCount {
+            get {
+                return ResourceManager.GetString("M_EligibilityTargetCount", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityBlockedSummary {
+            get {
+                return ResourceManager.GetString("M_EligibilityBlockedSummary", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityInactive {
+            get {
+                return ResourceManager.GetString("M_EligibilityInactive", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityNoCandidate {
+            get {
+                return ResourceManager.GetString("M_EligibilityNoCandidate", resourceCulture);
+            }
+        }
+
+        public static string M_EligibilityImportWarn {
+            get {
+                return ResourceManager.GetString("M_EligibilityImportWarn", resourceCulture);
+            }
+        }
+
+        public static string C_EligibilityContinue {
+            get {
+                return ResourceManager.GetString("C_EligibilityContinue", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricMembers {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricMembers", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricHistoryRounds {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricHistoryRounds", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricHistoryRecords {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricHistoryRecords", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricOverviewRounds {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricOverviewRounds", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricOverviewDraws {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricOverviewDraws", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_ImpactTitle {
+            get {
+                return ResourceManager.GetString("M_DeleteList_ImpactTitle", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Impact {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Impact", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Irreversible {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Irreversible", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Advice {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Advice", resourceCulture);
             }
         }
     }

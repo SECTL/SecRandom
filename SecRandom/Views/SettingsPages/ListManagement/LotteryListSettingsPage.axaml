@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
              xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.ListManagement.LotteryList"
              xmlns:corelr="clr-namespace:SecRandom.Core.Langs.Common;assembly=SecRandom.Core"
+             xmlns:profile="clr-namespace:SecRandom.Shared.Models.Profile;assembly=SecRandom.Shared"
              xmlns:services="clr-namespace:SecRandom.Core.Services;assembly=SecRandom.Core"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="560"
@@ -24,21 +25,21 @@
                            Text="{x:Static lr:Resources.C_CurrentList_D}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Button Content="{x:Static lr:Resources.C_AddList}" Click="AddListButton_OnClick" />
+                    <Button Name="TutPrizeNewPool" Content="{x:Static lr:Resources.C_AddList}" Click="AddListButton_OnClick" />
                     <Button Content="{x:Static lr:Resources.C_RenameList}" Click="RenameListButton_OnClick" />
                     <Button Content="{x:Static lr:Resources.C_DeleteList}" Click="DeleteListButton_OnClick" />
                 </StackPanel>
             </StackPanel>
 
-            <ListBox Grid.Row="1" MinHeight="120"
+            <ListBox Name="TutPrizeChoices" Grid.Row="1" MinHeight="120"
                      ItemsSource="{Binding PrizeListNames}"
                      SelectedItem="{Binding SelectedPrizeListName, Mode=TwoWay}"
                      SelectionChanged="PrizeListListBox_OnSelectionChanged" />
         </Grid>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto *" RowSpacing="8" Classes="page-container animated-intro">
-        <Border Grid.Row="0"
+    <Grid x:Name="TableLayout" RowDefinitions="Auto *" RowSpacing="8" Classes="page-container animated-intro">
+        <Border Grid.Row="0" x:Name="StandaloneToolbar"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
@@ -46,6 +47,7 @@
             <fa:FACommandBar x:Name="TutPrizeToolbar" DefaultLabelPosition="Right">
                 <fa:FACommandBar.PrimaryCommands>
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
+                                           Name="TutPrizeCurrentPool"
                                            Label="{Binding CurrentListLabel}"
                                            ToolTip.Tip="{x:Static lr:Resources.C_CurrentList_D}"
                                            Click="ChangeCurrentListButton_OnClick" />
@@ -57,8 +59,14 @@
                     <fa:FACommandBarSeparator />
 
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PersonAddFilled}}"
+                                           Name="TutPrizeAdd"
                                            Label="{x:Static lr:Resources.C_AddPrize}"
                                            Click="AddPrizeButton_OnClick" />
+
+                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi TagEditFilled}}"
+                                           Label="{x:Static local:RosterTagDialog.BatchLabel}"
+                                           IsEnabled="{Binding HasSelectedList}"
+                                           Click="BatchTagsButton_OnClick" />
 
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleAddFilled}}"
                                            Label="{x:Static lr:Resources.C_ImportList}"
@@ -67,6 +75,11 @@
                     <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}"
                                            Label="{Binding ExportListLabel}"
                                            Click="ExportButton_OnClick" />
+
+                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi HistoryFilled}}"
+                                           Label="{Binding VersionsLabel}"
+                                           IsEnabled="{Binding HasSelectedList}"
+                                           Click="VersionsButton_OnClick" />
                 </fa:FACommandBar.PrimaryCommands>
             </fa:FACommandBar>
         </Border>
@@ -106,9 +119,19 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridCheckBoxColumn MinWidth="64"
-                                             Header="{x:Static lr:Resources.C_Exists}"
-                                             Binding="{Binding Exists}" />
+                    <DataGridTemplateColumn MinWidth="64"
+                                            Header="{x:Static lr:Resources.C_Exists}">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="profile:Prize">
+                                <!-- 单向绑定：勾选先走资格体检，通过才写回 Exists，不通过则回滚。 -->
+                                <CheckBox HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          IsEnabled="{Binding #Root.IsDesktop}"
+                                          IsChecked="{Binding Exists, Mode=OneWay}"
+                                          Click="ExistsCheckBox_OnClick" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
                     <DataGridTextColumn Width="0.8*" MinWidth="80"
                                         Header="{x:Static lr:Resources.C_PrizeId}"
@@ -126,9 +149,28 @@
                                         Header="{x:Static lr:Resources.C_Count}"
                                         Binding="{Binding Count}" />
 
-                    <DataGridTextColumn Width="1.2*" MinWidth="120"
-                                        Header="{x:Static lr:Resources.C_Tags}"
-                                        Binding="{Binding Tags}" />
+                    <DataGridTemplateColumn Width="1.2*" MinWidth="120" IsReadOnly="True"
+                                            Header="{x:Static lr:Resources.C_Tags}" SortMemberPath="Tags">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="profile:Prize">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Theme="{StaticResource TransparentButton}" Padding="6,4"
+                                        CommandParameter="{Binding}" Click="EditTagsButton_OnClick"
+                                        AutomationProperties.Name="{x:Static lr:Resources.C_Tags}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                        <sr:FluentIcon Glyph="{sr:Fi TagAddFilled}"
+                                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Tags}" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" ToolTip.Tip="{Binding Tags}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Static local:RosterTagEditor.AddLabel}"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                                   IsVisible="{Binding Tags, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
 
                     <DataGridTemplateColumn MinWidth="96"
                                             Header="{x:Static corelr:Resources.C_AttachedSettings}">

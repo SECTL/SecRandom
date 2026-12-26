@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -25,19 +25,19 @@
         </value>
     </resheader>
     <data name="Page_Title" xml:space="preserve">
-        <value>成员名单</value>
+        <value>名单管理</value>
     </data>
     <data name="C_InfoTitle" xml:space="preserve">
         <value>成员名单导入</value>
     </data>
     <data name="C_InfoMessage" xml:space="preserve">
-        <value>从 Excel 或 CSV 文件导入序号/编号、名称、性别和分组，导入后会保存到当前选择的成员名单</value>
+        <value>从 Excel 或 CSV 文件导入编号、名称、性别、分组、标签和启用状态</value>
     </data>
     <data name="C_CurrentList" xml:space="preserve">
         <value>当前名单</value>
     </data>
     <data name="C_CurrentList_D" xml:space="preserve">
-        <value>选择要查看或导入的成员名单</value>
+        <value>点击名单编辑规则和内容，拖动左侧手柄调整顺序，主页面会同步更新</value>
     </data>
     <data name="C_Refresh" xml:space="preserve">
         <value>刷新</value>
@@ -64,7 +64,7 @@
         <value>删除成员</value>
     </data>
     <data name="C_Exists" xml:space="preserve">
-        <value>存在</value>
+        <value>启用</value>
     </data>
     <data name="C_StudentId" xml:space="preserve">
         <value>序号/编号</value>
@@ -103,7 +103,7 @@
         <value>列映射</value>
     </data>
     <data name="C_ColumnMapping_D" xml:space="preserve">
-        <value>序号/编号和名称至少选择一项；性别、分组、标签可留空；两项均为空的行不会导入</value>
+        <value>编号和名称至少选择一列，两者都为空的行会跳过。未选择「启用」列时，默认启用所有条目</value>
     </data>
     <data name="C_StudentIdColumn" xml:space="preserve">
         <value>序号/编号列</value>
@@ -148,7 +148,7 @@
         <value>加载失败：{0}</value>
     </data>
     <data name="M_FileLoaded" xml:space="preserve">
-        <value>已读取 {0} 行数据；标签列当前仅用于预览，暂不写入成员记录</value>
+        <value>已读取 {0} 行。标签自动按逗号、顿号、分号、空白、竖线或斜杠等拆分并去重</value>
     </data>
     <data name="M_SelectRequiredColumns" xml:space="preserve">
         <value>请至少选择序号/编号列或名称列</value>
@@ -184,7 +184,7 @@
         <value>覆盖导入</value>
     </data>
     <data name="M_ImportSuccess" xml:space="preserve">
-        <value>已导入 {0} 名成员到“{1}”</value>
+        <value>已将 {0} 名成员导入“{1}”</value>
     </data>
     <data name="M_AddMemberTitle" xml:space="preserve">
         <value>添加成员</value>
@@ -246,6 +246,15 @@
     <data name="M_DeleteListContent" xml:space="preserve">
         <value>将删除名单“{0}”；此操作不可撤销</value>
     </data>
+    <data name="M_DeleteList_MetricMembers" xml:space="preserve"><value>成员数</value></data>
+    <data name="M_DeleteList_MetricHistoryRounds" xml:space="preserve"><value>历史轮次</value></data>
+    <data name="M_DeleteList_MetricHistoryRecords" xml:space="preserve"><value>历史记录数</value></data>
+    <data name="M_DeleteList_MetricOverviewRounds" xml:space="preserve"><value>概览轮次</value></data>
+    <data name="M_DeleteList_MetricOverviewDraws" xml:space="preserve"><value>概览抽取数</value></data>
+    <data name="M_DeleteList_ImpactTitle" xml:space="preserve"><value>删除范围</value></data>
+    <data name="M_DeleteList_Impact" xml:space="preserve"><value>会删除名单本身、这份名单的全部历史记录和概览统计</value></data>
+    <data name="M_DeleteList_Irreversible" xml:space="preserve"><value>删除后无法恢复</value></data>
+    <data name="M_DeleteList_Advice" xml:space="preserve"><value>需要保留成员或历史时，请先导出名单和历史记录</value></data>
     <data name="M_DeleteListPrimary" xml:space="preserve">
         <value>删除</value>
     </data>
@@ -291,10 +300,13 @@
         <value>性别|性別|男女|gender|sex|male|female|m/f|男|女</value>
     </data>
     <data name="K_GroupColumns" xml:space="preserve">
-        <value>小组|分组|组别|队伍|班|组|team|team name|group|group name</value>
+        <value>小组|分组|组别|队伍|班|组|team|team name|group|group name|グループ</value>
+    </data>
+    <data name="K_EnabledColumns" xml:space="preserve">
+        <value>启用|是否启用|已启用|enabled|exists|有効|啟用</value>
     </data>
     <data name="K_TagsColumns" xml:space="preserve">
-        <value>标签|tag|tags|类别|分类|category</value>
+        <value>标签|tag|tags|类别|分类|category|タグ|標籤|labels</value>
     </data>
     <data name="C_ExportTitle" xml:space="preserve"><value>导出成员名单</value></data>
     <data name="C_FileExport" xml:space="preserve"><value>导出为文件</value></data>
@@ -325,7 +337,7 @@
     <data name="C_TransferFramesDetail" xml:space="preserve"><value>新帧/重复/无效</value></data>
     <data name="C_TransferElapsed" xml:space="preserve"><value>已用时间</value></data>
     <data name="M_QrNotFound" xml:space="preserve"><value>没有识别到名单二维码</value></data>
-    <data name="M_QrWrongType" xml:space="preserve"><value>该二维码不是成员名单</value></data>
+    <data name="M_QrWrongType" xml:space="preserve"><value>二维码中的数据与当前名单格式不匹配</value></data>
     <data name="M_AddMemberConflictTitle" xml:space="preserve">
         <value>编号已存在</value>
     </data>
@@ -383,6 +395,27 @@
         <value>还没有名单</value>
     </data>
     <data name="C_NoList_D" xml:space="preserve">
-        <value>还没有名单，点击「新增名单」创建第一份</value>
+        <value>点击「新增名单」创建第一份名单</value>
+    </data>
+    <data name="M_EligibilityTitle" xml:space="preserve">
+        <value>抽取资格检查</value>
+    </data>
+    <data name="M_EligibilityTargetCount" xml:space="preserve">
+        <value>历史记录显示，“{0}”已被抽中 {1} 次</value>
+    </data>
+    <data name="M_EligibilityBlockedSummary" xml:space="preserve">
+        <value>当前抽取门槛为 {1} 次（平均 {0} 次），以下 {2} 名成员的历史次数已超出门槛，暂时不会被抽中：{3}</value>
+    </data>
+    <data name="M_EligibilityInactive" xml:space="preserve">
+        <value>（这份名单不是当前默认名单）</value>
+    </data>
+    <data name="M_EligibilityNoCandidate" xml:space="preserve">
+        <value>更改后将没有可抽取的成员，已取消操作</value>
+    </data>
+    <data name="M_EligibilityImportWarn" xml:space="preserve">
+        <value>导入完成，{0} 名成员的历史次数已超出当前门槛，暂时不会被抽中</value>
+    </data>
+    <data name="C_EligibilityContinue" xml:space="preserve">
+        <value>仍然继续</value>
     </data>
 </root>

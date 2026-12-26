@@ -58,21 +58,36 @@ public static class RosterImportParser
             : row.GetValueOrDefault(column, string.Empty).Trim();
     }
 
-    public static IReadOnlyList<string> SplitTags(string rawTags)
+    public static IReadOnlyList<string> SplitTags(string? rawTags)
     {
-        if (string.IsNullOrWhiteSpace(rawTags))
-            return [];
+        if (string.IsNullOrWhiteSpace(rawTags)) return [];
 
-        foreach (var separator in new[] { '，', ',', '；', ';', '|', '/', '\\', '\n', '\t' })
-            rawTags = rawTags.Replace(separator, ' ');
-
-        return rawTags.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct()
-            .ToArray();
+        var tags = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var start = 0;
+        for (var i = 0; i <= rawTags.Length; i++)
+        {
+            if (i < rawTags.Length && !char.IsWhiteSpace(rawTags[i]) && !",，、;；|｜/／\\＼".Contains(rawTags[i]))
+                continue;
+            if (i > start)
+            {
+                var tag = rawTags[start..i];
+                if (seen.Add(tag)) tags.Add(tag);
+            }
+            start = i + 1;
+        }
+        return tags;
     }
 
+    public static string NormalizeTags(string? tags) => string.Join(' ', SplitTags(tags));
+    public static string ExportTags(string? tags) => string.Join(',', SplitTags(tags));
+
+    // 没有启用列的旧表格仍默认启用。停用条目也要保留在名单中。
+    public static bool ParseEnabled(string value) => value.Trim().ToLowerInvariant() is not
+        ("false" or "0" or "no" or "off" or "disabled" or "否" or "停用" or "禁用" or "未启用" or "无效" or "無効" or "いいえ");
+
     /// <summary>
-    /// 行字典 + 列映射 → 候选学生列表；Id/Name 双空白行由 IsCandidate 过滤剔除。
+    /// 行字典 + 列映射 → 候选学生列表；Id/Name 双空白行会被剔除。
     /// </summary>
     public static RosterImportResult<Student> ParseStudents(
         IEnumerable<IReadOnlyDictionary<string, string>> rows,
@@ -88,10 +103,10 @@ public static class RosterImportParser
                 Name = GetValue(row, mapping.Name),
                 Gender = GetValue(row, mapping.Gender),
                 Group = GetValue(row, mapping.Group),
-                Tags = string.Join(' ', SplitTags(GetValue(row, mapping.Tags))),
-                Exists = true
+                Tags = NormalizeTags(GetValue(row, mapping.Tags)),
+                Exists = ParseEnabled(GetValue(row, mapping.Enabled))
             })
-            .Where(student => student.IsCandidate)
+            .Where(student => student.Id.Length > 0 || student.Name.Length > 0)
             .ToList();
 
         return new RosterImportResult<Student>(items, FindDuplicatedNames(items, student => student.Name));
@@ -111,10 +126,10 @@ public static class RosterImportParser
                 Name = GetValue(row, mapping.Name),
                 Weight = ParseDouble(GetValue(row, mapping.Weight), 1),
                 Count = Math.Max(0, ParseInt(GetValue(row, mapping.Count), 1)),
-                Tags = string.Join(' ', SplitTags(GetValue(row, mapping.Tags))),
-                Exists = true
+                Tags = NormalizeTags(GetValue(row, mapping.Tags)),
+                Exists = ParseEnabled(GetValue(row, mapping.Enabled))
             })
-            .Where(prize => prize.IsCandidate)
+            .Where(prize => prize.Id.Length > 0 || prize.Name.Length > 0)
             .ToList();
 
         return new RosterImportResult<Prize>(items, FindDuplicatedNames(items, prize => prize.Name));
@@ -165,14 +180,15 @@ public static class RosterImportParser
     private static double ParseDouble(string value, double fallback)
     {
         return double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out var result)
+               || double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result)
             ? result
             : fallback;
     }
 }
 
-public sealed record StudentRosterColumnMapping(string? Id, string? Name, string? Gender, string? Group, string? Tags);
+public sealed record StudentRosterColumnMapping(string? Id, string? Name, string? Gender, string? Group, string? Tags, string? Enabled = null);
 
-public sealed record PrizeRosterColumnMapping(string? Id, string? Name, string? Weight, string? Count, string? Tags);
+public sealed record PrizeRosterColumnMapping(string? Id, string? Name, string? Weight, string? Count, string? Tags, string? Enabled = null);
 
 public sealed class RosterImportResult<T>(List<T> items, IReadOnlyList<string> duplicatedNames)
 {

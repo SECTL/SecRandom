@@ -41,6 +41,7 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
     private string _selectedFileName = LR.C_NoFileSelected;
     private string _statusText = LR.M_SelectFileFirst;
     private string? _tagsColumn;
+    private string? _enabledColumn;
     private string _targetListName = string.Empty;
     private bool _isQrImportMode;
     private RosterImportMode _selectedImportMode = RosterImportMode.ExcelCsv;
@@ -254,6 +255,15 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         }
     }
 
+    public string? EnabledColumn
+    {
+        get => _enabledColumn;
+        set
+        {
+            if (SetField(ref _enabledColumn, value)) RefreshPreview();
+        }
+    }
+
     event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
     {
         add => NotifyPropertyChanged += value;
@@ -353,10 +363,12 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         if (string.IsNullOrEmpty(_filePath))
             return;
 
-        _grid = MiniExcel.Query(_filePath, useHeaderRow: false, sheetName: sheetName)
-            .Cast<IDictionary<string, object?>>()
-            .Select(ToCells)
-            .ToList();
+        _grid = string.Equals(Path.GetExtension(_filePath), ".csv", StringComparison.OrdinalIgnoreCase)
+            ? RosterCsv.Read(_filePath, HeaderKeywords, RosterImportParser.SplitKeywords(LR.K_TagsColumns))
+            : MiniExcel.Query(_filePath, useHeaderRow: false, sheetName: sheetName)
+                .Cast<IDictionary<string, object?>>()
+                .Select(ToCells)
+                .ToList();
         _loadedSheetName = sheetName;
         RegionSelector.Load(_sheetNames, sheetName, _grid, HeaderKeywords);
         ApplyRegion();
@@ -369,6 +381,7 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         RebuildColumnOptions(_table.Columns);
         AutoMapColumns();
         RefreshPreview();
+        NotifyGuidePreview();
     }
 
     private void OnRegionChanged(object? sender, EventArgs e) => ApplyRegion();
@@ -463,6 +476,7 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         GenderColumn = LR.C_NoneColumn;
         GroupColumn = LR.C_NoneColumn;
         TagsColumn = LR.C_NoneColumn;
+        EnabledColumn = LR.C_NoneColumn;
     }
 
     private void AutoMapColumns()
@@ -473,6 +487,8 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
                        ?? LR.C_NoneColumn;
         GroupColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_GroupColumns))
                       ?? LR.C_NoneColumn;
+        EnabledColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_EnabledColumns))
+                        ?? LR.C_NoneColumn;
         TagsColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_TagsColumns))
                      ?? LR.C_NoneColumn;
     }
@@ -484,7 +500,8 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         .. RosterImportParser.SplitKeywords(LR.K_NameColumns),
         .. RosterImportParser.SplitKeywords(LR.K_GenderColumns),
         .. RosterImportParser.SplitKeywords(LR.K_GroupColumns),
-        .. RosterImportParser.SplitKeywords(LR.K_TagsColumns)
+        .. RosterImportParser.SplitKeywords(LR.K_TagsColumns),
+        .. RosterImportParser.SplitKeywords(LR.K_EnabledColumns)
     ];
 
     private StudentRosterColumnMapping CurrentMapping => new(
@@ -492,7 +509,8 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         IsSelectedColumn(NameColumn) ? NameColumn : null,
         IsSelectedColumn(GenderColumn) ? GenderColumn : null,
         IsSelectedColumn(GroupColumn) ? GroupColumn : null,
-        IsSelectedColumn(TagsColumn) ? TagsColumn : null);
+        IsSelectedColumn(TagsColumn) ? TagsColumn : null,
+        IsSelectedColumn(EnabledColumn) ? EnabledColumn : null);
 
     private void RefreshPreview()
     {
@@ -509,8 +527,13 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
                     ? string.Format(LR.M_FileLoaded, _table.Rows.Count)
                     : LR.M_SelectRequiredColumns;
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPreview)));
-        // 名单导入教学：预览真的渲染出来了，教学才继续讲列映射
-        if (HasPreview)
+    }
+
+    private void NotifyGuidePreview()
+    {
+        // 列映射重建中间也会多次刷新预览；只在完整预览就绪后通知，忽略已取消或其他窗口的导入。
+        if (!_isDrawerClosed && HasPreview && SettingsView.Current?.ViewModel is { IsDrawerOpen: true } settings &&
+            ReferenceEquals(settings.DrawerContent, this))
             IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.preview");
     }
 
@@ -522,7 +545,8 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
             RosterImportParser.GetValue(row, mapping.Name),
             RosterImportParser.GetValue(row, mapping.Gender),
             RosterImportParser.GetValue(row, mapping.Group),
-            string.Join(' ', RosterImportParser.SplitTags(RosterImportParser.GetValue(row, mapping.Tags))));
+            RosterImportParser.NormalizeTags(RosterImportParser.GetValue(row, mapping.Tags)),
+            RosterImportParser.ParseEnabled(RosterImportParser.GetValue(row, mapping.Enabled)));
     }
 
     private void ImportButton_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -540,6 +564,13 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
 
     private void SubmitStudents(List<Student> students, IReadOnlyList<string>? duplicatedNames = null)
     {
+        // 有原始数据行不表示能解析出成员，不能把错误的列映射当作成功导入并清空目标名单。
+        if (students.Count == 0)
+        {
+            StatusText = LR.M_AddMemberRequired;
+            return;
+        }
+
         duplicatedNames ??= students
             .Where(student => !string.IsNullOrWhiteSpace(student.Name))
             .GroupBy(student => student.Name.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -800,12 +831,13 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
             .Select(row => new Student
             {
                 RecordId = Guid.NewGuid(), Exists = row.Exists, Id = row.Id, Name = row.Name,
-                Gender = row.DetailOne ?? string.Empty, Group = row.DetailTwo ?? string.Empty, Tags = row.Tags ?? string.Empty
+                Gender = row.DetailOne ?? string.Empty, Group = row.DetailTwo ?? string.Empty, Tags = RosterImportParser.NormalizeTags(row.Tags)
             }).ToList();
         PreviewRows.Clear();
         foreach (var student in _qrStudents.Take(3))
-            PreviewRows.Add(new ImportPreviewRow(student.Id, student.Name, student.Gender, student.Group, student.Tags));
+            PreviewRows.Add(new ImportPreviewRow(student.Id, student.Name, student.Gender, student.Group, student.Tags, student.Exists));
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPreview)));
+        NotifyGuidePreview();
     }
 
     private async void SessionCodeInput_OnTextChanged(object? sender, TextChangedEventArgs e)
@@ -1058,5 +1090,5 @@ public partial class RollCallListImportView : UserControl, INotifyPropertyChange
         return true;
     }
 
-    public record ImportPreviewRow(string Id, string Name, string Gender, string Group, string Tags);
+    public record ImportPreviewRow(string Id, string Name, string Gender, string Group, string Tags, bool Enabled);
 }

@@ -14,7 +14,7 @@
                        Theme="{StaticResource SubtitleTextBlockStyle}" />
         </Grid>
 
-        <Grid Grid.Row="1" Margin="16,12,16,0" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+        <Grid Grid.Row="1" Margin="16,12,16,0" RowDefinitions="Auto,Auto,*" RowSpacing="8">
             <StackPanel Grid.Row="0" Spacing="4">
                 <Button Classes="accent" HorizontalAlignment="Stretch"
                         Click="ChooseDirectoryButton_OnClick">
@@ -32,29 +32,13 @@
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </StackPanel>
 
-            <TabStrip Grid.Row="1" x:Name="AvatarTabStrip"
-                      HorizontalAlignment="Center"
-                      Theme="{DynamicResource TabStripStyle}"
-                      SelectionChanged="AvatarTabStrip_OnSelectionChanged">
-                <TabStripItem Content="{x:Static lp:Resources.C_BatchAvatarRoster}" />
-                <TabStripItem x:Name="PrizeTabItem" Content="{x:Static lp:Resources.C_BatchAvatarPrize}" />
-            </TabStrip>
-
-            <sr:Field Grid.Row="2" x:Name="RosterSelector"
-                      Label="{x:Static lp:Resources.C_BatchAvatarTargetRoster}">
+            <sr:Field Grid.Row="1" Label="{x:Static lp:Resources.C_BatchAvatarList}">
                 <ComboBox x:Name="RosterComboBox"
                           HorizontalAlignment="Stretch"
                           SelectionChanged="RosterComboBox_OnSelectionChanged" />
             </sr:Field>
 
-            <sr:Field Grid.Row="2" x:Name="PrizeSelector" IsVisible="False"
-                      Label="{x:Static lp:Resources.C_BatchAvatarTargetPrize}">
-                <ComboBox x:Name="PrizeComboBox"
-                          HorizontalAlignment="Stretch"
-                          SelectionChanged="PrizeComboBox_OnSelectionChanged" />
-            </sr:Field>
-
-            <Border Grid.Row="3" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+            <Border Grid.Row="2" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                     BorderThickness="1" CornerRadius="4 4 0 0" ClipToBounds="True">
                 <DataGrid x:Name="RowsGrid" MinHeight="280"
                           AutoGenerateColumns="False"

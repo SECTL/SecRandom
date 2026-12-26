@@ -14,6 +14,7 @@ using FluentAvalonia.UI.Controls;
 using MiniExcelLibs;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 using SecRandom.Services.RosterTransfer;
@@ -39,6 +40,7 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
     private string _selectedFileName = LR.C_NoFileSelected;
     private string _statusText = LR.M_SelectFileFirst;
     private string? _tagsColumn;
+    private string? _enabledColumn;
     private string? _weightColumn;
     private string _targetListName = string.Empty;
     private bool _isQrImportMode;
@@ -253,6 +255,15 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         }
     }
 
+    public string? EnabledColumn
+    {
+        get => _enabledColumn;
+        set
+        {
+            if (SetField(ref _enabledColumn, value)) RefreshPreview();
+        }
+    }
+
     event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
     {
         add => NotifyPropertyChanged += value;
@@ -352,10 +363,12 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         if (string.IsNullOrEmpty(_filePath))
             return;
 
-        _grid = MiniExcel.Query(_filePath, useHeaderRow: false, sheetName: sheetName)
-            .Cast<IDictionary<string, object?>>()
-            .Select(ToCells)
-            .ToList();
+        _grid = string.Equals(Path.GetExtension(_filePath), ".csv", StringComparison.OrdinalIgnoreCase)
+            ? RosterCsv.Read(_filePath, HeaderKeywords, RosterImportParser.SplitKeywords(LR.K_TagsColumns))
+            : MiniExcel.Query(_filePath, useHeaderRow: false, sheetName: sheetName)
+                .Cast<IDictionary<string, object?>>()
+                .Select(ToCells)
+                .ToList();
         _loadedSheetName = sheetName;
         RegionSelector.Load(_sheetNames, sheetName, _grid, HeaderKeywords);
         ApplyRegion();
@@ -368,6 +381,7 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         RebuildColumnOptions(_table.Columns);
         AutoMapColumns();
         RefreshPreview();
+        NotifyGuidePreview();
     }
 
     private void OnRegionChanged(object? sender, EventArgs e) => ApplyRegion();
@@ -462,6 +476,7 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         WeightColumn = LR.C_NoneColumn;
         CountColumn = LR.C_NoneColumn;
         TagsColumn = LR.C_NoneColumn;
+        EnabledColumn = LR.C_NoneColumn;
     }
 
     private void AutoMapColumns()
@@ -470,6 +485,8 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         NameColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_NameColumns)) ?? NameColumn;
         WeightColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_WeightColumns)) ?? LR.C_NoneColumn;
         CountColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_CountColumns)) ?? LR.C_NoneColumn;
+        EnabledColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_EnabledColumns))
+                        ?? LR.C_NoneColumn;
         TagsColumn = RosterImportParser.FindBestColumn(RequiredColumnOptions, RosterImportParser.SplitKeywords(LR.K_TagsColumns)) ?? LR.C_NoneColumn;
     }
 
@@ -480,7 +497,8 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         .. RosterImportParser.SplitKeywords(LR.K_NameColumns),
         .. RosterImportParser.SplitKeywords(LR.K_WeightColumns),
         .. RosterImportParser.SplitKeywords(LR.K_CountColumns),
-        .. RosterImportParser.SplitKeywords(LR.K_TagsColumns)
+        .. RosterImportParser.SplitKeywords(LR.K_TagsColumns),
+        .. RosterImportParser.SplitKeywords(LR.K_EnabledColumns)
     ];
 
     private PrizeRosterColumnMapping CurrentMapping => new(
@@ -488,7 +506,8 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         IsSelectedColumn(NameColumn) ? NameColumn : null,
         IsSelectedColumn(WeightColumn) ? WeightColumn : null,
         IsSelectedColumn(CountColumn) ? CountColumn : null,
-        IsSelectedColumn(TagsColumn) ? TagsColumn : null);
+        IsSelectedColumn(TagsColumn) ? TagsColumn : null,
+        IsSelectedColumn(EnabledColumn) ? EnabledColumn : null);
 
     private void RefreshPreview()
     {
@@ -507,6 +526,14 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPreview)));
     }
 
+    private void NotifyGuidePreview()
+    {
+        // 仅在设置页当前抽屉的完整预览就绪时推进，不响应首次引导或取消后的回调。
+        if (!_isDrawerClosed && HasPreview && SettingsView.Current?.ViewModel is { IsDrawerOpen: true } settings &&
+            ReferenceEquals(settings.DrawerContent, this))
+            IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.preview");
+    }
+
     private ImportPreviewRow CreatePreviewRow(IReadOnlyDictionary<string, string> row)
     {
         var mapping = CurrentMapping;
@@ -515,7 +542,8 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
             RosterImportParser.GetValue(row, mapping.Name),
             RosterImportParser.GetValue(row, mapping.Weight),
             RosterImportParser.GetValue(row, mapping.Count),
-            string.Join(' ', RosterImportParser.SplitTags(RosterImportParser.GetValue(row, mapping.Tags))));
+            RosterImportParser.NormalizeTags(RosterImportParser.GetValue(row, mapping.Tags)),
+            RosterImportParser.ParseEnabled(RosterImportParser.GetValue(row, mapping.Enabled)));
     }
 
     private void ImportButton_OnClick(object? sender, RoutedEventArgs e)
@@ -790,13 +818,14 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
                 RecordId = Guid.NewGuid(), Exists = row.Exists, Id = row.Id, Name = row.Name,
                 Weight = double.TryParse(row.DetailOne, NumberStyles.Float, CultureInfo.InvariantCulture, out var weight) ? weight : 1,
                 Count = int.TryParse(row.DetailTwo, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : 1,
-                Tags = row.Tags ?? string.Empty
+                Tags = RosterImportParser.NormalizeTags(row.Tags)
             }).ToList();
         PreviewRows.Clear();
         foreach (var prize in _qrPrizes.Take(3))
             PreviewRows.Add(new ImportPreviewRow(prize.Id, prize.Name,
-                prize.Weight.ToString(CultureInfo.CurrentCulture), prize.Count.ToString(CultureInfo.CurrentCulture), prize.Tags));
+                prize.Weight.ToString(CultureInfo.CurrentCulture), prize.Count.ToString(CultureInfo.CurrentCulture), prize.Tags, prize.Exists));
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasPreview)));
+        NotifyGuidePreview();
     }
 
     private async void SessionCodeInput_OnTextChanged(object? sender, TextChangedEventArgs e)
@@ -1046,5 +1075,5 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         return true;
     }
 
-    public record ImportPreviewRow(string Id, string Name, string Weight, string Count, string Tags);
+    public record ImportPreviewRow(string Id, string Name, string Weight, string Count, string Tags, bool Enabled);
 }

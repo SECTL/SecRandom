@@ -98,16 +98,20 @@ public partial class AttachedSettingsControlPresenter : UserControl, INotifyProp
         base.OnPropertyChanged(e);
     }
 
-    private void UpdateContent()
+    internal void DetachSettings()
     {
-        if (TargetObject == null || ControlInfo == null)
-            return;
-
         if (_settingsPropertyChanged != null)
         {
             _settingsPropertyChanged.PropertyChanged -= AssociatedAttachedSettings_OnPropertyChanged;
             _settingsPropertyChanged = null;
         }
+    }
+
+    private void UpdateContent()
+    {
+        DetachSettings();
+        if (TargetObject == null || ControlInfo == null)
+            return;
 
         TargetObject.AttachedObjects.TryGetValue(ControlInfo.Guid, out var settings);
         var control = AttachedSettingsControlBase.GetInstance(ControlInfo, ref settings);

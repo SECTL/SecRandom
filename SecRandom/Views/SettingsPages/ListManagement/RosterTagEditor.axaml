@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterTagEditor"
+             x:DataType="local:RosterTagEditor">
+    <UserControl.Styles>
+        <Style Selector="ItemsControl Button">
+            <Setter Property="Margin" Value="0,0,6,4" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="CornerRadius" Value="16" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox x:Name="Input" PlaceholderText="{x:Static local:RosterTagEditor.InputHint}"
+                     AutomationProperties.Name="{x:Static local:RosterTagEditor.InputHint}"
+                     AcceptsReturn="True" MaxLines="2" TextWrapping="Wrap" />
+            <Button x:Name="AddButton" Grid.Column="1" Click="AddButton_OnClick" IsEnabled="False"
+                    ToolTip.Tip="{x:Static local:RosterTagEditor.AddLabel}"
+                    AutomationProperties.Name="{x:Static local:RosterTagEditor.AddLabel}">
+                <sr:FluentIcon Glyph="{sr:Fi AddFilled}" />
+            </Button>
+        </Grid>
+        <ScrollViewer x:Name="SelectionScroll" MaxHeight="80" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="ChosenTags">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Button Classes="accent" CommandParameter="{Binding}" Click="RemoveButton_OnClick"
+                                ToolTip.Tip="{Binding}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel x:Name="SuggestionPanel" Spacing="4">
+            <TextBlock Text="{x:Static local:RosterTagEditor.SuggestionsLabel}" FontSize="12"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <ScrollViewer MaxHeight="80" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="Suggestions">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Button CommandParameter="{Binding}" Click="Suggestion_OnClick" ToolTip.Tip="{Binding}">
+                                <TextBlock Text="{Binding}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

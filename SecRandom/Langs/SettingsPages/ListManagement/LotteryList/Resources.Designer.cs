@@ -555,6 +555,12 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.LotteryList {
                 return ResourceManager.GetString("K_TagsColumns", resourceCulture);
             }
         }
+
+        public static string K_EnabledColumns {
+            get {
+                return ResourceManager.GetString("K_EnabledColumns", resourceCulture);
+            }
+        }
         
         public static string C_ExportTitle {
             get {
@@ -835,6 +841,114 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.LotteryList {
         public static string C_NoList_D {
             get {
                 return ResourceManager.GetString("C_NoList_D", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityTitle {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityTitle", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityTargetCount {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityTargetCount", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityExhausted {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityExhausted", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityRepeat {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityRepeat", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityInactive {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityInactive", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityNoCandidate {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityNoCandidate", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityImportWarn {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityImportWarn", resourceCulture);
+            }
+        }
+
+        public static string M_PrizeEligibilityAddedBlocked {
+            get {
+                return ResourceManager.GetString("M_PrizeEligibilityAddedBlocked", resourceCulture);
+            }
+        }
+
+        public static string C_PrizeEligibilityContinue {
+            get {
+                return ResourceManager.GetString("C_PrizeEligibilityContinue", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricPrizes {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricPrizes", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricHistoryRounds {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricHistoryRounds", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricHistoryRecords {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricHistoryRecords", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricOverviewRounds {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricOverviewRounds", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_MetricOverviewDraws {
+            get {
+                return ResourceManager.GetString("M_DeleteList_MetricOverviewDraws", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_ImpactTitle {
+            get {
+                return ResourceManager.GetString("M_DeleteList_ImpactTitle", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Impact {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Impact", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Irreversible {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Irreversible", resourceCulture);
+            }
+        }
+
+        public static string M_DeleteList_Advice {
+            get {
+                return ResourceManager.GetString("M_DeleteList_Advice", resourceCulture);
             }
         }
     }

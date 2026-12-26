@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             xmlns:common="clr-namespace:SecRandom.Langs.Common"
+             xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.ListManagement.RollCallList"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterVersionDrawer"
+             x:DataType="local:RosterVersionDrawer"
+             Width="440" MaxWidth="{Binding Bounds.Width, RelativeSource={RelativeSource AncestorType=sr:DrawerHost}, FallbackValue=440}">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <Button x:Name="RefreshButton" Grid.Column="1" Click="RefreshButton_OnClick"
+                    AutomationProperties.Name="{x:Static lr:Resources.C_Refresh}" ToolTip.Tip="{x:Static lr:Resources.C_Refresh}">
+                <sr:FluentIcon Glyph="{sr:Fi ArrowClockwiseFilled}" />
+            </Button>
+            <Button Grid.Column="2" Click="CloseButton_OnClick" AutomationProperties.Name="{x:Static common:Resources.C_Close}"
+                    ToolTip.Tip="{x:Static common:Resources.C_Close}">
+                <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" />
+            </Button>
+        </Grid>
+        <StackPanel Grid.Row="1" Spacing="8">
+            <TextBlock Text="{Binding DisabledHint}" IsVisible="{Binding HistoryDisabled}" TextWrapping="Wrap" />
+            <TextBox x:Name="SearchBox" PlaceholderText="{Binding SearchLabel}"
+                     AutomationProperties.Name="{Binding SearchLabel}" TextChanged="SearchBox_OnTextChanged">
+                <TextBox.InnerRightContent>
+                    <sr:FluentIcon Glyph="{sr:Fi SearchFilled}" Margin="8,0,10,0" IsHitTestVisible="False"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </TextBox.InnerRightContent>
+            </TextBox>
+        </StackPanel>
+        <ScrollViewer x:Name="VersionsScroll" Grid.Row="2" Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Versions" Margin="0,0,12,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:RosterVersionRow">
+                        <Border Padding="12,10" Margin="0,0,0,10" CornerRadius="8" BorderThickness="1"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding SourceText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding TimeText}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Padding="8,4" CornerRadius="5" VerticalAlignment="Center"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}" IsVisible="{Binding Entry.IsCurrent}">
+                                        <TextBlock Text="{Binding CurrentLabel}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <Button Grid.Column="1" Content="{Binding RestoreLabel}" VerticalAlignment="Center"
+                                            Click="RestoreButton_OnClick" CommandParameter="{Binding}"
+                                            IsVisible="{Binding CanRestore}" />
+                                </Grid>
+                                <local:RosterVersionDetails DataContext="{Binding Details}" MaxHeight="228" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBlock x:Name="Status" Grid.Row="2" VerticalAlignment="Center" Margin="16" TextWrapping="Wrap"
+                   TextAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Grid>
+</UserControl>

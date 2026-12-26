@@ -11,7 +11,7 @@
              x:Class="SecRandom.Views.SettingsPages.ListManagement.LotteryListImportView"
              x:DataType="local:LotteryListImportView">
     <Grid Width="400" RowDefinitions="*,Auto">
-        <ScrollViewer Grid.Row="0">
+        <ScrollViewer x:Name="TutRosterImportBody" Grid.Row="0">
             <StackPanel Margin="16,16,16,8" Spacing="8">
             <TextBlock Text="{x:Static lr:Resources.C_ImportTitle}" Theme="{StaticResource TitleTextBlockStyle}" />
             <TextBlock Text="{Binding TargetListDescription}" TextWrapping="Wrap"
@@ -36,7 +36,7 @@
             <GroupBox IsVisible="{Binding IsFileImportMode}"
                       Header="{x:Static lr:Resources.C_SelectFile}">
                 <StackPanel Spacing="4">
-                    <Button Classes="accent" Click="FileImportButton_OnClick">
+                    <Button Classes="accent" Name="TutRosterImportFileButton" Click="FileImportButton_OnClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <sr:FluentIcon Glyph="{sr:Fi FolderOpenFilled}" />
                             <TextBlock Text="{x:Static lr:Resources.C_SelectFileButton}" />
@@ -91,7 +91,7 @@
                 </StackPanel>
             </GroupBox>
 
-            <GroupBox IsVisible="{Binding IsFileImportMode}"
+            <GroupBox x:Name="TutRosterImportMapping" IsVisible="{Binding IsFileImportMode}"
                       Header="{x:Static lr:Resources.C_ColumnMapping}">
                 <StackPanel Spacing="4">
                     <TextBlock Text="{x:Static lr:Resources.C_ColumnMapping_D}"
@@ -117,6 +117,10 @@
                     <sr:Field Label="{x:Static lr:Resources.C_TagsColumn}">
                         <ComboBox ItemsSource="{Binding OptionalColumnOptions}"
                                   SelectedItem="{Binding TagsColumn, Mode=TwoWay}" />
+                    </sr:Field>
+                    <sr:Field Label="{x:Static lr:Resources.C_Exists}">
+                        <ComboBox ItemsSource="{Binding OptionalColumnOptions}"
+                                  SelectedItem="{Binding EnabledColumn, Mode=TwoWay}" />
                     </sr:Field>
                 </StackPanel>
             </GroupBox>
@@ -146,6 +150,9 @@
                         <DataGridTextColumn Width="*" MinWidth="50"
                                             Header="{x:Static lr:Resources.C_Tags}"
                                             Binding="{Binding Tags}" />
+                        <DataGridCheckBoxColumn Width="Auto"
+                                                Header="{x:Static lr:Resources.C_Exists}"
+                                                Binding="{Binding Enabled, Mode=OneWay}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
@@ -158,8 +165,9 @@
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                <Button Content="{x:Static lr:Resources.C_Cancel}" Click="CancelButton_OnClick" />
+                <Button Name="TutRosterImportCancel" Content="{x:Static lr:Resources.C_Cancel}" Click="CancelButton_OnClick" />
                 <Button Classes="accent"
+                        Name="TutRosterImportConfirmButton"
                         Content="{x:Static lr:Resources.C_Import}"
                         IsEnabled="{Binding CanImport}"
                         Click="ImportButton_OnClick" />
