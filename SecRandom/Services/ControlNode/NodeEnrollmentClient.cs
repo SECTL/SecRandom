@@ -1,16 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using SECTL.Sdk;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Services.ControlPlane;
 using SecRandom.Shared.Models.ControlNode.V4;
@@ -130,16 +128,16 @@ public sealed class NodeEnrollmentClient
     public const string TokenPrefix = "srn_";
 
     /// <summary>v4 接入请求路径。</summary>
-    public const string EnrollPath = "/control/api/enroll";
+    public const string EnrollPath = DeviceClient.EnrollPath;
 
     /// <summary>设备树（年级/班级结构 + 本机当前分班）。</summary>
-    public const string DeviceTreePath = "/control/api/device/tree";
+    public const string DeviceTreePath = DeviceClient.TreePath;
 
     /// <summary>保存本机分班。</summary>
-    public const string DeviceAssignPath = "/control/api/device/assign";
+    public const string DeviceAssignPath = DeviceClient.AssignPath;
 
     /// <summary>设备单方面退出集控：删掉服务端这一台设备的记录与凭据（§2.10.3）。</summary>
-    public const string DeviceUnenrollPath = "/control/api/device/unenroll";
+    public const string DeviceUnenrollPath = DeviceClient.UnenrollPath;
 
     /// <summary>v1 接入路径（已断代，仅保留常量给旧测试/文档引用）。</summary>
     public const string LegacyEnrollPath = "/v1/node/enroll";
@@ -156,13 +154,6 @@ public sealed class NodeEnrollmentClient
     public const int PairingCodeLength = 8;
 
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
-
-    private static readonly JsonSerializerOptions RequestJsonOptions = new()
-    {
-        // 接入/设备树/分班三个端点的请求体是 camelCase（见 control-center-protocol-v4.md §2.10）。
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IControlPlaneEndpointStore _endpointStore;
@@ -205,40 +196,9 @@ public sealed class NodeEnrollmentClient
             throw new NodeEnrollmentException(NodeEnrollmentFailure.InvalidRequest,
                 message: "配对码格式不正确");
 
-        var request = new EnrollRequest
-        {
-            SiteId = normalizedSiteId,
-            Code = normalizedCode,
-            Platform = ControlV4Protocol.Platform,
-            DeviceName = string.IsNullOrWhiteSpace(deviceName) ? Environment.MachineName : deviceName.Trim(),
-            Machine = new MachineInfo
-            {
-                Host = Environment.MachineName,
-                Guid = ResolveMachineGuid()
-            }
-        };
-
-        var uri = BuildUri(BaseUrl, EnrollPath);
-        using var content = JsonContent.Create(request, options: RequestJsonOptions);
-        var response = await SendAsync(uri, content, cancellationToken).ConfigureAwait(false);
-
-        if (response.StatusCode != HttpStatusCode.Created && !response.IsSuccessStatusCode)
-        {
-            var error = await ReadEnrollErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            throw error;
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
-
-        // 线上接入端点回的是统一信封 { ok: true, data: { deviceId, secret, site, class, ... } }；
-        // 早期参考实现按「字段铺平在顶层」写的，这里两种都认：先看 data，再退回顶层。
-        // 不认信封的后果不是报错，是「接入成功却拿不到凭据」，配对码被消耗掉、人还得再要一张。
-        var root = document.RootElement;
-        if (!root.TryGetProperty("deviceId", out _) && root.TryGetProperty("data", out var wrapped) &&
-            wrapped.ValueKind == JsonValueKind.Object)
-            root = wrapped;
+        var root = await RunAsync(client => client.EnrollAsync(normalizedSiteId, normalizedCode,
+            ControlV4Protocol.Platform, string.IsNullOrWhiteSpace(deviceName) ? Environment.MachineName : deviceName.Trim(),
+            Environment.MachineName, ResolveMachineGuid(), cancellationToken), cancellationToken).ConfigureAwait(false);
 
         var deviceId = ReadString(root, "deviceId");
         var secret = ReadString(root, "secret");
@@ -272,30 +232,8 @@ public sealed class NodeEnrollmentClient
         NodeDeviceCredential credential,
         CancellationToken cancellationToken = default)
     {
-        var request = new DeviceCredentialRequest
-        {
-            DeviceId = credential.DeviceId,
-            Secret = credential.Secret
-        };
-
-        var uri = BuildUri(BaseUrl, DeviceTreePath);
-        using var content = JsonContent.Create(request, options: RequestJsonOptions);
-        var response = await SendAsync(uri, content, cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await ReadDeviceErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            throw error;
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var tree = await JsonSerializer
-            .DeserializeAsync<DeviceTreeResponse>(stream, ResponseJsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (tree is null)
-            throw new NodeEnrollmentException(NodeEnrollmentFailure.InvalidResponse,
-                message: "设备树响应无法解析");
+        var tree = await RunAsync(client => client.GetTreeAsync(ToCredential(credential), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
 
         return new ControlDeviceTree
         {
@@ -327,52 +265,20 @@ public sealed class NodeEnrollmentClient
         string? classId,
         CancellationToken cancellationToken = default)
     {
-        var request = new AssignRequest
-        {
-            DeviceId = credential.DeviceId,
-            Secret = credential.Secret,
-            ClassId = string.IsNullOrWhiteSpace(classId) ? null : classId
-        };
-
-        var uri = BuildUri(BaseUrl, DeviceAssignPath);
-        using var content = JsonContent.Create(request, options: RequestJsonOptions);
-        var response = await SendAsync(uri, content, cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await ReadDeviceErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            throw error;
-        }
+        await RunAsync(client => client.AssignAsync(ToCredential(credential), classId, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    ///     本机单方面退出集控：服务端会吊销并删除这一台设备（§2.10.3）。
-    /// </summary>
-    /// <remarks>
-    ///     教室机前的人通常既不是管理员也没有网页口令，换校、重装、交机之前必须能自己走。
-    ///     服务端先踢连接再删记录；重复退出拿到 <c>401 bad_secret</c> / <c>404 device_not_found</c>
-    ///     说明这台机器已经不在集控里，调用方应按"已完成"处理，不要把它当成失败反复重试。
-    /// </remarks>
     public async Task UnenrollAsync(
         NodeDeviceCredential credential,
         CancellationToken cancellationToken = default)
     {
-        var request = new DeviceCredentialRequest
-        {
-            DeviceId = credential.DeviceId,
-            Secret = credential.Secret
-        };
-
-        var uri = BuildUri(BaseUrl, DeviceUnenrollPath);
-        using var content = JsonContent.Create(request, options: RequestJsonOptions);
-        var response = await SendAsync(uri, content, cancellationToken).ConfigureAwait(false);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await ReadDeviceErrorAsync(response, cancellationToken).ConfigureAwait(false);
-            throw error;
-        }
+        await RunAsync(client => client.UnenrollAsync(ToCredential(credential), cancellationToken),
+            cancellationToken).ConfigureAwait(false);
     }
+
+    private static DeviceCredential ToCredential(NodeDeviceCredential value) => new(value.DeviceId, value.Secret);
+
     public static string? NormalizeSiteId(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -496,14 +402,35 @@ public sealed class NodeEnrollmentClient
         => throw new NodeEnrollmentException(NodeEnrollmentFailure.Disabled,
             message: "v1 接入已断代，请使用 地点 ID + 配对码 重新接入");
 
-    private async Task<HttpResponseMessage> SendAsync(Uri uri, HttpContent content, CancellationToken cancellationToken)
+    private async Task<T> RunAsync<T>(Func<DeviceClient, Task<T>> operation, CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient(nameof(NodeEnrollmentClient));
+        using var client = _httpClientFactory.CreateClient(nameof(NodeEnrollmentClient));
         client.Timeout = RequestTimeout;
-
         try
         {
-            return await client.PostAsync(uri, content, cancellationToken).ConfigureAwait(false);
+            return await operation(new DeviceClient(client, BaseUrl)).ConfigureAwait(false);
+        }
+        catch (SectlApiException error)
+        {
+            var failure = error.Code switch
+            {
+                "site_not_found" => NodeEnrollmentFailure.SiteNotFound,
+                "code_not_found" or "bad_secret" => NodeEnrollmentFailure.CodeNotFound,
+                "code_site_mismatch" => NodeEnrollmentFailure.CodeSiteMismatch,
+                "code_expired" => NodeEnrollmentFailure.CodeExpired,
+                "code_used" => NodeEnrollmentFailure.CodeUsed,
+                "code_revoked" or "device_revoked" => NodeEnrollmentFailure.CodeRevoked,
+                "platform_not_allowed" => NodeEnrollmentFailure.PlatformNotAllowed,
+                "device_conflict" => NodeEnrollmentFailure.DeviceConflict,
+                "too_many_requests" => NodeEnrollmentFailure.TooManyAttempts,
+                "bad_request" => NodeEnrollmentFailure.InvalidRequest,
+                _ => NodeEnrollmentFailure.Unknown
+            };
+            throw new NodeEnrollmentException(failure, error.Code, (int?)error.StatusCode, error.Code, error.SiteName);
+        }
+        catch (JsonException)
+        {
+            throw new NodeEnrollmentException(NodeEnrollmentFailure.InvalidResponse, message: "集控响应无法解析");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -511,76 +438,8 @@ public sealed class NodeEnrollmentClient
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
-            throw new NodeEnrollmentException(NodeEnrollmentFailure.Network,
-                message: "无法连接集控服务端", statusCode: null);
+            throw new NodeEnrollmentException(NodeEnrollmentFailure.Network, message: "无法连接集控服务端");
         }
-    }
-
-    private async Task<NodeEnrollmentException> ReadEnrollErrorAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var (code, siteName) = await ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-        var failure = code switch
-        {
-            "site_not_found" => NodeEnrollmentFailure.SiteNotFound,
-            "code_not_found" => NodeEnrollmentFailure.CodeNotFound,
-            "code_site_mismatch" => NodeEnrollmentFailure.CodeSiteMismatch,
-            "code_expired" => NodeEnrollmentFailure.CodeExpired,
-            "code_used" => NodeEnrollmentFailure.CodeUsed,
-            "code_revoked" => NodeEnrollmentFailure.CodeRevoked,
-            "platform_not_allowed" => NodeEnrollmentFailure.PlatformNotAllowed,
-            "device_conflict" => NodeEnrollmentFailure.DeviceConflict,
-            "too_many_requests" => NodeEnrollmentFailure.TooManyAttempts,
-            "bad_request" => NodeEnrollmentFailure.InvalidRequest,
-            _ => NodeEnrollmentFailure.Unknown
-        };
-
-        return new NodeEnrollmentException(failure, code, (int)response.StatusCode,
-            message: code, conflictSiteName: siteName);
-    }
-
-    private async Task<NodeEnrollmentException> ReadDeviceErrorAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        var (code, _) = await ReadErrorAsync(response, cancellationToken).ConfigureAwait(false);
-        var failure = code switch
-        {
-            "bad_secret" => NodeEnrollmentFailure.CodeNotFound,
-            "device_revoked" => NodeEnrollmentFailure.CodeRevoked,
-            "bad_request" => NodeEnrollmentFailure.InvalidRequest,
-            _ => NodeEnrollmentFailure.Unknown
-        };
-
-        return new NodeEnrollmentException(failure, code, (int)response.StatusCode, message: code);
-    }
-
-    private static async Task<(string? Code, string? SiteName)> ReadErrorAsync(
-        HttpResponseMessage response,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-            var root = document.RootElement;
-
-            var code = ReadString(root, "code");
-            var siteName = ReadString(root, "detail", "siteName") ?? ReadString(root, "siteName");
-            return (code, siteName);
-        }
-        catch (Exception)
-        {
-            return (null, null);
-        }
-    }
-
-    private static Uri BuildUri(string baseUrl, string path)
-    {
-        var trimmed = baseUrl.TrimEnd('/');
-        return new Uri(trimmed + path, UriKind.Absolute);
     }
 
     private static string? ReadString(JsonElement element, params string[] names)
@@ -641,89 +500,5 @@ public sealed class NodeEnrollmentClient
         var seed = $"{Environment.MachineName}|{Environment.OSVersion.VersionString}";
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
         return Convert.ToHexStringLower(hash.AsSpan(0, 16));
-    }
-
-    private static readonly JsonSerializerOptions ResponseJsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
-
-    private sealed class EnrollRequest
-    {
-        public string SiteId { get; init; } = string.Empty;
-
-        public string Code { get; init; } = string.Empty;
-
-        public string Platform { get; init; } = string.Empty;
-
-        public string DeviceName { get; init; } = string.Empty;
-
-        public MachineInfo Machine { get; init; } = new();
-    }
-
-    private sealed class MachineInfo
-    {
-        public string Host { get; init; } = string.Empty;
-
-        public string Guid { get; init; } = string.Empty;
-    }
-
-    private sealed class DeviceCredentialRequest
-    {
-        public string DeviceId { get; init; } = string.Empty;
-
-        public string Secret { get; init; } = string.Empty;
-    }
-
-    private sealed class AssignRequest
-    {
-        public string DeviceId { get; init; } = string.Empty;
-
-        public string Secret { get; init; } = string.Empty;
-
-        public string? ClassId { get; init; }
-    }
-
-    private sealed class DeviceTreeResponse
-    {
-        public SiteDto? Site { get; init; }
-
-        public List<GradeDto>? Grades { get; init; }
-
-        public DeviceDto? Device { get; init; }
-    }
-
-    private sealed class SiteDto
-    {
-        public string? PublicId { get; init; }
-
-        public string? Name { get; init; }
-    }
-
-    private sealed class GradeDto
-    {
-        public string? Id { get; init; }
-
-        public string? Name { get; init; }
-
-        public List<ClassDto>? Classes { get; init; }
-    }
-
-    private sealed class ClassDto
-    {
-        public string? Id { get; init; }
-
-        public string? Name { get; init; }
-    }
-
-    private sealed class DeviceDto
-    {
-        public string? Id { get; init; }
-
-        public string? Name { get; init; }
-
-        public string? ClassId { get; init; }
     }
 }

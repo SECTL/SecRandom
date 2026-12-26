@@ -283,6 +283,76 @@ public sealed class ControlNodeProtocolTests
         }
     }
 
+    [Theory]
+    [InlineData(false, null, "class-1")]
+    [InlineData(true, "class-2", "class-2")]
+    [InlineData(true, null, null)]
+    public async Task 握手同步官网改派_旧服务端省略班级则保留原班(bool hasClass, string? assigned, string? expected)
+    {
+        var store = new FakeStateStore();
+        store.Current = store.Current with { ClassId = "class-1" };
+        var transport = new FakeTransport();
+        transport.OnSend = frame =>
+        {
+            if (frame.Id == "hello-1")
+            {
+                var ack = new Dictionary<string, object?> { ["desired_state_revision"] = 7L };
+                if (hasClass) ack["class_id"] = assigned;
+                transport.Push(ResponseJson("hello-1", true, ack));
+            }
+            else if (frame.Topic == ControlV4Protocol.Topics.ClassSelect && frame.Id is { } id)
+                transport.Push(ResponseJson(id, true, new { granted = true }));
+        };
+        var session = CreateSession(transport, store, new FakeDispatcher());
+        using var cts = new CancellationTokenSource();
+        var run = session.RunAsync(cts.Token);
+        try
+        {
+            await WaitUntilAsync(() => session.IsHandshaken);
+            Assert.Equal("class-1", AssertPayload(transport.Sent.First()).GetProperty("applied_class_id").GetString());
+            Assert.Equal(expected, store.Current.ClassId);
+            Assert.True(store.Current.DrawLocked);
+            Assert.Equal(7L, store.Current.AppliedDesiredStateRevision);
+            if (expected is not null)
+            {
+                var select = await transport.WaitForSentAsync(f => f.Topic == ControlV4Protocol.Topics.ClassSelect);
+                Assert.Equal(expected, AssertPayload(select).GetProperty("class_id").GetString());
+            }
+            else
+                Assert.DoesNotContain(transport.Sent, f => f.Topic == ControlV4Protocol.Topics.ClassSelect);
+        }
+        finally
+        {
+            await StopAsync(cts, run);
+        }
+    }
+
+    [Fact]
+    public async Task 首次占班尚未收到应答时立即确认官网改派()
+    {
+        var store = new FakeStateStore();
+        store.Current = store.Current with { ClassId = "class-1" };
+        var (_, transport, run, cts) = await StartAsync(store: store);
+        try
+        {
+            var first = await transport.WaitForSentAsync(f => f.Topic == ControlV4Protocol.Topics.ClassSelect);
+            transport.Push(DesiredStateJson(100, "class-2", drawLocked: true));
+            var second = await transport.WaitForSentAsync(f =>
+                f.Topic == ControlV4Protocol.Topics.ClassSelect && f.Id != first.Id);
+            Assert.Equal("class-2", AssertPayload(second).GetProperty("class_id").GetString());
+            transport.Push(ResponseJson(second.Id, true, new { granted = true }));
+            transport.Push(DesiredStateJson(101, "class-2", drawLocked: false));
+            transport.Push(ResponseJson(first.Id, false, new { code = "occupancy_changed" }));
+            await WaitUntilAsync(() => store.Current.AppliedDesiredStateRevision == 101);
+            Assert.Equal("class-2", store.Current.ClassId);
+            Assert.False(store.Current.DrawLocked);
+        }
+        finally
+        {
+            await StopAsync(cts, run);
+        }
+    }
+
     [Fact]
     public async Task 握手后按已分配班级占班()
     {

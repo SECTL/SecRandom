@@ -1,8 +1,7 @@
 namespace SecRandom.Services.ControlPlane;
 
 /// <summary>
-///     集控平台地址常量。**控制台与服务端 API 都在这个站点上**，只是路由不同：
-///     网页控制台是主站 SPA 的 <c>/dashboard/control</c>，控制面 REST 前缀是 <c>/control/api</c>。
+///     集控 API 与设备连接由思创联提供，官方网页控制台位于 SecRandom 项目官网。
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -20,21 +19,26 @@ public static class ControlPlaneDefaults
 
     public static string DefaultBaseUrl => ProductionBaseUrl;
 
-    /// <summary>网页控制台在集控站点里的路由（v4.1 起控制台是主站 SPA 的一个页面）。</summary>
+    /// <summary>自建集控站点的控制台路由。</summary>
     public const string ConsolePath = "/dashboard/control";
 
     /// <summary>旧版集控平台的域名（遗产地址：读到即迁移到 <see cref="ProductionBaseUrl" />）。</summary>
     public const string LegacyProductionHost = "secrandom-control.sectl.cn";
 
-    /// <summary>把基址拼成网页控制台地址；基址为空时用线上默认。</summary>
-    /// <remarks>
-    ///     之所以不在调用处直接打开基址：<c>https://sectl.cn</c> 是官网首页，不是控制台。
-    ///     老版本把控制台部署在独立域名的根路径，所以当年"打开基址"是对的；v4.1 并入主站后必须带路由。
-    /// </remarks>
-    public static string ConsoleUrl(string? baseUrl)
+    /// <summary>官方站点用公开 ID 定位地点和班级。自建部署始终在自己的站点打开。</summary>
+    public static string ConsoleUrl(string? baseUrl, string? siteId = null, string? classId = null)
     {
-        var normalized = string.IsNullOrWhiteSpace(baseUrl) ? DefaultBaseUrl : baseUrl.Trim();
-        return $"{normalized.TrimEnd('/')}{ConsolePath}";
+        var normalized = string.IsNullOrWhiteSpace(baseUrl) ? DefaultBaseUrl : baseUrl.Trim().TrimEnd('/');
+        if (!string.Equals(normalized, ProductionBaseUrl, StringComparison.OrdinalIgnoreCase)
+            && !IsLegacyDefaultBaseUrl(normalized))
+            return $"{normalized}{ConsolePath}";
+
+        const string root = "https://secrandom.sectl.cn/control/";
+        if (string.IsNullOrWhiteSpace(siteId))
+            return root;
+
+        var site = $"{root}?site={Uri.EscapeDataString(siteId)}";
+        return string.IsNullOrWhiteSpace(classId) ? site : $"{site}&class={Uri.EscapeDataString(classId)}";
     }
 
     /// <summary>

@@ -283,7 +283,7 @@ public sealed record ControlNodeLinkState(ControlNodeLinkStatus Status, string? 
 public sealed record ControlNodeClientOptions
 {
     /// <summary>线上集控 Hub 的 WebSocket 端点。v4 固定这个路径，不再用 <c>/v1/node/connect</c>。</summary>
-    public const string DefaultEndpoint = "wss://sectl.cn/control/ws";
+    public const string DefaultEndpoint = SECTL.Sdk.DeviceClient.SocketEndpoint;
 
     public string Platform { get; init; } = "windows";
 

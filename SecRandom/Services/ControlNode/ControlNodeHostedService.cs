@@ -44,6 +44,7 @@ public sealed class ControlNodeHostedService(
     private CancellationTokenSource? _sessionSource;
     private Task? _runTask;
     private bool? _lastSignedIn;
+    private int _credentialGeneration;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -54,7 +55,10 @@ public sealed class ControlNodeHostedService(
         }
 
         if (enrollmentStore is not null)
+        {
+            _credentialGeneration = enrollmentStore.Generation;
             enrollmentStore.Changed += OnEnrollmentChanged;
+        }
 
         // 冷启动就把节点通道地址对齐到自建集控的基址：老版本或手工填错过协议时（http:// 的实例配
         // wss:// 的通道），不修这一次就会一直连不上，用户还得先打开设置页才能被救回来。
@@ -117,6 +121,11 @@ public sealed class ControlNodeHostedService(
 
     private void OnEnrollmentChanged(object? sender, NodeEnrollmentStatus status)
     {
+        // 官网改派只更新班级，现有会话通过 class.select 确认，重连会丢失正在等待的回执。
+        if (enrollmentStore is null) return;
+        var generation = enrollmentStore.Generation;
+        if (Interlocked.Exchange(ref _credentialGeneration, generation) == generation) return;
+
         // 接入/清除接入都要让连接层立刻看到新凭据（令牌换代），不能等下一次 401。
         if (_lastSignedIn is null)
             _lastSignedIn = authService?.IsSignedIn;

@@ -505,11 +505,13 @@ namespace SecRandom.Langs.SettingsPages.General.Control {
 
         public static string LockScreen_AutoUnlock => ResourceManager.GetString("LockScreen_AutoUnlock", resourceCulture);
 
-        public static string LockScreen_LongPress_Hint => ResourceManager.GetString("LockScreen_LongPress_Hint", resourceCulture);
+        public static string LockScreen_Title => ResourceManager.GetString("LockScreen_Title", resourceCulture);
 
-        public static string LockScreen_Hold_Progress => ResourceManager.GetString("LockScreen_Hold_Progress", resourceCulture);
+        public static string LockScreen_PasswordPrompt => ResourceManager.GetString("LockScreen_PasswordPrompt", resourceCulture);
 
-        public static string LockScreen_Confirm => ResourceManager.GetString("LockScreen_Confirm", resourceCulture);
+        public static string LockScreen_Password => ResourceManager.GetString("LockScreen_Password", resourceCulture);
+
+        public static string LockScreen_PasswordError => ResourceManager.GetString("LockScreen_PasswordError", resourceCulture);
 
         public static string C_Unlock => ResourceManager.GetString("C_Unlock", resourceCulture);
 

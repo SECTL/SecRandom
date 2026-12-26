@@ -262,16 +262,19 @@
     <value>This device is locked by the control console</value>
   </data>
   <data name="LockScreen_AutoUnlock">
-    <value>Unlocks in {0} s</value>
+    <value>Unlocks in {0}</value>
   </data>
-  <data name="LockScreen_LongPress_Hint">
-    <value>Press and hold the lower-right corner for 5 seconds to unlock</value>
+  <data name="LockScreen_Title">
+    <value>Classroom screen lock</value>
   </data>
-  <data name="LockScreen_Hold_Progress">
-    <value>Keep holding for {0} s</value>
+  <data name="LockScreen_PasswordPrompt">
+    <value>Enter the password for this screen lock</value>
   </data>
-  <data name="LockScreen_Confirm">
-    <value>Unlock this device</value>
+  <data name="LockScreen_Password">
+    <value>Unlock password</value>
+  </data>
+  <data name="LockScreen_PasswordError">
+    <value>Incorrect password. Try again.</value>
   </data>
   <data name="C_Unlock">
     <value>Unlock</value>

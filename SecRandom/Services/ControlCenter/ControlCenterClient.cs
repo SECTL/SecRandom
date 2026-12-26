@@ -1,8 +1,7 @@
-using System.Net;
 using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using SECTL.Sdk;
 using SecRandom.Services.ControlPlane;
 using SecRandom.Shared.Models.ControlCenter;
 
@@ -96,20 +95,13 @@ public sealed class ControlCenterClient : IControlCenterClient
     /// <summary>
     ///     控制面基址。**固定常量**：账号令牌不走可配置地址（见类型注释）。
     /// </summary>
-    public const string ApiBaseUrl = "https://sectl.cn/control/api";
+    public const string ApiBaseUrl = ControlClient.ApiBase;
 
     /// <summary>产品平台名。节点 hello 里报的操作系统平台在这里不适用。</summary>
     public const string Platform = "secrandom";
 
-    private static readonly JsonSerializerOptions RequestJsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-    };
-
-    private readonly IAuthorizedApiSender _sender;
+    private readonly ControlClient _control;
     private readonly ILogger<ControlCenterClient> _logger;
-    private readonly string _baseUrl;
 
     /// <param name="baseUrl">
     ///     仅测试与本地联调可覆盖；生产 DI 不传，永远用 <see cref="ApiBaseUrl" />。
@@ -119,14 +111,15 @@ public sealed class ControlCenterClient : IControlCenterClient
         ILogger<ControlCenterClient> logger,
         string? baseUrl = null)
     {
-        _sender = sender;
         _logger = logger;
-        _baseUrl = string.IsNullOrWhiteSpace(baseUrl) ? ApiBaseUrl : baseUrl.TrimEnd('/');
+        _control = new ControlClient((create, ct) => sender.SendAuthorizedAsync(create,
+            HttpCompletionOption.ResponseContentRead, ct), string.IsNullOrWhiteSpace(baseUrl) ? ApiBaseUrl : baseUrl);
     }
 
     public async Task<ControlCenterMe> GetMeAsync(CancellationToken cancellationToken = default)
     {
-        var root = await GetRootAsync("/me", cancellationToken).ConfigureAwait(false);
+        var root = await RunAsync(() => _control.GetMeAsync(cancellationToken))
+            .ConfigureAwait(false);
         var sites = new List<ControlCenterSite>();
         foreach (var site in Enumerate(root, "sites"))
         {
@@ -172,7 +165,7 @@ public sealed class ControlCenterClient : IControlCenterClient
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sitePublicId);
-        var root = await GetRootAsync($"/sites/{Escape(sitePublicId)}/grades", cancellationToken)
+        var root = await RunAsync(() => _control.GetGradesAsync(sitePublicId, cancellationToken))
             .ConfigureAwait(false);
 
         var grades = new List<ControlCenterGrade>();
@@ -195,9 +188,7 @@ public sealed class ControlCenterClient : IControlCenterClient
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sitePublicId);
         ArgumentException.ThrowIfNullOrWhiteSpace(gradeId);
-        var root = await GetRootAsync(
-                $"/sites/{Escape(sitePublicId)}/grades/{Escape(gradeId)}/classes",
-                cancellationToken)
+        var root = await RunAsync(() => _control.GetClassesAsync(sitePublicId, gradeId, cancellationToken))
             .ConfigureAwait(false);
 
         var classes = new List<ControlCenterClass>();
@@ -230,7 +221,8 @@ public sealed class ControlCenterClient : IControlCenterClient
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(classId);
-        var root = await GetRootAsync($"/classes/{Escape(classId)}", cancellationToken).ConfigureAwait(false);
+        var root = await RunAsync(() => _control.GetClassAsync(classId, cancellationToken))
+            .ConfigureAwait(false);
 
         var classroom = ReadObject(root, "class")
                         ?? throw Invalid("班级详情缺少 class。");
@@ -287,7 +279,7 @@ public sealed class ControlCenterClient : IControlCenterClient
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sitePublicId);
-        var root = await GetRootAsync($"/sites/{Escape(sitePublicId)}/devices", cancellationToken)
+        var root = await RunAsync(() => _control.GetDevicesAsync(sitePublicId, cancellationToken))
             .ConfigureAwait(false);
 
         var devices = new List<ControlCenterDevice>();
@@ -318,21 +310,8 @@ public sealed class ControlCenterClient : IControlCenterClient
         ArgumentException.ThrowIfNullOrWhiteSpace(platform);
         ArgumentException.ThrowIfNullOrWhiteSpace(command);
 
-        var payload = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["platform"] = platform,
-            ["cmd"] = command,
-            ["args"] = args is { Count: > 0 } ? args : new Dictionary<string, object?>()
-        };
-        if (expiresInSeconds is > 0)
-            payload["expires_in_seconds"] = expiresInSeconds.Value;
-
-        var data = await SendForDataAsync(
-                HttpMethod.Post,
-                $"/classes/{Escape(classId)}/command",
-                payload,
-                cancellationToken)
-            .ConfigureAwait(false);
+        var data = await RunAsync(() => _control.SendCommandAsync(classId, platform, command, args,
+            expiresInSeconds, ct: cancellationToken)).ConfigureAwait(false);
 
         JsonElement? resultPayload = null;
         if (data.TryGetProperty("payload", out var payloadElement))
@@ -383,15 +362,7 @@ public sealed class ControlCenterClient : IControlCenterClient
         ArgumentException.ThrowIfNullOrWhiteSpace(classId);
         ArgumentException.ThrowIfNullOrWhiteSpace(platform);
 
-        var data = await SendForDataAsync(
-                HttpMethod.Post,
-                $"/classes/{Escape(classId)}/draw-lock",
-                new Dictionary<string, object?>
-                {
-                    ["locked"] = locked,
-                    ["platform"] = platform
-                },
-                cancellationToken)
+        var data = await RunAsync(() => _control.SetDrawLockAsync(classId, locked, platform, cancellationToken))
             .ConfigureAwait(false);
 
         return new ControlCenterDrawLock(
@@ -418,22 +389,8 @@ public sealed class ControlCenterClient : IControlCenterClient
             : deviceName.Trim();
         ArgumentException.ThrowIfNullOrWhiteSpace(resolvedDeviceName);
 
-        var payload = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            ["siteId"] = sitePublicId,
-            ["platform"] = Platform,
-            ["deviceName"] = resolvedDeviceName,
-            ["machine"] = new Dictionary<string, object?>
-            {
-                ["host"] = machineHost,
-                ["guid"] = machineGuid
-            }
-        };
-        if (!string.IsNullOrWhiteSpace(classId))
-            payload["classId"] = classId;
-
-        var data = await SendForDataAsync(HttpMethod.Post, "/device/enroll", payload, cancellationToken)
-            .ConfigureAwait(false);
+        var data = await RunAsync(() => _control.EnrollAccountAsync(sitePublicId, Platform, resolvedDeviceName,
+            machineHost, machineGuid, classId, cancellationToken)).ConfigureAwait(false);
 
         var deviceId = ReadString(data, "deviceId");
         var secret = ReadString(data, "secret");
@@ -451,141 +408,36 @@ public sealed class ControlCenterClient : IControlCenterClient
             ReadInt(data, "offlineAfterSeconds"));
     }
 
-    private async Task<JsonElement> GetRootAsync(string path, CancellationToken cancellationToken)
+    private async Task<JsonElement> RunAsync(Func<Task<JsonElement>> operation)
     {
-        var data = await SendForDataAsync(HttpMethod.Get, path, null, cancellationToken).ConfigureAwait(false);
-        return data;
-    }
-
-    /// <summary>
-    ///     发一次请求并返回统一信封里的 <c>data</c>（没有 data 时返回整个成功体）。
-    /// </summary>
-    private async Task<JsonElement> SendForDataAsync(
-        HttpMethod method,
-        string path,
-        object? body,
-        CancellationToken cancellationToken)
-    {
-        var uri = _baseUrl + path;
-        HttpResponseMessage response;
         try
         {
-            response = await _sender.SendAuthorizedAsync(
-                    () =>
-                    {
-                        var request = new HttpRequestMessage(method, uri);
-                        if (body is not null)
-                            request.Content = JsonContent.Create(body, options: RequestJsonOptions);
-                        return request;
-                    },
-                    HttpCompletionOption.ResponseContentRead,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            return await operation().ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (SectlApiException error)
         {
-            throw;
+            var status = error.StatusCode!.Value;
+            var code = error.Code ?? ControlPlaneException.FallbackCode(status);
+            _logger.LogWarning("控制面请求失败，状态 {Status}，错误码 {Code}", (int)status, code);
+            throw new ControlPlaneException(code, ControlPlaneException.ClassifyStatus(status), (int)status,
+                error.Detail, error.Description ?? code, error.RequestUri?.ToString());
+        }
+        catch (JsonException)
+        {
+            throw Invalid("控制面响应无法解析。");
         }
         catch (InvalidOperationException exception)
         {
-            // 授权边界的既有契约：没有登录时抛的就是这个异常。
-            throw new ControlPlaneException(
-                "not_signed_in",
-                ControlPlaneErrorKind.Unauthorized,
-                message: exception.Message);
+            throw new ControlPlaneException("not_signed_in", ControlPlaneErrorKind.Unauthorized, message: exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
-            throw new ControlPlaneException(
-                "network_error",
-                ControlPlaneErrorKind.Network,
-                message: exception.Message);
-        }
-
-        using (response)
-        {
-            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var requestUri = response.RequestMessage?.RequestUri?.ToString();
-
-            JsonDocument document;
-            try
-            {
-                document = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text);
-            }
-            catch (JsonException exception)
-            {
-                if (response.IsSuccessStatusCode)
-                {
-                    throw Invalid($"控制面响应无法解析：{exception.Message}");
-                }
-
-                throw CreateException(response.StatusCode, null, null, requestUri);
-            }
-
-            using (document)
-            {
-                var root = document.RootElement;
-                if (!response.IsSuccessStatusCode || IsFailureEnvelope(root))
-                {
-                    var code = ReadString(root, "code");
-                    var message = ReadString(root, "message") ?? ReadString(root, "error_description");
-                    JsonElement? detail = null;
-                    if (root.ValueKind == JsonValueKind.Object &&
-                        root.TryGetProperty("detail", out var detailElement))
-                        detail = detailElement.Clone();
-
-                    var exception = CreateException(response.StatusCode, code, message, requestUri);
-                    if (detail is not null)
-                    {
-                        exception = new ControlPlaneException(
-                            exception.Code,
-                            exception.Kind,
-                            exception.StatusCode,
-                            detail,
-                            exception.Message,
-                            exception.RequestUri);
-                    }
-
-                    _logger.LogWarning(
-                        "控制面请求失败：状态={Status}，URL={Url}，错误码={Code}，分类={Kind}",
-                        (int)response.StatusCode,
-                        requestUri ?? "unknown",
-                        exception.Code,
-                        exception.Kind);
-                    throw exception;
-                }
-
-                if (root.ValueKind == JsonValueKind.Object &&
-                    root.TryGetProperty("data", out var data) &&
-                    data.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
-                    return data.Clone();
-
-                return root.Clone();
-            }
+            throw new ControlPlaneException("network_error", ControlPlaneErrorKind.Network, message: exception.Message);
         }
     }
 
-    private static bool IsFailureEnvelope(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Object &&
-        root.TryGetProperty("ok", out var ok) &&
-        ok.ValueKind is JsonValueKind.False;
-
-    private static ControlPlaneException CreateException(
-        HttpStatusCode statusCode,
-        string? code,
-        string? message,
-        string? requestUri) =>
-        new(
-            string.IsNullOrWhiteSpace(code) ? ControlPlaneException.FallbackCode(statusCode) : code,
-            ControlPlaneException.ClassifyStatus(statusCode),
-            (int)statusCode,
-            message: message ?? code ?? ControlPlaneException.FallbackCode(statusCode),
-            requestUri: requestUri);
-
     private static ControlPlaneException Invalid(string message) =>
         new("invalid_response", ControlPlaneErrorKind.InvalidResponse, message: message);
-
-    private static string Escape(string value) => Uri.EscapeDataString(value);
 
     private static IEnumerable<JsonElement> Enumerate(JsonElement parent, string name)
     {

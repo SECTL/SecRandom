@@ -175,6 +175,10 @@ public sealed record ControlV4Hello
     [JsonPropertyName("applied_state_revision")]
     public long AppliedStateRevision { get; init; }
 
+    /// <summary>本机当前班级 ID。空串表示未占班，供服务端比对离线期间的改派。</summary>
+    [JsonPropertyName("applied_class_id")]
+    public string AppliedClassId { get; init; } = string.Empty;
+
     /// <summary>
     ///     v4.2：本机愿意让控制台改写的设置清单。缺省表示这台设备还没实现设置 schema 上报，
     ///     旧控制台照旧只看到 <c>settings.read</c> 的完整目录。
@@ -273,6 +277,11 @@ public sealed record ControlV4HelloAck
 
     public long DesiredStateRevision { get; init; }
 
+    /// <summary>旧服务端省略班级时保留本机选择。显式 null 则表示解除占班。</summary>
+    public bool HasClassId { get; init; }
+
+    public string? ClassId { get; init; }
+
     /// <summary>服务端下发的当前抽取锁。**缺失按 <c>true</c> 处理**（fail-closed）。</summary>
     public bool DrawLocked { get; init; } = true;
 
@@ -292,6 +301,9 @@ public sealed record ControlV4HelloAck
             HeartbeatSeconds = PositiveOr(ReadInt(root, "heartbeat_seconds"), 25),
             OfflineAfterSeconds = PositiveOr(ReadInt(root, "offline_after_seconds"), 75),
             DesiredStateRevision = ReadLong(root, "desired_state_revision") ?? 0,
+            HasClassId = root.TryGetProperty("class_id", out var room)
+                         && room.ValueKind is JsonValueKind.Null or JsonValueKind.String,
+            ClassId = ReadString(root, "class_id"),
             // 缺失或类型不对一律视为锁定：无法证明服务端允许抽取，就不能放开。
             DrawLocked = ReadBool(root, "draw_locked") ?? true
         };

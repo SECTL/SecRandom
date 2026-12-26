@@ -49,6 +49,8 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
     private readonly SectlAuthService? _auth;
     private bool _accountSubscribed;
     private int _accountWork;
+    private string? _lastNodeClassId;
+    private int _treeRequest;
     private bool _suppressPersist;
     private bool _suppressPairingFormat;
     private bool _suppressAutoParse;
@@ -530,8 +532,12 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
     [RelayCommand]
     private void OpenControlPlane()
     {
-        // v4.1 起控制台是主站 SPA 的 /dashboard/control，直接打开基址会落到官网首页。
-        var url = ControlPlaneDefaults.ConsoleUrl(_controlPlaneEndpointStore.Current);
+        // 连接期间以实时占班为准，离线时用已保存的分班。
+        var status = _enrollmentStore?.Status;
+        var classId = _client.LinkState.Status == ControlNodeLinkStatus.Connected
+            ? _stateStore.Current.ClassId
+            : status?.ClassId;
+        var url = ControlPlaneDefaults.ConsoleUrl(_controlPlaneEndpointStore.Current, status?.SiteId, classId);
         if (!_externalLauncher.TryOpenUri(url))
             _logger.LogWarning("打开集控平台失败：{Url}", url);
     }
@@ -1104,11 +1110,16 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
             || !_enrollmentStore.TryGetCredential(out var credential) || credential is null)
             return;
 
+        var request = ++_treeRequest;
+        var generation = _enrollmentStore.Generation;
         IsTreeLoading = true;
         try
         {
+            var before = _stateStore.Current;
             var tree = await _enrollmentClient.GetDeviceTreeAsync(credential, CancellationToken.None)
                 .ConfigureAwait(true);
+            if (request != _treeRequest || generation != _enrollmentStore.Generation
+                || _enrollmentStore.Status.DeviceId != credential.DeviceId) return;
 
             GradeOptions.Clear();
             foreach (var grade in tree.Grades)
@@ -1117,7 +1128,9 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
             HasTree = tree.Grades.Count > 0;
             EnrolledDeviceText = tree.DeviceName ?? EnrolledDeviceText;
 
-            var classId = tree.ClassId ?? credential.ClassId;
+            // v4 的空字符串表示官网已解除指派，旧服务端省略字段才沿用本地记录。
+            var assigned = tree.ClassId ?? credential.ClassId;
+            var classId = string.IsNullOrWhiteSpace(assigned) ? null : assigned;
 
             // 控制面的树是权威：本机记录跟着它走，否则"已绑定"的判断会和网页上看到的不一致。
             if (!string.Equals(classId, credential.ClassId, StringComparison.Ordinal))
@@ -1137,27 +1150,31 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
                                 ?? (SelectedGrade.Classes.Count == 1 ? SelectedGrade.Classes[0] : null);
             }
 
-            // 控制面的树是权威：把它同步回本机状态，重连时不必再拉一次。
+            // 指派和占班分开：在线时只更新设置页的绑定，不能靠刷新树抢回已被接替的班级。
             _stateStore.Update(state => state with
             {
                 SiteId = tree.SiteId,
                 SiteName = tree.SiteName,
-                ClassId = classId
+                ClassId = _client.LinkState.Status is ControlNodeLinkStatus.Connected or ControlNodeLinkStatus.Connecting
+                          || state.AppliedDesiredStateRevision != before.AppliedDesiredStateRevision
+                    ? state.ClassId : classId
             });
         }
         catch (NodeEnrollmentException exception)
         {
+            if (request != _treeRequest) return;
             ClassSaveMessage = DescribeEnrollmentFailure(exception);
             _logger.LogWarning("读取集控年级/班级失败：{Code}", exception.ServerCode ?? exception.Failure.ToString());
         }
         catch (Exception exception)
         {
+            if (request != _treeRequest) return;
             _logger.LogWarning(exception, "读取集控年级/班级失败。");
             ClassSaveMessage = LR.M_Enroll_Err_Tree;
         }
         finally
         {
-            IsTreeLoading = false;
+            if (request == _treeRequest) IsTreeLoading = false;
         }
     }
 
@@ -1224,7 +1241,16 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
     }
 
     private void OnStateStoreChanged(object? sender, ControlNodeState state) =>
-        RunOnUiThread(() => RefreshFromState(state));
+        RunOnUiThread(() =>
+        {
+            var current = _stateStore.Current;
+            var classChanged = _lastNodeClassId != current.ClassId;
+            RefreshFromState(current);
+            // 收到官网改派后重新查询绑定和显示名。单纯的占班变化（例如被接替）不等于解绑。
+            if (classChanged && IsEnrolled && !IsEnrolling
+                && _client.LinkState.Status is ControlNodeLinkStatus.Connecting or ControlNodeLinkStatus.Connected)
+                _ = LoadTreeAsync();
+        });
 
     private void OnLinkStateChanged(object? sender, ControlNodeLinkState state) =>
         RunOnUiThread(() => ApplyLinkState(state));
@@ -1242,6 +1268,7 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
 
     private void RefreshFromState(ControlNodeState state)
     {
+        _lastNodeClassId = state.ClassId;
         _suppressPersist = true;
         try
         {

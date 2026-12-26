@@ -117,6 +117,7 @@ public sealed class ControlNodeSession
                 ApplyDesiredState(new ControlV4DesiredState
                 {
                     Revision = ack.DesiredStateRevision,
+                    ClassId = ack.HasClassId ? ack.ClassId : _stateStore.Current.ClassId,
                     DrawLocked = ack.DrawLocked
                 });
 
@@ -134,11 +135,11 @@ public sealed class ControlNodeSession
             // 每次重连都要重发，哪怕班级没变：占用表只活在 Hub 进程里，Hub 重启/发版后
             // 服务端那边已经空了，而本机 _announcedClassId 还记着「说过」⇒ 跳过 ⇒ 网页永远显示没人占班。
             _announcedClassId = null;
-            await AnnounceSelectedClassAsync(cancellationToken).ConfigureAwait(false);
-
-            // 用户中途改班级（设置页保存）也要跟上：订阅状态库的变化，只在班级真的变了时才发。
-            _onStateChanged = (_, _) => _ = AnnounceSelectedClassAsync(CancellationToken.None);
+            // 首次占班等待应答时也可能收到官网改派，先订阅再发送。
+            var sessionToken = sessionSource.Token;
+            _onStateChanged = (_, _) => _ = AnnounceSelectedClassAsync(sessionToken);
             _stateStore.Changed += _onStateChanged;
+            await AnnounceSelectedClassAsync(sessionToken).ConfigureAwait(false);
 
             try
             {
@@ -225,15 +226,10 @@ public sealed class ControlNodeSession
         if (!string.IsNullOrWhiteSpace(classId))
             payload["class_id"] = classId;
 
-        var json = ControlV4Json.Serialize(new ControlV4Frame
-        {
-            Type = ControlV4Protocol.FrameTypeRequest,
-            Id = id,
-            Topic = string.IsNullOrWhiteSpace(classId)
-                ? ControlV4Protocol.Topics.ClassRelease
-                : ControlV4Protocol.Topics.ClassSelect,
-            Payload = ControlV4Json.ToElement(payload)
-        });
+        var topic = string.IsNullOrWhiteSpace(classId)
+            ? ControlV4Protocol.Topics.ClassRelease
+            : ControlV4Protocol.Topics.ClassSelect;
+        var json = SECTL.Sdk.DeviceClient.Request(id, topic, ControlV4Json.ToElement(payload));
 
         try
         {
@@ -486,7 +482,8 @@ public sealed class ControlNodeSession
             return;
         }
 
-        _stateStore.Update(state => state with
+        // 收帧循环与握手延续可能同时进入，写入时再用最新版本判定一次。
+        _stateStore.Update(state => desired.Revision <= state.AppliedDesiredStateRevision ? state : state with
         {
             AppliedDesiredStateRevision = desired.Revision,
             DrawLocked = desired.DrawLocked ?? true,
@@ -520,27 +517,12 @@ public sealed class ControlNodeSession
     private string BuildHelloFrame()
     {
         var state = _stateStore.Current;
-        var hello = new ControlV4Hello
-        {
-            DeviceId = _credential.DeviceId,
-            Secret = _credential.Secret,
-            // 用户填的名字优先，留空则上报主机名（见 ControlNodeDisplayName）。
-            DeviceName = ControlNodeDisplayName.Resolve(state.DisplayName, _options.HostName)
-                         ?? Environment.MachineName,
-            Version = _options.Version,
-            Capabilities = _dispatcher.DeclaredCapabilities,
-            AppliedStateRevision = state.AppliedDesiredStateRevision,
-            // v4.2：设置 schema 随 hello 上报。生成失败只让这一帧缺 settings，不影响握手。
-            Settings = _settingsReportSource?.Build()
-        };
-
-        return ControlV4Json.Serialize(new ControlV4Frame
-        {
-            Type = ControlV4Protocol.FrameTypeRequest,
-            Id = "hello-1",
-            Topic = ControlV4Protocol.Topics.Hello,
-            Payload = ControlV4Json.ToElement(hello)
-        });
+        var settings = _settingsReportSource?.Build();
+        return SECTL.Sdk.DeviceClient.Hello("hello-1", new(_credential.DeviceId, _credential.Secret),
+            ControlV4Protocol.Platform, _options.Version,
+            ControlNodeDisplayName.Resolve(state.DisplayName, _options.HostName) ?? Environment.MachineName,
+            _dispatcher.DeclaredCapabilities, state.AppliedDesiredStateRevision, state.ClassId,
+            settings is null ? null : ControlV4Json.ToElement(settings));
     }
 
     private async Task RunHeartbeatAsync(int heartbeatSeconds, CancellationTokenSource sessionSource)
@@ -560,12 +542,7 @@ public sealed class ControlNodeSession
 
             var id = "ping-" + Interlocked.Increment(ref _requestSequence);
             var response = await RequestAsync(
-                    ControlV4Json.Serialize(new ControlV4Frame
-                    {
-                        Type = ControlV4Protocol.FrameTypeRequest,
-                        Id = id,
-                        Topic = ControlV4Protocol.Topics.Ping
-                    }),
+                    SECTL.Sdk.DeviceClient.Request(id, ControlV4Protocol.Topics.Ping),
                     id,
                     interval,
                     sessionSource.Token)
@@ -648,13 +625,8 @@ public sealed class ControlNodeSession
         if (detail is not null)
             payload["detail"] = ControlCommandOutcome.ToDetail(detail);
 
-        return SendFrameAsync(ControlV4Json.Serialize(new ControlV4Frame
-        {
-            Type = ControlV4Protocol.FrameTypeRequest,
-            Id = commandId,
-            Topic = ControlV4Protocol.Topics.CommandAck,
-            Payload = ControlV4Json.ToElement(payload)
-        }), cancellationToken);
+        return SendFrameAsync(SECTL.Sdk.DeviceClient.Request(commandId, ControlV4Protocol.Topics.CommandAck,
+            ControlV4Json.ToElement(payload)), cancellationToken);
     }
 
     private Task ResultAsync(string commandId, ControlCommandResult result, CancellationToken cancellationToken)
@@ -667,13 +639,8 @@ public sealed class ControlNodeSession
         if (result.Payload is not null)
             payload["data"] = result.Payload.Value;
 
-        return SendFrameAsync(ControlV4Json.Serialize(new ControlV4Frame
-        {
-            Type = ControlV4Protocol.FrameTypeRequest,
-            Id = commandId,
-            Topic = ControlV4Protocol.Topics.CommandResult,
-            Payload = ControlV4Json.ToElement(payload)
-        }), cancellationToken);
+        return SendFrameAsync(SECTL.Sdk.DeviceClient.Request(commandId, ControlV4Protocol.Topics.CommandResult,
+            ControlV4Json.ToElement(payload)), cancellationToken);
     }
 
     private async Task SendAckAndResultAsync(

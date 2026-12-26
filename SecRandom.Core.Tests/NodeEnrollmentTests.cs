@@ -58,6 +58,25 @@ public sealed class NodeEnrollmentTests : IDisposable
     // ---------------------------------------------------------------- ①加密存储
 
     [Fact]
+    public void 官网同步班级会通知界面并落盘但不触发凭据换代()
+    {
+        var store = CreateStore();
+        Assert.True(store.Save(Record()));
+        var generation = store.Generation;
+        var changes = new List<string?>();
+        store.Changed += (_, status) => changes.Add(status.ClassId);
+
+        Assert.True(store.UpdateClass("class-2", "二班"));
+        Assert.Equal("二班", CreateStore().Status.ClassName);
+        Assert.True(store.UpdateClass(null, null));
+        Assert.Null(CreateStore().Status.ClassId);
+        Assert.Equal(["class-2", null], changes);
+        Assert.Equal(generation, store.Generation);
+        Assert.True(store.Clear());
+        Assert.True(store.Generation > generation);
+    }
+
+    [Fact]
     public void 接入记录只以密文落盘_状态接口也不回显secret()
     {
         var store = CreateStore();

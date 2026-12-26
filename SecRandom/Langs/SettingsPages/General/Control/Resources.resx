@@ -282,16 +282,19 @@
         <value>本机已被控制台锁定</value>
     </data>
   <data name="LockScreen_AutoUnlock" xml:space="preserve">
-        <value>{0} 秒后自动解锁</value>
+      <value>{0} 后自动解锁</value>
     </data>
-  <data name="LockScreen_LongPress_Hint" xml:space="preserve">
-        <value>长按右下角 5 秒解锁</value>
+  <data name="LockScreen_Title" xml:space="preserve">
+      <value>教室锁屏</value>
     </data>
-  <data name="LockScreen_Hold_Progress" xml:space="preserve">
-        <value>继续按住 {0} 秒</value>
+  <data name="LockScreen_PasswordPrompt" xml:space="preserve">
+      <value>请输入本次锁屏的解锁密码</value>
     </data>
-  <data name="LockScreen_Confirm" xml:space="preserve">
-        <value>确定要解除锁屏吗</value>
+  <data name="LockScreen_Password" xml:space="preserve">
+      <value>解锁密码</value>
+    </data>
+  <data name="LockScreen_PasswordError" xml:space="preserve">
+      <value>密码不正确，请重试</value>
     </data>
   <data name="C_Unlock" xml:space="preserve">
         <value>解锁</value>

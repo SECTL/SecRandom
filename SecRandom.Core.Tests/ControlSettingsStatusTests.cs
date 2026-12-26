@@ -28,6 +28,16 @@ namespace SecRandom.Core.Tests;
 /// </remarks>
 public sealed class ControlSettingsStatusTests
 {
+    [Theory]
+    [InlineData(null, null, null, "https://secrandom.sectl.cn/control/")]
+    [InlineData("https://sectl.cn/", "SC-000001", null, "https://secrandom.sectl.cn/control/?site=SC-000001")]
+    [InlineData(null, "SC-000001", "c/1", "https://secrandom.sectl.cn/control/?site=SC-000001&class=c%2F1")]
+    [InlineData("https://secrandom-control.sectl.cn", null, "c1", "https://secrandom.sectl.cn/control/")]
+    [InlineData(null, "s&1", "c#2", "https://secrandom.sectl.cn/control/?site=s%261&class=c%232")]
+    [InlineData("https://school.example", "SC-000001", "c1", "https://school.example/dashboard/control")]
+    public void 控制台只在官方站点定位已接入的地点与班级(string? endpoint, string? site, string? room, string expected) =>
+        Assert.Equal(expected, ControlPlaneDefaults.ConsoleUrl(endpoint, site, room));
+
     [Fact]
     public async Task 令牌被拒且已接入时状态文案指向重新接入()
     {

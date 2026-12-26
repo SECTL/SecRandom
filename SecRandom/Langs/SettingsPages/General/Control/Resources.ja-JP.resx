@@ -262,16 +262,19 @@
     <value>本機はコンソールによってロックされています</value>
   </data>
   <data name="LockScreen_AutoUnlock">
-    <value>{0} 秒後に自動で解除します</value>
+    <value>あと {0} で自動解除</value>
   </data>
-  <data name="LockScreen_LongPress_Hint">
-    <value>右下を 5 秒間長押しすると解除できます</value>
+  <data name="LockScreen_Title">
+    <value>教室の画面ロック</value>
   </data>
-  <data name="LockScreen_Hold_Progress">
-    <value>あと {0} 秒押し続けてください</value>
+  <data name="LockScreen_PasswordPrompt">
+    <value>今回のロック解除パスワードを入力してください</value>
   </data>
-  <data name="LockScreen_Confirm">
-    <value>ロックを解除しますか</value>
+  <data name="LockScreen_Password">
+    <value>解除パスワード</value>
+  </data>
+  <data name="LockScreen_PasswordError">
+    <value>パスワードが違います。もう一度お試しください</value>
   </data>
   <data name="C_Unlock">
     <value>解除</value>

@@ -149,10 +149,12 @@ public sealed class FileNodeEnrollmentStore : INodeEnrollmentStore
         if (record is null)
             return false;
 
-        return Save(record with { ClassId = classId, ClassName = className });
+        return Save(record with { ClassId = classId, ClassName = className }, credentialChanged: false);
     }
 
-    public bool Save(NodeEnrollmentRecord record)
+    public bool Save(NodeEnrollmentRecord record) => Save(record, credentialChanged: true);
+
+    private bool Save(NodeEnrollmentRecord record, bool credentialChanged)
     {
         ArgumentNullException.ThrowIfNull(record);
 
@@ -220,7 +222,7 @@ public sealed class FileNodeEnrollmentStore : INodeEnrollmentStore
         {
             _record = record;
             _status = status;
-            Generation++;
+            if (credentialChanged) Generation++;
         }
 
         Changed?.Invoke(this, status);

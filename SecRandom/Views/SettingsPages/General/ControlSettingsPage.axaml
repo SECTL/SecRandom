@@ -23,54 +23,34 @@
             <fa:FASettingsExpander x:Name="S_RemoteControl_Enabled"
                                    Header="{x:Static lc:Resources.S_RemoteControl_Enabled}"
                                    Description="{x:Static lc:Resources.S_RemoteControl_Enabled_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi ShieldCheckmarkFilled}}">
+                                   IconSource="{sr:FluentIconSource {sr:Fi ShieldCheckmarkFilled}}"
+                                   IsExpanded="True">
                 <fa:FASettingsExpander.Footer>
                     <ToggleSwitch IsChecked="{Binding RemoteControlEnabled}" />
                 </fa:FASettingsExpander.Footer>
+                <!-- 同一组里的附加选项只在展开后出现，收起时页面只保留一个清晰的总开关。 -->
+                <fa:FASettingsExpanderItem x:Name="S_RemoteDrawPage"
+                                           Content="{x:Static lc:Resources.S_RemoteDrawPage}"
+                                           Description="{x:Static lc:Resources.S_RemoteDrawPage_D}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ToggleSwitch IsChecked="{Binding RemoteDrawPageEnabled}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+
+                <fa:FASettingsExpanderItem x:Name="S_RemoteControl_DisplayName"
+                                           Content="{x:Static lc:Resources.S_RemoteControl_DisplayName}"
+                                           Description="{x:Static lc:Resources.S_RemoteControl_DisplayName_D}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <!-- 留空则上报主机名：把回落值直接做成水印，用户一眼能看见"不填会显示成什么"。 -->
+                        <TextBox Text="{Binding DisplayName}"
+                                 MinWidth="260"
+                                 MaxLength="{Binding DisplayNameMaxLength}"
+                                 PlaceholderText="{Binding HostName}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
 
-            <!-- 远程抽取页的显隐：默认关闭，只切换侧栏可见性——**不增删侧栏项**，
-                 运行时改集合会让 FluentAvalonia 丢选中态（见 MainView.BuildNavigationMenuItems）。 -->
-            <fa:FASettingsExpander x:Name="S_RemoteDrawPage"
-                                   Header="{x:Static lc:Resources.S_RemoteDrawPage}"
-                                   Description="{x:Static lc:Resources.S_RemoteDrawPage_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi SendFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding RemoteDrawPageEnabled}" />
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
-            <sr:IconText x:Name="S_ControlPlatform"
-                         Text="{x:Static lc:Resources.S_ControlPlatform}"
-                         Glyph="{sr:Fi GlobeFilled}"
-                         Margin="0 12 0 4" />
-
-            <!-- 打开集控平台：**始终可见**。配了第三方地址时文案会变成"打开第三方托管集控平台"，
-                 并且打开的就是那一家的地址——按钮写着官方却跳到别人的服务器是最容易被误点的一处。 -->
-            <fa:FASettingsExpander x:Name="S_OpenControlPlane"
-                                   Header="{x:Static lc:Resources.S_OpenControlPlane}"
-                                   Description="{x:Static lc:Resources.S_OpenControlPlane_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <Button Content="{Binding OpenControlPlaneLabel}"
-                            Command="{Binding OpenControlPlaneCommand}" />
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
-            <fa:FASettingsExpander x:Name="S_RemoteControl_DisplayName"
-                                   Header="{x:Static lc:Resources.S_RemoteControl_DisplayName}"
-                                   Description="{x:Static lc:Resources.S_RemoteControl_DisplayName_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi TextFontFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <!-- 留空则上报主机名：把回落值直接做成水印，用户一眼能看见"不填会显示成什么"。 -->
-                    <TextBox Text="{Binding DisplayName}"
-                             MinWidth="260"
-                             MaxLength="{Binding DisplayNameMaxLength}"
-                             PlaceholderText="{Binding HostName}" />
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
-            <!-- 当前只显示一种接入表单；设备已有凭据时必须先从下方已接入卡清除。 -->
+            <!-- 当前只显示一种接入表单；设备已有凭据时切换到下方已接入状态。 -->
             <fa:FASettingsExpander x:Name="S_Enrollment"
                                    Header="{x:Static lc:Resources.S_Enrollment}"
                                    Description="{Binding EnrollmentModeDescription}"
@@ -161,8 +141,7 @@
                 </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
 
-            <!-- 已接入：整张卡只占一行。地点/本机/接入方式串成一行说明，清除按钮放行尾；
-                 只读信息不需要四条设置行，那样每行七十几像素，卡片会变成一张表。 -->
+            <!-- 接入状态与接入表单互斥显示，避免已注册设备继续看到接入凭据输入框。 -->
             <fa:FASettingsExpander x:Name="S_Enrolled"
                                    Header="{x:Static lc:Resources.S_Enrolled}"
                                    Description="{Binding EnrollmentDetailText}"
@@ -237,6 +216,23 @@
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
                 <!-- 班级保存结果同样走 Toast，理由见上方接入区的注释。 -->
+            </fa:FASettingsExpander>
+
+            <sr:IconText x:Name="S_ControlPlatform"
+                         Text="{x:Static lc:Resources.S_ControlPlatform}"
+                         Glyph="{sr:Fi GlobeFilled}"
+                         Margin="0 12 0 4" />
+
+            <!-- 打开集控平台：**始终可见**。配了第三方地址时文案会变成"打开第三方托管集控平台"，
+                 并且打开的就是那一家的地址——按钮写着官方却跳到别人的服务器是最容易被误点的一处。 -->
+            <fa:FASettingsExpander x:Name="S_OpenControlPlane"
+                                   Header="{x:Static lc:Resources.S_OpenControlPlane}"
+                                   Description="{x:Static lc:Resources.S_OpenControlPlane_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{Binding OpenControlPlaneLabel}"
+                            Command="{Binding OpenControlPlaneCommand}" />
+                </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
             <sr:IconText x:Name="S_ConnectionStatus"

@@ -25,8 +25,9 @@ public partial class ControlSettingsPage : UserControl
         ViewModel = IAppHost.GetService<ControlSettingsPageViewModel>();
         DataContext = ViewModel;
         InitializeComponent();
-        // 接入/保存的结果用 Toast 通知：设置页是长列表，内联那行文字用户很容易漏看。
-        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        // 集控 ViewModel 是单例，只在本页显示期间订阅结果提示，避免留住已关闭的设置窗口。
+        Loaded += (_, _) => ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Unloaded += (_, _) => ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
     }
 
     public ControlSettingsPageViewModel ViewModel { get; }
