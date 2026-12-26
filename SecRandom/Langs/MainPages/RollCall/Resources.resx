@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -16,7 +16,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="C_Reset" xml:space="preserve">
-    <value>重置</value>
+    <value>重置本轮</value>
   </data>
   <data name="C_Start" xml:space="preserve">
     <value>开始</value>
@@ -25,49 +25,49 @@
     <value>停止</value>
   </data>
   <data name="C_ShowRemainingList" xml:space="preserve">
-    <value>查看剩余名单</value>
+    <value>查看剩余条目</value>
   </data>
   <data name="C_RemainingListTitle" xml:space="preserve">
-    <value>剩余名单</value>
+    <value>剩余条目</value>
   </data>
   <data name="C_Close" xml:space="preserve">
     <value>关闭</value>
   </data>
   <data name="O_AllGroups" xml:space="preserve">
-    <value>抽取全部成员</value>
+    <value>从全部成员中抽取</value>
   </data>
   <data name="O_AllGenders" xml:space="preserve">
-    <value>抽取全部性别</value>
+    <value>不限性别</value>
   </data>
   <data name="M_Ready" xml:space="preserve">
     <value>准备就绪</value>
   </data>
   <data name="M_ResetDone" xml:space="preserve">
-    <value>已重置点名记录</value>
+    <value>已重置本轮，历史记录保留</value>
   </data>
   <data name="M_AutoResetDone" xml:space="preserve">
-    <value>已自动重置点名记录并继续抽取</value>
+    <value>本轮已抽完，已进入下一轮</value>
   </data>
   <data name="M_NoStudents" xml:space="preserve">
-    <value>当前筛选条件下没有成员</value>
+    <value>没有符合当前筛选条件的条目</value>
   </data>
   <data name="M_NoRemainingStudents" xml:space="preserve">
-    <value>当前筛选条件下没有剩余成员</value>
+    <value>当前筛选范围内没有剩余条目</value>
   </data>
   <data name="M_DrawnCountFormat" xml:space="preserve">
-    <value>已抽中 {0} 名成员</value>
+    <value>已抽取 {0} 项</value>
   </data>
   <data name="M_CountSummaryFormat" xml:space="preserve">
-    <value>成员数量: {0} | 剩余数量: {1}</value>
+    <value>总数：{0} | 剩余：{1}</value>
   </data>
   <data name="M_NoCandidates" xml:space="preserve">
-    <value>没有可抽取的成员</value>
+    <value>没有可抽取的条目</value>
   </data>
   <data name="M_NoEligibleCandidates" xml:space="preserve">
-    <value>没有符合权重条件的成员</value>
+    <value>没有符合权重条件的条目</value>
   </data>
   <data name="M_RepeatLimitExhausted" xml:space="preserve">
-    <value>剩余成员不足，请重置记录或调整筛选</value>
+    <value>剩余条目不足，请重置本轮或调整筛选条件</value>
   </data>
   <data name="M_InvalidWeight" xml:space="preserve">
     <value>权重设置无效</value>
@@ -102,5 +102,23 @@
   <data name="M_NumberRangeEnd" xml:space="preserve">
     <value>终止</value>
   </data>
-  <data name="O_DrawGroups" xml:space="preserve"><value>抽取全部小组</value></data>
+  <data name="O_DrawGroups" xml:space="preserve"><value>按小组抽取</value></data>
+  <data name="M_FilterReset" xml:space="preserve"><value>仅重置了当前筛选范围，历史记录保留</value></data>
+  <data name="M_RoundSplit" xml:space="preserve"><value>本轮剩余 {0} 项，将从下一轮补抽 {1} 项，本次抽取不会重复</value></data>
+  <data name="M_Insufficient" xml:space="preserve"><value>本轮剩余 {0}，不足以抽取 {1}，请减少数量、调整筛选或重置本轮</value></data>
+  <data name="Page_Draw" xml:space="preserve"><value>抽取</value></data>
+  <data name="C_MultiSelect" xml:space="preserve"><value>多选</value></data>
+  <data name="C_MultiList" xml:space="preserve"><value>多名单抽取</value></data>
+  <data name="C_ApplyLists" xml:space="preserve"><value>确定</value></data>
+  <data name="C_ManageLists" xml:space="preserve"><value>管理名单</value></data>
+  <data name="M_PickLists" xml:space="preserve"><value>拖动左侧手柄排序，未勾选的名单也能移动&#10;从上到下抽取，筛选只对最上方勾选的名单生效</value></data>
+  <data name="M_ListCount" xml:space="preserve"><value>已选{0}份</value></data>
+  <data name="M_SelectedLists" xml:space="preserve"><value>已选 {0} 份名单</value></data>
+  <data name="M_MissingImages" xml:space="preserve"><value>有 {0} 个候选项缺少图片，抽中时将显示占位图</value></data>
+  <data name="M_AvailableGroups" xml:space="preserve"><value>可抽取 {0} 组</value></data>
+  <data name="M_LimitedList" xml:space="preserve"><value>「{0}」剩余 {1} 项，不足以抽取 {2} 组</value></data>
+  <data name="M_ResetLists" xml:space="preserve"><value>重置以下名单的本轮进度？使用库存的名单将恢复初始库存，历史记录不变&#10;&#10;{0}</value></data>
+  <data name="M_SameName" xml:space="preserve"><value>{0}（{1}）</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>当前名单没有可抽取的条目，请添加条目或选择其他名单</value></data>
+  <data name="M_Drawing" xml:space="preserve"><value>正在抽取</value></data>
 </root>

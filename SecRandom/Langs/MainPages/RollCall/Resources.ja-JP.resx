@@ -1,27 +1,30 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>1.3</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="C_Reset" xml:space="preserve"><value>リセット</value></data>
+  <data name="C_Reset" xml:space="preserve"><value>今回をリセット</value></data>
   <data name="C_Start" xml:space="preserve"><value>開始</value></data>
   <data name="C_Stop" xml:space="preserve"><value>停止</value></data>
-  <data name="C_ShowRemainingList" xml:space="preserve"><value>残りのリストを表示</value></data>
-  <data name="C_RemainingListTitle" xml:space="preserve"><value>残りの名簿</value></data>
+  <data name="C_ShowRemainingList" xml:space="preserve"><value>残りの項目を表示</value></data>
+  <data name="C_RemainingListTitle" xml:space="preserve"><value>残りの項目</value></data>
   <data name="C_Close" xml:space="preserve"><value>閉じる</value></data>
   <data name="O_AllGroups" xml:space="preserve"><value>すべてのメンバーから抽選</value></data>
-  <data name="O_AllGenders" xml:space="preserve"><value>すべての性別から抽選</value></data>
+  <data name="O_AllGenders" xml:space="preserve"><value>すべての性別</value></data>
   <data name="M_Ready" xml:space="preserve"><value>準備完了</value></data>
-  <data name="M_ResetDone" xml:space="preserve"><value>点呼記録をリセットしました</value></data>
-  <data name="M_AutoResetDone" xml:space="preserve"><value>点呼記録を自動リセットして抽選を続けます</value></data>
-  <data name="M_NoStudents" xml:space="preserve"><value>現在の条件に一致するメンバーがいません</value></data>
-  <data name="M_NoRemainingStudents" xml:space="preserve"><value>現在の条件では残りのメンバーがいません</value></data>
-  <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} 人のメンバーを抽選しました</value></data>
-  <data name="M_CountSummaryFormat" xml:space="preserve"><value>メンバー数: {0} | 残り: {1}</value></data>
-  <data name="M_NoCandidates" xml:space="preserve"><value>抽選できるメンバーがいません</value></data>
-  <data name="M_NoEligibleCandidates" xml:space="preserve"><value>重み条件を満たすメンバーがいません</value></data>
-  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>残りのメンバーが不足しています。記録をリセットするか、条件を調整してください</value></data>
+  <data name="M_ResetDone" xml:space="preserve"><value>今回の抽選をリセットしました。履歴は保持されます</value></data>
+  <data name="M_AutoResetDone" xml:space="preserve"><value>今回の抽選が終了し、次のラウンドに進みました</value></data>
+  <data name="M_FilterReset" xml:space="preserve"><value>絞り込み範囲のみリセットしました。履歴は保持されます</value></data>
+  <data name="M_RoundSplit" xml:space="preserve"><value>残りの {0} 件に加え、次のラウンドから {1} 件を重複なく抽選します</value></data>
+  <data name="M_Insufficient" xml:space="preserve"><value>残り {0} 件のため {1} 件を抽選できません。数を減らすか、条件を変更するか、リセットしてください</value></data>
+  <data name="M_NoStudents" xml:space="preserve"><value>現在の条件に一致する項目がありません</value></data>
+  <data name="M_NoRemainingStudents" xml:space="preserve"><value>現在の条件に一致する項目は残っていません</value></data>
+  <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} 件を抽選しました</value></data>
+  <data name="M_CountSummaryFormat" xml:space="preserve"><value>合計：{0} | 残り：{1}</value></data>
+  <data name="M_NoCandidates" xml:space="preserve"><value>抽選できる項目がありません</value></data>
+  <data name="M_NoEligibleCandidates" xml:space="preserve"><value>重みの条件を満たす項目がありません</value></data>
+  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>残りの項目が足りません。ラウンドをリセットするか、絞り込み条件を変更してください</value></data>
   <data name="M_InvalidWeight" xml:space="preserve"><value>重みの設定が無効です</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>抽選に失敗しました</value></data>
   <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>抽選が許可されませんでした。認証を完了してもう一度お試しください</value></data>
@@ -33,5 +36,20 @@
   <data name="M_NumberCountSummary" xml:space="preserve"><value>残り {0}/{1}</value></data>
   <data name="M_NumberRangeStart" xml:space="preserve"><value>開始</value></data>
   <data name="M_NumberRangeEnd" xml:space="preserve"><value>終了</value></data>
-  <data name="O_DrawGroups" xml:space="preserve"><value>すべてのグループを抽選</value></data>
+  <data name="O_DrawGroups" xml:space="preserve"><value>グループ単位で抽選</value></data>
+  <data name="Page_Draw" xml:space="preserve"><value>抽選</value></data>
+  <data name="C_MultiSelect" xml:space="preserve"><value>複数選択</value></data>
+  <data name="C_MultiList" xml:space="preserve"><value>複数リストで抽選</value></data>
+  <data name="C_ApplyLists" xml:space="preserve"><value>決定</value></data>
+  <data name="C_ManageLists" xml:space="preserve"><value>リスト管理</value></data>
+  <data name="M_PickLists" xml:space="preserve"><value>左のハンドルでどのリストも並べ替えられます。チェックしたリストから上から順に 1 件ずつ抽選し、絞り込みはチェックした一番上のリストにのみ適用されます</value></data>
+  <data name="M_ListCount" xml:space="preserve"><value>{0}リスト</value></data>
+  <data name="M_SelectedLists" xml:space="preserve"><value>{0} 件のリストを選択</value></data>
+  <data name="M_MissingImages" xml:space="preserve"><value>画像のない候補が {0} 件あります。選ばれた場合は代替画像を表示します</value></data>
+  <data name="M_AvailableGroups" xml:space="preserve"><value>残り {0} 組</value></data>
+  <data name="M_LimitedList" xml:space="preserve"><value>「{0}」の残りは {1} 件で、{2} 組に足りません</value></data>
+  <data name="M_ResetLists" xml:space="preserve"><value>以下のリストの進捗をリセットしますか？在庫を使用するリストは初期在庫に戻り、抽選履歴は保持されます&#10;&#10;{0}</value></data>
+  <data name="M_SameName" xml:space="preserve"><value>{0}（{1}）</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>抽出できる項目がありません。項目を追加するか別のリストを選択してください。</value></data>
+  <data name="M_Drawing" xml:space="preserve"><value>抽出中…</value></data>
 </root>

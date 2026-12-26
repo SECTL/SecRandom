@@ -4,264 +4,132 @@
              xmlns:local="using:SecRandom.Views.Mobile"
              xmlns:results="using:SecRandom.Views.MainPages"
              xmlns:langs="using:SecRandom.Langs.Mobile"
+             xmlns:roll="using:SecRandom.Langs.MainPages.RollCall"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              xmlns:system="clr-namespace:System;assembly=System.Runtime"
              x:Class="SecRandom.Views.Mobile.MobileDrawPage"
              x:DataType="local:MobileDrawPage">
-    <Grid RowDefinitions="Auto,*" RowSpacing="8" MaxWidth="720" Margin="12" Classes="animated-intro">
-        <Viewbox Grid.Row="0" Height="36">
-            <TabStrip x:Name="DrawSurfaceTabs"
-                      IsEnabled="{Binding CanChangeSurface}"
-                      SelectionChanged="DrawSurfaceTabs_OnSelectionChanged"
-                      HorizontalAlignment="Center"
-                      Theme="{DynamicResource TabStripStyle}">
-                <TabStripItem Content="{x:Static langs:Resources.C_RollCall}"
-                              Width="96" />
-                <TabStripItem x:Name="LotteryTab" Width="96"
-                              Content="{x:Static langs:Resources.C_Lottery}"
-                              IsVisible="{Binding IsLotteryEnabled}" />
-            </TabStrip>
-        </Viewbox>
+    <Grid RowDefinitions="*,Auto" RowSpacing="8" MaxWidth="720" Margin="12" Classes="animated-intro">
+        <results:RollCallResultPresenter DataContext="{Binding RollCallViewModel}"
+                                          VerticalAlignment="Stretch"
+                                          HorizontalAlignment="Stretch" />
 
-        <Grid Grid.Row="1" MinHeight="0">
-            <Grid x:Name="RollCallSurface" RowDefinitions="*,Auto" RowSpacing="8" IsVisible="True">
-                <results:RollCallResultPresenter DataContext="{Binding RollCallViewModel}"
-                                                  VerticalAlignment="Stretch"
-                                                  HorizontalAlignment="Stretch" />
+        <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel DataContext="{Binding RollCallViewModel}"
+                        x:DataType="desktop:RollCallPageViewModel"
+                        Spacing="8"
+                        VerticalAlignment="Bottom"
+                        Classes="draw-page animated-intro">
+            <StackPanel.Resources>
+                    <ResourceDictionary>
+                        <system:Double x:Key="SizeBase">48</system:Double>
+                    </ResourceDictionary>
+                </StackPanel.Resources>
+                <StackPanel.Styles>
+                    <Style Selector=":is(TextElement)">
+                        <Setter Property="FontSize" Value="14" />
+                    </Style>
+                    <Style Selector="Button">
+                        <Setter Property="Height" Value="{DynamicResource SizeBase}" />
+                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    </Style>
+                    <Style Selector="ComboBox">
+                        <Setter Property="Height" Value="{DynamicResource SizeBase}" />
+                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                        <Setter Property="MaxDropDownHeight" Value="360" />
+                    </Style>
+                    <Style Selector="Grid.Combo > :is(Button)">
+                        <Setter Property="Width" Value="{DynamicResource SizeBase}" />
+                        <Setter Property="Height" Value="{DynamicResource SizeBase}" />
+                        <Setter Property="Margin" Value="0" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="FontSize" Value="24" />
+                    </Style>
+                </StackPanel.Styles>
 
-                <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel DataContext="{Binding RollCallViewModel}"
-                                x:DataType="desktop:RollCallPageViewModel"
-                                Spacing="8"
-                                VerticalAlignment="Bottom"
-                                Classes="draw-page animated-intro">
-                        <StackPanel.Resources>
-                            <ResourceDictionary>
-                                <system:Double x:Key="SizeBase">48</system:Double>
-                            </ResourceDictionary>
-                        </StackPanel.Resources>
-                        <StackPanel.Styles>
-                            <Style Selector=":is(TextElement)">
-                                <Setter Property="FontSize" Value="14" />
-                            </Style>
-                            <Style Selector="Button">
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                            </Style>
-                            <Style Selector="ComboBox">
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                <Setter Property="MaxDropDownHeight" Value="360" />
-                                <Setter Property="ItemTemplate">
-                                    <Setter.Value>
-                                        <DataTemplate x:DataType="system:String">
-                                            <TextBlock Text="{Binding}" HorizontalAlignment="Left"
-                                                       VerticalAlignment="Center" TextAlignment="Center" />
-                                        </DataTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                            <Style Selector="Grid.Combo > :is(Button)">
-                                <Setter Property="Width" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="FontSize" Value="24" />
-                            </Style>
-                        </StackPanel.Styles>
-
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsControlPanelOnLeft}">
-                            <Grid Grid.Column="0" VerticalAlignment="Bottom" ColumnDefinitions="Auto,Auto,*"
-                                  ColumnSpacing="8" Classes="Combo">
-                                <sr:AcceleratingRepeatButton Grid.Column="0" Content="+"
-                                                             IsEnabled="{Binding CanIncreaseCount}"
-                                                             Command="{Binding IncreaseCountCommand}" />
-                                <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
-                                                             IsEnabled="{Binding CanDecreaseCount}"
-                                                             Command="{Binding DecreaseCountCommand}" />
-                                <TextBlock Grid.Column="2" Text="{Binding DrawCount}" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="18" />
-                            </Grid>
-                            <sr:Field Grid.Column="1" Label="{x:Static langs:Resources.S_CurrentList}">
-                                <ComboBox ItemsSource="{Binding StudentListNames}"
-                                          SelectedItem="{Binding SelectedStudentListName}" />
-                            </sr:Field>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsControlPanelOnLeft}" IsEnabled="{Binding CanEditDrawSettings}">
+                    <Grid Grid.Column="0" VerticalAlignment="Bottom" ColumnDefinitions="Auto,Auto,*"
+                          ColumnSpacing="8" Classes="Combo">
+                        <sr:AcceleratingRepeatButton Grid.Column="0" Content="+"
+                                                     IsEnabled="{Binding CanIncreaseCount}"
+                                                     Command="{Binding IncreaseCountCommand}" />
+                        <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
+                                                     IsEnabled="{Binding CanDecreaseCount}"
+                                                     Command="{Binding DecreaseCountCommand}" />
+                        <TextBlock Grid.Column="2" Text="{Binding DrawCount}" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" FontSize="18" />
+                    </Grid>
+                    <sr:Field Grid.Column="1" Label="{x:Static langs:Resources.S_CurrentList}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <ComboBox ItemsSource="{Binding Choices}" PlaceholderText="{Binding SelectionSummary}"
+                                      VerticalContentAlignment="Center" Padding="6,0,0,0"
+                                      SelectedItem="{Binding SelectedChoice, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="desktop:DrawChoice"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <results:MultiListButton Grid.Column="1" Width="48" Height="48" />
                         </Grid>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding !IsControlPanelOnLeft}">
-                            <sr:Field Grid.Column="0" Label="{x:Static langs:Resources.S_CurrentList}">
-                                <ComboBox ItemsSource="{Binding StudentListNames}"
-                                          SelectedItem="{Binding SelectedStudentListName}" />
-                            </sr:Field>
-                            <Grid Grid.Column="1" VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,Auto"
-                                  ColumnSpacing="8" Classes="Combo">
-                                <TextBlock Grid.Column="0" Text="{Binding DrawCount}" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="18" />
-                                <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
-                                                             IsEnabled="{Binding CanDecreaseCount}"
-                                                             Command="{Binding DecreaseCountCommand}" />
-                                <sr:AcceleratingRepeatButton Grid.Column="2" Content="+"
-                                                             IsEnabled="{Binding CanIncreaseCount}"
-                                                             Command="{Binding IncreaseCountCommand}" />
-                            </Grid>
+                    </sr:Field>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding !IsControlPanelOnLeft}" IsEnabled="{Binding CanEditDrawSettings}">
+                    <sr:Field Grid.Column="0" Label="{x:Static langs:Resources.S_CurrentList}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                            <ComboBox ItemsSource="{Binding Choices}" PlaceholderText="{Binding SelectionSummary}"
+                                      VerticalContentAlignment="Center" Padding="6,0,0,0"
+                                      SelectedItem="{Binding SelectedChoice, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="desktop:DrawChoice"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <results:MultiListButton Grid.Column="1" Width="48" Height="48" />
                         </Grid>
+                    </sr:Field>
+                    <Grid Grid.Column="1" VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,Auto"
+                          ColumnSpacing="8" Classes="Combo">
+                        <TextBlock Grid.Column="0" Text="{Binding DrawCount}" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" FontSize="18" />
+                        <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
+                                                     IsEnabled="{Binding CanDecreaseCount}"
+                                                     Command="{Binding DecreaseCountCommand}" />
+                        <sr:AcceleratingRepeatButton Grid.Column="2" Content="+"
+                                                     IsEnabled="{Binding CanIncreaseCount}"
+                                                     Command="{Binding IncreaseCountCommand}" />
+                    </Grid>
+                </Grid>
 
-                        <Button Content="{x:Static langs:Resources.C_More}" IsEnabled="{Binding !IsDrawing}">
-                            <Button.Flyout>
-                                <Flyout>
-                                    <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
-                                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*"
-                                              RowSpacing="8" ColumnSpacing="8" Width="300">
-                                            <sr:Field Grid.Row="0" Grid.Column="0" Label="{x:Static langs:Resources.S_Group}">
-                                                <ComboBox ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" />
-                                            </sr:Field>
-                                            <sr:Field Grid.Row="0" Grid.Column="1" Label="{x:Static langs:Resources.S_Gender}">
-                                                <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}" />
-                                            </sr:Field>
-                                            <Button Grid.Row="1" Grid.Column="0" Content="{x:Static langs:Resources.C_ResetRange}"
-                                                    Command="{Binding ResetDrawHistoryCommand}" />
-                                            <Button Grid.Row="1" Grid.Column="1" Content="{x:Static langs:Resources.C_ClearTemporaryRecords}"
-                                                    Click="ClearRollCallTemporaryRecords_OnClick" />
-                                            <Button Grid.Row="2" Grid.Column="0" Content="{x:Static langs:Resources.C_ManageStudentList}"
-                                                    Click="OpenRollCallListSettings_OnClick" />
-                                            <Button Grid.Row="2" Grid.Column="1" Content="{x:Static langs:Resources.C_DrawSettings}"
-                                                    Command="{Binding OpenRollCallSettingsCommand}" />
-                                            <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
-                                                    Content="{x:Static langs:Resources.C_RemainingList}"
-                                                    Click="ShowRollCallRemaining_OnClick" />
-                                        </Grid>
-                                    </ScrollViewer>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                        <Button Classes="accent" HorizontalContentAlignment="Center" Content="{Binding DrawButtonText}"
-                                Command="{Binding StartDrawCommand}" IsEnabled="{Binding CanStartDraw}" />
-                        <TextBlock Text="{Binding CountSummary}" TextWrapping="Wrap" HorizontalAlignment="Center" />
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
-
-            <Grid x:Name="LotterySurface" RowDefinitions="*,Auto" RowSpacing="8" IsVisible="False">
-                <results:LotteryResultPresenter DataContext="{Binding LotteryViewModel}"
-                                                 VerticalAlignment="Stretch"
-                                                 HorizontalAlignment="Stretch" />
-
-                <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel DataContext="{Binding LotteryViewModel}"
-                                x:DataType="desktop:LotteryPageViewModel"
-                                Spacing="8"
-                                VerticalAlignment="Bottom"
-                                Classes="draw-page animated-intro">
-                        <StackPanel.Resources>
-                            <ResourceDictionary>
-                                <system:Double x:Key="SizeBase">48</system:Double>
-                            </ResourceDictionary>
-                        </StackPanel.Resources>
-                        <StackPanel.Styles>
-                            <Style Selector=":is(TextElement)">
-                                <Setter Property="FontSize" Value="14" />
-                            </Style>
-                            <Style Selector="Button">
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                            </Style>
-                            <Style Selector="ComboBox">
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                <Setter Property="MaxDropDownHeight" Value="360" />
-                                <Setter Property="ItemTemplate">
-                                    <Setter.Value>
-                                        <DataTemplate x:DataType="system:String">
-                                            <TextBlock Text="{Binding}" HorizontalAlignment="Left"
-                                                       VerticalAlignment="Center" TextAlignment="Center" />
-                                        </DataTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                            <Style Selector="Grid.Combo > :is(Button)">
-                                <Setter Property="Width" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="FontSize" Value="24" />
-                            </Style>
-                        </StackPanel.Styles>
-
-                        <sr:Field Label="{x:Static langs:Resources.S_CurrentPool}">
-                            <ComboBox ItemsSource="{Binding PrizeListNames}" SelectedItem="{Binding SelectedPrizeListName}" />
-                        </sr:Field>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsControlPanelOnLeft}">
-                            <Grid Grid.Column="0" VerticalAlignment="Bottom" ColumnDefinitions="Auto,Auto,*"
-                                  ColumnSpacing="8" Classes="Combo">
-                                <sr:AcceleratingRepeatButton Grid.Column="0" Content="+"
-                                                             IsEnabled="{Binding CanIncreaseCount}"
-                                                             Command="{Binding IncreaseCountCommand}" />
-                                <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
-                                                             IsEnabled="{Binding CanDecreaseCount}"
-                                                             Command="{Binding DecreaseCountCommand}" />
-                                <TextBlock Grid.Column="2" Text="{Binding DrawCount}" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="18" />
-                            </Grid>
-                            <sr:Field Grid.Column="1" Label="{x:Static langs:Resources.S_CurrentList}">
-                                <ComboBox ItemsSource="{Binding StudentListNames}"
-                                          SelectedItem="{Binding SelectedStudentListName}" />
-                            </sr:Field>
-                        </Grid>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding !IsControlPanelOnLeft}">
-                            <sr:Field Grid.Column="0" Label="{x:Static langs:Resources.S_CurrentList}">
-                                <ComboBox ItemsSource="{Binding StudentListNames}"
-                                          SelectedItem="{Binding SelectedStudentListName}" />
-                            </sr:Field>
-                            <Grid Grid.Column="1" VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,Auto"
-                                  ColumnSpacing="8" Classes="Combo">
-                                <TextBlock Grid.Column="0" Text="{Binding DrawCount}" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" FontSize="18" />
-                                <sr:AcceleratingRepeatButton Grid.Column="1" Content="-"
-                                                             IsEnabled="{Binding CanDecreaseCount}"
-                                                             Command="{Binding DecreaseCountCommand}" />
-                                <sr:AcceleratingRepeatButton Grid.Column="2" Content="+"
-                                                             IsEnabled="{Binding CanIncreaseCount}"
-                                                             Command="{Binding IncreaseCountCommand}" />
-                            </Grid>
-                        </Grid>
-
-                        <Button Content="{x:Static langs:Resources.C_More}" IsEnabled="{Binding !IsDrawing}">
-                            <Button.Flyout>
-                                <Flyout>
-                                    <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
-                                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*"
-                                              RowSpacing="8" ColumnSpacing="8" Width="300">
-                                            <sr:Field Grid.Row="0" Grid.Column="0" Label="{x:Static langs:Resources.S_Group}"
-                                                      IsVisible="{Binding IsStudentAssignmentEnabled}">
-                                                <ComboBox ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" />
-                                            </sr:Field>
-                                            <sr:Field Grid.Row="0" Grid.Column="1" Label="{x:Static langs:Resources.S_Gender}"
-                                                      IsVisible="{Binding IsStudentAssignmentEnabled}">
-                                                <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}" />
-                                            </sr:Field>
-                                            <Button Grid.Row="1" Grid.Column="0" Content="{x:Static langs:Resources.C_ResetRange}"
-                                                    Command="{Binding ResetDisplayCommand}" />
-                                            <Button Grid.Row="1" Grid.Column="1" Content="{x:Static langs:Resources.C_ClearTemporaryRecords}"
-                                                    Click="ClearLotteryTemporaryRecords_OnClick" />
-                                            <Button Grid.Row="2" Grid.Column="0" Content="{x:Static langs:Resources.C_ManagePrizePool}"
-                                                    Click="OpenLotteryListSettings_OnClick" />
-                                            <Button Grid.Row="2" Grid.Column="1" Content="{x:Static langs:Resources.C_DrawSettings}"
-                                                    Click="OpenLotterySettings_OnClick" />
-                                            <Button Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
-                                                    Content="{x:Static langs:Resources.C_RemainingList}"
-                                                    Click="ShowLotteryRemaining_OnClick" />
-                                        </Grid>
-                                    </ScrollViewer>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                        <Button Classes="accent" HorizontalContentAlignment="Center" Content="{Binding DrawButtonText}"
-                                Command="{Binding StartDrawCommand}" IsEnabled="{Binding CanStartDraw}" />
-                        <TextBlock Text="{Binding CountSummary}" TextWrapping="Wrap" HorizontalAlignment="Center" />
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
-        </Grid>
+                <Button Content="{x:Static langs:Resources.C_More}" IsEnabled="{Binding CanEditDrawSettings}">
+                    <Button.Flyout>
+                        <Flyout>
+                            <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
+                                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*"
+                                      RowSpacing="8" ColumnSpacing="8" Width="300">
+                                    <sr:Field Grid.Row="0" Grid.Column="0" IsVisible="{Binding IsGroupSelectorVisible}" Label="{x:Static langs:Resources.S_Group}">
+                                        <ComboBox ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" />
+                                    </sr:Field>
+                                    <sr:Field Grid.Row="0" Grid.Column="1" IsVisible="{Binding IsGenderSelectorVisible}" Label="{x:Static langs:Resources.S_Gender}">
+                                        <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}" />
+                                    </sr:Field>
+                                    <sr:Field Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsHistoryGroupSelectorVisible}" Label="{x:Static roll:Resources.O_HistoryGroup}">
+                                        <ComboBox ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}" />
+                                    </sr:Field>
+                                    <Button Grid.Row="2" Grid.ColumnSpan="2" Content="{x:Static roll:Resources.C_Reset}"
+                                            Command="{Binding ResetDrawHistoryCommand}" />
+                                    <Button Grid.Row="3" Grid.Column="0" Content="{x:Static langs:Resources.C_ManageStudentList}"
+                                            Click="OpenRollCallListSettings_OnClick" />
+                                    <Button Grid.Row="3" Grid.Column="1" Content="{x:Static langs:Resources.C_DrawSettings}"
+                                            Command="{Binding OpenRollCallSettingsCommand}" />
+                                    <Button Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
+                                            Content="{x:Static langs:Resources.C_RemainingList}"
+                                            IsVisible="{Binding IsRemainingListButtonVisible}" Click="ShowRollCallRemaining_OnClick" />
+                                </Grid>
+                            </ScrollViewer>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="accent" HorizontalContentAlignment="Center" Content="{Binding DrawButtonText}"
+                        Command="{Binding StartDrawCommand}" IsEnabled="{Binding CanStartDraw}" />
+                <TextBlock Text="{Binding CountSummary}" TextWrapping="Wrap" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding DrawUnavailableMessage}" IsVisible="{Binding IsDrawUnavailableNoticeVisible}"
+                           TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

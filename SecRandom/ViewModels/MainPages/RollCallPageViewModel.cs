@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -62,16 +63,12 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     private readonly DrawEngine _drawEngine;
     private readonly IProfileService _profileService;
     private readonly IProfileCatalogManager _profileCatalogManager;
-    private readonly IDrawTemporaryRecordService _temporaryRecordService;
-    private readonly IDrawCommitService _drawCommitService;
     private readonly IVoiceAnnouncementService? _voiceAnnouncementService;
     private readonly DrawAudioService? _drawAudioService;
-    private readonly MainConfigHandler _configHandler;
     private readonly ILogger<RollCallPageViewModel> _logger;
     private readonly ISecurityService _securityService;
     private readonly LinkageDrawCoordinator _linkageDrawCoordinator;
     private readonly CourseRosterMappingService? _courseRosterMapping;
-    private readonly VerificationDrawCoordinator _verificationDrawCoordinator;
     private readonly RollCallDrawService _rollCallDrawService;
     private readonly NotificationService? _notificationService;
     private readonly IHistoryGroupCatalog _historyGroupCatalog;
@@ -79,15 +76,23 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     private readonly FileWatcherDebouncer? _studentListDebouncer;
     private List<Student> _lastResultStudents = [];
     private bool _lastResultWasGroupDraw;
+    private bool _lastResultWasNumber;
+    private bool _lastResultWasPlayback;
     private int _studentIdPadWidth;
     private bool _isRefreshingLists;
-    private bool _isApplyingSelectionRefresh;
+    private bool _disposed;
+    private readonly ConcurrentQueue<(DrawListKey From, DrawListKey? To)> _pendingKeyChanges = new();
+    private bool _playingProof;
+    private bool _pendingListRefresh;
+    private bool _isRefreshingFilters;
+    private DrawListKey? _filterSource;
+    private bool _hasExplicitSelection;
     private bool _isStudentListRefreshQueued;
     private bool _isDrawCommandRunning;
     private bool _historyGroupDefaultApplied;
-    private bool _isApplyingCourseBinding;
     private bool _isApplyingProofPlaybackState;
     private CancellationTokenSource? _previewCts;
+    private IReadOnlyDictionary<Student, double>? _displayWeightCache;
 
     [ObservableProperty] private string _selectedStudentListName = string.Empty;
     [ObservableProperty] private int _numberRangeStart = 1;
@@ -107,31 +112,28 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
         DrawEngine drawEngine,
         IProfileService profileService,
         IProfileCatalogManager profileCatalogManager,
-        IDrawTemporaryRecordService temporaryRecordService,
-        IDrawCommitService drawCommitService,
         ILogger<RollCallPageViewModel> logger,
         ISecurityService securityService,
         LinkageDrawCoordinator linkageDrawCoordinator,
-        VerificationDrawCoordinator verificationDrawCoordinator,
         RollCallDrawService rollCallDrawService,
         IHistoryGroupCatalog historyGroupCatalog,
         IVoiceAnnouncementService? voiceAnnouncementService = null,
         DrawAudioService? drawAudioService = null,
         NotificationService? notificationService = null,
-        CourseRosterMappingService? courseRosterMapping = null)
+        CourseRosterMappingService? courseRosterMapping = null,
+        MultiListDrawService? multiListDraw = null,
+        RosterRuleService? rosterRules = null)
         : base(configHandler)
     {
-        _configHandler = configHandler;
+        _multiListDraw = multiListDraw;
+        _rules = rosterRules;
         _drawEngine = drawEngine;
         _profileService = profileService;
         _profileCatalogManager = profileCatalogManager;
-        _temporaryRecordService = temporaryRecordService;
-        _drawCommitService = drawCommitService;
         _logger = logger;
         _securityService = securityService;
         _linkageDrawCoordinator = linkageDrawCoordinator;
         _courseRosterMapping = courseRosterMapping;
-        _verificationDrawCoordinator = verificationDrawCoordinator;
         _rollCallDrawService = rollCallDrawService;
         _historyGroupCatalog = historyGroupCatalog;
         _voiceAnnouncementService = voiceAnnouncementService;
@@ -151,6 +153,8 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
         ResultItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ResultText));
 
         Config.EffectiveRollCallSettings.PropertyChanged += SettingsOnPropertyChanged;
+        Config.DrawListKeyChanging += DrawListKeyChanging;
+        Config.PropertyChanged += ListConfigChanged;
         Config.EffectiveDefaultDrawSettings.PropertyChanged += SettingsOnPropertyChanged;
         Config.EffectiveMoreSettings.PropertyChanged += SettingsOnPropertyChanged;
         Config.RandomNumberSettings.PropertyChanged += RandomNumberSettingsOnPropertyChanged;
@@ -159,7 +163,6 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
             _courseRosterMapping.SelectionChanged += CourseRosterSelectionChanged;
 
         RefreshLists();
-        ApplyCourseBinding();
         RefreshFilterOptions();
         RefreshCounts();
         ApplyRandomNumberDefaults();
@@ -195,7 +198,14 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     ///     让插件牌面上的字和主程序内置结果卡完全一致。
     /// </summary>
     public IReadOnlyList<string> LastResultDisplayTitles =>
-        _lastResultStudents.Select(FormatStudent).ToArray();
+        _lastColumns.Count == 0
+            ? _lastResultStudents.Select(student => FormatResult(student, MainContent)).ToArray()
+            : _lastColumns.SelectMany(column => column.Students.Select(student =>
+                FormatResult(student, MainContent, true, column.IsGroupDraw))).ToArray();
+
+    private ResultContent MainContent => _lastResultWasNumber ? ResultContent.Name
+        : _lastResultWasPlayback ? ResultContent.Name | ResultContent.Number
+        : ResultPresentation.Resolve(Config, NotificationSettingsType.RollCall);
 
     public MoreSettingsConfig MoreSettings => Config.EffectiveMoreSettings;
     public bool IsControlPanelOnLeft => MoreSettings.RollCallControlPanelPosition == RollCallControlPanelPosition.Left;
@@ -216,34 +226,43 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     ///     手写 <c>IsVisible</c> 转换器，是为了让移动端复用同一份 VM 时自动一致。
     /// </remarks>
     public bool IsHistoryGroupSelectorVisible =>
-        MoreSettings.RollCallHistoryGroupSelector && !IsNumberMode;
+        MoreSettings.RollCallHistoryGroupSelector && !IsNumberMode && (!UsesColumns || IsMultiList);
 
     /// <summary>
     ///     是否处于「不使用名单」的数字范围抽取模式：此时候选池是一段整数，与共享档案无关。
     /// </summary>
-    public bool IsNumberMode => string.Equals(SelectedStudentListName, NoListOption, StringComparison.Ordinal);
+    public bool IsNumberMode => !UsesColumns && RosterSelection.IsNone(SelectedStudentListName);
 
-    /// <summary>数字模式下没有性别维度，性别选择器随隐藏。</summary>
-    public bool IsGenderSelectorVisible => MoreSettings.RollCallGenderSelector && !IsNumberMode;
-
-    /// <summary>数字模式下没有分组维度，分组选择器随隐藏。</summary>
-    public bool IsGroupSelectorVisible => MoreSettings.RollCallRangeSelector && !IsNumberMode;
+    private DrawListKey? FirstList => UsesColumns ? _columns[0]
+        : RosterSelection.IsUsable(SelectedStudentListName) ? new DrawListKey(SelectedStudentListName, false) : null;
+    public bool IsGenderSelectorVisible => MoreSettings.RollCallGenderSelector && FirstList is { IsPrize: false };
+    public bool IsGroupSelectorVisible => MoreSettings.RollCallRangeSelector && FirstList is { IsPrize: false };
 
     /// <summary>数字模式没有「剩余名单」可看，按钮随隐藏。</summary>
-    public bool IsRemainingListButtonVisible => MoreSettings.RollCallRemainingButton && !IsNumberMode;
+    public bool IsRemainingListButtonVisible => MoreSettings.RollCallRemainingButton && !IsNumberMode && !IsMultiList;
 
     public bool CanDecreaseCount => DrawCount > 1;
     public bool CanIncreaseCount => DrawCount < MaximumDrawCount;
-    public bool CanStartDraw => IsDrawing || (!_isDrawCommandRunning && TotalCount > 0);
-    public string DrawUnavailableMessage => !IsDrawing && !_isDrawCommandRunning && TotalCount == 0
-        ? SR.M_NoStudents
+    public bool CanEditDrawSettings => !IsDrawing && !_isDrawCommandRunning;
+    private bool HasFilter => !IsNumberMode && (CurrentGroupScope.Length != 0 || CurrentGenderScope.Length != 0);
+    private bool CanSupplement => !UsesColumns && !IsNumberMode && !IsGroupDraw && !HasFilter && RemainingCount > 0
+        && _selectedRepeat == DrawMode.NoRepeat;
+    private bool NeedsSupplement => DrawCount > RemainingCount && CanSupplement;
+    private bool HasCapacity => UsesColumns ? DrawCount <= RemainingCount : TotalCount > 0 && (DrawCount <= RemainingCount || NeedsSupplement
+        || (RemainingCount == 0 && !HasFilter));
+    public bool CanStartDraw => IsDrawing || (CanEditDrawSettings && HasCapacity);
+    public string DrawUnavailableMessage => !CanEditDrawSettings ? string.Empty
+        : IsMultiList ? HasCapacity ? string.Empty : string.Format(Text("M_LimitedList"), _limitingList, RemainingCount, DrawCount)
+        : TotalCount == 0 ? HasFilter ? SR.M_NoStudents : SR.M_EmptyList
+        : NeedsSupplement ? string.Format(SR.ResourceManager.GetString("M_RoundSplit", SR.Culture)!, RemainingCount, DrawCount - RemainingCount)
+        : !HasCapacity ? string.Format(SR.ResourceManager.GetString("M_Insufficient", SR.Culture)!, RemainingCount, DrawCount)
         : string.Empty;
     public bool IsDrawUnavailableNoticeVisible => !string.IsNullOrEmpty(DrawUnavailableMessage);
     public string DrawButtonText => IsDrawing ? SR.C_Stop : SR.C_Start;
     public int TotalCount { get; private set; }
     public int RemainingCount { get; private set; }
     public int MaximumDrawCount => Math.Max(1, Math.Max(TotalCount, RemainingCount));
-    public string CountSummary => IsNumberMode
+    public string CountSummary => IsMultiList ? string.Format(Text("M_AvailableGroups"), RemainingCount) : IsNumberMode
         ? string.Format(SR.M_NumberCountSummary, RemainingCount, TotalCount)
         : string.Format(SR.M_CountSummaryFormat, TotalCount, RemainingCount);
     public string ResultText { get; private set; }
@@ -251,7 +270,6 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     public double ResultFontSize => DisplaySettings.FontSize;
     public double ReminderFontSize => ReminderSettings.ReminderFontSize;
     public FontFamily ResultFontFamily => BuildResultFontFamily();
-    public bool IsResultCardStyle => DisplaySettings.DisplayStyle == DisplayStyleMode.Card;
     public bool AnimationEnabled => AnimationSettings.Animation != AnimationMode.NoAnimation;
     public DrawAnimationStyleMode AnimationStyle => AnimationSettings.AnimationStyle;
     
@@ -282,11 +300,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private DrawSettingsConfigBase VoiceAnnouncementSettings =>
         Config.GetOverrideDrawSettings(DrawSettingsType.RollCall, OverridableDrawSettingsType.VoiceAnnouncement);
 
-    private StudentList? CurrentStudentList => _profileService.CurrentStudentList;
-    private StudentHistory? CurrentStudentHistory => _profileService.CurrentStudentHistory;
+    private StudentList? CurrentStudentList => FirstList is not { IsPrize: false } list ? null
+        : _profileService.StudentListConfig?.Name == list.Name ? _profileService.CurrentStudentList
+        : _profileCatalogManager.LoadStudentList(list.Name);
     private bool IsGroupDraw => SelectedGroup == DrawGroupsOption && IsGroupSelectorVisible;
-    private string CurrentGroupScope => SelectedGroup == AllGroupsOption || IsGroupDraw ? string.Empty : SelectedGroup;
-    private string CurrentGenderScope => SelectedGender == AllGendersOption ? string.Empty : SelectedGender;
+    private string CurrentGroupScope => SelectedGroup == AllGroupsOption || IsGroupDraw ? string.Empty : SelectedGroup ?? string.Empty;
+    private string CurrentGenderScope => SelectedGender == AllGendersOption ? string.Empty : SelectedGender ?? string.Empty;
 
     /// <summary>
     ///     本次抽取要读写的记录组；<see langword="null" /> 表示不做组隔离（看全部历史）。
@@ -312,43 +331,22 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     partial void OnSelectedStudentListNameChanged(string value)
     {
-        if (_isApplyingProofPlaybackState)
+        if (_isApplyingProofPlaybackState || string.IsNullOrWhiteSpace(value))
             return;
+        ActivateSingle(value);
+    }
 
-        if (!string.IsNullOrWhiteSpace(value) && !_isApplyingSelectionRefresh)
-        {
-            // 自动刷新解析出的选择（名单被删、学生暂时全被禁用等）不算用户决策：
-            // 依然按该选择加载档案/计数，但不得覆盖用户配置的默认名单。
-            var persistSelection = !_isRefreshingLists;
-            if (IsNumberMode)
-            {
-                // 数字模式不读任何名单：不切换共享档案（否则会把别的会话的档案改成"数字名单"），
-                // 只把「默认抽取名单」记成哨兵值，下次进页面仍然是数字模式。
-                if (persistSelection && !_isApplyingCourseBinding && !RosterSelection.IsNone(Config.RollCallSettings.DefaultClass))
-                {
-                    Config.RollCallSettings.DefaultClass = RosterSelection.None;
-                    _configHandler.Save();
-                }
-            }
-            else
-            {
-                _profileService.LoadStudentProfile(value);
-                EnsureRestartTemporaryRecordsCleared(value);
-                if (persistSelection && !_isApplyingCourseBinding && Config.RollCallSettings.DefaultClass != value)
-                {
-                    Config.RollCallSettings.DefaultClass = value;
-                    _configHandler.Save();
-                }
-            }
-        }
-
-        // 模式切换会同时改变筛选器显隐与计数口径，派生属性必须一并重算。
-        OnPropertyChanged(nameof(IsNumberMode));
-        OnPropertyChanged(nameof(IsGenderSelectorVisible));
-        OnPropertyChanged(nameof(IsGroupSelectorVisible));
-        OnPropertyChanged(nameof(IsHistoryGroupSelectorVisible));
-        OnPropertyChanged(nameof(IsRemainingListButtonVisible));
-        RefreshFilterOptions();
+    private void ActivateSingle(string value)
+    {
+        _displayWeightCache = null;
+        var leavingColumns = UsesColumns;
+        _columns = [];
+        _hasExplicitSelection = !_isRefreshingLists;
+        ClearUncommittedPreview();
+        StatusText = SR.M_Ready;
+        if (!IsNumberMode) _rollCallDrawService.SwitchList(value, persistAsDefault: false);
+        NotifyListMode();
+        RefreshFilterOptions(leavingColumns);
         RefreshCounts();
     }
 
@@ -391,21 +389,26 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
+        if (IsNumberMode)
+            ClearUncommittedPreview();
         RefreshCounts();
     }
 
     partial void OnSelectedGroupChanged(string value)
     {
+        _displayWeightCache = null;
         RefreshCounts();
     }
 
     partial void OnSelectedGenderChanged(string value)
     {
+        _displayWeightCache = null;
         RefreshCounts();
     }
 
     partial void OnSelectedHistoryGroupChanged(string value)
     {
+        _displayWeightCache = null;
         // 组选择是纯界面状态：不写配置、不触发验证、只刷新计数与剩余名单。
         // 「换组即改权重」全靠这一条路径，所以这里绝不能顺手 Save()。
         RefreshCounts();
@@ -425,10 +428,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         OnPropertyChanged(nameof(CanDecreaseCount));
         OnPropertyChanged(nameof(CanIncreaseCount));
+        OnPropertyChanged(nameof(CanStartDraw));
+        OnPropertyChanged(nameof(DrawUnavailableMessage));
+        OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
     }
 
     partial void OnIsDrawingChanged(bool value)
     {
+        if (!value) RefreshPendingLists();
+        OnPropertyChanged(nameof(CanEditDrawSettings));
         OnPropertyChanged(nameof(CanStartDraw));
         OnPropertyChanged(nameof(DrawUnavailableMessage));
         OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
@@ -438,7 +446,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     [RelayCommand]
     private void IncreaseCount()
     {
-        DrawCount++;
+        if (CanEditDrawSettings) DrawCount++;
     }
 
     public void IncreaseCountFromShortcut()
@@ -449,7 +457,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     [RelayCommand]
     private void DecreaseCount()
     {
-        DrawCount--;
+        if (CanEditDrawSettings) DrawCount--;
     }
 
     public void DecreaseCountFromShortcut()
@@ -460,42 +468,48 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     [RelayCommand]
     private async Task ResetDrawHistoryAsync()
     {
-        if (!await _linkageDrawCoordinator.AuthorizeAsync(SecurityOperation.RollCallReset, () => Task.CompletedTask))
-            return;
-        ResetDrawHistoryCore(showToast: true);
+        if (!CanEditDrawSettings) return;
+        SetDrawCommandRunning(true);
+        try
+        {
+            if (UsesColumns)
+            {
+                await ResetColumnsAsync();
+                return;
+            }
+            var request = DrawResetRequest.Create(SecurityOperation.RollCallReset, IsNumberMode,
+                Config.EffectiveRandomNumberSettings.ResetBehavior);
+            if (await _linkageDrawCoordinator.AuthorizeAsync(request.Operations(), () => Task.CompletedTask))
+                ResetDrawHistoryCore(request.Behavior, showToast: true);
+        }
+        finally { SetDrawCommandRunning(false); }
     }
 
     /// <summary>远程重置的非交互闸门：需要本机验证时返回拒绝，由调用方回给控制台/手机。</summary>
     public RemoteDrawOutcome? EvaluateRemoteReset() =>
         ControlDrawGateRejections.From(_linkageDrawCoordinator.EvaluateGate(SecurityOperation.RollCallReset));
 
-    /// <summary>
-    ///     集控远程重置的**展示态**清理：等价于在本地点一次"重置"，但不弹任何验证框。
-    /// </summary>
-    /// <remarks>
-    ///     复用 <see cref="ResetDrawHistoryCore" /> 这条既有路径（清结果区、隐藏结果、恢复提示语、
-    ///     刷新剩余/候选计数），而不是另写一套"只清数据"的逻辑——只清数据的话，教室里看到的
-    ///     还是上一轮抽到的那个人，看起来就像重置没生效。闸门由调用方在此之前判定。
-    /// </remarks>
-    public void ResetRemotePresentation() => ResetDrawHistoryCore(showToast: false);
+    /// <summary>集控已清除指定名单的记录；本页可能查看其他名单，只清展示。</summary>
+    public void ResetRemotePresentation() => ClearPresentation();
 
-    private void ResetDrawHistoryCore(bool showToast = false)
+    private void ClearPresentation()
     {
-        _lastResultStudents.Clear();
-        ResultItems.Clear();
-        if (IsNumberMode)
-            _rollCallDrawService.ResetNumbers(Config.EffectiveRandomNumberSettings.ResetBehavior);
-        else if (IsGroupDraw)
-            _temporaryRecordService.ClearGroups(SelectedStudentListName);
-        else
-            _rollCallDrawService.Reset(CurrentGroupScope, CurrentGenderScope);
-        IsResultVisible = false;
-        ResultText = ReminderSettings.ReminderText;
-        StatusText = SR.M_ResetDone;
-        if (showToast)
-            MainView.ShowSuccessToast(SR.M_ResetDone);
+        ClearUncommittedPreview();
+        StatusText = SR.M_Ready;
         RefreshCounts();
-        OnPropertyChanged(nameof(ResultText));
+    }
+
+    private void ResetDrawHistoryCore(RandomNumberResetBehavior behavior = RandomNumberResetBehavior.TemporaryOnly, bool showToast = false)
+    {
+        using var rules = UseStudentRules();
+        if (IsNumberMode)
+            _rollCallDrawService.ResetNumbers(behavior);
+        else
+            _rollCallDrawService.Reset(CurrentGroupScope, CurrentGenderScope, IsGroupDraw, SelectedStudentListName);
+        ClearPresentation();
+        StatusText = HasFilter ? SR.ResourceManager.GetString("M_FilterReset", SR.Culture)! : SR.M_ResetDone;
+        if (showToast)
+            MainView.ShowSuccessToast(StatusText);
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -509,48 +523,76 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        if (!await _linkageDrawCoordinator.AuthorizeAsync(
-                SecurityOperation.RollCallStart,
-                () => Task.CompletedTask,
-                onBlocked: ShowDrawAuthorizationNotice))
+        // 数字教程中若漏选了随机数，不能把本次练习意外记入学生历史。
+        if (pushTutorialEvent && !IsNumberMode &&
+            IAppHost.TryGetService<IGuideService>()?.CurrentLine?.WaitEvent == "tut.rollcall.numbers") return;
+
+        using var drawTrace = DrawExecutionTrace.Begin(_logger, IsNumberMode ? "roll-call-number" : "roll-call");
+        if (!CanEditDrawSettings) return;
+        if (UsesColumns)
+        {
+            await DrawColumnsAsync(pushTutorialEvent);
             return;
+        }
+        SetDrawCommandRunning(true);
+        try
+        {
+            if (!await _linkageDrawCoordinator.AuthorizeAsync(
+                    SecurityOperation.RollCallStart,
+                    () => Task.CompletedTask,
+                    onBlocked: ShowDrawAuthorizationNotice))
+                return;
+        }
+        finally { SetDrawCommandRunning(false); }
         await StartDrawCoreAsync(pushTutorialEvent);
     }
 
-    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false)
+    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false, bool allowManualStop = true)
     {
-        if (IsDrawing)
+        if (!CanEditDrawSettings)
             return;
 
-        ApplyCourseBinding();
+        using var drawTrace = DrawExecutionTrace.BeginIfMissing(_logger, IsNumberMode ? "roll-call-number" : "roll-call");
+        ReturnToSingleList();
 
         if (IsNumberMode)
         {
-            await StartNumberDrawCoreAsync(pushTutorialEvent);
+            await StartNumberDrawCoreAsync(pushTutorialEvent, allowManualStop);
             return;
         }
 
-        EnsureActiveProfileMatchesSelection();
+        using var rules = UseStudentRules();
+        using (DrawExecutionTrace.Measure("roll-call.profile-selection"))
+            EnsureActiveProfileMatchesSelection();
+        _lastResultWasNumber = _lastResultWasPlayback = false;
         _lastResultWasGroupDraw = IsGroupDraw;
 
-        RefreshCounts();
+        using (DrawExecutionTrace.Measure("roll-call.page-count-refresh"))
+            RefreshCounts();
         ResetForNewRoundIfExhausted();
         if (!CanStartDraw)
         {
-            StatusText = TotalCount == 0 ? SR.M_NoStudents : SR.M_NoRemainingStudents;
+            StatusText = DrawUnavailableMessage;
             ShowDrawUnavailableToast(StatusText);
             return;
         }
 
-        var candidates = GetEligibleCandidates().ToList();
-        if (candidates.Count == 0)
+        var split = NeedsSupplement ? RemainingCount : (int?)null;
+        IReadOnlyList<Student> candidates;
+        using (DrawExecutionTrace.Measure("roll-call.page-candidate-pool"))
+        {
+            var snapshot = GetPageSnapshot();
+            candidates = split.HasValue ? snapshot.Candidates : snapshot.Remaining;
+        }
+        if (candidates.Count < DrawCount)
         {
             StatusText = SR.M_NoRemainingStudents;
             ShowDrawUnavailableToast(StatusText);
             return;
         }
 
-        var count = Math.Clamp(DrawCount, 1, candidates.Count);
+        var count = DrawCount;
+        _displayWeightCache = null;
         // 组抽取的实际候选仍是一组一个单位；动画/通知需要在开启时带上该组的一名
         // 代表成员，但不能把组内所有成员展开后改变组的等概率语义。
         var presentationCandidates = BuildGroupPresentationCandidates(candidates);
@@ -562,11 +604,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IReadOnlyList<FullscreenResultItem> fullscreenPool = [];
         try
         {
-            if (_notificationService is not null
-                && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
+            var fullscreen = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.RollCall) == true;
+            var checkImages = pushTutorialEvent && ResultDisplayHints.NeedsImages(Config, _notificationService, NotificationSettingsType.RollCall);
+            if (fullscreen || checkImages)
+                fullscreenPool = FullscreenNotificationComposer.MapStudents(presentationCandidates, _lastResultWasGroupDraw, SelectedStudentListName);
+            if (checkImages)
+                ResultDisplayHints.WarnIfMissing(fullscreenPool);
+            if (fullscreen)
             {
-                fullscreenPool = FullscreenNotificationComposer.MapStudents(presentationCandidates);
-                _notificationService.BeginFullscreenPresentation(
+                _notificationService!.BeginFullscreenPresentation(
                     NotificationSettingsType.RollCall,
                     FullscreenNotificationComposer.CreateSeed(
                         NotificationSettingsType.RollCall,
@@ -577,28 +623,36 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             }
 
             if (_notificationService is not null)
-                await _notificationService.BeginClassIslandAnimationAsync(
-                    NotificationSettingsType.RollCall,
-                    SelectedStudentListName,
-                    presentationCandidates,
-                    count);
+            {
+                DrawTaskObserver.ObserveSideEffect(
+                    () => _notificationService.BeginClassIslandAnimationAsync(
+                        NotificationSettingsType.RollCall,
+                        SelectedStudentListName,
+                        _lastResultWasGroupDraw && !MainContent.HasFlag(ResultContent.Member) ? candidates : presentationCandidates,
+                        count),
+                    _logger,
+                    "roll-call",
+                    "ClassIsland 点名预览");
+            }
 
             var courseName = _linkageDrawCoordinator.GetCourseName();
             var drawTask = _rollCallDrawService.DrawAsync(new RollCallDrawRequest(
-                SelectedStudentListName, CurrentGroupScope, CurrentGenderScope, count, courseName, historyGroup, IsGroupDraw));
-            var previewTask = ShowPreviewAsync(presentationCandidates, count, MusicSettings.AnimationMusic);
+                SelectedStudentListName, CurrentGroupScope, CurrentGenderScope, count, courseName, historyGroup, IsGroupDraw)
+                { NextRoundStart = split });
+            var previewTask = DrawTaskObserver.ObservePreviewAsync(
+                ShowPreviewAsync(presentationCandidates, count, MusicSettings.AnimationMusic, allowManualStop), _logger, "roll-call");
             List<Student> drawnStudents;
+            var suppressResultPresentation = false;
             try
             {
-                var drawCompletedFirst = await Task.WhenAny(drawTask, previewTask).ConfigureAwait(true) == drawTask;
-                var drawResult = await drawTask.ConfigureAwait(true);
+                RollCallDrawResult? drawResult;
+                using (DrawExecutionTrace.Measure("roll-call.result-wait"))
+                    drawResult = await drawTask.ConfigureAwait(true);
                 if (drawResult is null)
                 {
                     // The list still has eligible members but every one of them is temporarily excluded
                     // (post-draw shield), so this is a drawable-member state, not a failed draw.
-                    _previewCts?.Cancel();
-                    await (_drawAudioService?.StopAnimationMusicAsync(0, immediate: true) ?? Task.CompletedTask)
-                        .ConfigureAwait(false);
+                    StopPreview();
                     ClearUncommittedPreview();
                     _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
                     StatusText = SR.M_NoCandidates;
@@ -607,18 +661,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 }
 
                 drawnStudents = drawResult.Students.ToList();
-                if (drawCompletedFirst && !previewTask.IsCompleted)
-                    await PlayAnimationMusicAsync(DrawMusicAttachedSettingsResolver.GetAnimationMusic(
-                        drawnStudents.FirstOrDefault(), MusicSettings.AnimationMusic)).ConfigureAwait(true);
-
-                await previewTask.ConfigureAwait(true);
+                suppressResultPresentation = drawResult.SuppressPresentation;
             }
             catch (Exception exception)
             {
                 _logger.LogWarning(exception, "可验证点名抽取失败。");
-                _previewCts?.Cancel();
-                await (_drawAudioService?.StopAnimationMusicAsync(0, immediate: true) ?? Task.CompletedTask)
-                    .ConfigureAwait(false);
+                StopPreview();
                 ClearUncommittedPreview();
                 _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
                 StatusText = SR.M_DrawFailed;
@@ -626,16 +674,27 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 return;
             }
 
-            ResultItems.Clear();
-            _lastResultStudents = drawnStudents;
-            RefreshResultItems();
+            if (suppressResultPresentation)
+                StopPreview();
+            else
+                await previewTask.ConfigureAwait(true);
+            using (DrawExecutionTrace.Measure("roll-call.result-build"))
+            {
+                ResultItems.Clear();
+                _displayWeightCache = null;
+                _lastResultStudents = drawnStudents;
+                RefreshResultItems();
+            }
 
             IsResultVisible = ResultItems.Count > 0;
-            TriggerResultAnimation();
+            DrawExecutionTrace.MarkMilestone("result-ready");
+            if (!suppressResultPresentation)
+                TriggerResultAnimation();
             // 只有主界面上的本地点名会推进教学。结果先准备好，再切到结果提示。
             if (pushTutorialEvent)
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
-            await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(false);
+            using (DrawExecutionTrace.Measure("roll-call.result-music"))
+                await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(true);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
             ResetForNewRoundIfExhausted();
@@ -644,32 +703,34 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             var notificationStudents = _lastResultWasGroupDraw
                 ? drawnStudents.Select(student => new Student { Name = FormatStudent(student), Group = student.Group }).ToList()
                 : drawnStudents;
+            var fullscreenVoiceActive = false;
             if (_notificationService is not null)
             {
+                var presentation = FullscreenNotificationComposer.MapStudents(drawnStudents, _lastResultWasGroupDraw, SelectedStudentListName);
                 _notificationService.QueueStudents(
                     NotificationSettingsType.RollCall,
                     SelectedStudentListName,
-                    notificationStudents);
+                    notificationStudents,
+                    suppressPresentation: suppressResultPresentation, presentation: presentation);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
-                    _notificationService.CompleteFullscreenPresentation(
-                        NotificationSettingsType.RollCall,
-                        FullscreenNotificationComposer.CreateSnapshot(
-                            NotificationSettingsType.RollCall,
-                            FullscreenNotificationComposer.MapStudents(notificationStudents),
-                            fullscreenPool,
-                            TotalCount,
-                            RemainingCount,
-                            courseName,
-                            historyGroup,
-                            SelectedStudentListName, textLibraryId));
+                {
+                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.RollCall,
+                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup,
+                        SelectedStudentListName, textLibraryId);
+                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.RollCall,
+                        snapshot, animate: !suppressResultPresentation);
+                    fullscreenVoiceActive = snapshot.VoiceText is not null;
+                }
+                else if (fullscreen) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
             }
 
             // 全屏渠道自己会播报时，跳过全局语音，避免同一句结果被读两遍。
-            var fullscreenVoiceActive = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.RollCall) == true
-                                        && Config.NotificationSettings.Fullscreen.ShowVoiceAnnouncement;
             if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakStudentsAsync(notificationStudents).ConfigureAwait(false);
+            {
+                using (DrawExecutionTrace.Measure("roll-call.voice-announcement"))
+                    await _voiceAnnouncementService.SpeakStudentsAsync(notificationStudents).ConfigureAwait(true);
+            }
         }
         finally
         {
@@ -677,30 +738,47 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
     }
 
-    private void ApplyCourseBinding()
+    private void ApplyDefaultList()
     {
-        var mappedList = _courseRosterMapping?.ResolveStudentList(CourseDrawChannel.RollCall);
-        var configuredList = Config.RollCallSettings.DefaultClass;
-        var listName = !string.IsNullOrWhiteSpace(mappedList) && StudentListNames.Contains(mappedList)
-            ? mappedList
-            : RosterSelection.IsNone(configuredList) ? NoListOption : configuredList;
-        if (string.IsNullOrWhiteSpace(listName) || !StudentListNames.Contains(listName))
+        var key = _courseRosterMapping?.ResolveDrawList() is { } mapped && Choices.Any(item => item.Key == mapped)
+            ? mapped
+            : RosterSelection.ResolveDefault(Config, Choices.Select(c => c.Key).OfType<DrawListKey>()
+                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase));
+        if (key.IsPrize)
+        {
+            if (SelectedStudentListName.Length == 0) SelectedStudentListName = RosterSelection.None;
+            if (SelectedChoice?.Key != key) SelectLists([key]);
+        }
+        else SelectSingle(key.Name);
+    }
+
+    private void DrawListKeyChanging(DrawListKey from, DrawListKey? to) => _pendingKeyChanges.Enqueue((from, to));
+
+    private void ListConfigChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Config.DrawListOrder))
+        {
+            // 导入可在后台线程进行。等目录写入和活动档案切换完成后再刷新界面。
+            if (Dispatcher.UIThread.CheckAccess() && _isRefreshingLists) return;
+            var order = Config.DrawListOrder;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed && ReferenceEquals(order, Config.DrawListOrder)) RefreshLists();
+            });
             return;
-        _isApplyingCourseBinding = true;
-        try
-        {
-            SelectedStudentListName = listName;
         }
-        finally
-        {
-            _isApplyingCourseBinding = false;
-        }
+        if (e.PropertyName != nameof(Config.DefaultDrawList) || !CanEditDrawSettings) return;
+        // 改名、换字段和删除会跟着更新默认键，目录刷新会处理这些变更，保留其他勾选。
+        if (_pendingKeyChanges.Any(change => change.To == Config.DefaultDrawList)) return;
+        _hasExplicitSelection = false;
+        RefreshLists();
     }
 
     private void CourseRosterSelectionChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
+        if (!CanEditDrawSettings) return;
+        _hasExplicitSelection = false;
         RefreshLists();
-        ApplyCourseBinding();
         RefreshCounts();
     });
 
@@ -718,8 +796,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     ///         权重、证明发布、事务提交），这里只做界面编排，结果处理与名单抽取保持一致。
     ///     </para>
     /// </remarks>
-    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent)
+    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent, bool allowManualStop)
     {
+        _lastResultWasNumber = true;
+        _lastResultWasGroupDraw = _lastResultWasPlayback = false;
         RefreshCounts();
         ResetForNewRoundIfExhausted();
         if (RemainingCount <= 0)
@@ -729,16 +809,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        // 预览用整段区间而不是"剩余票"：动画只是示意，受重复规则约束的结果由服务返回。
-        var frozenCandidates = NumberTickets.CreateStudents(NumberRangeStart, NumberRangeEnd);
-        if (frozenCandidates.Count == 0)
+        var frozenCandidates = _rollCallDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).Remaining;
+        if (frozenCandidates.Count < DrawCount)
         {
-            StatusText = SR.M_NoCandidates;
+            StatusText = string.Format(SR.ResourceManager.GetString("M_Insufficient", SR.Culture)!, frozenCandidates.Count, DrawCount);
             ShowDrawUnavailableToast(StatusText);
             return;
         }
 
-        var count = Math.Clamp(DrawCount, 1, Math.Min(RemainingCount, frozenCandidates.Count));
+        var count = DrawCount;
         var historyGroup = CurrentHistoryGroup;
 
         SetDrawCommandRunning(true);
@@ -748,7 +827,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             if (_notificationService is not null
                 && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
             {
-                fullscreenPool = FullscreenNotificationComposer.MapStudents(frozenCandidates);
+                fullscreenPool = FullscreenNotificationComposer.MapStudents(frozenCandidates, isNumber: true);
                 _notificationService.BeginFullscreenPresentation(
                     NotificationSettingsType.RollCall,
                     FullscreenNotificationComposer.CreateSeed(
@@ -760,26 +839,29 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             }
 
             if (_notificationService is not null)
-                await _notificationService.BeginClassIslandAnimationAsync(
-                    NotificationSettingsType.RollCall,
-                    NoListOption,
-                    frozenCandidates,
-                    count);
+                DrawTaskObserver.ObserveSideEffect(
+                    () => _notificationService.BeginClassIslandAnimationAsync(
+                        NotificationSettingsType.RollCall,
+                        NoListOption,
+                        frozenCandidates,
+                        count),
+                    _logger,
+                    "roll-call",
+                    "ClassIsland 数字点名预览");
 
             var courseName = _linkageDrawCoordinator.GetCourseName();
             var drawTask = _rollCallDrawService.DrawNumbersAsync(new RollCallNumberDrawRequest(
                 NumberRangeStart, NumberRangeEnd, count, courseName, historyGroup));
-            var previewTask = ShowPreviewAsync(frozenCandidates, count, MusicSettings.AnimationMusic);
+            var previewTask = DrawTaskObserver.ObservePreviewAsync(
+                ShowPreviewAsync(frozenCandidates, count, MusicSettings.AnimationMusic, allowManualStop), _logger, "roll-call");
             List<Student> drawnStudents;
+            var suppressResultPresentation = false;
             try
             {
-                var drawCompletedFirst = await Task.WhenAny(drawTask, previewTask).ConfigureAwait(true) == drawTask;
                 var drawResult = await drawTask.ConfigureAwait(true);
                 if (drawResult is null)
                 {
-                    _previewCts?.Cancel();
-                    await (_drawAudioService?.StopAnimationMusicAsync(0, immediate: true) ?? Task.CompletedTask)
-                        .ConfigureAwait(false);
+                    StopPreview();
                     ClearUncommittedPreview();
                     _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
                     StatusText = SR.M_NoCandidates;
@@ -788,18 +870,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 }
 
                 drawnStudents = drawResult.Numbers.ToList();
-                if (drawCompletedFirst && !previewTask.IsCompleted)
-                    await PlayAnimationMusicAsync(DrawMusicAttachedSettingsResolver.GetAnimationMusic(
-                        drawnStudents.FirstOrDefault(), MusicSettings.AnimationMusic)).ConfigureAwait(true);
-
-                await previewTask.ConfigureAwait(true);
+                suppressResultPresentation = drawResult.SuppressPresentation;
             }
             catch (Exception exception)
             {
                 _logger.LogWarning(exception, "可验证数字点名抽取失败。");
-                _previewCts?.Cancel();
-                await (_drawAudioService?.StopAnimationMusicAsync(0, immediate: true) ?? Task.CompletedTask)
-                    .ConfigureAwait(false);
+                StopPreview();
                 ClearUncommittedPreview();
                 _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
                 StatusText = SR.M_DrawFailed;
@@ -807,51 +883,61 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 return;
             }
 
+            if (suppressResultPresentation)
+                StopPreview();
+            else
+                await previewTask.ConfigureAwait(true);
             ResultItems.Clear();
+            _displayWeightCache = null;
             _lastResultStudents = drawnStudents;
             RefreshResultItems();
 
             IsResultVisible = ResultItems.Count > 0;
-            TriggerResultAnimation();
+            DrawExecutionTrace.MarkMilestone("result-ready");
+            if (!suppressResultPresentation)
+                TriggerResultAnimation();
             if (pushTutorialEvent)
-                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
-            await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(false);
+                IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.numbers");
+            await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(true);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
             ResetForNewRoundIfExhausted();
             OnPropertyChanged(nameof(ResultText));
 
+            var fullscreenVoiceActive = false;
             if (_notificationService is not null)
             {
+                var presentation = FullscreenNotificationComposer.MapStudents(drawnStudents, isNumber: true);
                 _notificationService.QueueStudents(
                     NotificationSettingsType.RollCall,
                     NoListOption,
-                    drawnStudents);
+                    drawnStudents,
+                    suppressPresentation: suppressResultPresentation, presentation: presentation);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
-                    _notificationService.CompleteFullscreenPresentation(
-                        NotificationSettingsType.RollCall,
-                        FullscreenNotificationComposer.CreateSnapshot(
-                            NotificationSettingsType.RollCall,
-                            FullscreenNotificationComposer.MapStudents(drawnStudents),
-                            fullscreenPool,
-                            TotalCount,
-                            RemainingCount,
-                            courseName,
-                            historyGroup,
-                            NoListOption));
+                {
+                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.RollCall,
+                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, NoListOption);
+                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.RollCall,
+                        snapshot, animate: !suppressResultPresentation);
+                    fullscreenVoiceActive = snapshot.VoiceText is not null;
+                }
+                else if (fullscreenPool.Count > 0) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
             }
 
-            var fullscreenVoiceActive = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.RollCall) == true
-                                        && Config.NotificationSettings.Fullscreen.ShowVoiceAnnouncement;
             if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakStudentsAsync(drawnStudents).ConfigureAwait(false);
+                await _voiceAnnouncementService.SpeakStudentsAsync(drawnStudents).ConfigureAwait(true);
         }
         finally
         {
             SetDrawCommandRunning(false);
         }
     }
+
+    internal RemoteDrawOutcome ProtocolStartRejection() =>
+        ControlDrawGateRejections.From(_linkageDrawCoordinator.EvaluateGate(
+            [SecurityOperation.RollCallStart, SecurityOperation.LinkageAction]))
+        ?? RemoteDrawOutcome.Denied("local_verification_required");
 
     public Task<bool> StartProtocolDrawAsync(bool protectLinkage = false) => _linkageDrawCoordinator.AuthorizeAsync(
         protectLinkage ? [SecurityOperation.RollCallStart, SecurityOperation.LinkageAction] : [SecurityOperation.RollCallStart],
@@ -900,20 +986,18 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (ControlDrawGateRejections.From(gate) is { } rejection)
             return rejection;
 
-        if (IsDrawing)
+        if (!CanEditDrawSettings)
             return RemoteDrawOutcome.Busy();
 
         RefreshLists();
-        ApplyCourseBinding();
         // 数字模式用稳定哨兵值表示：载荷里的空串与哨兵都映射成「不使用名单」；
         // null 仍保持旧语义——沿用本页当前选择。
         var listName = request.ListName is null ? SelectedStudentListName : request.ListName;
-        if (string.IsNullOrWhiteSpace(listName) || RosterSelection.IsNone(listName))
-            listName = NoListOption;
+        if (string.IsNullOrWhiteSpace(listName)) listName = RosterSelection.None;
         if (!StudentListNames.Contains(listName))
             return RemoteDrawOutcome.Invalid("invalid_value:list_name:not_found");
 
-        var isNumberDraw = string.Equals(listName, NoListOption, StringComparison.Ordinal);
+        var isNumberDraw = RosterSelection.IsNone(listName);
         if (!isNumberDraw)
         {
             var members = _profileCatalogManager.LoadStudentList(listName)?.Students;
@@ -929,30 +1013,33 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             else
                 SelectedStudentListName = listName;
         }
-        else if (!string.Equals(SelectedStudentListName, NoListOption, StringComparison.Ordinal))
+        else if (!RosterSelection.IsNone(SelectedStudentListName))
         {
-            // 数字模式没有名单可切，只切换本页选择（走与用户选择相同的分支：记录默认值为哨兵）。
-            SelectedStudentListName = NoListOption;
+            // 数字模式仅切换本页选择，不修改默认名单。
+            SelectedStudentListName = RosterSelection.None;
         }
 
+        ReturnToSingleList();
         SelectedGender = request.Gender ?? AllGendersOption;
         SelectedGroup = request.Group ?? AllGroupsOption;
         RefreshCounts();
         DrawCount = request.Count ?? 1;
 
         if (!CanStartDraw)
-            return RemoteDrawOutcome.Invalid("invalid_value:list_name:no_candidate");
+            return RemoteDrawOutcome.Invalid(allowInteractiveVerification && RemainingCount > 0 && DrawCount > RemainingCount
+                ? $"invalid_value:count:out_of_range:1..{RemainingCount}"
+                : "invalid_value:list_name:no_candidate");
 
         // 抽完才换引用：失败路径不清空上一轮结果，因此不能用"结果非空"判断这次是否成功。
         var previousResult = _lastResultStudents;
         var authorized = await _linkageDrawCoordinator.AuthorizeAsync(
                 operations,
-                () => StartDrawCoreAsync(),
+                () => StartDrawCoreAsync(allowManualStop: false),
                 cancellationToken)
             .ConfigureAwait(true);
 
         if (!authorized)
-            return RemoteDrawOutcome.Denied("local_verification_required");
+            return allowInteractiveVerification ? ProtocolStartRejection() : RemoteDrawOutcome.Denied("local_verification_required");
 
         if (ReferenceEquals(previousResult, _lastResultStudents) || _lastResultStudents.Count == 0)
             return RemoteDrawOutcome.Denied("no_candidate");
@@ -962,19 +1049,24 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     public Task ToggleDrawFromShortcutAsync() => StartDrawFromSourceAsync(pushTutorialEvent: false);
 
-    public Task<bool> ResetProtocolDrawAsync(bool protectLinkage = false) => _linkageDrawCoordinator.AuthorizeAsync(
-        protectLinkage ? [SecurityOperation.RollCallReset, SecurityOperation.LinkageAction] : [SecurityOperation.RollCallReset],
-        () =>
+    public Task<bool> ResetProtocolDrawAsync(bool protectLinkage = false)
+    {
+        var request = DrawResetRequest.Create(SecurityOperation.RollCallReset,
+            RosterSelection.IsNone(SelectedStudentListName), Config.EffectiveRandomNumberSettings.ResetBehavior);
+        return _linkageDrawCoordinator.AuthorizeAsync(request.Operations(protectLinkage), () =>
         {
-            ResetDrawHistoryCore(showToast: true);
+            ReturnToSingleList();
+            ResetDrawHistoryCore(request.Behavior, showToast: true);
             return Task.CompletedTask;
         });
+    }
+
     public void StopProtocolDraw() => StopPreview();
 
     [RelayCommand]
     private void OpenRollCallSettings()
     {
-        App.ShowSettingsWindow("settings.picking.rollCall");
+        App.ShowSettingsWindow("settings.picking.default");
     }
 
     [RelayCommand]
@@ -983,75 +1075,33 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         App.ShowSettingsWindow("settings.listManagement.rollCallList");
     }
 
-    public void RefreshLists()
+    public void RefreshLists() => RefreshLists(null, null);
+
+    private void RefreshLists(IReadOnlyList<DrawListKey>? order, IReadOnlySet<DrawListKey>? included)
     {
         if (_isRefreshingLists)
             return;
+        if (!CanEditDrawSettings || _playingProof)
+        {
+            _pendingListRefresh = true;
+            return;
+        }
 
+        _pendingListRefresh = false;
         _isRefreshingLists = true;
         try
         {
-            var previousName = SelectedStudentListName;
-            StudentListNames.Clear();
-            // 首项永远是「不使用名单」：它既是"没有任何名单"时的默认值，也是数字范围抽取模式的入口。
-            StudentListNames.Add(NoListOption);
-
-            var realNames = _profileCatalogManager.GetStudentListNames()
-                .Where(RosterSelection.IsUsable)
-                .ToList();
-            foreach (var name in realNames)
-                StudentListNames.Add(name);
-
-            var hasDrawable = realNames.Count > 0 && HasDrawableStudents(realNames);
-            var defaultClass = Config.RollCallSettings.DefaultClass;
-            // 旧配置里没有「默认抽取名单」时，一旦出现可抽取的真实名单就自动把第一份设为默认：用户没有配置过默认名单，
-            // 设置页的默认名单下拉框也应该直接落在这一份上。空串才代表「从未设置」，哨兵「不使用名单」是明确选择，必须保留。
-            if (hasDrawable && string.IsNullOrEmpty(defaultClass))
+            var keys = _multiListDraw is not null ? RosterOrder.Load(_profileCatalogManager, Config, order)
+                : RosterOrder.Resolve(_profileCatalogManager.GetStudentListNames().Select(name => new DrawListKey(name, false)),
+                    Config.DrawListOrder);
+            var realNames = keys.Where(key => !key.IsPrize).Select(key => key.Name);
+            if (!StudentListNames.SequenceEqual(realNames.Prepend(RosterSelection.None)))
             {
-                defaultClass = realNames[0];
-                Config.RollCallSettings.DefaultClass = defaultClass;
-                _configHandler.Save();
+                StudentListNames.Clear();
+                StudentListNames.Add(RosterSelection.None);
+                foreach (var name in realNames) StudentListNames.Add(name);
             }
-
-            string selected;
-            if (!hasDrawable)
-            {
-                // 名单可以被完全删掉（这里刻意不再自动创建 default.json），也可能全都关掉了学生：
-                // 没有可抽的名单时默认落到数字范围抽取，而不是显示一个抽不出任何人的名单。
-                selected = NoListOption;
-            }
-            else if (realNames.Contains(previousName))
-            {
-                selected = previousName;
-            }
-            else if (RosterSelection.IsNone(defaultClass))
-            {
-                selected = NoListOption;
-            }
-            else if (realNames.Contains(defaultClass))
-            {
-                selected = defaultClass;
-            }
-            else
-            {
-                selected = realNames[0];
-            }
-
-            // 后台刷新（列表文件 watcher）会先清空下拉项，TwoWay 绑定把选中项回写成空值，
-            // 随后又原样恢复为刷新前的选择；这种「假变化」不得把共享档案切回本页选中项，
-            // 否则会打断闪抽等其它会话已切好的名单。仅当解析结果确实不同于刷新前（名单被删/改名等）
-            // 或用户主动选择时才切换共享档案。
-            _isApplyingSelectionRefresh = selected == previousName;
-            try
-            {
-                SelectedStudentListName = selected;
-            }
-            finally
-            {
-                _isApplyingSelectionRefresh = false;
-            }
-
-            UpdateStudentIdPadWidth();
+            RefreshSelection(keys, included);
         }
         finally
         {
@@ -1059,33 +1109,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
     }
 
-    /// <summary>真实名单里是否至少有一份含有可抽取的学生。</summary>
-    /// <remarks>
-    ///     用 <see cref="IProfileCatalogManager.GetStudentListNames" /> +
-    ///     <see cref="IProfileCatalogManager.LoadStudentList" /> 的快照判定，绝不切换活动档案：
-    ///     一个后台刷新（文件 watcher、设置页改名单）不该把别的会话的档案切走。
-    /// </remarks>
-    private bool HasDrawableStudents(IReadOnlyList<string> realNames)
+    private void RefreshPendingLists()
     {
-        var names = _profileCatalogManager.GetStudentListNames();
-        if (names.Count == 0)
-            names = realNames;
-
-        foreach (var name in names)
-        {
-            try
-            {
-                if (_profileCatalogManager.LoadStudentList(name)?.Students.Any(student => student.IsCandidate) == true)
-                    return true;
-            }
-            catch (Exception exception)
-            {
-                // 单份名单读不出来不能拖垮整个下拉框刷新，按"没有可抽学生"处理。
-                _logger.LogWarning(exception, "读取名单 {ListName} 失败。", name);
-            }
-        }
-
-        return false;
+        if (_pendingListRefresh && CanEditDrawSettings && !_playingProof) RefreshLists();
     }
 
     /// <summary>Refreshes the shared draw session after profile mutations made by settings or import flows.</summary>
@@ -1096,13 +1122,19 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         RefreshCounts();
     }
 
+    public void ClearTemporaryRecords() => ResetDrawHistoryCommand.Execute(null);
+
     public void Dispose()
     {
+        _disposed = true;
         if (_courseRosterMapping is not null)
             _courseRosterMapping.SelectionChanged -= CourseRosterSelectionChanged;
         StopPreview();
         _ = _drawAudioService?.StopAnimationMusicAsync(0, immediate: true);
         StudentListNames.CollectionChanged -= StudentListNamesOnCollectionChanged;
+        Config.DrawListKeyChanging -= DrawListKeyChanging;
+        Config.PropertyChanged -= ListConfigChanged;
+        Config.RandomNumberSettings.PropertyChanged -= RandomNumberSettingsOnPropertyChanged;
         Config.EffectiveRollCallSettings.PropertyChanged -= SettingsOnPropertyChanged;
         Config.EffectiveDefaultDrawSettings.PropertyChanged -= SettingsOnPropertyChanged;
         Config.EffectiveMoreSettings.PropertyChanged -= SettingsOnPropertyChanged;
@@ -1175,6 +1207,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        _displayWeightCache = null;
         if (sender == Config.EffectiveMoreSettings)
         {
             OnPropertyChanged(nameof(IsControlPanelOnLeft));
@@ -1199,8 +1232,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RefreshCounts();
         }
 
-        if (IsResultVisible)
-            RefreshResultItems();
+        if (IsResultVisible && !IsDrawing)
+        {
+            if (!UsesColumns) RefreshResultItems();
+            else if (_lastColumns.Count > 0) ShowColumns(_lastColumns, ResultItems.Count, false);
+        }
 
         if (!IsResultVisible)
             ResultText = ReminderSettings.ReminderText;
@@ -1227,20 +1263,18 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         foreach (var student in _lastResultStudents.Select(CreateResultItem))
             ResultItems.Add(student);
 
-        ResultText = string.Join(SR.M_ResultSeparator, ResultItems.Select(item => item.DisplayText));
+        ResultText = string.Join(SR.M_ResultSeparator, ResultItems.Select(item => item.DisplayText).Where(text => text.Length > 0));
     }
 
-    private async Task ShowPreviewAsync(IReadOnlyList<Student> candidates, int count, string animationMusic)
+    private async Task ShowPreviewAsync(IReadOnlyList<Student> candidates, int count, string animationMusic, bool allowManualStop)
     {
         if (AnimationSettings.Animation == AnimationMode.NoAnimation)
             return;
 
-        await PlayAnimationMusicAsync(animationMusic).ConfigureAwait(true);
-
         var previewCts = new CancellationTokenSource();
         _previewCts = previewCts;
         var token = previewCts.Token;
-        var isManualStop = AnimationSettings.Animation == AnimationMode.ManualStop;
+        var isManualStop = allowManualStop && AnimationSettings.Animation == AnimationMode.ManualStop;
         var iterations = isManualStop
             ? int.MaxValue
             : Math.Clamp(AnimationSettings.AutoplayCount, 1, 999);
@@ -1249,6 +1283,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IsDrawing = true;
         try
         {
+            await PlayAnimationMusicAsync(animationMusic).ConfigureAwait(true);
+            if (token.IsCancellationRequested)
+                return;
+
             for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
                 _lastResultStudents = candidates
@@ -1258,7 +1296,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 RefreshResultItems();
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
-                StatusText = isManualStop ? "抽取中..." : SR.M_Ready;
+                StatusText = isManualStop ? SR.M_Drawing : SR.M_Ready;
 
                 try
                 {
@@ -1273,22 +1311,31 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         finally
         {
             if (ReferenceEquals(_previewCts, previewCts))
+            {
                 _previewCts = null;
+                IsDrawing = false;
+            }
 
             previewCts.Dispose();
-            IsDrawing = false;
         }
     }
 
     private void StopPreview()
     {
-        _previewCts?.Cancel();
-        _ = _drawAudioService?.StopAnimationMusicAsync(0, immediate: true);
+        var previewCts = _previewCts;
+        _previewCts = null;
+        if (previewCts is not null)
+        {
+            previewCts.Cancel();
+            IsDrawing = false;
+            _ = _drawAudioService?.StopAnimationMusicAsync(0, immediate: true);
+        }
     }
 
     private void ClearUncommittedPreview()
     {
         _lastResultStudents.Clear();
+        _lastColumns = [];
         ResultItems.Clear();
         IsResultVisible = false;
         ResultText = ReminderSettings.ReminderText;
@@ -1301,6 +1348,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
 
         _isDrawCommandRunning = value;
+        if (!value) RefreshPendingLists();
+        OnPropertyChanged(nameof(CanEditDrawSettings));
         OnPropertyChanged(nameof(CanStartDraw));
         OnPropertyChanged(nameof(DrawUnavailableMessage));
         OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
@@ -1336,9 +1385,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         int rosterEntryCount = 0)
     {
         var displayTotalCount = rosterEntryCount > 0 ? rosterEntryCount : candidateCount;
+        _playingProof = true;
         var state = new ProofPlaybackDisplayState(
             this,
             SelectedStudentListName,
+            _columns,
             DrawCount,
             TotalCount,
             RemainingCount);
@@ -1346,8 +1397,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         _isApplyingProofPlaybackState = true;
         try
         {
-            if (!string.IsNullOrWhiteSpace(rosterName) && StudentListNames.Contains(rosterName))
-                SelectedStudentListName = rosterName;
+            _columns = [];
+            SelectedStudentListName = rosterName is not null && StudentListNames.Contains(rosterName)
+                ? rosterName : string.Empty;
 
             DrawCount = Math.Clamp(resultCount, 1, Math.Max(1, candidateCount));
         }
@@ -1366,8 +1418,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private void NotifyProofPlaybackDisplayState()
     {
         OnPropertyChanged(nameof(SelectedStudentListName));
-        OnPropertyChanged(nameof(IsNumberMode));
-        OnPropertyChanged(nameof(IsRemainingListButtonVisible));
+        NotifyListMode();
         OnPropertyChanged(nameof(DrawCount));
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(RemainingCount));
@@ -1381,6 +1432,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private sealed class ProofPlaybackDisplayState(
         RollCallPageViewModel owner,
         string selectedStudentListName,
+        DrawListKey[] columns,
         int drawCount,
         int totalCount,
         int remainingCount) : IDisposable
@@ -1396,6 +1448,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             owner._isApplyingProofPlaybackState = true;
             try
             {
+                owner._columns = columns;
                 owner.SelectedStudentListName = selectedStudentListName;
                 owner.DrawCount = drawCount;
             }
@@ -1407,6 +1460,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             owner.TotalCount = totalCount;
             owner.RemainingCount = remainingCount;
             owner.NotifyProofPlaybackDisplayState();
+            owner._playingProof = false;
+            owner.RefreshPendingLists();
         }
     }
 
@@ -1419,6 +1474,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     {
         IsDrawing = true;
         var previousIdPadWidth = _studentIdPadWidth;
+        _lastResultWasGroupDraw = _lastResultWasNumber = false;
+        _lastResultWasPlayback = true;
         try
         {
             // 学号补零宽度要按证明自己的候选池算：播放期间下拉框虽然显示证明的名单，但档案并没有切换，
@@ -1525,18 +1582,27 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             Name = name
         };
 
-    private void RefreshFilterOptions()
+    private void RefreshFilterOptions(bool leavingColumns = false)
     {
+        var first = FirstList;
+        var changed = (UsesColumns || leavingColumns) && first != _filterSource;
+        var group = changed || (leavingColumns && !IsGroupSelectorVisible) ? AllGroupsOption : SelectedGroup;
+        var gender = changed || (leavingColumns && !IsGenderSelectorVisible) ? AllGendersOption : SelectedGender;
         var students = GetVisibleStudents().ToList();
-        ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(s => s.Group));
-        GroupOptions.Insert(1, DrawGroupsOption);
-        ReplaceOptions(GenderOptions, AllGendersOption, students.Select(s => s.Gender));
-        RefreshHistoryGroupOptions();
-
-        if (!GroupOptions.Contains(SelectedGroup))
-            SelectedGroup = AllGroupsOption;
-        if (!GenderOptions.Contains(SelectedGender))
-            SelectedGender = AllGendersOption;
+        // 两侧面板清空下拉项时会短暂回写空值，不能据此重算可抽数量或丢失仍有效的筛选。
+        _isRefreshingFilters = true;
+        try
+        {
+            _filterSource = first;
+            if (changed) _historyGroupDefaultApplied = false;
+            ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(s => s.Group));
+            GroupOptions.Insert(1, DrawGroupsOption);
+            ReplaceOptions(GenderOptions, AllGendersOption, students.Select(s => s.Gender));
+            SelectedGroup = GroupOptions.Contains(group) ? group : AllGroupsOption;
+            SelectedGender = GenderOptions.Contains(gender) ? gender : AllGendersOption;
+            RefreshHistoryGroupOptions();
+        }
+        finally { _isRefreshingFilters = false; }
     }
 
     /// <summary>
@@ -1560,23 +1626,27 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IReadOnlyList<string> groups;
         try
         {
-            groups = _historyGroupCatalog.GetGroupNames(HistoryGroupKind.RollCall);
+            groups = IsMultiList
+                ? _historyGroupCatalog.GetGroupSummaries(
+                    _columns[0].IsPrize ? HistoryGroupKind.Lottery : HistoryGroupKind.RollCall, _columns[0].Name)
+                    .Select(item => item.Name).ToArray()
+                : _historyGroupCatalog.GetGroupNames(HistoryGroupKind.RollCall);
         }
         catch (Exception exception)
         {
             // 组目录读不出来时只降级成「只有默认项」，不能连主页面都打不开。
             _logger.LogWarning(exception, "读取点名历史记录组失败。");
-            return;
+            groups = [];
         }
 
+        var selected = SelectedHistoryGroup;
         ReplaceOptions(HistoryGroupOptions, DefaultHistoryGroupOption, groups);
-        if (!HistoryGroupOptions.Contains(SelectedHistoryGroup))
-            SelectedHistoryGroup = DefaultHistoryGroupOption;
+        SelectedHistoryGroup = HistoryGroupOptions.Contains(selected) ? selected : DefaultHistoryGroupOption;
 
         if (_historyGroupDefaultApplied)
             return;
 
-        // 首次可见时把选择器落到「抽取设置 → 点名」里的默认记录组；此后页面上的切换只是
+        // 首次可见时把选择器落到「抽取设置 → 抽取」里的默认记录组；此后页面上的切换只是
         // 本次会话的界面状态，绝不回写配置（选择器本身仍然不是持久化设置）。
         _historyGroupDefaultApplied = true;
         ApplyDefaultHistoryGroup();
@@ -1585,30 +1655,36 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     /// <summary>把选择器套用到配置里的默认记录组；默认组已不存在时回落到「默认记录组」。</summary>
     private void ApplyDefaultHistoryGroup()
     {
-        var configured = Config.EffectiveRollCallSettings.HistoryGroup;
+        var configured = FirstList is { IsPrize: true }
+            ? Config.EffectiveLotterySettings.HistoryGroup : Config.EffectiveRollCallSettings.HistoryGroup;
         var option = string.IsNullOrWhiteSpace(configured) ? DefaultHistoryGroupOption : configured;
         SelectedHistoryGroup = HistoryGroupOptions.Contains(option) ? option : DefaultHistoryGroupOption;
     }
 
     private void RefreshCounts()
     {
-        UpdateStudentIdPadWidth();
+        if (_isRefreshingFilters) return;
+        using var rules = UseStudentRules();
+        _selectedRepeat = Config.EffectiveRollCallSettings.DrawMode;
+        if (!UsesColumns) UpdateStudentIdPadWidth();
 
-        if (IsNumberMode)
+        if (UsesColumns)
+            RefreshColumnCounts();
+        else if (IsNumberMode)
         {
             var snapshot = _rollCallDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd);
             TotalCount = snapshot.TotalCount;
             RemainingCount = snapshot.RemainingCount;
-            DrawCount = Math.Clamp(DrawCount, 1, Math.Max(1, RemainingCount));
+            DrawCount = Math.Clamp(DrawCount, 1, Math.Max(1, TotalCount));
             RefreshNumberRemainingList(snapshot.Remaining);
         }
         else
         {
-            var candidates = GetCandidates().ToList();
-            TotalCount = candidates.Count;
-            RemainingCount = GetEligibleCandidates(candidates).Count();
+            var snapshot = GetPageSnapshot();
+            TotalCount = snapshot.TotalCount;
+            RemainingCount = snapshot.RemainingCount;
             DrawCount = Math.Clamp(DrawCount, 1, Math.Max(1, TotalCount));
-            RefreshRemainingList(candidates);
+            RefreshRemainingList(snapshot.Remaining);
         }
 
         OnPropertyChanged(nameof(TotalCount));
@@ -1624,6 +1700,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     public void RefreshRemainingList()
     {
+        if (UsesColumns)
+        {
+            RefreshCounts();
+            return;
+        }
+        using var rules = UseStudentRules();
         if (IsNumberMode)
         {
             RefreshNumberRemainingList(
@@ -1631,7 +1713,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        RefreshRemainingList(null);
+        RefreshRemainingList(GetPageSnapshot().Remaining);
     }
 
     /// <summary>数字模式的剩余名单：每张票的显示文本就是数字本身，不带编号/名称格式。</summary>
@@ -1650,35 +1732,23 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RemainingItems.Add(item);
     }
 
-    private void RefreshRemainingList(IEnumerable<Student>? candidates)
+    private void RefreshRemainingList(IEnumerable<Student> remaining)
     {
-        var source = candidates?.ToList() ?? GetCandidates().ToList();
         RemainingItems.Clear();
-        foreach (var item in source
-                       .Where(student => !HasReachedRepeatLimit(student))
+        foreach (var item in remaining
                        .OrderForList()
                        .Select(CreateRemainingItem))
             RemainingItems.Add(item);
     }
 
-    private void EnsureRestartTemporaryRecordsCleared(string listName)
-    {
-        if (Config.EffectiveRollCallSettings.ClearRecord == ClearRecordMode.Restarted)
-            _temporaryRecordService.ClearStudentListOnce(listName);
-    }
-
     private bool ResetForNewRoundIfExhausted()
     {
-        if (TotalCount <= 0 || RemainingCount > 0)
+        var reset = IsNumberMode
+            ? _rollCallDrawService.ResetNumbersIfExhausted(NumberRangeStart, NumberRangeEnd)
+            : _rollCallDrawService.ResetIfExhausted(
+                CurrentGroupScope, CurrentGenderScope, IsGroupDraw, _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName);
+        if (!reset)
             return false;
-
-        // 数字模式没有名单临时记录，重置的是数字票那一份临时记录（与 ResetNumbers 同一口径）。
-        if (IsNumberMode)
-            _rollCallDrawService.ResetNumbers();
-        else if (IsGroupDraw)
-            _temporaryRecordService.ClearGroups(SelectedStudentListName);
-        else
-            _temporaryRecordService.ResetStudentList(SelectedStudentListName);
         RefreshCounts();
         MainView.ShowSuccessToast(SR.M_AutoResetDone);
         return true;
@@ -1694,7 +1764,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             || string.Equals(_profileService.StudentListConfig?.Name, SelectedStudentListName, StringComparison.Ordinal))
             return;
 
-        _profileService.LoadStudentProfile(SelectedStudentListName);
+        _rollCallDrawService.SwitchList(SelectedStudentListName, persistAsDefault: false);
     }
 
     private IEnumerable<Student> GetVisibleStudents()
@@ -1702,17 +1772,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return CurrentStudentList?.Students.Where(student => student.IsCandidate) ?? [];
     }
 
-    private IEnumerable<Student> GetCandidates()
-    {
-        if (IsGroupDraw)
-            return GroupDrawCandidates.Build(GetVisibleStudents(), CurrentGenderScope)
-                .Select(group => new Student { Group = group.Name, Name = group.Name, RecordId = Guid.NewGuid() });
-        return GetVisibleStudents().Where(MatchesSelection);
-    }
-
     private IReadOnlyList<Student> BuildGroupPresentationCandidates(IReadOnlyList<Student> candidates)
     {
-        if (!IsGroupDraw || Config.EffectiveRollCallSettings.GroupMemberDisplay == GroupMemberDisplayMode.GroupOnly)
+        if (!IsGroupDraw)
             return candidates;
 
         var groups = GroupDrawCandidates.Build(GetVisibleStudents(), CurrentGenderScope)
@@ -1727,41 +1789,14 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }).ToArray();
     }
 
-    private IEnumerable<Student> GetEligibleCandidates(IEnumerable<Student>? candidates = null)
-    {
-        if (IsGroupDraw)
-        {
-            var settings = Config.EffectiveRollCallSettings;
-            var groups = GroupDrawCandidates.Build(GetVisibleStudents(), CurrentGenderScope);
-            return GroupDrawCandidates.Eligible(groups, _temporaryRecordService.GetGroupCounts(SelectedStudentListName),
-                    settings.DrawMode == DrawMode.Orchestrated ? settings.SampledDrawMode : settings.DrawMode, settings.HalfRepeat)
-                .Select(group => new Student { Group = group.Name, Name = group.Name });
-        }
-        var source = candidates ?? GetVisibleStudents();
-        var threshold = DrawRepeatPolicy.ResolveThreshold(Config.EffectiveRollCallSettings.DrawMode, Config.EffectiveRollCallSettings.HalfRepeat);
-        var counts = _temporaryRecordService.GetStudentCounts(SelectedStudentListName, CurrentGenderScope, CurrentGroupScope);
-        return DrawCandidateFilter.FilterEligibleStudents(source, CurrentGroupScope, CurrentGenderScope, counts, threshold);
-    }
-
-    private bool MatchesSelection(Student student) => DrawCandidateFilter.MatchesScope(student, CurrentGroupScope, CurrentGenderScope);
-
-    private bool HasReachedRepeatLimit(Student student)
-    {
-        if (IsGroupDraw)
-        {
-            var settings = Config.EffectiveRollCallSettings;
-            var mode = settings.DrawMode == DrawMode.Orchestrated ? settings.SampledDrawMode : settings.DrawMode;
-            return DrawRepeatPolicy.HasReachedLimit(_temporaryRecordService.GetGroupCounts(SelectedStudentListName)
-                .GetValueOrDefault(student.Group), DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat));
-        }
-        var threshold = DrawRepeatPolicy.ResolveThreshold(Config.EffectiveRollCallSettings.DrawMode, Config.EffectiveRollCallSettings.HalfRepeat);
-        var counts = _temporaryRecordService.GetStudentCounts(SelectedStudentListName, CurrentGenderScope, CurrentGroupScope);
-        return DrawRepeatPolicy.HasReachedLimit(counts.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(student)), threshold);
-    }
+    private RollCallDrawSnapshot GetPageSnapshot() =>
+        _rollCallDrawService.GetSnapshot(
+            CurrentGroupScope, CurrentGenderScope, IsGroupDraw, _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName);
 
     public void ResetForCourseLinkage()
     {
-        ResetDrawHistoryCore();
+        if (UsesColumns) ClearPresentation();
+        else ResetDrawHistoryCore();
     }
 
     private static Dictionary<Student, double> BuildWeightSnapshot(
@@ -1779,30 +1814,41 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return snapshot;
     }
 
-    private RollCallResultItem CreateResultItem(Student student)
+    private RollCallResultItem CreateResultItem(Student student) => CreateResultItem(student, false);
+
+    private RollCallResultItem CreateResultItem(Student student, bool inColumn, bool groupColumn = false)
     {
-        var weight = BuildDisplayWeight(student);
-        var image = BuildImage(student);
+        var content = MainContent;
+        var showImage = content.HasFlag(ResultContent.Image);
+        var display = FormatResult(student, content, inColumn, groupColumn);
+        var weight = inColumn ? 1 : BuildDisplayWeight(student);
         var accentBrush = ResolveAccentBrush();
         return new RollCallResultItem(
-            FormatStudent(student),
+            display,
             student.Name,
             student.Id,
             student.Group,
             student.Gender,
             student.Tags,
-            DisplaySettings.ShowTags && !string.IsNullOrWhiteSpace(student.Tags),
-            IsResultCardStyle,
+            ResultDisplayHints.ShowTags(content, display, student.Tags),
             accentBrush,
             DrawColorHelper.ResolveTextBrush(accentBrush, Config.Appearance.Theme),
-            BuildResultOpacity(weight),
-            DisplaySettings.ShowWeightTransparency,
+            inColumn ? 1 : BuildResultOpacity(weight),
+            !inColumn && DisplaySettings.ShowWeightTransparency,
             $"权重 {weight:0.##}",
-            image,
-            StudentImageSettings.StudentImage,
+            showImage ? BuildImage(student) : null,
+            showImage,
             StudentImageSettings.StudentImagePosition,
             AvatarInitialResolver.Resolve(student.Name, student.Id),
             StudentImageSettings.StudentImageSize);
+    }
+
+    private string FormatResult(Student student, ResultContent content, bool inColumn = false, bool groupColumn = false)
+    {
+        var id = inColumn || _lastResultWasNumber ? student.Id : FormatNumericId(student.Id, _studentIdPadWidth);
+        return ResultPresentation.Format(content, student.Name, id, student.Group, inColumn ? groupColumn : _lastResultWasGroupDraw,
+            Config.EffectiveRollCallSettings.GroupMemberDisplay != GroupMemberDisplayMode.GroupAndMemberWithDash,
+            student.Tags);
     }
 
     private RollCallRemainingItem CreateRemainingItem(Student student)
@@ -1864,12 +1910,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         // 显示的权重要和真正抽取时读到的是同一份历史：锁定记录组时只看该组的记录，
         // 否则结果卡片上的权重会按全局历史算，选中组的同学权重看起来完全没变。
-        return _drawEngine.CalculateStudentWeight(
+        _displayWeightCache ??= _drawEngine.CalculateStudentWeight(
                 GetVisibleStudents().ToList(),
                 courseName: _linkageDrawCoordinator.GetCourseName(),
                 historyGroup: CurrentHistoryGroup)
-            .FirstOrDefault(candidate => ReferenceEquals(candidate.Candidate, student))
-            ?.Weight ?? 1;
+            .ToDictionary(candidate => candidate.Candidate, candidate => candidate.Weight);
+        return _displayWeightCache.GetValueOrDefault(student, 1);
     }
 
     private double BuildResultOpacity(double weight)
@@ -1989,7 +2035,6 @@ public sealed record RollCallResultItem(
     string Gender,
     string Tags,
     bool IsTagsVisible,
-    bool IsCardStyle,
     IBrush? AccentBrush,
     IBrush TextBrush,
     double Opacity,
@@ -2002,7 +2047,12 @@ public sealed record RollCallResultItem(
     int ImageSize)
 {
     public bool IsImageVisible => IsImageEnabled && Image is not null;
-    public bool IsPlaceholderVisible => IsImageEnabled && Image is null;
+    public IReadOnlyList<DrawResultCell>? Cells { get; init; }
+    public bool IsGrouped => Cells is not null;
+    public bool ImageOnly => IsImageEnabled && string.IsNullOrWhiteSpace(DisplayText) && !IsTagsVisible;
+    public bool IsSingleImage => ImageOnly && !IsGrouped;
+    public bool IsSingleCard => !IsGrouped && !ImageOnly;
+    public bool IsPlaceholderVisible => IsImageEnabled && Image is null && !ImageOnly;
     public double InitialFontSize => ImageSize * 0.5;
     public Orientation ImageLayoutOrientation => ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Right
         ? Orientation.Horizontal
@@ -2020,4 +2070,24 @@ public sealed record RollCallRemainingItem(
     string Tags)
 {
     public bool IsTagsVisible => !string.IsNullOrWhiteSpace(Tags);
+}
+
+internal static class ResultDisplayHints
+{
+    public static bool ShowTags(ResultContent content, string title, string tags) =>
+        content.HasFlag(ResultContent.Tags) && !string.IsNullOrWhiteSpace(tags) && title != tags.Trim();
+
+    public static bool NeedsImages(SecRandom.Core.Models.MainConfigModel config, NotificationService? notifications,
+        NotificationSettingsType kind) => ResultPresentation.Resolve(config, kind) == ResultContent.Image
+        || notifications?.UsesFullscreenNotificationService(kind) == true &&
+           ResultPresentation.Resolve(config, kind, fullscreen: true) == ResultContent.Image
+        || notifications?.UsesBuiltInNotificationService(kind) == true &&
+           ResultPresentation.Resolve(config, kind, floating: true) == ResultContent.Image;
+
+    public static void WarnIfMissing(IEnumerable<FullscreenResultItem> candidates)
+    {
+        var missing = FullscreenNotificationComposer.CountMissingImages(candidates);
+        if (missing > 0)
+            MainView.ShowToast(string.Format(RollCallPageViewModel.Text("M_MissingImages"), missing), FAInfoBarSeverity.Warning);
+    }
 }

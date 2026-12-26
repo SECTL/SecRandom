@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -28,43 +28,43 @@
         <value>Stop</value>
     </data>
   <data name="C_RemainingListTitle" xml:space="preserve">
-     <value>Remaining list</value>
+     <value>Remaining entries</value>
   </data>
   <data name="M_NoStudents" xml:space="preserve">
-     <value>No members match the current filters</value>
+     <value>No entries match the current filters</value>
   </data>
   <data name="M_ResultSeparator" xml:space="preserve">
      <value>, </value>
   </data>
   <data name="M_RepeatLimitExhausted" xml:space="preserve">
-     <value>Not enough members remain. Reset the records or adjust the filters</value>
+     <value>Not enough entries remain. Reset the round or adjust the filters</value>
   </data>
   <data name="M_InvalidWeight" xml:space="preserve">
      <value>Invalid weight settings</value>
   </data>
   <data name="C_Reset" xml:space="preserve">
-     <value>Reset</value>
+     <value>Reset round</value>
   </data>
   <data name="C_ShowRemainingList" xml:space="preserve">
-     <value>Show remaining list</value>
+     <value>Show remaining entries</value>
   </data>
   <data name="M_NoCandidates" xml:space="preserve">
-     <value>No members are available to draw</value>
+     <value>No entries are available to draw</value>
   </data>
   <data name="O_AllGenders" xml:space="preserve">
-     <value>Draw from all genders</value>
+     <value>All genders</value>
   </data>
   <data name="M_Ready" xml:space="preserve">
      <value>Ready</value>
   </data>
   <data name="M_ResetDone" xml:space="preserve">
-     <value>Roll-call records reset</value>
+     <value>Round reset. History kept</value>
   </data>
   <data name="M_AutoResetDone" xml:space="preserve">
-     <value>Roll-call records automatically reset and drawing continues</value>
+     <value>Round complete. A new round has started</value>
   </data>
   <data name="M_NoEligibleCandidates" xml:space="preserve">
-     <value>No members meet the weighting criteria</value>
+     <value>No entries meet the weighting criteria</value>
   </data>
   <data name="M_DrawFailed" xml:space="preserve">
      <value>Draw failed</value>
@@ -76,16 +76,16 @@
      <value>Drawing is locked by the control console</value>
   </data>
   <data name="M_CountSummaryFormat" xml:space="preserve">
-     <value>Total members: {0} | Remaining: {1}</value>
+     <value>Total: {0} | Remaining: {1}</value>
   </data>
   <data name="M_NoRemainingStudents" xml:space="preserve">
-     <value>No members remain under the current filters</value>
+     <value>No entries remain under the current filters</value>
   </data>
   <data name="C_Close" xml:space="preserve">
      <value>Close</value>
   </data>
   <data name="M_DrawnCountFormat" xml:space="preserve">
-     <value>{0} members drawn</value>
+     <value>Entries drawn: {0}</value>
   </data>
   <data name="O_AllGroups" xml:space="preserve">
      <value>Draw from all members</value>
@@ -111,5 +111,23 @@
   <data name="M_NumberRangeEnd" xml:space="preserve">
      <value>End</value>
   </data>
-  <data name="O_DrawGroups" xml:space="preserve"><value>Draw all groups</value></data>
+  <data name="O_DrawGroups" xml:space="preserve"><value>Draw by group</value></data>
+  <data name="M_FilterReset" xml:space="preserve"><value>Only the filtered selection was reset. History kept</value></data>
+  <data name="M_RoundSplit" xml:space="preserve"><value>This round has {0} left. Another {1} will be drawn from the next round without duplicates</value></data>
+  <data name="M_Insufficient" xml:space="preserve"><value>Only {0} remaining for a draw of {1}. Reduce the count, change filters or reset the round</value></data>
+  <data name="Page_Draw" xml:space="preserve"><value>Draw</value></data>
+  <data name="C_MultiSelect" xml:space="preserve"><value>Multi-select</value></data>
+  <data name="C_MultiList" xml:space="preserve"><value>Draw from multiple lists</value></data>
+  <data name="C_ApplyLists" xml:space="preserve"><value>Apply</value></data>
+  <data name="C_ManageLists" xml:space="preserve"><value>Manage lists</value></data>
+  <data name="M_PickLists" xml:space="preserve"><value>Drag a handle to reorder any list. Each set draws one entry per checked list, from top to bottom. Filters apply only to the top checked list</value></data>
+  <data name="M_ListCount" xml:space="preserve"><value>{0} lists</value></data>
+  <data name="M_SelectedLists" xml:space="preserve"><value>{0} lists selected</value></data>
+  <data name="M_MissingImages" xml:space="preserve"><value>Entries without images: {0}. A placeholder will appear if selected</value></data>
+  <data name="M_AvailableGroups" xml:space="preserve"><value>{0} sets available</value></data>
+  <data name="M_LimitedList" xml:space="preserve"><value>Only {1} left in “{0}”, not enough for {2} sets</value></data>
+  <data name="M_ResetLists" xml:space="preserve"><value>Reset this round for the following lists? Stock will be restored where applicable. Draw history will be kept&#10;&#10;{0}</value></data>
+  <data name="M_SameName" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>This list has no available entries. Add entries or choose another list.</value></data>
+  <data name="M_Drawing" xml:space="preserve"><value>Drawing…</value></data>
 </root>

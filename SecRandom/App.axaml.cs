@@ -1968,13 +1968,14 @@ public partial class App : Application
                 }
                 else
                 {
-                    services.AddMainPage<RollCallPage>(Langs.Common.Resources.Feat_RollCall);
+                    services.AddMainPage<RollCallPage>(Langs.MainPages.RollCall.Resources.ResourceManager.GetString("Page_Draw")!);
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
+                        // Keep the old page registered for prize-proof playback and internal compatibility routes.
+                        // LotteryPage carries IsHide, so it is never a separate user-facing navigation entry.
                         services.AddMainPage<LotteryPage>(Langs.Common.Resources.Feat_Lottery);
 
-                    // 桌面/平板：远程抽取排在**抽奖下面**——侧栏顺序由注册顺序 + 同一个 PageLocation 决定，
-                    // 因此这一条必须紧跟在抽奖注册之后，并和抽奖页一样是 Bottom（主界面侧栏的页脚组，
-                    // 桌面三个主页都在这组里；Top 组在这个应用里是空的）。手机走底部第 5 档，不受影响。
+                    // 桌面/平板：远程抽取排在抽取页之后。旧抽奖页即使已注册也因 IsHide 不进入导航，
+                    // 因此远程抽取仍显示在抽取页之后；手机走底部第 5 档，不受影响。
                     //
                     // 桌面**默认隐藏**这一项（用户在 设置→通用→集控 里打开）：真正"谁看得见"由 MainView
                     // 按 AppHostShape 的规则切换 IsVisible——注册永远都在，因为运行时增删侧栏项会让
@@ -2075,14 +2076,9 @@ public partial class App : Application
                     Langs.Common.Resources.Settings_Draw, "settings.picking", FluentIcons.SettingsFilled));
                 services.AddSettingsPage<DefaultDrawSettingsPage>(
                     Langs.SettingsPages.Picking.Resources.Page_Default);
-                services.AddSettingsPage<RollCallDrawSettingsPage>(Langs.SettingsPages.Picking.Resources
-                    .Page_RollCall);
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.QuickDraw))
                     services.AddSettingsPage<QuickDrawSettingsPage>(
                         Langs.SettingsPages.Picking.Resources.Page_QuickDraw);
-                if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
-                    services.AddSettingsPage<LotteryDrawSettingsPage>(
-                        Langs.SettingsPages.Picking.Resources.Page_Lottery);
                 services.AddSettingsPage<RandomNumberSettingsPage>(
                     Langs.SettingsPages.Picking.Resources.Page_RandomNumber);
                 services.AddSettingsPage<OrchestrationSettingsPage>(

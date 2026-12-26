@@ -60,8 +60,6 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
 
     private readonly DrawEngine _drawEngine;
     private readonly IProfileService _profileService;
-    private readonly IDrawTemporaryRecordService _temporaryRecordService;
-    private readonly IDrawCommitService _drawCommitService;
     private readonly MainConfigHandler _configHandler;
     private readonly DrawAudioService _drawAudioService;
     private readonly IVoiceAnnouncementService? _voiceAnnouncementService;
@@ -69,7 +67,6 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     private readonly ISecurityService _securityService;
     private readonly LinkageDrawCoordinator _linkageDrawCoordinator;
     private readonly CourseRosterMappingService? _courseRosterMapping;
-    private readonly VerificationDrawCoordinator _verificationDrawCoordinator;
     private readonly LotteryDrawService _lotteryDrawService;
     private readonly IProfileCatalogManager _profileCatalogManager;
     private readonly IHistoryGroupCatalog _historyGroupCatalog;
@@ -80,8 +77,11 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     private readonly FileWatcherDebouncer? _prizeListDebouncer;
     private readonly FileWatcherDebouncer? _studentListDebouncer;
     private bool _isDrawCommandRunning;
+    private bool _isAuthorizing;
+    private int _selectionRevision;
     private bool _isRefreshingLists;
     private bool _isApplyingSelectionRefresh;
+    private bool _isRefreshingFilters;
     private bool _isPrizeListRefreshQueued;
     private bool _isStudentListRefreshQueued;
     private bool _historyGroupDefaultApplied;
@@ -104,38 +104,35 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     private List<LotteryDisplayPrize> _lastResultPrizes = [];
     private CancellationTokenSource? _previewCts;
 
+    private readonly RosterRuleService? _rules;
     public LotteryPageViewModel(
         MainConfigHandler configHandler,
         DrawEngine drawEngine,
         IProfileService profileService,
-        IDrawTemporaryRecordService temporaryRecordService,
-        IDrawCommitService drawCommitService,
         DrawAudioService drawAudioService,
         ILogger<LotteryPageViewModel> logger,
         ISecurityService securityService,
         LinkageDrawCoordinator linkageDrawCoordinator,
-        VerificationDrawCoordinator verificationDrawCoordinator,
         IFeatureAvailabilityService featureAvailability,
         LotteryDrawService lotteryDrawService,
         IProfileCatalogManager profileCatalogManager,
         IHistoryGroupCatalog historyGroupCatalog,
         IVoiceAnnouncementService? voiceAnnouncementService = null,
         NotificationService? notificationService = null,
-        CourseRosterMappingService? courseRosterMapping = null)
+        CourseRosterMappingService? courseRosterMapping = null,
+        RosterRuleService? rules = null)
         : base(configHandler)
     {
         _configHandler = configHandler;
+        _rules = rules;
         _drawEngine = drawEngine;
         _profileService = profileService;
-        _temporaryRecordService = temporaryRecordService;
-        _drawCommitService = drawCommitService;
         _drawAudioService = drawAudioService;
         _voiceAnnouncementService = voiceAnnouncementService;
         _logger = logger;
         _securityService = securityService;
         _linkageDrawCoordinator = linkageDrawCoordinator;
         _courseRosterMapping = courseRosterMapping;
-        _verificationDrawCoordinator = verificationDrawCoordinator;
         _lotteryDrawService = lotteryDrawService;
         _profileCatalogManager = profileCatalogManager;
         _historyGroupCatalog = historyGroupCatalog;
@@ -167,17 +164,17 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
 
     private void RandomNumberSettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(RandomNumberSettingsConfig.LotteryRangeStart)
-            or nameof(RandomNumberSettingsConfig.LotteryRangeEnd))
+        if (e.PropertyName is nameof(RandomNumberSettingsConfig.RollCallRangeStart)
+            or nameof(RandomNumberSettingsConfig.RollCallRangeEnd))
             ApplyRandomNumberDefaults();
     }
 
     private void ApplyRandomNumberDefaults()
     {
         var settings = Config.EffectiveRandomNumberSettings;
-        var start = Math.Max(0, settings.LotteryRangeStart);
+        var start = Math.Max(0, settings.RollCallRangeStart);
         NumberRangeStart = start;
-        NumberRangeEnd = RosterSelection.ClampEnd(start, settings.LotteryRangeEnd);
+        NumberRangeEnd = RosterSelection.ClampEnd(start, settings.RollCallRangeEnd);
     }
 
     public ObservableCollection<string> PrizeListNames { get; } = [];
@@ -199,7 +196,7 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     public IReadOnlyList<string> LastResultDisplayTitles =>
         _lastResultPrizes.Select(static prize => prize.DisplayText).ToArray();
     public MoreSettingsConfig MoreSettings => Config.EffectiveMoreSettings;
-    public bool IsControlPanelOnLeft => MoreSettings.LotteryControlPanelPosition == RollCallControlPanelPosition.Left;
+    public bool IsControlPanelOnLeft => MoreSettings.RollCallControlPanelPosition == RollCallControlPanelPosition.Left;
     public bool IsControlPanelOnRight => !IsControlPanelOnLeft;
 
     /// <summary>
@@ -208,32 +205,43 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     /// </summary>
     public HorizontalAlignment ControlPanelContentAlignment =>
         IsControlPanelOnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-    public bool IsStudentAssignmentEnabled => SelectedStudentListName != NoStudentOption;
+    public bool IsStudentAssignmentEnabled => !string.IsNullOrWhiteSpace(SelectedStudentListName) && SelectedStudentListName != NoStudentOption;
+    private string AssignmentListName => IsStudentAssignmentEnabled ? SelectedStudentListName : string.Empty;
 
     /// <summary>奖池下拉框选中「不使用名单」时，本次抽奖抽的是数字范围而不是奖池里的奖品。</summary>
     public bool IsNumberPrizeMode => SelectedPrizeListName == NoListOption;
-    public bool IsGroupSelectorVisible => MoreSettings.LotteryRangeSelector && IsStudentAssignmentEnabled && !IsNumberPrizeMode;
-    public bool IsGenderSelectorVisible => MoreSettings.LotteryGenderSelector && IsStudentAssignmentEnabled && !IsNumberPrizeMode;
+    public bool IsGroupSelectorVisible => MoreSettings.RollCallRangeSelector && IsStudentAssignmentEnabled && !IsNumberPrizeMode;
+    public bool IsGenderSelectorVisible => MoreSettings.RollCallGenderSelector && IsStudentAssignmentEnabled && !IsNumberPrizeMode;
 
     /// <summary>
     ///     记录组选择器是否出现：本页显隐开关 + 真实奖池（数字奖池不写任何历史，标记无意义）。
     ///     未指派学生名单时照样显示：此时没有「人的历史」可隔离，组名仍会作为本次奖品记录的标记写入。
     /// </summary>
     public bool IsHistoryGroupSelectorVisible =>
-        MoreSettings.LotteryHistoryGroupSelector
+        MoreSettings.RollCallHistoryGroupSelector
         && !IsNumberPrizeMode;
 
     /// <summary>剩余名单只对真实奖池有意义：数字奖池的剩余情况由计数摘要承担。</summary>
-    public bool IsRemainingListVisible => MoreSettings.LotteryRemainingButton && !IsNumberPrizeMode;
+    public bool IsRemainingListVisible => MoreSettings.RollCallRemainingButton && !IsNumberPrizeMode;
 
-    public bool CanStartDraw => IsDrawing || (!_isDrawCommandRunning && TotalCount > 0);
-    public string DrawUnavailableMessage => !IsDrawing && !_isDrawCommandRunning && TotalCount == 0
-        ? SR.M_NoPrizes
-        : string.Empty;
+    private bool UsesPhysicalStock
+    {
+        get
+        {
+            if (IsNumberPrizeMode) return false;
+            using var scope = _rules?.Use(new(SelectedPrizeListName, true));
+            return Config.EffectiveLotterySettings.DrawType == LotteryDrawType.Count;
+        }
+    }
+    public bool CanEditDrawSettings => !_isAuthorizing && !_isDrawCommandRunning && !IsDrawing;
+    public bool CanStartDraw => IsDrawing || (CanEditDrawSettings && TotalCount > 0 && (!UsesPhysicalStock || RemainingCount > 0));
+    public string DrawUnavailableMessage => !CanEditDrawSettings ? string.Empty
+        : TotalCount == 0 ? SR.M_NoPrizes
+        : UsesPhysicalStock && RemainingCount == 0 ? SR.M_NoRemainingPrizes : string.Empty;
     public bool IsDrawUnavailableNoticeVisible => !string.IsNullOrEmpty(DrawUnavailableMessage);
     public string DrawButtonText => IsDrawing ? SR.C_Stop : SR.C_Start;
-    public bool CanDecreaseCount => DrawCount > 1;
-    public bool CanIncreaseCount => DrawCount < MaximumDrawCount;
+    public bool CanDecreaseCount => CanEditDrawSettings && DrawCount > 1;
+    public bool CanIncreaseCount => CanEditDrawSettings && DrawCount < MaximumDrawCount;
     public int TotalCount { get; private set; }
     public int RemainingCount { get; private set; }
     public int MaximumDrawCount => Math.Max(1, RemainingCount > 0 ? RemainingCount : TotalCount);
@@ -264,9 +272,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         Config.GetOverrideDrawSettings(DrawSettingsType.Lottery, OverridableDrawSettingsType.Music);
     private DrawSettingsConfigBase VoiceAnnouncementSettings =>
         Config.GetOverrideDrawSettings(DrawSettingsType.Lottery, OverridableDrawSettingsType.VoiceAnnouncement);
-    private bool IsLotteryImageEnabled => Config.EffectiveLotterySettings.OverrideStudentImageSettings
-        ? Config.EffectiveLotterySettings.LotteryImage
-        : Config.EffectiveDefaultDrawSettings.StudentImage;
     private StudentImagePositionMode LotteryImagePosition => Config.EffectiveLotterySettings.OverrideStudentImageSettings
         ? Config.EffectiveLotterySettings.LotteryImagePosition
         : Config.EffectiveDefaultDrawSettings.StudentImagePosition;
@@ -274,8 +279,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         ? Config.EffectiveLotterySettings.LotteryImageSize
         : Config.EffectiveDefaultDrawSettings.StudentImageSize;
     private bool IsGroupDraw => IsGroupSelectorVisible && SelectedGroup == DrawGroupsOption;
-    private string CurrentGroupScope => SelectedGroup == AllGroupsOption || IsGroupDraw ? string.Empty : SelectedGroup;
-    private string CurrentGenderScope => SelectedGender == AllGendersOption ? string.Empty : SelectedGender;
+    private string CurrentGroupScope => SelectedGroup == AllGroupsOption || SelectedGroup == DrawGroupsOption ? string.Empty : SelectedGroup ?? string.Empty;
+    private string CurrentGenderScope => SelectedGender == AllGendersOption ? string.Empty : SelectedGender ?? string.Empty;
 
     /// <summary>
     ///     本次抽奖要读写的记录组；<see langword="null" /> 表示不做组隔离（看全部历史）。
@@ -315,6 +320,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (string.IsNullOrWhiteSpace(value) || _isApplyingSelectionRefresh)
             return;
 
+        ClearResults();
         // 自动刷新解析出的选择（奖池被删、奖品暂时抽空等）不算用户决策：
         // 依然按该选择加载档案/计数，但不得覆盖用户配置的默认奖池。
         var persistSelection = !_isRefreshingLists && !_isApplyingCourseBinding;
@@ -329,8 +335,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
         else
         {
-            _profileService.LoadPrizeProfile(value);
-            EnsureRestartPrizeRecordsCleared(value);
+            _lotteryDrawService.SwitchPrizePool(value, persistAsDefault: false);
             if (persistSelection && Config.LotterySettings.DefaultPool != value)
             {
                 Config.LotterySettings.DefaultPool = value;
@@ -344,11 +349,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     partial void OnSelectedStudentListNameChanged(string value)
     {
-        if (!string.IsNullOrWhiteSpace(value) && value != NoStudentOption && !_isApplyingSelectionRefresh)
-        {
-            _profileService.LoadStudentProfile(value);
-            EnsureRestartStudentRecordsCleared(value);
-        }
+        if (string.IsNullOrWhiteSpace(value) || _isApplyingSelectionRefresh)
+            return;
+
+        ClearResults();
+        if (value != NoStudentOption)
+            _lotteryDrawService.SwitchStudentList(value, persistAsDefault: false);
 
         RefreshFilterOptions();
         OnPropertyChanged(nameof(IsStudentAssignmentEnabled));
@@ -360,16 +366,25 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     partial void OnSelectedGroupChanged(string value)
     {
+        if (_isRefreshingFilters || string.IsNullOrWhiteSpace(value))
+            return;
+        ClearResults();
         RefreshCounts();
     }
 
     partial void OnSelectedGenderChanged(string value)
     {
+        if (_isRefreshingFilters || string.IsNullOrWhiteSpace(value))
+            return;
+        ClearResults();
         RefreshCounts();
     }
 
     partial void OnSelectedHistoryGroupChanged(string value)
     {
+        if (_isRefreshingFilters || string.IsNullOrWhiteSpace(value))
+            return;
+        ClearResults();
         // 组选择是纯界面状态：不写配置、不触发验证、只刷新计数与剩余名单。
         RefreshCounts();
     }
@@ -406,6 +421,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
+        if (IsNumberPrizeMode)
+            ClearResults();
         RefreshCounts();
     }
 
@@ -418,6 +435,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
+        if (IsNumberPrizeMode)
+            ClearResults();
         RefreshCounts();
     }
 
@@ -439,16 +458,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     partial void OnIsDrawingChanged(bool value)
     {
-        OnPropertyChanged(nameof(CanStartDraw));
-        OnPropertyChanged(nameof(DrawUnavailableMessage));
-        OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
+        NotifyDrawAvailability();
         OnPropertyChanged(nameof(DrawButtonText));
     }
 
     [RelayCommand]
     private void IncreaseCount()
     {
-        DrawCount++;
+        if (CanIncreaseCount)
+            DrawCount++;
     }
 
     public void IncreaseCountFromShortcut()
@@ -459,7 +477,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     [RelayCommand]
     private void DecreaseCount()
     {
-        DrawCount--;
+        if (CanDecreaseCount)
+            DrawCount--;
     }
 
     public void DecreaseCountFromShortcut()
@@ -484,8 +503,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        if (!await _linkageDrawCoordinator.AuthorizeAsync(
-                SecurityOperation.LotteryStart,
+        using var drawTrace = DrawExecutionTrace.Begin(_logger, IsNumberPrizeMode ? "lottery-number" : "lottery");
+        if (!await AuthorizePageOperationAsync(
+                [SecurityOperation.LotteryStart],
                 () => Task.CompletedTask,
                 onBlocked: ShowDrawAuthorizationNotice))
             return;
@@ -497,31 +517,40 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         await StartDrawCoreAsync(pushTutorialEvent);
     }
 
-    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false)
+    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false, bool allowManualStop = true)
     {
         if (IsDrawing)
             return;
 
-        ApplyCourseBinding();
+        using var drawTrace = DrawExecutionTrace.BeginIfMissing(_logger, IsNumberPrizeMode ? "lottery-number" : "lottery");
+        using (DrawExecutionTrace.Measure("lottery.course-binding"))
+            ApplyCourseBinding();
+
+        using var prizeRules = IsNumberPrizeMode ? null : _rules?.Use(new(SelectedPrizeListName, true));
+        using var studentRules = IsStudentAssignmentEnabled ? _rules?.Use(new(AssignmentListName, false)) : null;
 
         if (IsNumberPrizeMode)
         {
-            await StartNumberDrawCoreAsync(pushTutorialEvent);
+            await StartNumberDrawCoreAsync(pushTutorialEvent, allowManualStop);
             return;
         }
 
-        EnsureActiveProfilesMatchSelection();
+        using (DrawExecutionTrace.Measure("lottery.profile-selection"))
+            EnsureActiveProfilesMatchSelection();
 
-        RefreshCounts();
+        using (DrawExecutionTrace.Measure("lottery.page-count-refresh"))
+            RefreshCounts();
         ResetExhaustedTemporaryRecords();
-        if (!CanStartDraw)
+        if (TotalCount <= 0 || RemainingCount <= 0)
         {
             StatusText = TotalCount == 0 ? SR.M_NoPrizes : SR.M_NoRemainingPrizes;
             ShowDrawUnavailableToast(StatusText);
             return;
         }
 
-        var prizes = (_profileService.CurrentPrizeList?.Prizes ?? []).Where(p => p.IsCandidate).ToList();
+        List<Prize> prizes;
+        using (DrawExecutionTrace.Measure("lottery.page-candidate-pool"))
+            prizes = _lotteryDrawService.GetPoolPrizes(SelectedPrizeListName).ToList();
         if (prizes.Count == 0)
         {
             StatusText = SR.M_NoPrizes;
@@ -529,34 +558,24 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        var count = Math.Clamp(DrawCount, 1, Math.Max(1, RemainingCount > 0 ? RemainingCount : prizes.Count));
-        if (IsGroupDraw)
-        {
-            var groupCount = _lotteryDrawService.GetEligibleGroups(CurrentGenderScope).Count;
-            if (groupCount == 0)
-            {
-                StatusText = SR.M_NoCandidates;
-                ShowDrawUnavailableToast(StatusText);
-                return;
-            }
-            count = Math.Min(count, groupCount);
-        }
+        var count = Math.Clamp(DrawCount, 1, RemainingCount);
         // 记录组与候选池同一刻冻结：可分配学生按这一刻的组权重挑，记录也落进同一个组。
         var historyGroup = CurrentHistoryGroup;
+        var selectionRevision = _selectionRevision;
         SetDrawCommandRunning(true);
         var textLibraryId = SecRandom.Core.Services.Notification.TextLibraryBinding.Get(_profileService.CurrentPrizeList);
         IReadOnlyList<FullscreenResultItem> fullscreenPool = [];
         try
         {
-            if (_notificationService is not null
-                && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
+            var fullscreen = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.Lottery) == true;
+            var checkImages = pushTutorialEvent && ResultDisplayHints.NeedsImages(Config, _notificationService, NotificationSettingsType.Lottery);
+            if (fullscreen || checkImages)
+                fullscreenPool = FullscreenNotificationComposer.MapPrizes(prizes, sourceKey: SelectedPrizeListName);
+            if (checkImages)
+                ResultDisplayHints.WarnIfMissing(fullscreenPool);
+            if (fullscreen)
             {
-                fullscreenPool = prizes
-                    .Select(static prize => new FullscreenResultItem(
-                        string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name,
-                        string.IsNullOrWhiteSpace(prize.Tags) ? null : prize.Tags))
-                    .ToList();
-                _notificationService.BeginFullscreenPresentation(
+                _notificationService!.BeginFullscreenPresentation(
                     NotificationSettingsType.Lottery,
                     FullscreenNotificationComposer.CreateSeed(
                         NotificationSettingsType.Lottery,
@@ -567,82 +586,87 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             }
 
             if (_notificationService is not null)
-                await _notificationService.BeginClassIslandLotteryAnimationAsync(
-                    SelectedPrizeListName,
-                    prizes,
-                    count);
+            {
+                DrawTaskObserver.ObserveSideEffect(
+                    () => _notificationService.BeginClassIslandLotteryAnimationAsync(
+                        SelectedPrizeListName,
+                        prizes,
+                        count),
+                    _logger,
+                    "lottery",
+                    "ClassIsland 奖品抽取预览");
+            }
 
             var courseName = _linkageDrawCoordinator.GetCourseName();
             // 必须在 DrawAsync 启动之前冻结可分配学生：抽取提交（RecordStudents）会实时更新临时记录，
             // 若在提交后才取候选，最后一轮（剩余人数=抽取数）提交后池子为 0，动画帧会丢失学生信息。
             var previewStudents = IsStudentAssignmentEnabled ? GetStudentCandidates().ToList() : [];
-            var drawTask = _lotteryDrawService.DrawAsync(new LotteryDrawRequest(
+            var drawTask = _lotteryDrawService.TryDrawAsync(new LotteryDrawRequest(
                 SelectedPrizeListName,
-                IsStudentAssignmentEnabled ? SelectedStudentListName : string.Empty,
+                AssignmentListName,
                 CurrentGroupScope,
                 CurrentGenderScope,
                 count,
                 courseName,
                 historyGroup, IsGroupDraw));
-            var previewTask = ShowPreviewAsync(prizes, count, previewStudents, MusicSettings.AnimationMusic);
+            var previewTask = DrawTaskObserver.ObservePreviewAsync(
+                ShowPreviewAsync(prizes, count, previewStudents, MusicSettings.AnimationMusic, allowManualStop), _logger, "lottery");
             List<Prize> drawn;
+            var suppressResultPresentation = false;
             List<Student> assignedStudents;
             try
             {
-                var drawCompletedFirst = await Task.WhenAny(drawTask, previewTask).ConfigureAwait(true) == drawTask;
-                var drawResult = await drawTask.ConfigureAwait(true);
-                if (drawResult is null)
+                LotteryDrawAttempt<LotteryDrawResult> attempt;
+                using (DrawExecutionTrace.Measure("lottery.result-wait"))
+                    attempt = await drawTask.ConfigureAwait(true);
+                if (selectionRevision != _selectionRevision)
+                    return;
+                if (attempt.Result is not { } drawResult)
                 {
-                    // Nothing is currently drawable: the pool is exhausted after repeat filtering, or every
-                    // remaining member/prize is temporarily excluded (post-draw shield).
-                    StopPreview();
-                    _lastResultPrizes.Clear();
-                    ResultItems.Clear();
-                    IsResultVisible = false;
-                    _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-                    StatusText = SR.M_NoCandidates;
-                    ShowDrawUnavailableToast(StatusText);
+                    ShowDrawFailure(attempt.InsufficientStudents ? SR.M_NoRemainingStudents : SR.M_RepeatLimitExhausted);
                     return;
                 }
 
                 drawn = drawResult.Prizes.ToList();
+                suppressResultPresentation = drawResult.SuppressPresentation;
                 assignedStudents = drawResult.AssignedStudents.ToList();
-                if (drawCompletedFirst && !previewTask.IsCompleted)
-                    await _drawAudioService.StartAnimationMusicAsync(
-                        DrawMusicAttachedSettingsResolver.GetAnimationMusic(drawn.FirstOrDefault(), MusicSettings.AnimationMusic),
-                        MusicSettings.AnimationMusicVolume,
-                        MusicSettings.AnimationMusicFadeIn,
-                        MusicSettings.AnimationMusicLoop).ConfigureAwait(true);
-
-                await previewTask.ConfigureAwait(true);
             }
             catch (Exception exception)
             {
                 _logger.LogWarning(exception, "可验证奖品抽取失败。");
-                StopPreview();
-                _lastResultPrizes.Clear();
-                ResultItems.Clear();
-                IsResultVisible = false;
-                _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-                StatusText = SR.M_DrawFailed;
-                ShowDrawUnavailableToast(StatusText, FAInfoBarSeverity.Error);
+                ShowDrawFailure(SR.M_DrawFailed, FAInfoBarSeverity.Error);
                 return;
             }
 
-            _lastResultPrizes = BuildDisplayPrizes(drawn, assignedStudents);
-            ReplaceResults(_lastResultPrizes);
+            if (suppressResultPresentation)
+                StopPreview();
+            else
+                await previewTask.ConfigureAwait(true);
+            if (selectionRevision != _selectionRevision)
+                return;
+            using (DrawExecutionTrace.Measure("lottery.result-build"))
+            {
+                _lastResultPrizes = BuildDisplayPrizes(drawn, assignedStudents);
+                ReplaceResults(_lastResultPrizes);
+            }
             IsResultVisible = true;
-            TriggerResultAnimation();
+            DrawExecutionTrace.MarkMilestone("result-ready");
+            if (!suppressResultPresentation)
+                TriggerResultAnimation();
             // 只有主界面上的本地抽奖会推进教学。结果先准备好，再切到结果提示。
             if (pushTutorialEvent)
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.lottery.start");
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
             RefreshCounts();
             ResetExhaustedTemporaryRecords();
-            await _drawAudioService.TransitionToResultMusicAsync(
-                DrawMusicAttachedSettingsResolver.GetResultMusic(drawn.FirstOrDefault(), MusicSettings.ResultMusic),
-                MusicSettings.ResultMusicVolume, MusicSettings.ResultMusicFadeIn, MusicSettings.ResultMusicFadeOut,
-                MusicSettings.AnimationMusicFadeOut).ConfigureAwait(false);
+            using (DrawExecutionTrace.Measure("lottery.result-music"))
+                await _drawAudioService.TransitionToResultMusicAsync(
+                    DrawMusicAttachedSettingsResolver.GetResultMusic(drawn.FirstOrDefault(), MusicSettings.ResultMusic),
+                    MusicSettings.ResultMusicVolume, MusicSettings.ResultMusicFadeIn, MusicSettings.ResultMusicFadeOut,
+                    MusicSettings.AnimationMusicFadeOut).ConfigureAwait(true);
+            if (selectionRevision != _selectionRevision)
+                return;
+            var fullscreenVoiceActive = false;
             if (_notificationService is not null)
             {
                 var notificationStudents = IsGroupDraw
@@ -653,30 +677,29 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         Group = student.Group
                     }).ToArray()
                     : assignedStudents.ToArray();
+                var presentation = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
                 _notificationService.QueueLottery(SelectedPrizeListName, drawn, notificationStudents,
-                    IsGroupDraw ? _lastResultPrizes.Select(item => item.DisplayText).ToArray() : null);
+                    IsGroupDraw ? _lastResultPrizes.Select(item => item.DisplayText).ToArray() : null,
+                    suppressPresentation: suppressResultPresentation, presentation: presentation);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
-                    _notificationService.CompleteFullscreenPresentation(
-                        NotificationSettingsType.Lottery,
-                        FullscreenNotificationComposer.CreateSnapshot(
-                            NotificationSettingsType.Lottery,
-                            _lastResultPrizes
-                                .Select(static prize => new FullscreenResultItem(prize.DisplayText))
-                                .ToList(),
-                            fullscreenPool,
-                            TotalCount,
-                            RemainingCount,
-                            courseName,
-                            historyGroup,
-                            SelectedPrizeListName, textLibraryId));
+                {
+                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.Lottery,
+                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup,
+                        SelectedPrizeListName, textLibraryId);
+                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.Lottery,
+                        snapshot, animate: !suppressResultPresentation);
+                    fullscreenVoiceActive = snapshot.VoiceText is not null;
+                }
+                else if (fullscreen) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
             }
 
             // 全屏渠道自己会播报时，跳过全局语音，避免同一句结果被读两遍。
-            var fullscreenVoiceActive = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.Lottery) == true
-                                        && Config.NotificationSettings.Fullscreen.ShowVoiceAnnouncement;
             if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(false);
+            {
+                using (DrawExecutionTrace.Measure("lottery.voice-announcement"))
+                    await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(true);
+            }
         }
         finally
         {
@@ -688,7 +711,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     ///     数字范围抽取：奖池由 <see cref="NumberTickets" /> 现场生成，不读取任何奖池档案；
     ///     指派了成员名单时，获奖成员仍由抽奖服务用同一套公平抽取挑出，并写入证明。
     /// </summary>
-    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent = false)
+    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent, bool allowManualStop)
     {
         EnsureActiveProfilesMatchSelection();
 
@@ -696,7 +719,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         ResetExhaustedTemporaryRecords();
         if (TotalCount <= 0 || RemainingCount <= 0)
         {
-            StatusText = SR.M_NoRemainingPrizes;
+            StatusText = SR.M_RepeatLimitExhausted;
             ShowDrawUnavailableToast(StatusText);
             return;
         }
@@ -707,6 +730,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         var previewPrizes = NumberTickets.CreatePrizes(rangeStart, rangeEnd);
         var count = Math.Clamp(DrawCount, 1, Math.Max(1, RemainingCount));
         var historyGroup = CurrentHistoryGroup;
+        var selectionRevision = _selectionRevision;
         SetDrawCommandRunning(true);
         IReadOnlyList<FullscreenResultItem> fullscreenPool = [];
         try
@@ -714,10 +738,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             if (_notificationService is not null
                 && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
             {
-                fullscreenPool = previewPrizes
-                    .Select(static prize => new FullscreenResultItem(
-                        string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name))
-                    .ToList();
+                fullscreenPool = FullscreenNotificationComposer.MapPrizes(previewPrizes,
+                    sourceKey: SelectedPrizeListName, isNumber: true);
                 _notificationService.BeginFullscreenPresentation(
                     NotificationSettingsType.Lottery,
                     FullscreenNotificationComposer.CreateSeed(
@@ -729,70 +751,66 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             }
 
             if (_notificationService is not null)
-                await _notificationService.BeginClassIslandLotteryAnimationAsync(
-                    string.Empty,
-                    previewPrizes,
-                    count);
+                DrawTaskObserver.ObserveSideEffect(
+                    () => _notificationService.BeginClassIslandLotteryAnimationAsync(
+                        string.Empty,
+                        previewPrizes,
+                        count),
+                    _logger,
+                    "lottery",
+                    "ClassIsland 数字抽奖预览");
 
             var courseName = _linkageDrawCoordinator.GetCourseName();
             // 与奖池路径一致：在提交前冻结可分配学生，否则最后一轮提交后动画帧会丢失成员信息。
             var previewStudents = IsStudentAssignmentEnabled ? GetStudentCandidates().ToList() : [];
-            var drawTask = _lotteryDrawService.DrawNumbersAsync(new LotteryNumberDrawRequest(
+            var drawTask = _lotteryDrawService.TryDrawNumbersAsync(new LotteryNumberDrawRequest(
                 rangeStart,
                 rangeEnd,
                 count,
                 courseName,
-                IsStudentAssignmentEnabled ? SelectedStudentListName : string.Empty,
+                AssignmentListName,
                 CurrentGroupScope,
                 CurrentGenderScope,
                 historyGroup), CancellationToken.None);
-            var previewTask = ShowPreviewAsync(previewPrizes, count, previewStudents, MusicSettings.AnimationMusic);
+            var previewTask = DrawTaskObserver.ObservePreviewAsync(
+                ShowPreviewAsync(previewPrizes, count, previewStudents, MusicSettings.AnimationMusic, allowManualStop), _logger, "lottery");
             List<Prize> drawn;
             List<Student> assignedStudents;
+            var suppressResultPresentation = false;
             try
             {
-                var drawCompletedFirst = await Task.WhenAny(drawTask, previewTask).ConfigureAwait(true) == drawTask;
-                var drawResult = await drawTask.ConfigureAwait(true);
-                if (drawResult is null)
+                var attempt = await drawTask.ConfigureAwait(true);
+                if (selectionRevision != _selectionRevision)
+                    return;
+                if (attempt.Result is not { } drawResult)
                 {
-                    StopPreview();
-                    _lastResultPrizes.Clear();
-                    ResultItems.Clear();
-                    IsResultVisible = false;
-                    _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-                    StatusText = SR.M_NoCandidates;
-                    ShowDrawUnavailableToast(StatusText);
+                    ShowDrawFailure(attempt.InsufficientStudents ? SR.M_NoRemainingStudents : SR.M_RepeatLimitExhausted);
                     return;
                 }
 
                 drawn = drawResult.Numbers.ToList();
                 assignedStudents = drawResult.AssignedStudents.ToList();
-                if (drawCompletedFirst && !previewTask.IsCompleted)
-                    await _drawAudioService.StartAnimationMusicAsync(
-                        MusicSettings.AnimationMusic,
-                        MusicSettings.AnimationMusicVolume,
-                        MusicSettings.AnimationMusicFadeIn,
-                        MusicSettings.AnimationMusicLoop).ConfigureAwait(true);
-
-                await previewTask.ConfigureAwait(true);
+                suppressResultPresentation = drawResult.SuppressPresentation;
             }
             catch (Exception exception)
             {
                 _logger.LogWarning(exception, "可验证数字抽取失败。");
-                StopPreview();
-                _lastResultPrizes.Clear();
-                ResultItems.Clear();
-                IsResultVisible = false;
-                _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-                StatusText = SR.M_DrawFailed;
-                ShowDrawUnavailableToast(StatusText, FAInfoBarSeverity.Error);
+                ShowDrawFailure(SR.M_DrawFailed, FAInfoBarSeverity.Error);
                 return;
             }
 
+            if (suppressResultPresentation)
+                StopPreview();
+            else
+                await previewTask.ConfigureAwait(true);
+            if (selectionRevision != _selectionRevision)
+                return;
             _lastResultPrizes = BuildDisplayPrizes(drawn, assignedStudents);
             ReplaceResults(_lastResultPrizes);
             IsResultVisible = true;
-            TriggerResultAnimation();
+            DrawExecutionTrace.MarkMilestone("result-ready");
+            if (!suppressResultPresentation)
+                TriggerResultAnimation();
             // 号码抽奖同样推进教学，结果先准备好再切到结果提示。
             if (pushTutorialEvent)
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.lottery.start");
@@ -802,31 +820,30 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             await _drawAudioService.TransitionToResultMusicAsync(
                 MusicSettings.ResultMusic,
                 MusicSettings.ResultMusicVolume, MusicSettings.ResultMusicFadeIn, MusicSettings.ResultMusicFadeOut,
-                MusicSettings.AnimationMusicFadeOut).ConfigureAwait(false);
+                MusicSettings.AnimationMusicFadeOut).ConfigureAwait(true);
+            if (selectionRevision != _selectionRevision)
+                return;
+            var fullscreenVoiceActive = false;
             if (_notificationService is not null)
             {
-                _notificationService.QueueLottery(string.Empty, drawn, assignedStudents);
+                var presentation = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
+                _notificationService.QueueLottery(
+                    string.Empty, drawn, assignedStudents, suppressPresentation: suppressResultPresentation,
+                    presentation: presentation);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
-                    _notificationService.CompleteFullscreenPresentation(
-                        NotificationSettingsType.Lottery,
-                        FullscreenNotificationComposer.CreateSnapshot(
-                            NotificationSettingsType.Lottery,
-                            _lastResultPrizes
-                                .Select(static prize => new FullscreenResultItem(prize.DisplayText))
-                                .ToList(),
-                            fullscreenPool,
-                            TotalCount,
-                            RemainingCount,
-                            courseName,
-                            historyGroup,
-                            SelectedPrizeListName));
+                {
+                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.Lottery,
+                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, SelectedPrizeListName);
+                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.Lottery,
+                        snapshot, animate: !suppressResultPresentation);
+                    fullscreenVoiceActive = snapshot.VoiceText is not null;
+                }
+                else if (fullscreenPool.Count > 0) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
             }
 
-            var fullscreenVoiceActive = _notificationService?.UsesFullscreenNotificationService(NotificationSettingsType.Lottery) == true
-                                        && Config.NotificationSettings.Fullscreen.ShowVoiceAnnouncement;
             if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(false);
+                await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(true);
         }
         finally
         {
@@ -835,51 +852,126 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEditDrawSettings))]
     private async Task ResetDisplayAsync()
     {
-        if (!_featureAvailability.IsLotteryEnabled ||
-            !await _linkageDrawCoordinator.AuthorizeAsync(SecurityOperation.LotteryReset, () => Task.CompletedTask) ||
-            !_featureAvailability.IsLotteryEnabled)
+        if (!_featureAvailability.IsLotteryEnabled)
             return;
-        ResetDisplayCore(showToast: true);
+
+        var selectionRevision = _selectionRevision;
+        var request = CreateResetRequest();
+        await AuthorizePageOperationAsync(request.Operations(), async () =>
+        {
+            if (!_featureAvailability.IsLotteryEnabled || selectionRevision != _selectionRevision)
+                return;
+
+            if (UsesPhysicalStock && !await ConfirmStockResetAsync())
+                return;
+
+            // 对话框打开期间课程绑定、名单文件或抽取模式可能已经变化，不能把确认套用到新奖池。
+            if (_featureAvailability.IsLotteryEnabled && selectionRevision == _selectionRevision)
+                ResetRound(request.Behavior, showToast: true);
+        }, onBlocked: ShowDrawAuthorizationNotice);
+    }
+
+    private async Task<bool> ConfirmStockResetAsync()
+    {
+        try
+        {
+            if (App.Current?.GetRootWindow() is not { } owner)
+                return false;
+
+            var message = string.Format(SR.ResourceManager.GetString("M_RestoreStock", SR.Culture)!, SelectedPrizeListName);
+            if (IsStudentAssignmentEnabled)
+                message += "\n" + string.Format(SR.ResourceManager.GetString("M_ResetRecipients", SR.Culture)!, AssignmentListName);
+            var result = await new FAContentDialog
+            {
+                Title = SR.C_Reset,
+                Content = message,
+                PrimaryButtonText = SR.ResourceManager.GetString("C_RestoreStock", SR.Culture),
+                CloseButtonText = SR.ResourceManager.GetString("C_Cancel", SR.Culture),
+                DefaultButton = FAContentDialogButton.Close
+            }.ShowAsync(owner);
+            return result == FAContentDialogResult.Primary;
+        }
+        catch (InvalidOperationException exception)
+        {
+            _logger.LogWarning(exception, "无法显示恢复奖池库存确认框，已取消重置。");
+            return false;
+        }
     }
 
     /// <summary>远程重置的非交互闸门：需要本机验证时返回拒绝。</summary>
     public RemoteDrawOutcome? EvaluateRemoteReset() =>
-        ControlDrawGateRejections.From(_linkageDrawCoordinator.EvaluateGate(SecurityOperation.LotteryReset));
+        CanEditDrawSettings
+            ? ControlDrawGateRejections.From(_linkageDrawCoordinator.EvaluateGate(SecurityOperation.LotteryReset))
+            : RemoteDrawOutcome.Busy();
 
     /// <summary>
     ///     集控远程重置的**展示态**清理：抽奖页回到"还没抽过"的样子，不弹任何验证框。
     /// </summary>
     /// <remarks>
-    ///     复用 <see cref="ResetDisplayCore" />（清结果区、清 <c>_lastResultPrizes</c>、隐藏结果、
+    ///     复用 <see cref="ClearPresentation" />（清结果区、清 <c>_lastResultPrizes</c>、隐藏结果、
     ///     刷新奖池剩余/候选计数），而不是只清临时记录——数据清了但页面上还挂着上一次的奖品，
     ///     看起来就是重置没生效。
     /// </remarks>
-    public void ResetRemotePresentation() => ResetDisplayCore(showToast: false);
+    public void ResetRemotePresentation() => ClearPresentation();
 
-    private void ResetDisplayCore(bool showToast = false)
+    private DrawResetRequest CreateResetRequest() => DrawResetRequest.Create(SecurityOperation.LotteryReset,
+        IsNumberPrizeMode, Config.EffectiveRandomNumberSettings.ResetBehavior);
+
+    private void ResetRound(RandomNumberResetBehavior behavior = RandomNumberResetBehavior.TemporaryOnly, bool showToast = false)
     {
-        _lastResultPrizes.Clear();
-        ResultItems.Clear();
         if (IsNumberPrizeMode)
             _lotteryDrawService.ResetNumbers(
-                IsStudentAssignmentEnabled ? SelectedStudentListName : string.Empty,
+                AssignmentListName,
                 CurrentGroupScope,
                 CurrentGenderScope,
-                Config.EffectiveRandomNumberSettings.ResetBehavior);
+                behavior);
         else
             _lotteryDrawService.Reset(
-                IsStudentAssignmentEnabled ? SelectedStudentListName : string.Empty,
+                AssignmentListName,
                 CurrentGroupScope,
-                CurrentGenderScope, IsGroupDraw);
-        IsResultVisible = false;
+                CurrentGenderScope, IsGroupDraw, SelectedPrizeListName);
+        ClearPresentation();
         StatusText = SR.M_ResetDone;
         if (showToast)
-            MainView.ShowSuccessToast(SR.M_ResetDone);
+            MainView.ShowSuccessToast(StatusText);
+    }
+
+    // 集控按命令指定的奖池完成了数据重置；此处不得再重置本页另一个奖池或名单。
+    private void ClearPresentation()
+    {
+        ClearResults();
         RefreshCounts();
     }
+
+    private void ClearResults()
+    {
+        _selectionRevision++;
+        if (_isDrawCommandRunning)
+        {
+            StopPreview();
+            _notificationService?.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
+        }
+        _lastResultPrizes.Clear();
+        ResultItems.Clear();
+        IsResultVisible = false;
+        StatusText = SR.M_Ready;
+    }
+
+    private void ShowDrawFailure(string message, FAInfoBarSeverity severity = FAInfoBarSeverity.Warning)
+    {
+        ClearResults();
+        StatusText = message;
+        ShowDrawUnavailableToast(message, severity);
+        RefreshCounts();
+    }
+
+    internal RemoteDrawOutcome ProtocolStartRejection() =>
+        ControlDrawGateRejections.From(_linkageDrawCoordinator.EvaluateGate(
+            [SecurityOperation.LotteryStart, SecurityOperation.LinkageAction]))
+        ?? RemoteDrawOutcome.Denied("local_verification_required");
 
     public async Task<bool> StartProtocolDrawAsync(bool protectLinkage = false)
     {
@@ -887,7 +979,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return false;
 
         var started = false;
-        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(
+        var authorized = await AuthorizePageOperationAsync(
             protectLinkage ? [SecurityOperation.LotteryStart, SecurityOperation.LinkageAction] : [SecurityOperation.LotteryStart],
             () =>
             {
@@ -944,7 +1036,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (ControlDrawGateRejections.From(gate) is { } rejection)
             return rejection;
 
-        if (IsDrawing)
+        if (!CanEditDrawSettings)
             return RemoteDrawOutcome.Busy();
 
         RefreshPrizeLists();
@@ -996,11 +1088,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         // 抽完才换引用：失败路径不清空上一轮结果，因此不能用"结果非空"判断这次是否成功。
         var previousResult = _lastResultPrizes;
-        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(operations, () => StartDrawCoreAsync(), cancellationToken)
+        var authorized = await AuthorizePageOperationAsync(operations, () => StartDrawCoreAsync(allowManualStop: false), cancellationToken)
             .ConfigureAwait(true);
 
         if (!authorized)
-            return RemoteDrawOutcome.Denied("local_verification_required");
+            return allowInteractiveVerification ? ProtocolStartRejection() : RemoteDrawOutcome.Denied("local_verification_required");
 
         if (ReferenceEquals(previousResult, _lastResultPrizes) || _lastResultPrizes.Count == 0)
             return RemoteDrawOutcome.Denied("no_candidate");
@@ -1016,15 +1108,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return false;
 
         var reset = false;
-        var authorized = await _linkageDrawCoordinator.AuthorizeAsync(
-            protectLinkage ? [SecurityOperation.LotteryReset, SecurityOperation.LinkageAction] : [SecurityOperation.LotteryReset],
+        var request = CreateResetRequest();
+        var authorized = await AuthorizePageOperationAsync(request.Operations(protectLinkage),
             () =>
             {
                 if (!_featureAvailability.IsLotteryEnabled)
                     return Task.CompletedTask;
 
                 reset = true;
-                ResetDisplayCore(showToast: true);
+                ResetRound(request.Behavior, showToast: true);
                 return Task.CompletedTask;
             });
         return authorized && reset;
@@ -1181,6 +1273,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         RefreshCounts();
     }
 
+    public void ClearTemporaryRecords()
+    {
+        if (ResetDisplayCommand.CanExecute(null))
+            ResetDisplayCommand.Execute(null);
+    }
+
     private void PrizeListNamesOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         OnPropertyChanged(nameof(PrizeListNames));
@@ -1298,8 +1396,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (IsNumberPrizeMode)
             RefreshNumberRemainingList();
         else
-            RefreshRemainingList(null);
+            RefreshRemainingList(GetSelectedSnapshot().Progress);
     }
+
+    private LotteryDrawSnapshot GetSelectedSnapshot() => _lotteryDrawService.GetSnapshot(
+        AssignmentListName, CurrentGroupScope, CurrentGenderScope,
+        _linkageDrawCoordinator.GetCourseName(), SelectedPrizeListName);
 
     private void RefreshCounts()
     {
@@ -1310,17 +1412,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             TotalCount = snapshot.TotalCount;
             RemainingCount = snapshot.RemainingCount;
             DrawCount = Math.Clamp(DrawCount, 1, MaximumDrawCount);
-            RefreshNumberRemainingList();
+            RefreshNumberRemainingList(snapshot.Progress);
         }
         else
         {
-            var prizes = GetCurrentPrizes().ToList();
-            TotalCount = Config.EffectiveLotterySettings.DrawType == LotteryDrawType.Count
-                ? prizes.Sum(prize => Math.Max(0, prize.Count))
-                : prizes.Count;
-            RemainingCount = CalculateRemainingCount(prizes);
+            var snapshot = GetSelectedSnapshot();
+            TotalCount = snapshot.TotalCount;
+            RemainingCount = snapshot.RemainingCount;
             DrawCount = Math.Clamp(DrawCount, 1, MaximumDrawCount);
-            RefreshRemainingList(prizes);
+            RefreshRemainingList(snapshot.Progress);
         }
 
         OnPropertyChanged(nameof(TotalCount));
@@ -1339,110 +1439,77 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     /// </summary>
     private void RefreshNumberRemainingList()
     {
-        var temporaryCounts = _temporaryRecordService.GetPrizeCounts(LotteryDrawService.NumberPrizePoolName);
+        RefreshNumberRemainingList(_lotteryDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).Progress);
+    }
+
+    private void RefreshNumberRemainingList(IReadOnlyList<LotteryPrizeProgress> progress)
+    {
         RemainingItems.Clear();
-        foreach (var prize in NumberTickets.CreatePrizes(NumberRangeStart, NumberRangeEnd))
+        foreach (var item in progress)
         {
-            var drawn = GetTemporaryPrizeCount(prize, temporaryCounts);
-            var remaining = Config.EffectiveLotterySettings.DrawType == LotteryDrawType.Count
-                ? Math.Max(0, prize.Count - drawn)
-                : Config.EffectiveLotterySettings.DrawMode == DrawMode.Repeat
-                    ? Math.Max(1, drawn + 1)
-                    : Math.Max(0, GetLotteryRepeatThreshold() - drawn);
-            RemainingItems.Add(new LotteryRemainingItem(prize.Name, prize.Id, prize.Name, prize.Tags, remaining, drawn));
+            RemainingItems.Add(new LotteryRemainingItem(
+                item.Prize.Name, item.Prize.Id, item.Prize.Name, item.Prize.Tags,
+                item.RemainingCount, item.DrawnCount));
         }
     }
 
-    private void RefreshRemainingList(IEnumerable<Prize>? source)
+    private void RefreshRemainingList(IReadOnlyList<LotteryPrizeProgress> progress)
     {
-        var prizes = (source ?? GetCurrentPrizes()).ToList();
+        var prizes = progress.Select(item => item.Prize).ToList();
         var displayIds = GetPrizeDisplayIds(prizes);
-        var temporaryCounts = _temporaryRecordService.GetPrizeCounts(SelectedPrizeListName);
         RemainingItems.Clear();
-        foreach (var prize in prizes.OrderForList())
+        foreach (var item in progress)
         {
-            var displayId = displayIds.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(prize), 1);
-            RemainingItems.Add(CreateRemainingItem(prize, temporaryCounts, displayId));
+            var displayId = displayIds.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(item.Prize), 1);
+            RemainingItems.Add(CreateRemainingItem(item, displayId));
         }
     }
 
     private IEnumerable<Prize> GetCurrentPrizes()
     {
-        return (_profileService.CurrentPrizeList?.Prizes ?? []).Where(prize => prize.IsCandidate);
+        return IsNumberPrizeMode ? [] : _lotteryDrawService.GetPoolPrizes(SelectedPrizeListName);
     }
 
-    private int CalculateRemainingCount(IReadOnlyCollection<Prize> prizes)
+    private LotteryRemainingItem CreateRemainingItem(LotteryPrizeProgress progress, int displayId)
     {
-        if (IsNumberPrizeMode)
-            return _lotteryDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).RemainingCount;
-
-        var temporaryCounts = _temporaryRecordService.GetPrizeCounts(SelectedPrizeListName);
-        if (Config.EffectiveLotterySettings.DrawType == LotteryDrawType.Count)
-            return prizes.Sum(prize => Math.Max(0, prize.Count - GetTemporaryPrizeCount(prize, temporaryCounts)));
-
-        var threshold = DrawRepeatPolicy.ResolveThreshold(Config.EffectiveLotterySettings.DrawMode, Config.EffectiveLotterySettings.HalfRepeat);
-
-        return threshold <= 0
-            ? prizes.Count
-            : prizes.Count(prize => GetTemporaryPrizeCount(prize, temporaryCounts) < threshold);
-    }
-
-    private LotteryRemainingItem CreateRemainingItem(
-        Prize prize,
-        IReadOnlyDictionary<string, int> temporaryCounts,
-        int displayId)
-    {
-        var drawn = GetTemporaryPrizeCount(prize, temporaryCounts);
-        var remaining = Config.EffectiveLotterySettings.DrawType == LotteryDrawType.Count
-            ? Math.Max(0, prize.Count - drawn)
-            : Config.EffectiveLotterySettings.DrawMode == DrawMode.Repeat
-                ? Math.Max(1, drawn + 1)
-                : Math.Max(0, GetLotteryRepeatThreshold() - drawn);
-        return new LotteryRemainingItem(FormatPrize(prize, displayId), prize.Id, prize.Name, prize.Tags, remaining, drawn);
-    }
-
-    private static int GetTemporaryPrizeCount(Prize prize, IReadOnlyDictionary<string, int> temporaryCounts)
-    {
-        return temporaryCounts.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(prize));
-    }
-
-    private int GetLotteryRepeatThreshold()
-    {
-        // 展示口径：Repeat 视为无限剩余，对应抽取阈值 helper 的 0（不限制）。
-        var threshold = DrawRepeatPolicy.ResolveThreshold(Config.EffectiveLotterySettings.DrawMode, Config.EffectiveLotterySettings.HalfRepeat);
-        return threshold <= 0 ? int.MaxValue : threshold;
+        var prize = progress.Prize;
+        return new LotteryRemainingItem(
+            FormatPrize(prize, displayId), prize.Id, prize.Name, prize.Tags,
+            progress.RemainingCount, progress.DrawnCount);
     }
 
     private async Task ShowPreviewAsync(
         IReadOnlyList<Prize> prizes,
         int count,
         IReadOnlyList<Student> studentCandidates,
-        string animationMusic)
+        string animationMusic,
+        bool allowManualStop)
     {
         if ((Config.EffectiveLotterySettings.OverrideDisplaySettings && Config.EffectiveLotterySettings.LotteryShowRandom < 0)
             || AnimationSettings.Animation == AnimationMode.NoAnimation)
             return;
-
-        await _drawAudioService.StartAnimationMusicAsync(
-            animationMusic,
-            MusicSettings.AnimationMusicVolume,
-            MusicSettings.AnimationMusicFadeIn, MusicSettings.AnimationMusicLoop).ConfigureAwait(true);
 
         // 动画与真正抽取并行执行，抽取提交会实时更新临时记录；这里使用调用方在 DrawAsync 启动前
         // 冻结的学生候选池，动画全程保持一致（与点名页动画使用冻结候选的语义一致）。
         var previewCts = new CancellationTokenSource();
         _previewCts = previewCts;
         var token = previewCts.Token;
-        var isManualStop = AnimationSettings.Animation == AnimationMode.ManualStop;
-        var iterations = AnimationSettings.Animation == AnimationMode.AutoPlay
-            ? Math.Clamp(AnimationSettings.AutoplayCount, 1, 999)
-            : 1;
+        var iterations = allowManualStop && AnimationSettings.Animation == AnimationMode.ManualStop
+            ? int.MaxValue
+            : Math.Clamp(AnimationSettings.AutoplayCount, 1, 999);
         var delay = PreviewAnimationDuration;
 
         IsDrawing = true;
         try
         {
-            for (var i = 0; isManualStop ? !token.IsCancellationRequested : i < iterations; i++)
+            await _drawAudioService.StartAnimationMusicAsync(
+                animationMusic,
+                MusicSettings.AnimationMusicVolume,
+                MusicSettings.AnimationMusicFadeIn, MusicSettings.AnimationMusicLoop).ConfigureAwait(true);
+            if (token.IsCancellationRequested)
+                return;
+
+            for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
                 ReplaceResults(BuildDisplayPrizes(
                     prizes.OrderBy(_ => Random.Shared.Next()).Take(count).ToList(),
@@ -1463,17 +1530,25 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         finally
         {
             if (ReferenceEquals(_previewCts, previewCts))
+            {
                 _previewCts = null;
+                IsDrawing = false;
+            }
 
             previewCts.Dispose();
-            IsDrawing = false;
         }
     }
 
     private void StopPreview()
     {
-        _previewCts?.Cancel();
-        _ = _drawAudioService.StopAnimationMusicAsync(0, immediate: true);
+        var previewCts = _previewCts;
+        _previewCts = null;
+        if (previewCts is not null)
+        {
+            previewCts.Cancel();
+            IsDrawing = false;
+            _ = _drawAudioService.StopAnimationMusicAsync(0, immediate: true);
+        }
     }
 
     private void SetDrawCommandRunning(bool value)
@@ -1482,6 +1557,37 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
 
         _isDrawCommandRunning = value;
+        NotifyDrawAvailability();
+    }
+
+    private async Task<bool> AuthorizePageOperationAsync(
+        IReadOnlyCollection<SecurityOperation> operations,
+        Func<Task> action,
+        CancellationToken cancellationToken = default,
+        Action<LinkageDrawGate, string?>? onBlocked = null)
+    {
+        if (!CanEditDrawSettings)
+            return false;
+
+        _isAuthorizing = true;
+        NotifyDrawAvailability();
+        try
+        {
+            return await _linkageDrawCoordinator.AuthorizeAsync(operations, action, cancellationToken, onBlocked);
+        }
+        finally
+        {
+            _isAuthorizing = false;
+            NotifyDrawAvailability();
+        }
+    }
+
+    private void NotifyDrawAvailability()
+    {
+        OnPropertyChanged(nameof(CanEditDrawSettings));
+        OnPropertyChanged(nameof(CanDecreaseCount));
+        OnPropertyChanged(nameof(CanIncreaseCount));
+        ResetDisplayCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanStartDraw));
         OnPropertyChanged(nameof(DrawUnavailableMessage));
         OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
@@ -1690,18 +1796,22 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private LotteryResultItem CreateResultItem(LotteryDisplayPrize item)
     {
         var prize = item.Prize;
+        var content = item.Presentation is null || item.NumberTicket ? ResultContent.Name
+            : ResultPresentation.Resolve(Config, NotificationSettingsType.Lottery);
+        var showImage = content.HasFlag(ResultContent.Image);
+        var display = item.Presentation is null || item.NumberTicket ? item.DisplayText
+            : FullscreenNotificationComposer.FormatItem(item.Presentation, content);
         var accentBrush = ResolveAccentBrush();
         return new LotteryResultItem(
-            item.DisplayText,
+            display,
             item.Tags,
-            DisplaySettings.ShowTags && !string.IsNullOrWhiteSpace(item.Tags),
-            DisplaySettings.DisplayStyle == DisplayStyleMode.Card,
+            ResultDisplayHints.ShowTags(content, display, item.Tags),
             accentBrush,
             DrawColorHelper.ResolveTextBrush(accentBrush, Config.Appearance.Theme),
             DisplaySettings.ShowWeightTransparency,
             $"权重 {prize.Weight:0.##}",
-            BuildImage(prize),
-            IsLotteryImageEnabled,
+            showImage ? BuildImage(prize) : null,
+            showImage,
             LotteryImagePosition,
             AvatarInitialResolver.Resolve(prize.Name, prize.Id),
             LotteryImageSize);
@@ -1710,15 +1820,19 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private List<LotteryDisplayPrize> BuildDisplayPrizes(IReadOnlyList<Prize> prizes, IReadOnlyList<Student> assignedStudents)
     {
         var displayIds = GetPrizeDisplayIds();
+        var presentation = FullscreenNotificationComposer.MapPrizes(prizes, assignedStudents,
+            IsGroupDraw, SelectedPrizeListName, isNumber: IsNumberPrizeMode);
         List<LotteryDisplayPrize> result = [];
         for (var i = 0; i < prizes.Count; i++)
         {
             var prize = prizes[i];
             var student = i < assignedStudents.Count ? assignedStudents[i] : null;
             var displayId = displayIds.GetValueOrDefault(ProfileRecordIdentity.EnsureRecordId(prize), i + 1);
-            result.Add(student is null
-                ? new LotteryDisplayPrize(prize, FormatPrize(prize, displayId), prize.Tags)
-                : new LotteryDisplayPrize(prize, FormatAssignedPrize(prize, student, displayId), prize.Tags));
+            var title = student is null ? FormatPrize(prize, displayId) : FormatAssignedPrize(prize, student, displayId);
+            result.Add(new LotteryDisplayPrize(prize, title, prize.Tags)
+            {
+                Presentation = presentation[i], NumberTicket = IsNumberPrizeMode
+            });
         }
 
         return result;
@@ -1735,54 +1849,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return displayIds;
     }
 
-    private async Task<List<Student>?> DrawAssignedStudentsAsync(int count, Guid? parentProofId, string courseName)
-    {
-        if (!IsStudentAssignmentEnabled)
-            return [];
-
-        var candidates = GetStudentCandidates().ToList();
-        if (count <= 0)
-            return [];
-
-        if (candidates.Count == 0)
-        {
-            StatusText = SR.M_NoStudents;
-            return null;
-        }
-
-        if (count > candidates.Count)
-        {
-            StatusText = SR.M_NoRemainingStudents;
-            return null;
-        }
-
-        try
-        {
-            var outcome = await _verificationDrawCoordinator.DrawStudentsAsync(
-                count,
-                candidates,
-                DrawSettingsType.RollCall,
-                DrawProofExportContext.ForStudents(SelectedStudentListName, CurrentGroupScope, CurrentGenderScope, courseName),
-                parentProofId,
-                courseName,
-                channel: "lottery").ConfigureAwait(true);
-            if (outcome is null)
-            {
-                // Every remaining student is temporarily excluded (post-draw shield); nothing is assignable.
-                StatusText = SR.M_NoRemainingStudents;
-                return null;
-            }
-
-            return outcome.Winners.ToList();
-        }
-        catch (Exception exception)
-        {
-            _logger.LogWarning(exception, "可验证获奖学生分配失败。");
-            StatusText = SR.M_DrawFailed;
-            return null;
-        }
-    }
-
     private List<Student> GetRandomAssignedStudents(int count, IReadOnlyList<Student> candidates)
     {
         if (count <= 0 || candidates.Count == 0)
@@ -1796,78 +1862,31 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (!IsStudentAssignmentEnabled)
             return [];
 
+        if (IsNumberPrizeMode)
+            return _lotteryDrawService.GetEligibleStudents(AssignmentListName, CurrentGroupScope, CurrentGenderScope);
+
         if (IsGroupDraw)
-            return _lotteryDrawService.GetEligibleGroups(CurrentGenderScope)
+            return _lotteryDrawService.GetEligibleGroups(
+                    CurrentGenderScope, _linkageDrawCoordinator.GetCourseName(), AssignmentListName, SelectedPrizeListName)
                 .Select(group => GroupDrawCandidates.SampleMember(group, new CryptoRandomSource())
                     ?? new Student { Group = group.Name, Name = group.Name });
 
-        var threshold = DrawRepeatPolicy.ResolveThreshold(Config.EffectiveRollCallSettings.DrawMode, Config.EffectiveRollCallSettings.HalfRepeat);
-        var counts = _temporaryRecordService.GetStudentCounts(SelectedStudentListName, CurrentGenderScope, CurrentGroupScope);
-        return DrawCandidateFilter.FilterEligibleStudents(
-            _profileService.CurrentStudentList?.Students ?? [],
-            CurrentGroupScope,
-            CurrentGenderScope,
-            counts,
-            threshold);
-    }
-
-    private IEnumerable<Student> GetStudentPoolCandidates()
-    {
-        if (!IsStudentAssignmentEnabled)
-            return [];
-
-        return (_profileService.CurrentStudentList?.Students ?? [])
-            .Where(student => student.IsCandidate)
-            .Where(student => DrawCandidateFilter.MatchesScope(student, CurrentGroupScope, CurrentGenderScope));
-    }
-
-    private void EnsureRestartPrizeRecordsCleared(string listName)
-    {
-        if (Config.EffectiveLotterySettings.ClearRecord == ClearRecordMode.Restarted)
-            _temporaryRecordService.ClearPrizeListOnce(listName);
-    }
-
-    private void EnsureRestartStudentRecordsCleared(string listName)
-    {
-        if (Config.EffectiveRollCallSettings.ClearRecord == ClearRecordMode.Restarted)
-            _temporaryRecordService.ClearStudentListOnce(listName);
+        return GetSelectedSnapshot().EligibleStudents;
     }
 
     private bool ResetExhaustedTemporaryRecords()
     {
-        if (TotalCount <= 0)
-            return false;
-
-        var reset = false;
-        if (RemainingCount <= 0)
-        {
-            // 数字奖池的临时记录独立于任何真实奖池，重置必须落在同一个桶里。
-            _temporaryRecordService.ResetPrizeList(
-                IsNumberPrizeMode ? LotteryDrawService.NumberPrizePoolName : SelectedPrizeListName);
-            reset = true;
-        }
-
-        if (IsStudentAssignmentEnabled)
-        {
-            if (IsGroupDraw)
-            {
-                var groups = GroupDrawCandidates.Build(_profileService.CurrentStudentList?.Students ?? [], CurrentGenderScope);
-                if (groups.Count > 0 && _lotteryDrawService.GetEligibleGroups(CurrentGenderScope).Count == 0)
-                {
-                    _temporaryRecordService.ClearGroups(SelectedStudentListName);
-                    reset = true;
-                }
-            }
-            else
-            {
-            var studentPool = GetStudentPoolCandidates().ToList();
-            if (studentPool.Count > 0 && !GetStudentCandidates().Any())
-            {
-                _temporaryRecordService.ResetStudentList(SelectedStudentListName);
-                reset = true;
-            }
-            }
-        }
+        var reset = _lotteryDrawService.ResetExhaustedTemporaryRecords(
+            AssignmentListName,
+            CurrentGroupScope,
+            CurrentGenderScope,
+            IsStudentAssignmentEnabled,
+            IsGroupDraw,
+            IsNumberPrizeMode,
+            NumberRangeStart,
+            NumberRangeEnd,
+            _linkageDrawCoordinator.GetCourseName(),
+            SelectedPrizeListName);
 
         if (!reset)
             return false;
@@ -1878,8 +1897,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     /// <summary>
-    ///     抽奖预览与剩余统计都读取共享档案；其它会话（如闪抽）可能已把共享学生档案切到别的名单，
-    ///     抽取前必须先切回本页选中的奖池与名单，否则预览/候选会取自错误档案。
+    ///     只读预览和计数使用页面选择；实际抽取的历史写入依赖活动档案，提交前需对齐。
     /// </summary>
     private void EnsureActiveProfilesMatchSelection()
     {
@@ -1887,31 +1905,38 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             && !string.IsNullOrWhiteSpace(SelectedPrizeListName)
             && !string.Equals(_profileService.PrizeListConfig?.Name, SelectedPrizeListName, StringComparison.Ordinal))
         {
-            _profileService.LoadPrizeProfile(SelectedPrizeListName);
+            _lotteryDrawService.SwitchPrizePool(SelectedPrizeListName, persistAsDefault: false);
         }
 
         if (IsStudentAssignmentEnabled
             && !string.IsNullOrWhiteSpace(SelectedStudentListName)
             && !string.Equals(_profileService.StudentListConfig?.Name, SelectedStudentListName, StringComparison.Ordinal))
         {
-            _profileService.LoadStudentProfile(SelectedStudentListName);
+            _lotteryDrawService.SwitchStudentList(SelectedStudentListName, persistAsDefault: false);
         }
     }
 
     private void RefreshFilterOptions()
     {
-        var students = (_profileService.CurrentStudentList?.Students ?? [])
-            .Where(student => student.IsCandidate)
-            .ToList();
-
-        ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(student => student.Group));
-        GroupOptions.Insert(1, DrawGroupsOption);
-        ReplaceOptions(GenderOptions, AllGendersOption, students.Select(student => student.Gender));
-
-        if (!GroupOptions.Contains(SelectedGroup))
-            SelectedGroup = AllGroupsOption;
-        if (!GenderOptions.Contains(SelectedGender))
-            SelectedGender = AllGendersOption;
+        var students = _lotteryDrawService.GetStudentPoolCandidates(AssignmentListName, string.Empty, string.Empty);
+        var group = SelectedGroup;
+        var gender = SelectedGender;
+        // TwoWay 下拉框在清空选项时会短暂回写空值；刷新同一份名单不应丢失筛选或抽奖结果。
+        _isRefreshingFilters = true;
+        try
+        {
+            ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(student => student.Group));
+            GroupOptions.Insert(1, DrawGroupsOption);
+            ReplaceOptions(GenderOptions, AllGendersOption, students.Select(student => student.Gender));
+            SelectedGroup = GroupOptions.Contains(group) ? group : AllGroupsOption;
+            SelectedGender = GenderOptions.Contains(gender) ? gender : AllGendersOption;
+        }
+        finally
+        {
+            _isRefreshingFilters = false;
+        }
+        if (SelectedGroup != group || SelectedGender != gender)
+            ClearResults();
 
         RefreshHistoryGroupOptions();
     }
@@ -1936,9 +1961,19 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        ReplaceOptions(HistoryGroupOptions, DefaultHistoryGroupOption, groups);
-        if (!HistoryGroupOptions.Contains(SelectedHistoryGroup))
-            SelectedHistoryGroup = DefaultHistoryGroupOption;
+        var previous = SelectedHistoryGroup;
+        _isRefreshingFilters = true;
+        try
+        {
+            ReplaceOptions(HistoryGroupOptions, DefaultHistoryGroupOption, groups);
+            SelectedHistoryGroup = HistoryGroupOptions.Contains(previous) ? previous : DefaultHistoryGroupOption;
+        }
+        finally
+        {
+            _isRefreshingFilters = false;
+        }
+        if (previous != SelectedHistoryGroup)
+            ClearResults();
 
         if (_historyGroupDefaultApplied)
             return;
@@ -1989,8 +2024,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (sender == Config.EffectiveLotterySettings && e.PropertyName is nameof(LotterySettingsConfig.DrawType)
+                or nameof(LotterySettingsConfig.DrawMode) or nameof(LotterySettingsConfig.AlgorithmId))
+            ClearResults();
+
         if (sender == Config.EffectiveMoreSettings)
         {
+            if (e.PropertyName is nameof(MoreSettingsConfig.RollCallRangeSelector) or nameof(MoreSettingsConfig.RollCallGenderSelector)
+                or nameof(MoreSettingsConfig.RollCallHistoryGroupSelector))
+                ClearResults();
             OnPropertyChanged(nameof(IsControlPanelOnLeft));
             OnPropertyChanged(nameof(IsControlPanelOnRight));
             OnPropertyChanged(nameof(ControlPanelContentAlignment));
@@ -2035,6 +2077,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         Config.EffectiveLotterySettings.PropertyChanged -= SettingsOnPropertyChanged;
         Config.EffectiveDefaultDrawSettings.PropertyChanged -= SettingsOnPropertyChanged;
         Config.EffectiveMoreSettings.PropertyChanged -= SettingsOnPropertyChanged;
+        Config.RandomNumberSettings.PropertyChanged -= RandomNumberSettingsOnPropertyChanged;
         Config.Appearance.PropertyChanged -= SettingsOnPropertyChanged;
         _prizeListDebouncer?.Dispose();
         _studentListDebouncer?.Dispose();
@@ -2090,7 +2133,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             : font);
     }
 
-    private static Bitmap? BuildImage(Prize prize)
+    internal static Bitmap? BuildImage(Prize prize)
     {
         var settings = prize.GetAttachedObject<DrawImageAttachedSettings>(Guid.Parse(GlobalConstants.DrawImageAttachedSettings));
         if (settings is not { IsAttachSettingsEnabled: true } || string.IsNullOrWhiteSpace(settings.ImagePath))
@@ -2114,17 +2157,21 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     public void ResetForCourseLinkage()
     {
-        ResetDisplayCore();
+        ResetRound();
     }
 }
 
-public sealed record LotteryDisplayPrize(Prize Prize, string DisplayText, string Tags);
+public sealed record LotteryDisplayPrize(Prize Prize, string DisplayText, string Tags)
+{
+    // 回放只含证明里的文字；真实抽取保留奖品和中奖者，供重新排版和不同通知渠道使用。
+    public FullscreenResultItem? Presentation { get; init; }
+    public bool NumberTicket { get; init; }
+}
 
 public sealed record LotteryResultItem(
     string DisplayText,
     string Tags,
     bool IsTagsVisible,
-    bool IsCardStyle,
     IBrush? AccentBrush,
     IBrush TextBrush,
     bool IsWeightVisible,
@@ -2136,7 +2183,9 @@ public sealed record LotteryResultItem(
     int ImageSize)
 {
     public bool IsImageVisible => IsImageEnabled && Image is not null;
-    public bool IsPlaceholderVisible => IsImageEnabled && Image is null;
+    public bool ImageOnly => IsImageEnabled && string.IsNullOrWhiteSpace(DisplayText) && !IsTagsVisible;
+    public bool IsSingleCard => !ImageOnly;
+    public bool IsPlaceholderVisible => IsImageEnabled && Image is null && !ImageOnly;
     public double InitialFontSize => ImageSize * 0.5;
     public Orientation ImageLayoutOrientation => ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Right
         ? Orientation.Horizontal

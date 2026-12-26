@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -13,11 +14,10 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.Orchestration;
-using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Orchestration;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.Views.SettingsPages.ListManagement;
 using PR = SecRandom.Langs.SettingsPages.Picking.Resources;
 
 namespace SecRandom.Views.SettingsPages.Picking;
@@ -39,12 +39,13 @@ namespace SecRandom.Views.SettingsPages.Picking;
 ///         is attached again, so returning from a list page always shows the numbers that were just edited.
 ///     </para>
 /// </remarks>
-[PageInfo("settings.picking.orchestration", FluentIcons.ClipboardBulletListFilled, "settings.picking")]
+[PageInfo("settings.picking.orchestration", FluentIcons.ClipboardBulletListFilled, "settings.listManagement")]
 public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyChanged
 {
     private readonly IOrchestrationStore _store = IAppHost.GetService<IOrchestrationStore>();
     private readonly IProfileCatalogManager _catalog = IAppHost.GetService<IProfileCatalogManager>();
-    private readonly MainConfigHandler _config = IAppHost.GetService<MainConfigHandler>();
+    private readonly RosterRuleService _rules = IAppHost.GetService<RosterRuleService>();
+    private Dictionary<DrawListKey, string> _sourceLabels = [];
 
     private OrchestrationProfile? _profile;
     private OrchestrationProfileItem? _selectedProfileItem;
@@ -87,17 +88,14 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
     public string ActivateLabel =>
         _profile?.IsActive == true ? PR.C_Orchestration_Disable : PR.C_Orchestration_Enable;
 
-    /// <summary>「点名 | 一班 | 45 人」：名单绑定和目标通道一眼可见，不必打开名单设置才知道。</summary>
+    /// <summary>与名单管理使用相同的来源标签，只有同名名单需要区分字段。</summary>
     public string ProfileSummary
     {
         get
         {
             if (_profile is null)
                 return string.Empty;
-            var target = _profile.Target == OrchestrationTarget.Lottery
-                ? PR.O_Orchestration_TargetLottery
-                : PR.O_Orchestration_TargetRollCall;
-            return string.Format(PR.C_Orchestration_ProfileSummary, target, _profile.SourceListName,
+            return string.Format(PR.C_Orchestration_ProfileSummary, PR.S_Orchestration_Source, SourceLabel(_profile),
                 _profile.Members.Count);
         }
     }
@@ -108,37 +106,17 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
     /// </summary>
     public string ProgressText => string.Format(PR.S_Orchestration_Progress, _runtimeRound);
 
-    /// <summary>
-    ///     这份名单对应的抽取通道现在是不是编排抽取。抽取端读的是 <c>Effective*Settings</c>（简洁模式下按默认值），
-    ///     所以这里也用同一个入口，页面上说的和真正抽取时用的一致。
-    /// </summary>
-    private DrawMode ChannelDrawMode => _profile?.Target == OrchestrationTarget.Lottery
-        ? _config.Data.EffectiveLotterySettings.DrawMode
-        : _config.Data.EffectiveRollCallSettings.DrawMode;
+    private static DrawListKey SourceKey(OrchestrationProfile profile) =>
+        new(profile.SourceListName, profile.Target == OrchestrationTarget.Lottery);
 
-    private bool ChannelIsOrchestrated => DrawModeSelection.IsOrchestrated(ChannelDrawMode);
+    private string SourceLabel(OrchestrationProfile profile) =>
+        _sourceLabels.GetValueOrDefault(SourceKey(profile), profile.SourceListName);
 
-    public bool CanSwitchChannel => _profile is not null && !ChannelIsOrchestrated;
+    public bool CanSwitchChannel { get; private set; }
 
     public bool IsProfileInactive => _profile is { IsActive: false };
 
-    /// <summary>「点名抽取方式：已是编排抽取…」——把通道状态和名单绑定状态一起说清楚，而不是只让按钮亮着。</summary>
-    public string ChannelStatusText
-    {
-        get
-        {
-            if (_profile is null)
-                return string.Empty;
-
-            var channel = _profile.Target == OrchestrationTarget.Lottery
-                ? PR.S_Orchestration_ChannelLottery
-                : PR.S_Orchestration_ChannelRollCall;
-            var state = ChannelIsOrchestrated
-                ? PR.S_Orchestration_ChannelOn
-                : PR.S_Orchestration_ChannelOff;
-            return $"{channel}：{state}";
-        }
-    }
+    public string ChannelStatusText { get; private set; } = string.Empty;
 
     public double RoundCount
     {
@@ -358,9 +336,11 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
     private void LoadProfiles(string? selectId = null)
     {
         var previousId = selectId ?? _profile?.Id;
+        _sourceLabels = RosterChoice.Load(_catalog, allowInventory: true)
+            .ToDictionary(choice => choice.Key, choice => choice.Label);
         Profiles.Clear();
         foreach (var profile in _store.LoadAll())
-            Profiles.Add(new OrchestrationProfileItem(profile));
+            Profiles.Add(new OrchestrationProfileItem(profile, SourceLabel(profile)));
         OnPropertyChanged(nameof(HasAnyProfile));
         OnPropertyChanged(nameof(CurrentLabel));
 
@@ -421,6 +401,21 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
 
     private void NotifyChannelState()
     {
+        CanSwitchChannel = false;
+        ChannelStatusText = string.Empty;
+        if (_profile is not null)
+        {
+            // 已删除的来源不能按旧通道默认值显示成「已启用」，也不能自动改绑到同名名单。
+            var key = SourceKey(_profile);
+            if (_sourceLabels.TryGetValue(key, out var label))
+            {
+                CanSwitchChannel = _rules.Get(key).AlgorithmId != DrawModeCatalog.OrchestratedOptionId;
+                var status = CanSwitchChannel ? PR.S_Orchestration_ChannelOff : PR.S_Orchestration_ChannelOn;
+                ChannelStatusText = $"{label}：{status}";
+            }
+            else
+                ChannelStatusText = PR.M_Orchestration_RulesUnavailable;
+        }
         OnPropertyChanged(nameof(ChannelStatusText));
         OnPropertyChanged(nameof(CanSwitchChannel));
         OnPropertyChanged(nameof(IsProfileInactive));
@@ -546,25 +541,23 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
             _profile.Name));
     }
 
-    /// <summary>
-    ///     把这份名单所属通道的抽取方式切到编排抽取。名单只有在通道选中编排抽取时才会被抽取端读取，
-    ///     于是在这里直接给按钮，用户不必再去「点名/抽奖抽取设置」翻一遍才知道差这一步。
-    ///     走 <see cref="DrawModeSelection" /> 而不是直接写 <see cref="DrawMode" />：进入编排前先把重复策略记下来，
-    ///     用户之后在「抽取方式」里改回抽样算法时才能恢复它。
-    /// </summary>
+    /// <summary>只切换来源名单的算法，重复规则、库存语义和其他名单的设置不变。</summary>
     private void UseOrchestratedButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (_profile is null || SettingsView.Current?.IsPreviewMode == true)
+        if (_profile is null || !CanSwitchChannel || SettingsView.Current?.IsPreviewMode == true)
             return;
 
-        if (_profile.Target == OrchestrationTarget.Lottery)
-            DrawModeSelection.SelectOrchestrated(_config.Data.LotterySettings);
-        else
-            DrawModeSelection.SelectOrchestrated(_config.Data.RollCallSettings);
-
-        _config.Save();
-        NotifyChannelState();
-        this.ShowSuccessToast(PR.M_Orchestration_ChannelSwitched);
+        try
+        {
+            var key = SourceKey(_profile);
+            _rules.Save(key, _rules.Get(key) with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId });
+            NotifyChannelState();
+            this.ShowSuccessToast(PR.M_Orchestration_ChannelSwitched);
+        }
+        catch (Exception error)
+        {
+            this.ShowErrorToast(PR.M_Orchestration_RulesUnavailable, error);
+        }
     }
 
     private void SyncButton_OnClick(object? sender, RoutedEventArgs e)
@@ -653,7 +646,7 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
     {
         if (SelectedProfileItem is null || _profile is null)
             return;
-        var updated = new OrchestrationProfileItem(_profile);
+        var updated = new OrchestrationProfileItem(_profile, SourceLabel(_profile));
         var index = Profiles.IndexOf(SelectedProfileItem);
         if (index < 0)
             return;
@@ -670,8 +663,8 @@ public partial class OrchestrationSettingsPage : UserControl, INotifyPropertyCha
         NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
-/// <summary>ComboBox row for one arranged profile; the display text states channel and source, so duplicates differ.</summary>
-public sealed class OrchestrationProfileItem(OrchestrationProfile profile)
+/// <summary>编排名单行，使用名单选择器的来源标签。</summary>
+public sealed class OrchestrationProfileItem(OrchestrationProfile profile, string sourceLabel)
 {
     public OrchestrationProfile Profile { get; } = profile;
 
@@ -679,11 +672,9 @@ public sealed class OrchestrationProfileItem(OrchestrationProfile profile)
     {
         get
         {
-            var target = Profile.Target == OrchestrationTarget.Lottery
-                ? PR.O_Orchestration_TargetLottery
-                : PR.O_Orchestration_TargetRollCall;
             var active = Profile.IsActive ? " | " + PR.C_Orchestration_Active : string.Empty;
-            return $"{Profile.Name}（{target} | {Profile.SourceListName}{active}）";
+            var label = Profile.Name == sourceLabel ? Profile.Name : $"{Profile.Name}（{sourceLabel}）";
+            return label + active;
         }
     }
 

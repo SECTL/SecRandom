@@ -5,7 +5,7 @@ using SecRandom.Core.Models.Orchestration;
 namespace SecRandom.Views.SettingsPages.Picking;
 
 /// <summary>排斥名单：全局不参加，抽取前就被拿掉。</summary>
-[PageInfo(OrchestrationEditingSession.ExcludePage, FluentIcons.ProhibitedFilled, "settings.picking", isHide: true)]
+[PageInfo(OrchestrationEditingSession.ExcludePage, FluentIcons.ProhibitedFilled, "settings.listManagement", isHide: true)]
 public sealed class OrchestrationExcludeSettingsPage : OrchestrationRulePageBase
 {
     public OrchestrationExcludeSettingsPage() : base(OrchestrationRuleKind.Exclude)
@@ -15,7 +15,7 @@ public sealed class OrchestrationExcludeSettingsPage : OrchestrationRulePageBase
 }
 
 /// <summary>权重名单：轮级手动权重，作为公平权重的乘数。</summary>
-[PageInfo(OrchestrationEditingSession.WeightPage, FluentIcons.ScalesFilled, "settings.picking", isHide: true)]
+[PageInfo(OrchestrationEditingSession.WeightPage, FluentIcons.ScalesFilled, "settings.listManagement", isHide: true)]
 public sealed class OrchestrationWeightSettingsPage : OrchestrationRulePageBase
 {
     public OrchestrationWeightSettingsPage() : base(OrchestrationRuleKind.Weight)
@@ -25,7 +25,7 @@ public sealed class OrchestrationWeightSettingsPage : OrchestrationRulePageBase
 }
 
 /// <summary>延后名单：只把名字挪到本轮队尾，不取消参与资格。</summary>
-[PageInfo(OrchestrationEditingSession.DeferPage, FluentIcons.TimerFilled, "settings.picking", isHide: true)]
+[PageInfo(OrchestrationEditingSession.DeferPage, FluentIcons.TimerFilled, "settings.listManagement", isHide: true)]
 public sealed class OrchestrationDeferSettingsPage : OrchestrationRulePageBase
 {
     public OrchestrationDeferSettingsPage() : base(OrchestrationRuleKind.Defer)
@@ -35,7 +35,7 @@ public sealed class OrchestrationDeferSettingsPage : OrchestrationRulePageBase
 }
 
 /// <summary>顺序名单：本轮出场队列，前面的先抽、抽完就离队。</summary>
-[PageInfo(OrchestrationEditingSession.OrderPage, FluentIcons.ArrowSortFilled, "settings.picking", isHide: true)]
+[PageInfo(OrchestrationEditingSession.OrderPage, FluentIcons.ArrowSortFilled, "settings.listManagement", isHide: true)]
 public sealed class OrchestrationOrderSettingsPage : OrchestrationRulePageBase
 {
     public OrchestrationOrderSettingsPage() : base(OrchestrationRuleKind.Order)
@@ -45,7 +45,7 @@ public sealed class OrchestrationOrderSettingsPage : OrchestrationRulePageBase
 }
 
 /// <summary>必中名单：本轮必定出场的人，与顺序名单互斥。</summary>
-[PageInfo(OrchestrationEditingSession.GuaranteePage, FluentIcons.TargetFilled, "settings.picking", isHide: true)]
+[PageInfo(OrchestrationEditingSession.GuaranteePage, FluentIcons.TargetFilled, "settings.listManagement", isHide: true)]
 public sealed class OrchestrationGuaranteeSettingsPage : OrchestrationRulePageBase
 {
     public OrchestrationGuaranteeSettingsPage() : base(OrchestrationRuleKind.Guarantee)

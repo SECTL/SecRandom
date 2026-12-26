@@ -260,17 +260,15 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
     }
 
     /// <summary>
-    /// 应用运行时功能可用性。抽奖入口与"远程抽取"入口都保留在导航集合中，仅切换可见性，
-    /// 避免改动集合导致导航选中态丢失。
+    /// 应用运行时入口可用性。统一抽取始终可见，远程抽取入口只切换可见性，
+    /// 避免运行时改动导航集合导致选中态丢失。旧抽奖页本身带有隐藏标记，不进入导航集合。
     /// </summary>
     private void ApplyFeatureAvailability()
     {
-        var isLotteryAvailable = _featureAvailability.IsLotteryEnabled;
         var isRemoteDrawVisible = IsRemoteDrawEntryVisible();
 
         foreach (var item in ViewModel.NavigationViewItems.Concat(ViewModel.NavigationViewFooterItems))
         {
-            SetPageItemVisibility(item, LotteryPageId, isLotteryAvailable);
             SetPageItemVisibility(item, RemoteDrawPageId, isRemoteDrawVisible);
         }
     }
@@ -297,7 +295,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
             return;
 
         if (navigationItem.Tag is PageInfo info && info.Id == pageId)
-            navigationItem.IsVisible = isVisible;
+            navigationItem.IsVisible = isVisible && !info.IsHide;
 
         foreach (var child in navigationItem.MenuItems)
             SetPageItemVisibility(child, pageId, isVisible);
@@ -370,8 +368,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         {
             ApplyFeatureAvailability();
 
-            // 关掉开关时如果正停在这一页上，就退回主页面：留着一条"看不见却还显示着"的页面
-            // 会让人以为关不掉（与抽奖入口被关掉时的处理保持一致）。
+            // 关掉开关时如果正停在这一页上，就退回主抽取页，避免保留看不见的当前页面。
             if (ViewModel.SelectedPageInfo?.Id == RemoteDrawPageId && !IsRemoteDrawEntryVisible())
                 SelectNavigationItemById(DefaultMainPageId);
         });

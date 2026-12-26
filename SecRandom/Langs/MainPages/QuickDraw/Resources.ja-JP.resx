@@ -1,17 +1,19 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="C_Start" xml:space="preserve"><value>クイック抽選</value></data>
   <data name="C_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="M_Ready" xml:space="preserve"><value>クイック抽選の準備完了</value></data>
-  <data name="M_NoMembers" xml:space="preserve"><value>抽選できるメンバーがいません</value></data>
+  <data name="M_NoMembers" xml:space="preserve"><value>抽選できる項目がありません</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>抽選中...</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>クイック抽選に失敗しました</value></data>
   <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>クイック抽選が許可されませんでした。認証を完了してもう一度お試しください</value></data>
   <data name="M_DrawLocked" xml:space="preserve"><value>クイック抽選は制御コンソールによってロックされています</value></data>
   <data name="M_Cooldown" xml:space="preserve"><value>抽選後は一時的に無効です。少し待ってからお試しください</value></data>
-  <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} 人のメンバーを抽選しました</value></data>
-  <data name="M_ResetDone" xml:space="preserve"><value>現在のリストの点呼記録を消去しました</value></data>
-  <data name="M_DefaultListRequired" xml:space="preserve"><value>先にクイック抽選設定で既定のメンバーリストを選択してください</value></data>
+  <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} 件を抽選しました</value></data>
+  <data name="M_NumbersDrawnFormat" xml:space="preserve"><value>乱数を {0} 個抽選しました</value></data>
+  <data name="M_NumbersReset" xml:space="preserve"><value>今回の乱数抽選をリセットしました</value></data>
+  <data name="M_ResetDone" xml:space="preserve"><value>現在のリストのラウンドをリセットしました。履歴は保持されています</value></data>
+  <data name="M_DefaultListRequired" xml:space="preserve"><value>既定のリストを利用できません。クイック抽選設定でリストまたは乱数を選択してください</value></data>
   <data name="M_HistoryGroupLocked" xml:space="preserve"><value>記録グループ</value></data>
   <data name="M_HistoryGroupMissing" xml:space="preserve"><value>保存されていた記録グループが見つからないため、今回は既定の記録グループで計算します</value></data>
 </root>

@@ -139,14 +139,14 @@
                         <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
                             <TextBlock Grid.Column="0" VerticalAlignment="Center"
                                        Text="{x:Static lp:Resources.S_Orchestration_Round}" />
-                            <ComboBox Grid.Column="1" MinWidth="88"
+                            <ComboBox x:Name="TutOrchestrationRound" Grid.Column="1" MinWidth="88"
                                       ItemsSource="{Binding RoundOptions}"
                                       SelectedItem="{Binding SelectedRound, Mode=TwoWay}" />
                             <TextBlock Grid.Column="2" VerticalAlignment="Center"
                                        Text="{x:Static lp:Resources.S_Orchestration_RoundCount}" />
                             <NumericUpDown Grid.Column="3" Width="140" Minimum="1" Maximum="10" Increment="1"
                                            Value="{Binding RoundCount, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="4" VerticalAlignment="Center"
+                            <TextBlock x:Name="TutOrchestrationProgress" Grid.Column="4" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Text="{Binding ProgressText}" />
                             <TextBlock Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -167,7 +167,7 @@
                                 <sr:FluentIcon VerticalAlignment="Center"
                                                Glyph="{sr:Fi InfoFilled}"
                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <TextBlock VerticalAlignment="Center"
+                                <TextBlock x:Name="TutOrchestrationStatus" VerticalAlignment="Center"
                                            Text="{Binding ChannelStatusText}"
                                            TextWrapping="Wrap" />
                                 <Button IsVisible="{Binding CanSwitchChannel}"

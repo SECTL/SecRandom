@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Globalization;
+using System.Reflection;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,17 +22,19 @@ using SecRandom.Core.Icons;
 using SecRandom.Core.Models.Guide;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Views;
+using SecRandom.Services.ViewEngine;
+using SecRandom.Services.Ipc;
 using SecRandom.Services.Guide;
 using SecRandom.ViewModels;
 using SecRandom.Views;
+using SecRandom.Views.SettingsPages.Tutorial;
 
 namespace SecRandom.Mobile.Tests;
 
 /// <summary>
-/// The runtime lottery capability may only hide/show the existing sidebar entry. Rebuilding the
-/// footer items source after an already-selected sidebar entry was used makes FluentAvalonia's
-/// FANavigationView drop its footer selection and invoke a null item, which throws a
-/// NullReferenceException (v3.0.0 crash report: FANavigationView.RaiseItemInvoked).
+/// The former lottery page remains registered as a hidden compatibility surface for proof playback.
+/// Public page routes resolve its historical ID to the unified draw page.
 /// </summary>
 public sealed class MainViewLotteryNavigationTests
 {
@@ -135,6 +139,170 @@ public sealed class MainViewLotteryNavigationTests
     }
 
     [AvaloniaFact]
+    public void GuidePracticeResetsOneRoundWithoutSharingHistoryAcrossModesOrSessions()
+    {
+        var view = new TutorialPracticeView();
+        var mode = view.FindControl<ComboBox>("ModePicker")!;
+        var columns = view.FindControl<ComboBox>("ColumnPicker")!;
+        var mapping = view.FindControl<StackPanel>("MappingPanel")!;
+        var import = Assert.Single(mapping.GetLogicalDescendants().OfType<Button>());
+        var draw = view.FindControl<Button>("DrawButton")!;
+        var result = view.FindControl<TextBlock>("Result")!;
+        var history = view.FindControl<TextBlock>("History")!;
+        static void Click(Button button) => button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        columns.SelectedIndex = 0;
+        Click(import);
+        Assert.True(mapping.IsVisible);
+        Assert.True(view.FindControl<TextBlock>("MappingHint")!.IsVisible);
+        columns.SelectedIndex = 1;
+        Click(import);
+        Assert.False(mapping.IsVisible);
+        var empty = history.Text;
+        var seen = new HashSet<string?>();
+        for (var i = 0; i < 4; i++)
+        {
+            Click(draw);
+            Assert.True(seen.Add(result.Text));
+        }
+        Assert.False(draw.IsEnabled);
+        var previous = history.Text;
+        Click(view.FindControl<Button>("ResetButton")!);
+        Assert.True(draw.IsEnabled);
+        Assert.Equal(previous, history.Text);
+        mode.SelectedIndex = 1;
+        Assert.Equal(empty, history.Text);
+        Click(draw);
+        mode.SelectedIndex = 2;
+        Assert.Equal(empty, history.Text);
+        Click(draw);
+        Assert.InRange(int.Parse(result.Text!), 1, 6);
+        mode.SelectedIndex = 0;
+        Assert.Equal(previous, history.Text);
+        Assert.True(new TutorialPracticeView().FindControl<StackPanel>("MappingPanel")!.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task GuidePauseResumeSkipAndResetAreDistinctAndRespectSimpleMode()
+    {
+        using var harness = new MainViewHarness(new FakeFeatureAvailabilityService
+            { IsSimpleModeEnabled = true, IsLotteryEnabled = true });
+        var guide = new GuideService(NullLogger<GuideService>.Instance);
+        const string path = "welcome/main";
+        Assert.Contains(IGuideService.RegisteredGuidePacks, pack => pack.Id == "secrandom.advanced");
+        Assert.False(guide.CanStartRoute("lottery"));
+        Assert.True(guide.CanStartRoute("numbers"));
+        var lessons = guide.GetLessons();
+        foreach (var entry in new[] { "multiList/basics", "rollHistory/basics", "auditClass/basics" })
+            Assert.Contains(lessons, lesson => lesson.Path == entry && !lesson.IsSettings);
+        guide.SnoozedToday = true;
+        guide.BeginNotCompletedGuides(path);
+        Assert.False(guide.IsGuideRunning);
+        try
+        {
+            guide.PlayGuide(path);
+            await WaitForLine(guide);
+            var first = guide.CurrentLine!;
+            var next = Assert.Single(guide.BuildTipContent(first).GetVisualDescendants().OfType<Button>(),
+                b => Equals(b.Content, SecRandom.Langs.SettingsPages.Tutorial.Resources.C_Next));
+            next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            // Multiple student lists are available in simple mode too; both tips now share the Draw tab.
+            var multi = guide.CurrentLine!;
+            Assert.NotSame(first, multi);
+            Assert.Equal("nav:main.rollCall", multi.Anchor);
+            var afterMulti = Assert.Single(guide.BuildTipContent(multi).GetVisualDescendants().OfType<Button>(),
+                b => Equals(b.Content, SecRandom.Langs.SettingsPages.Tutorial.Resources.C_Next));
+            afterMulti.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal("nav:main.history", guide.CurrentLine?.Anchor);
+            guide.StopGuide();
+            Assert.Equal("inProgress", guide.GetLessonStatus(path));
+            guide.PlayGuide(path);
+            await WaitForLine(guide);
+            Assert.Equal("nav:main.history", guide.CurrentLine?.Anchor);
+            guide.SkipGuide();
+            Assert.Equal("skipped", guide.GetLessonStatus(path));
+            Assert.False(guide.GetIsGuideCompleted(path));
+            guide.SnoozedToday = false;
+            guide.BeginNotCompletedGuides(path);
+            Assert.False(guide.IsGuideRunning);
+            guide.SetIsGuideCompleted(path, true);
+            guide.PlayGuide(path);
+            guide.SkipGuide();
+            Assert.Equal("completed", guide.GetLessonStatus(path));
+            guide.ResetGuideProgress();
+            Assert.Equal("new", guide.GetLessonStatus(path));
+        }
+        finally { guide.StopGuide(); }
+    }
+
+    private static async Task WaitForLine(GuideService guide)
+    {
+        for (var attempt = 0; attempt < 30 && guide.CurrentLine is null; attempt++)
+        {
+            await Task.Delay(50);
+            Dispatcher.UIThread.RunJobs();
+        }
+        Assert.NotNull(guide.CurrentLine);
+    }
+
+    [AvaloniaFact]
+    public async Task DrawGuideFollowsTheActualDrawAndOnlyOffersHistoryForLists()
+    {
+        using var harness = new MainViewHarness(new FakeFeatureAvailabilityService());
+        var guide = new GuideService(NullLogger<GuideService>.Instance);
+        IEnumerable<Button> Buttons() => guide.BuildTipContent(guide.CurrentLine!).GetVisualDescendants().OfType<Button>();
+        void Next() => Assert.Single(Buttons(), b => Equals(b.Content, Langs.SettingsPages.Tutorial.Resources.C_Next))
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+        try
+        {
+            foreach (var numbers in new[] { true, false })
+            {
+                guide.StartRoute("draw");
+                await WaitForLine(guide);
+                Next();
+                Next();
+                Assert.Equal("tut.rollcall.start", guide.CurrentLine?.WaitEvent);
+                guide.PushEvent("tut.rollcall.lists");
+                Assert.Equal("tut.rollcall.start", guide.CurrentLine?.WaitEvent);
+                guide.PushEvent(numbers ? "tut.rollcall.numbers" : "tut.rollcall.start");
+                Assert.Equal("#TutRollCallResult", guide.CurrentLine?.Anchor);
+                if (numbers)
+                {
+                    guide.StopGuide();
+                    guide.StartRoute("draw");
+                    await WaitForLine(guide);
+                    Assert.Equal("#TutRollCallResult", guide.CurrentLine?.Anchor);
+                }
+                Next();
+                if (!numbers)
+                {
+                    Assert.Equal("#TutRollCallReset", guide.CurrentLine?.Anchor);
+                    Next();
+                    Next();
+                }
+                Assert.Same(guide.CurrentStep!.Lines[^1], guide.CurrentLine);
+                var finish = Assert.Single(Buttons(), b => b.Classes.Contains("accent"));
+                Assert.Equal(!numbers, Equals(finish.Content, Langs.SettingsPages.Tutorial.Resources.C_ContinueTask));
+                if (numbers)
+                {
+                    finish.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    Assert.False(guide.IsGuideRunning);
+                }
+            }
+
+            guide.PlayGuide("numberDraw/basics");
+            await WaitForLine(guide);
+            Next();
+            Next();
+            guide.PushEvent("tut.rollcall.start");
+            Assert.Equal("tut.rollcall.numbers", guide.CurrentLine?.WaitEvent);
+            guide.PushEvent("tut.rollcall.numbers");
+            Assert.Equal("#TutRollCallResult", guide.CurrentLine?.Anchor);
+        }
+        finally { guide.StopGuide(); }
+    }
+
+    [AvaloniaFact]
     public void FirstMainPageDoesNotPreemptTheWelcomeTutorial()
     {
         using var harness = new MainViewHarness(new FakeFeatureAvailabilityService());
@@ -151,6 +319,19 @@ public sealed class MainViewLotteryNavigationTests
         using var harness = new MainViewHarness(new FakeFeatureAvailabilityService(), guide);
 
         Assert.Contains("rollCall/basics", guide.BegunPaths);
+    }
+
+    [AvaloniaFact]
+    public void HistoryOffersItsOwnGuideAndLegacyLotteryNeverStartsOne()
+    {
+        var guide = new NoopGuideService();
+        guide.CompletedSteps.Add("welcome/ask");
+        using var harness = new MainViewHarness(new FakeFeatureAvailabilityService { IsLotteryEnabled = true }, guide);
+        guide.BegunPaths.Clear();
+        harness.View.SelectNavigationItemById("main.lottery");
+        Assert.Empty(guide.BegunPaths);
+        harness.View.SelectNavigationItemById("main.history");
+        Assert.Equal("rollHistory/basics", Assert.Single(guide.BegunPaths));
     }
 
     private static void AssertGuideCopy(
@@ -180,16 +361,9 @@ public sealed class MainViewLotteryNavigationTests
     {
         using var harness = new MainViewHarness(new FakeFeatureAvailabilityService());
         var service = new GuideService(NullLogger<GuideService>.Instance);
-        var card = service.CreateTeachingCard(new GuideLine
-        {
-            Title = "欢迎来到 SecRandom",
-            Text = "嗯，第一次见面啊…要不要花一分钟看看快速引导，点名、抽奖和悬浮窗很快就能学会",
-            Commands =
-            [
-                new GuideCommand { Label = "开始引导", Kind = GuideCommandKind.Jump, Target = "welcome/main" },
-                new GuideCommand { Label = "今天不太想", Kind = GuideCommandKind.Jump, Target = "welcome/rejected" }
-            ]
-        });
+        var welcome = IGuideService.RegisteredGuidePacks.SelectMany(pack => pack.Topics)
+            .Single(topic => topic.Id == "welcome").Steps.Single(step => step.Id == "ask").Lines.Single();
+        var card = service.CreateTeachingCard(welcome);
         var target = new Button
         {
             Content = "设置",
@@ -213,8 +387,11 @@ public sealed class MainViewLotteryNavigationTests
 
             var controls = card.GetVisualDescendants().OfType<Control>().Where(x => x.IsEffectivelyVisible).ToArray();
             var buttons = controls.OfType<Button>().ToArray();
-            Assert.Contains(buttons, b => Equals(b.Content, "开始引导"));
-            Assert.Contains(buttons, b => Equals(b.Content, "今天不太想"));
+            var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            var labels = welcome.Localizations?.GetValueOrDefault(language)?.CommandLabels ??
+                         welcome.Commands.Select(command => command.Label).ToList();
+            Assert.Equal(4, labels.Count);
+            foreach (var label in labels) Assert.Contains(buttons, b => Equals(b.Content, label));
             foreach (var child in controls.Where(x => x is Image or TextBlock or Button))
                 AssertInside(child, card);
         }
@@ -315,7 +492,7 @@ public sealed class MainViewLotteryNavigationTests
     }
 
     [AvaloniaFact]
-    public void TogglingLotteryAvailabilityKeepsNavigationStable()
+    public void LegacyLotteryPageStaysHiddenWhenAvailabilityChanges()
     {
         var availability = new FakeFeatureAvailabilityService();
         using var harness = new MainViewHarness(availability);
@@ -326,13 +503,13 @@ public sealed class MainViewLotteryNavigationTests
         var selectedItem = Assert.IsType<FANavigationViewItem>(view.ViewModel.SelectedNavigationViewItem);
         Assert.Same(MainViewHarness.RollCall, selectedItem.Tag);
 
-        var lotteryItem = Assert.Single(
-            view.ViewModel.NavigationViewFooterItems.OfType<FANavigationViewItem>(),
-            item => item.Tag is PageInfo { Id: "main.lottery" });
         var settingsItem = Assert.Single(
             view.ViewModel.NavigationViewFooterItems.OfType<FANavigationViewItem>(),
             item => item.Tag is PageInfo { Id: "settings" });
-        Assert.False(lotteryItem.IsVisible);
+        Assert.DoesNotContain(
+            view.ViewModel.NavigationViewItems.Concat(view.ViewModel.NavigationViewFooterItems)
+                .OfType<FANavigationViewItem>(),
+            item => item.Tag is PageInfo { Id: "main.lottery" });
 
         // Invoking an already-selected entry (the settings entry behaves the same way, because it
         // does not select itself) leaves FluentAvalonia's pending-invoke flag set, so the footer
@@ -343,22 +520,39 @@ public sealed class MainViewLotteryNavigationTests
         availability.SetLotteryEnabled(true);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(lotteryItem.IsVisible);
-        Assert.True(lotteryItem.IsEffectivelyVisible);
+        Assert.DoesNotContain(
+            view.ViewModel.NavigationViewItems.Concat(view.ViewModel.NavigationViewFooterItems)
+                .OfType<FANavigationViewItem>(),
+            item => item.Tag is PageInfo { Id: "main.lottery" });
         Assert.Same(selectedItem, view.ViewModel.SelectedNavigationViewItem);
         Assert.Same(selectedItem, navigation.SelectedItem);
-
-        var settingsTopWithLottery = settingsItem.Bounds.Y;
 
         availability.SetLotteryEnabled(false);
         Dispatcher.UIThread.RunJobs();
 
-        Assert.False(lotteryItem.IsVisible);
-        Assert.False(lotteryItem.IsEffectivelyVisible);
-        // The hidden entry must not keep its slot: the entries after it move up.
-        Assert.True(settingsItem.Bounds.Y < settingsTopWithLottery);
+        Assert.DoesNotContain(
+            view.ViewModel.NavigationViewItems.Concat(view.ViewModel.NavigationViewFooterItems)
+                .OfType<FANavigationViewItem>(),
+            item => item.Tag is PageInfo { Id: "main.lottery" });
+        Assert.True(settingsItem.IsEffectivelyVisible);
         Assert.Same(selectedItem, view.ViewModel.SelectedNavigationViewItem);
         Assert.Same(selectedItem, navigation.SelectedItem);
+    }
+
+    [AvaloniaFact]
+    public void HistoricalLotteryPageRoutesResolveToUnifiedDrawPage()
+    {
+        var availability = new FakeFeatureAvailabilityService();
+        using var harness = new MainViewHarness(availability);
+        var resolver = new PageRouteResolver(availability);
+
+        foreach (var route in new[] { "main.lottery", "lottery", "lottery_page" })
+        {
+            Assert.Equal("main.rollCall", resolver.Resolve(PageRouteKind.Main, route).PageId);
+            availability.SetLotteryEnabled(true);
+            Assert.Equal("main.rollCall", resolver.Resolve(PageRouteKind.Main, route).PageId);
+            availability.SetLotteryEnabled(false);
+        }
     }
 
     [AvaloniaFact]
@@ -379,6 +573,64 @@ public sealed class MainViewLotteryNavigationTests
         Assert.Same(MainViewHarness.RollCall, ((FANavigationViewItem)view.ViewModel.SelectedNavigationViewItem!).Tag);
     }
 
+    [AvaloniaFact]
+    public async Task ProofPlaybackReusesTheDrawPageAndRestoresTheWindow()
+    {
+        using var harness = new MainViewHarness(new FakeFeatureAvailabilityService { IsLotteryEnabled = true },
+            useDesktopHost: true);
+        await App.ShowMainWindowForRemoteDrawAsync("main.rollCall");
+        var view = Assert.IsType<MainView>(MainView.Current);
+        var window = Assert.IsType<MainWindow>(TopLevel.GetTopLevel(view));
+        var wasTopmost = window.Topmost;
+        var shown = 0;
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.IsVisibleProperty && window.IsVisible)
+                shown++;
+        };
+
+        foreach (var state in new[] { WindowState.Normal, WindowState.Maximized, WindowState.Minimized })
+        {
+            window.WindowState = state;
+            harness.Guide.VisitedPages.Clear();
+            using (await App.EnterProofPlaybackAsync("main.rollCall"))
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(view, MainView.Current);
+                Assert.True(window.IsVisible);
+                Assert.False(window.IsEnabled);
+                Assert.True(window.Topmost);
+                Assert.Equal(state == WindowState.Minimized ? WindowState.Maximized : state, window.WindowState);
+            }
+
+            Assert.Empty(harness.Guide.VisitedPages);
+            Assert.Equal(state, window.WindowState);
+            Assert.Equal(wasTopmost, window.Topmost);
+            Assert.False(window.IsInProofPlayback);
+            Assert.True(window.IsEnabled);
+            Assert.Equal(0, shown);
+        }
+
+        window.WindowState = WindowState.Normal;
+        window.HideForBackground();
+        harness.Guide.CompletedSteps.Add("welcome/ask");
+        harness.Guide.BegunPaths.Clear();
+        using (await App.EnterProofPlaybackAsync("main.lottery"))
+        {
+            Assert.True(App.IsMainWindowInProofPlayback);
+            Assert.True(window.IsVisible);
+            Assert.Equal("main.lottery", view.ViewModel.SelectedPageInfo?.Id);
+        }
+
+        Assert.Equal(1, shown);
+        Assert.False(window.IsVisible);
+        Assert.True(window.IsHiddenForBackground);
+        Assert.False(window.IsInProofPlayback);
+        Assert.False(App.IsMainWindowInProofPlayback);
+        Assert.Empty(harness.Guide.BegunPaths);
+        Assert.Equal(["main.lottery", "main.rollCall"], harness.Guide.VisitedPages);
+    }
+
     private static void ActivateSelectedEntry(FANavigationViewItem item)
     {
         item.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
@@ -391,14 +643,19 @@ public sealed class MainViewLotteryNavigationTests
             new("main.rollCall", FluentIcons.PeopleFilled, location: PageLocation.Bottom) { Name = "Roll call" };
 
         public static readonly PageInfo Lottery =
-            new("main.lottery", FluentIcons.GiftFilled, location: PageLocation.Bottom) { Name = "Lottery" };
+            new("main.lottery", FluentIcons.GiftFilled, location: PageLocation.Bottom, isHide: true) { Name = "Lottery" };
 
         private readonly ServiceProvider _provider;
         private readonly IHost? _previousHost;
         private readonly List<PageInfo> _previousItems;
         private readonly bool _previousIsDesktop;
+        private readonly DirectoryInfo? _dataRoot;
 
-        public MainViewHarness(FakeFeatureAvailabilityService availability, NoopGuideService? guide = null)
+        private static void SetRoot(string name, params object[] args) =>
+            typeof(Shared.Utils).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, args);
+
+        public MainViewHarness(FakeFeatureAvailabilityService availability, NoopGuideService? guide = null,
+            bool useDesktopHost = false)
         {
             var configHandler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new FakeConfigService());
 
@@ -410,7 +667,19 @@ public sealed class MainViewLotteryNavigationTests
             services.AddSingleton<IGuideService>(Guide);
             services.AddSingleton<ConfigServiceBase>(new FakeConfigService());
             services.AddSingleton(new MainViewModel(configHandler));
+            if (useDesktopHost)
+            {
+                // 创建真实窗口会写启动诊断日志，需要与其他使用临时数据目录的测试隔离。
+                _dataRoot = Directory.CreateTempSubdirectory("SecRandom.MainViewGuide-");
+                SetRoot("ConfigureDataRoot", _dataRoot.FullName);
+                var hosts = new DesktopViewHostProvider();
+                services.AddSingleton(configHandler);
+                services.AddSingleton(hosts);
+                services.AddSingleton<IViewHostProvider>(hosts);
+                services.AddViewEngine().AddView<MainView>(DesktopViewIds.Main);
+            }
             services.AddKeyedSingleton<UserControl>("main.rollCall", new UserControl());
+            services.AddKeyedSingleton<UserControl>("main.history", new UserControl());
             services.AddKeyedSingleton<UserControl>("main.lottery", new UserControl());
             _provider = services.BuildServiceProvider();
 
@@ -423,10 +692,15 @@ public sealed class MainViewLotteryNavigationTests
 
             PagesRegistryService.MainItems.Clear();
             PagesRegistryService.MainItems.Add(RollCall);
+            PagesRegistryService.MainItems.Add(new PageInfo("main.history", FluentIcons.HistoryFilled,
+                location: PageLocation.Bottom) { Name = "History" });
             PagesRegistryService.MainItems.Add(Lottery);
 
-            View = new MainView();
-            Window = new Window
+            if (useDesktopHost)
+                return;
+
+            _view = new MainView();
+            _window = new Window
             {
                 Width = 900,
                 Height = 600,
@@ -436,13 +710,18 @@ public sealed class MainViewLotteryNavigationTests
             Dispatcher.UIThread.RunJobs();
         }
 
-        public MainView View { get; }
-        public Window Window { get; }
+        private readonly MainView? _view;
+        private readonly Window? _window;
+        public MainView View => _view ?? MainView.Current!;
+        public Window Window => _window ?? (Window)TopLevel.GetTopLevel(View)!;
         public NoopGuideService Guide { get; }
 
         public void Dispose()
         {
-            Window.Close();
+            if (_window is not null)
+                _window.Close();
+            else if (MainView.Current is { } current && TopLevel.GetTopLevel(current) is MainWindow main)
+                main.CloseForRelease();
             Dispatcher.UIThread.RunJobs();
 
             App.IsDesktop = _previousIsDesktop;
@@ -451,6 +730,11 @@ public sealed class MainViewLotteryNavigationTests
                 PagesRegistryService.MainItems.Add(info);
             IAppHost.Host = _previousHost;
             _provider.Dispose();
+            if (_dataRoot is not null)
+            {
+                SetRoot("ResetDataRootForTests");
+                _dataRoot.Delete(true);
+            }
         }
     }
 
@@ -492,7 +776,8 @@ public sealed class MainViewLotteryNavigationTests
                 CompletedSteps.Remove(stepPath);
         }
         public void ResetGuideProgress() { }
-        public void NotifyMainPageChanged(string pageId) { }
+        public List<string> VisitedPages { get; } = [];
+        public void NotifyMainPageChanged(string pageId) => VisitedPages.Add(pageId);
     }
 
     private sealed class FakeConfigService : ConfigServiceBase

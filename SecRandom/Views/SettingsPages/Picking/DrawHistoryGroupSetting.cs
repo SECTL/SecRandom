@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
+using SecRandom.Core.Services.Profiles;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
@@ -114,7 +115,10 @@ public sealed class DrawHistoryGroupSetting : ObservableObject
     }
 
     /// <summary>重建候选值；目录读取失败时只留默认记录组。</summary>
-    public void Refresh()
+    public void Refresh() => Refresh(null);
+
+    // 设置页选中的默认名单与主窗口此刻正在抽取的名单并不一定相同。
+    public void Refresh(DrawListKey? list)
     {
         _rebuilding = true;
         try
@@ -122,7 +126,7 @@ public sealed class DrawHistoryGroupSetting : ObservableObject
             Options.Clear();
             Options.Add(DefaultOption);
 
-            RebuildGroupNames();
+            RebuildGroupNames(list);
         }
         finally
         {
@@ -140,12 +144,18 @@ public sealed class DrawHistoryGroupSetting : ObservableObject
         OnPropertyChanged(nameof(SelectedIndex));
     }
 
-    private void RebuildGroupNames()
+    private void RebuildGroupNames(DrawListKey? list)
     {
         IReadOnlyList<string> groups;
         try
         {
-            groups = _catalog.GetGroupNames(_kind);
+            if (list is { } key)
+            {
+                if (!RosterSelection.IsUsable(key.Name)) return;
+                var kind = key.IsPrize ? HistoryGroupKind.Lottery : HistoryGroupKind.RollCall;
+                groups = _catalog.GetGroupSummaries(kind, key.Name).Select(group => group.Name).ToArray();
+            }
+            else groups = _catalog.GetGroupNames(_kind);
         }
         catch (Exception)
         {
@@ -165,7 +175,7 @@ public sealed class DrawHistoryGroupSetting : ObservableObject
 
         // 组可能已被删除或改名：绝不把一个不存在的组名留在配置里，否则下次抽取会静默落到别的范围。
         var configured = _read();
-        if (!string.IsNullOrWhiteSpace(configured)
+        if (list is null && !string.IsNullOrWhiteSpace(configured)
             && !Options.Contains(configured.Trim())
             && !_isPreviewMode())
             _write(string.Empty);

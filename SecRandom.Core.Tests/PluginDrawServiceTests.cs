@@ -34,6 +34,114 @@ public sealed class PluginDrawServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RollCall_SplitRound_CommitsOnceAndCarriesOnlySupplement()
+    {
+        using var provider = CreateProvider(true);
+        var settings = provider.GetRequiredService<MainConfigHandler>().Data.RollCallSettings;
+        settings.DrawMode = DrawMode.NoRepeat;
+        settings.DrawType = DrawType.Random;
+        var profile = provider.GetRequiredService<IProfileService>();
+        var students = Enumerable.Range(1, 6).Select(i => new Student { Name = $"S{i}", RecordId = Guid.NewGuid() }).ToArray();
+        foreach (var student in students) profile.CurrentStudentList!.Students.Add(student);
+        profile.SaveProfile();
+        var service = provider.GetRequiredService<RollCallDrawService>();
+        service.SwitchList("default");
+        var temporary = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        temporary.RecordStudents("default", "", "", students.Skip(2));
+        var request = new RollCallDrawRequest("default", "", "", 5, "") { NextRoundStart = 2 };
+        Assert.Null(await service.DrawAsync(request with { NextRoundStart = 1 }, TestContext.Current.CancellationToken));
+        var result = await service.DrawAsync(request, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.NotNull(result.NextRoundProofId);
+        Assert.NotEqual(result.ProofId, result.NextRoundProofId.Value);
+        Assert.Equal(5, result.Students.Select(s => s.RecordId).Distinct().Count());
+        Assert.True(students.Take(2).ToHashSet().SetEquals(result.Students.Take(2)));
+        var counts = temporary.GetStudentCounts("default", "", "");
+        Assert.True(result.Students.Skip(2).Select(s => s.RecordId.ToString("D")).ToHashSet().SetEquals(counts.Keys));
+        var history = profile.CurrentStudentHistory!.Students.Values.SelectMany(s => s.Histories).ToArray();
+        Assert.Equal(5, history.Length);
+        Assert.All(history, item => Assert.Equal(result.DrawRoundId, item.DrawRoundId));
+    }
+
+    [Fact]
+    public void RollCall_FilteredReset_UsesSelectedRosterAndPreservesOthers()
+    {
+        using var provider = CreateProvider(true);
+        provider.GetRequiredService<MainConfigHandler>().Data.RollCallSettings.DrawMode = DrawMode.NoRepeat;
+        var profile = provider.GetRequiredService<IProfileService>();
+        var a = new Student { Name = "A", Group = "1", RecordId = Guid.NewGuid() };
+        var b = new Student { Name = "B", Group = "2", RecordId = Guid.NewGuid() };
+        profile.CurrentStudentList!.Students.Add(a);
+        profile.CurrentStudentList.Students.Add(b);
+        profile.SaveProfile();
+        var temporary = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        temporary.RecordStudents("default", "", "", [a, b]);
+        provider.GetRequiredService<IProfileCatalogManager>().CreateStudentList("other");
+        profile.LoadStudentProfile("other");
+        temporary.RecordStudents("other", "", "", [a]);
+        var service = provider.GetRequiredService<RollCallDrawService>();
+        Assert.False(service.ResetIfExhausted("1", "", listName: "default"));
+        Assert.Empty(service.GetSnapshot("1", "", listName: "default").Remaining);
+        service.Reset("1", "", listName: "default");
+        Assert.Equal(a.RecordId, Assert.Single(service.GetSnapshot("", "", listName: "default").Remaining).RecordId);
+        Assert.Equal(b.RecordId.ToString("D"), Assert.Single(temporary.GetStudentCounts("default", "", "")).Key);
+        Assert.Single(temporary.GetStudentCounts("other", "", ""));
+        Assert.Equal("other", profile.StudentListConfig!.Name);
+    }
+
+    [Fact]
+    public async Task QuickDraw_NumberTickets_UseOnlyRemainingAndNeverWriteRosterHistory()
+    {
+        using var provider = CreateProvider(true);
+        var config = provider.GetRequiredService<MainConfigHandler>().Data;
+        config.QuickDrawSettings.DrawMode = DrawMode.NoRepeat;
+        config.RandomNumberSettings.RollCallRangeStart = 1;
+        config.RandomNumberSettings.RollCallRangeEnd = 2;
+        var service = provider.GetRequiredService<QuickDrawDrawService>();
+        var first = await service.DrawNumbersAsync(service.GetNumbersForDraw(), 1, "", TestContext.Current.CancellationToken);
+        Assert.NotNull(first);
+        var remaining = service.GetNumbersForDraw();
+        Assert.Single(remaining.Remaining);
+        var second = await service.DrawNumbersAsync(remaining, 1, "", TestContext.Current.CancellationToken);
+        Assert.NotNull(second);
+        Assert.NotEqual(first.Students[0].RecordId, second.Students[0].RecordId);
+        Assert.Empty(provider.GetRequiredService<IProfileService>().CurrentStudentHistory!.Students);
+        Assert.Equal(2, service.GetNumbersForDraw().RemainingCount);
+    }
+
+    [Fact]
+    public async Task Lottery_NotEnoughRecipients_DoesNotConsumeStockOrReportEmptyPool()
+    {
+        using var provider = CreateProvider(true);
+        provider.GetRequiredService<MainConfigHandler>().Data.LotterySettings.DrawType = LotteryDrawType.Count;
+        var profile = provider.GetRequiredService<IProfileService>();
+        profile.CurrentPrizeList!.Prizes.Add(new Prize { Name = "Cup", Count = 2, RecordId = Guid.NewGuid() });
+        profile.CurrentStudentList!.Students.Add(new Student { Name = "A", RecordId = Guid.NewGuid() });
+        var service = provider.GetRequiredService<LotteryDrawService>();
+        var attempt = await service.TryDrawAsync(new LotteryDrawRequest("default", "default", "", "", 2, ""),
+            TestContext.Current.CancellationToken);
+        Assert.True(attempt.InsufficientStudents);
+        Assert.Null(attempt.Result);
+        Assert.Equal(2, service.GetSnapshot("default", "", "").RemainingCount);
+        Assert.Empty(profile.CurrentStudentHistory!.Students);
+    }
+
+    [Fact]
+    public void Lottery_ExhaustedInventory_StaysEmptyUntilManualReset()
+    {
+        using var provider = CreateProvider(true);
+        provider.GetRequiredService<MainConfigHandler>().Data.LotterySettings.DrawType = LotteryDrawType.Count;
+        var prize = new Prize { Name = "Cup", Count = 1, RecordId = Guid.NewGuid() };
+        provider.GetRequiredService<IProfileService>().CurrentPrizeList!.Prizes.Add(prize);
+        provider.GetRequiredService<IDrawTemporaryRecordService>().RecordPrizes("default", [prize]);
+        var service = provider.GetRequiredService<LotteryDrawService>();
+        Assert.False(service.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 1, 2, ""));
+        Assert.Equal(0, service.GetSnapshot("", "", "").RemainingCount);
+        service.Reset("", "", "");
+        Assert.Equal(1, service.GetSnapshot("", "", "").RemainingCount);
+    }
+
+    [Fact]
     public async Task DrawStudents_Unauthorized_ReturnsFailedWithoutDrawing()
     {
         using var provider = CreateProvider(allowAuthorization: false);
@@ -193,10 +301,18 @@ public sealed class PluginDrawServiceTests : IDisposable
         // reports, so the service writes its counter file into the per-test data root.
         services.AddSingleton<PlatformUsageReportService>();
         services.AddTransient<RollCallDrawService>();
+        services.AddTransient<QuickDrawDrawService>();
         services.AddTransient<LotteryDrawService>();
         services.AddSingleton<IPluginDrawService, PluginDrawService>();
         services.AddSingleton<VerificationDrawCoordinator>();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+        catalog.CreateStudentList("default");
+        catalog.CreatePrizeList("default");
+        var profile = provider.GetRequiredService<IProfileService>();
+        profile.LoadStudentProfile("default", saveCurrent: false);
+        profile.LoadPrizeProfile("default", saveCurrent: false);
+        return provider;
     }
 
     private static void ConfigureDataRootForTests(string dataRoot)

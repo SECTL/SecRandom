@@ -1,27 +1,22 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums;
-using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.Draw;
-using SecRandom.Shared;
 using SecRandom.ViewModels;
 using SecRandom.Services.Music;
 using PickingResources = SecRandom.Langs.SettingsPages.Picking.Resources;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
-[PageInfo("settings.picking.lottery", FluentIcons.LotteryFilled, "settings.picking")]
+[PageInfo("settings.picking.lottery", FluentIcons.LotteryFilled, "settings.picking", isHide: true)]
 public partial class LotteryDrawSettingsPage : UserControl
 {
     private bool _normalizingSettings;
@@ -58,52 +53,11 @@ public partial class LotteryDrawSettingsPage : UserControl
     public LotterySettingsConfig Settings { get; }
     public DefaultRosterSettingSource DefaultPoolSource { get; }
     public ObservableCollection<string> DefaultPoolOptions => DefaultPoolSource.Options;
-    public IReadOnlyList<LotteryAlgorithmOption> Algorithms { get; } =
-        LotteryAlgorithmRegistryService.RegisteredAlgorithms
-            .Select(x => new LotteryAlgorithmOption(x.Id, x.Name))
-            .Append(OrchestratedOption)
-            .ToArray();
-
-    /// <summary>「编排抽取」不是注册的抽样算法，只是「抽取方式」里的第三个选项。</summary>
-    private static readonly LotteryAlgorithmOption OrchestratedOption =
-        new(DrawModeCatalog.OrchestratedOptionId, PickingResources.O_Orchestrated);
-
     /// <summary>
     ///     抽奖页的默认记录组：页面打开时选择器先落到这里，用户当场换组仍然只改界面状态、不写配置。
     /// </summary>
     /// <remarks>抽奖的权重来自学生侧历史，所以组名按 <see cref="HistoryGroupKind.RollCall" /> 登记。</remarks>
     public DrawHistoryGroupSetting HistoryGroup { get; }
-
-    public LotteryAlgorithmOption? SelectedAlgorithm
-    {
-        get => DrawModeSelection.IsOrchestrated(Settings.DrawMode)
-            ? OrchestratedOption
-            : Algorithms.FirstOrDefault(x => string.Equals(x.Id, Settings.AlgorithmId, StringComparison.OrdinalIgnoreCase))
-              ?? Algorithms.FirstOrDefault();
-        set
-        {
-            if (value is null)
-                return;
-
-            if (string.Equals(value.Id, DrawModeCatalog.OrchestratedOptionId, StringComparison.OrdinalIgnoreCase))
-            {
-                DrawModeSelection.SelectOrchestrated(Settings);
-                return;
-            }
-
-            if (string.Equals(Settings.AlgorithmId, value.Id, StringComparison.OrdinalIgnoreCase)
-                && !DrawModeSelection.IsOrchestrated(Settings.DrawMode))
-                return;
-
-            // 改回抽样算法：先把进入编排前的重复策略还回去，否则抽取端还以为这个通道在编排。
-            DrawModeSelection.LeaveOrchestrated(Settings);
-            Settings.AlgorithmId = value.Id;
-            if (string.Equals(value.Id, "builtin.inventory", StringComparison.OrdinalIgnoreCase))
-                Settings.DrawType = LotteryDrawType.Count;
-            else if (string.Equals(value.Id, "builtin.weighted", StringComparison.OrdinalIgnoreCase))
-                Settings.DrawType = LotteryDrawType.Pan;
-        }
-    }
 
     private readonly ObservableCollection<MusicSelection> _emptyMusicSelections = [];
     public bool IsMusicEnabled => DrawFeatureVisibility.Music;
@@ -191,14 +145,6 @@ public partial class LotteryDrawSettingsPage : UserControl
         if (e.PropertyName == nameof(LotterySettingsConfig.DefaultPool))
             DefaultPoolSource.Sync(DefaultPoolSelector);
 
-        // 抽取方式换了（含进出编排）：只有非编排时，记住的重复策略才跟着 DrawMode 走。
-        if (e.PropertyName == nameof(LotterySettingsConfig.DrawMode))
-            DrawModeSelection.SynchronizeRepeatPolicy(Settings);
-
-        // 「抽取模式」下拉框绑的是 SampledDrawMode：非编排时它才是真正生效的重复策略。
-        if (e.PropertyName == nameof(LotterySettingsConfig.SampledDrawMode))
-            DrawModeSelection.SetRepeatPolicy(Settings, Settings.SampledDrawMode);
-
         NormalizeDrawSettings();
         ConfigHandler.Save();
     }
@@ -230,20 +176,6 @@ public partial class LotteryDrawSettingsPage : UserControl
         _normalizingSettings = true;
         try
         {
-            // 「抽取模式」下拉框绑的是 SampledDrawMode，每一项都必须是 0..2 的重复策略：
-            // 手改的配置、旧存档或控制面下发可能写成编排，三个选项的下拉框还会先把越界索引
-            // 压成 -1 再经 TwoWay 写回，所以任何非重复策略都要修回当前应显示的那一档。
-            var repeatPolicy = DrawModeSelection.ResolveRepeatPolicy(Settings);
-            Settings.SampledDrawMode = repeatPolicy;
-
-            // 半重复档位按「抽取模式」下拉框显示的那一档来夹：编排期间显示的是记住的重复策略。
-            Settings.HalfRepeat = repeatPolicy switch
-            {
-                DrawMode.Repeat => 0,
-                DrawMode.NoRepeat => 1,
-                DrawMode.HalfRepeat => System.Math.Clamp(Settings.HalfRepeat, 2, 100),
-                _ => Settings.HalfRepeat
-            };
             Settings.CustomLotteryShowRandomFormat = LotteryProcessDisplayFormatter.NormalizeTemplate(
                 Settings.CustomLotteryShowRandomFormat);
         }
@@ -279,5 +211,3 @@ public partial class LotteryDrawSettingsPage : UserControl
     }
 
 }
-
-public sealed record LotteryAlgorithmOption(string Id, string Name);

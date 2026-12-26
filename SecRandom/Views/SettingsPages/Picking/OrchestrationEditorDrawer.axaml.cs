@@ -1,6 +1,7 @@
 using System;
-using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -9,25 +10,24 @@ using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.Orchestration;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Views.SettingsPages.ListManagement;
 using PR = SecRandom.Langs.SettingsPages.Picking.Resources;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
 /// <summary>
-///     右侧抽屉里创建或编辑一个编排名单：名称、抽取模式、来源名单和轮次数。
+///     右侧抽屉里创建或编辑一个编排名单：名称、来源名单和轮次数。
 /// </summary>
 /// <remarks>
 ///     The drawer owns the draft and only hands a finished result back through the page's callback, so cancelling
 ///     leaves the stored profile untouched. The name may stay blank: the page then names the list after its source
-///     list and channel, exactly like the old inline form did.
+///     list.
 /// </remarks>
 public partial class OrchestrationEditorDrawer : UserControl, INotifyPropertyChanged
 {
     private readonly Action<OrchestrationEditorResult> _apply;
-    private readonly IProfileCatalogManager _catalog = IAppHost.GetService<IProfileCatalogManager>();
     private readonly OrchestrationProfile? _profile;
-    private int _selectedTargetIndex;
-    private string _selectedSourceList = string.Empty;
+    private RosterChoice? _selectedSourceList;
     private string _profileName = string.Empty;
     private double _roundCount = 1;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
@@ -36,23 +36,24 @@ public partial class OrchestrationEditorDrawer : UserControl, INotifyPropertyCha
     {
         _profile = profile;
         _apply = apply;
+        var catalog = IAppHost.GetService<IProfileCatalogManager>();
+        SourceLists = RosterChoice.Load(catalog, allowInventory: true);
         if (profile is not null)
         {
             _profileName = profile.Name;
-            _selectedTargetIndex = profile.Target == OrchestrationTarget.Lottery ? 1 : 0;
-            _selectedSourceList = profile.SourceListName;
+            // 来源已丢失时，必须由用户显式选择替代名单，不能把同名旧名单或首项绑定回去。
+            var key = new DrawListKey(profile.SourceListName, profile.Target == OrchestrationTarget.Lottery);
+            _selectedSourceList = SourceLists.FirstOrDefault(option => option.Key == key);
             _roundCount = profile.EffectiveRoundCount;
         }
+        else
+            _selectedSourceList = SourceLists.FirstOrDefault();
 
         DataContext = this;
         InitializeComponent();
-        RefreshSourceLists();
     }
 
-    public ObservableCollection<string> TargetModes { get; } =
-        [PR.O_Orchestration_TargetRollCall, PR.O_Orchestration_TargetLottery];
-
-    public ObservableCollection<string> SourceLists { get; } = [];
+    public IReadOnlyList<RosterChoice> SourceLists { get; }
 
     public bool IsEditing => _profile is not null;
 
@@ -74,31 +75,14 @@ public partial class OrchestrationEditorDrawer : UserControl, INotifyPropertyCha
         }
     }
 
-    /// <summary>0 = 点名, 1 = 抽奖; the source picker follows the channel.</summary>
-    public int SelectedTargetIndex
-    {
-        get => _selectedTargetIndex;
-        set
-        {
-            if (value is < 0 or > 1)
-                // ComboBox 在重建 ItemsSource 时会推一个 -1 回来，忽略它，免得把抽奖清单切成点名清单。
-                return;
-            if (_selectedTargetIndex == value)
-                return;
-            _selectedTargetIndex = value;
-            OnPropertyChanged();
-            RefreshSourceLists();
-        }
-    }
-
-    public string SelectedSourceList
+    public RosterChoice? SelectedSourceList
     {
         get => _selectedSourceList;
         set
         {
             if (_selectedSourceList == value)
                 return;
-            _selectedSourceList = value ?? string.Empty;
+            _selectedSourceList = value;
             OnPropertyChanged();
         }
     }
@@ -123,41 +107,19 @@ public partial class OrchestrationEditorDrawer : UserControl, INotifyPropertyCha
         remove => NotifyPropertyChanged -= value;
     }
 
-    private void RefreshSourceLists()
-    {
-        var previous = SelectedSourceList;
-        SourceLists.Clear();
-        var names = _selectedTargetIndex == 1 ? _catalog.GetPrizeListNames() : _catalog.GetStudentListNames();
-        foreach (var name in names)
-            SourceLists.Add(name);
-
-        OnPropertyChanged(nameof(HasAnySourceList));
-        // 换通道后旧的来源名单可能不存在于新通道，这时落到该通道的第一份名单。重建 ItemsSource 时
-        // ComboBox 会把第一项推回来，所以「原来的名单还在」这一支必须再写一次原值，否则一进编辑
-        // 就把来源名单悄悄换成第一份，保存下去等于换了名单。
-        if (SourceLists.Contains(previous))
-            SelectedSourceList = previous;
-        else if (SourceLists.Count > 0)
-            SelectedSourceList = SourceLists[0];
-        else
-            SelectedSourceList = string.Empty;
-    }
-
     private void CancelButton_OnClick(object? sender, RoutedEventArgs e) => SettingsView.Current?.CloseDrawer();
 
     private void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(SelectedSourceList))
+        if (SelectedSourceList is not { } source)
         {
             this.ShowWarningToast(PR.M_Orchestration_SourceRequired);
             return;
         }
 
-        var target = SelectedTargetIndex == 1 ? OrchestrationTarget.Lottery : OrchestrationTarget.RollCall;
-        var name = string.IsNullOrWhiteSpace(ProfileName)
-            ? $"{SelectedSourceList} | {TargetModes[Math.Clamp(SelectedTargetIndex, 0, 1)]}"
-            : ProfileName.Trim();
-        _apply(new OrchestrationEditorResult(name, target, SelectedSourceList,
+        var target = source.Key.IsPrize ? OrchestrationTarget.Lottery : OrchestrationTarget.RollCall;
+        var name = string.IsNullOrWhiteSpace(ProfileName) ? source.Label : ProfileName.Trim();
+        _apply(new OrchestrationEditorResult(name, target, source.Key.Name,
             (int)Math.Clamp(RoundCount, 1, OrchestrationProfile.MaxRounds)));
     }
 

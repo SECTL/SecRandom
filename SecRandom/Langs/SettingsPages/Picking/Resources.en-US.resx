@@ -1,42 +1,53 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Page_Default" xml:space="preserve"><value>Default Draw Settings</value></data>
-  <data name="Page_RollCall" xml:space="preserve"><value>Roll-call Draw Settings</value></data>
+  <data name="C_ManageLists" xml:space="preserve"><value>Manage Lists</value></data>
+  <data name="M_Orchestration_RulesUnavailable" xml:space="preserve"><value>Cannot access the draw rules for this source list; check that the list still exists</value></data>
+  <data name="S_DrawDefaults" xml:space="preserve"><value>Draw defaults</value></data>
+  <data name="S_ListRules_Method" xml:space="preserve"><value>Draw method</value></data>
+  <data name="S_ListRules_Fair" xml:space="preserve"><value>Fair draw strategy</value></data>
+  <data name="S_ListRules_Repeat" xml:space="preserve"><value>Repeat rule</value></data>
+  <data name="S_ListRules_Limit" xml:space="preserve"><value>Half-repeat threshold</value></data>
+  <data name="S_ListRules_Reset" xml:space="preserve"><value>Reset draw progress</value></data>
+  <data name="C_BatchAvatarList" xml:space="preserve"><value>Select a list</value></data>
+  <data name="S_ListRules" xml:space="preserve"><value>Rules for new lists</value></data>
+  <data name="S_ListRules_D" xml:space="preserve"><value>These defaults apply when creating a list and do not change existing lists</value></data>
+  <data name="Page_Default" xml:space="preserve"><value>Draw</value></data>
+  <data name="Page_RollCall" xml:space="preserve"><value>Draw</value></data>
   <data name="Page_QuickDraw" xml:space="preserve"><value>Quick Draw Settings</value></data>
-  <data name="Page_Lottery" xml:space="preserve"><value>Lottery Draw Settings</value></data>
+  <data name="Page_Lottery" xml:space="preserve"><value>Draw</value></data>
   <data name="Section_Draw" xml:space="preserve"><value>Draw Settings</value></data>
   <data name="Section_Display" xml:space="preserve"><value>Display Settings</value></data>
   <data name="Section_Animation" xml:space="preserve"><value>Animation Settings</value></data>
   <data name="Section_Color" xml:space="preserve"><value>Color Settings</value></data>
-  <data name="Section_StudentImage" xml:space="preserve"><value>Member Image Settings</value></data>
+  <data name="Section_StudentImage" xml:space="preserve"><value>Entry images</value></data>
   <data name="Section_Reminder" xml:space="preserve"><value>Reminder Settings</value></data>
   <data name="C_EnableOverride" xml:space="preserve"><value>Enable Override</value></data>
-  <data name="S_DrawMode" xml:space="preserve"><value>Draw Mode</value></data>
-  <data name="S_DrawMode_D" xml:space="preserve"><value>Controls how repeated draw records are handled</value></data>
+  <data name="S_DrawMode" xml:space="preserve"><value>Repeat rule</value></data>
+  <data name="S_DrawMode_D" xml:space="preserve"><value>Choose whether an entry can be drawn more than once per round</value></data>
   <data name="S_HalfRepeat" xml:space="preserve"><value>Half-repeat Threshold</value></data>
-  <data name="S_HalfRepeat_D" xml:space="preserve"><value>After this number of draws, the item will not re-enter the candidate pool</value></data>
+  <data name="S_HalfRepeat_D" xml:space="preserve"><value>An entry is excluded for the rest of the round once it reaches this limit</value></data>
   <data name="S_ClearRecord" xml:space="preserve"><value>Reset Draw Progress</value></data>
   <data name="S_ClearRecord_D" xml:space="preserve"><value>Choose whether to reset the current draw counts on restart, with past results still available in History</value></data>
   <data name="S_DrawType" xml:space="preserve"><value>Draw Method</value></data>
-  <data name="S_DrawType_D" xml:space="preserve"><value>Choose random, fair, or orchestrated drawing</value></data>
+  <data name="S_DrawType_D" xml:space="preserve"><value>Choose how entries are drawn from the list</value></data>
   <data name="S_FairDrawMode" xml:space="preserve"><value>Fair Draw Strategy</value></data>
-  <data name="S_FairDrawMode_D" xml:space="preserve"><value>Uniform first draws only members at or below the average count; random first weights by the least-drawn member and caps any lead at two draws</value></data>
+  <data name="S_FairDrawMode_D" xml:space="preserve"><value>Both strategies pick every eligible entry once before repeats. Then Uniform first filters by the average draw count and Random first favors entries picked less often.</value></data>
   <data name="O_FairDrawModeUniform" xml:space="preserve"><value>Uniform first</value></data>
   <data name="O_FairDrawModeRandom" xml:space="preserve"><value>Random first</value></data>
-  <data name="S_LotteryDrawType" xml:space="preserve"><value>Lottery Method</value></data>
-  <data name="S_DefaultClass" xml:space="preserve"><value>Default Member List</value></data>
-  <data name="S_DefaultClass_D" xml:space="preserve"><value>The list used by default when opening a page or running Quick Draw</value></data>
-  <data name="S_DefaultPool" xml:space="preserve"><value>Default Prize Pool</value></data>
-  <data name="S_DefaultPool_D" xml:space="preserve"><value>The prize pool used by default when opening the lottery page</value></data>
+  <data name="S_LotteryDrawType" xml:space="preserve"><value>Draw method</value></data>
+  <data name="S_DefaultClass" xml:space="preserve"><value>Default draw list</value></data>
+  <data name="S_DefaultClass_D" xml:space="preserve"><value>Choose a list or random numbers to use by default</value></data>
+  <data name="S_DefaultPool" xml:space="preserve"><value>Default draw list</value></data>
+  <data name="S_DefaultPool_D" xml:space="preserve"><value>List used by default for draws</value></data>
   <data name="O_NoList" xml:space="preserve"><value>Random numbers</value></data>
   <data name="S_DisableAfterClick" xml:space="preserve"><value>Disable After Click</value></data>
   <data name="S_DisableAfterClick_D" xml:space="preserve"><value>Seconds to disable the button after a Quick Draw</value></data>
   <data name="S_ShowDrawingStatus" xml:space="preserve"><value>Show drawing status</value></data>
-  <data name="S_ShowDrawingStatus_D" xml:space="preserve"><value>Show the drawing status line while a Quick Draw is running; when off the window stays steady until the result lands</value></data>
+  <data name="S_ShowDrawingStatus_D" xml:space="preserve"><value>Show “Drawing...” during Quick Draw; when off, the previous result stays visible until the new one appears</value></data>
   <data name="S_FontSource" xml:space="preserve"><value>Font Source</value></data>
   <data name="S_FontSource_D" xml:space="preserve"><value>Follow the global font or specify a font for draw results</value></data>
   <data name="S_CustomFont" xml:space="preserve"><value>Custom Font</value></data>
@@ -45,12 +56,10 @@
   <data name="S_FontSize_D" xml:space="preserve"><value>Text size for draw results</value></data>
   <data name="S_DisplayFormat" xml:space="preserve"><value>Display Format</value></data>
   <data name="S_DisplayFormat_D" xml:space="preserve"><value>Choose whether results show names, numbers, or both</value></data>
-  <data name="S_DisplayStyle" xml:space="preserve"><value>Display Style</value></data>
-  <data name="S_DisplayStyle_D" xml:space="preserve"><value>Controls the overall style of draw results</value></data>
-  <data name="S_LotteryShowRandom" xml:space="preserve"><value>Lottery Process Display</value></data>
-  <data name="S_LotteryShowRandom_D" xml:space="preserve"><value>Display format for candidate results during the lottery</value></data>
+  <data name="S_LotteryShowRandom" xml:space="preserve"><value>Draw animation format</value></data>
+  <data name="S_LotteryShowRandom_D" xml:space="preserve"><value>Choose how candidates appear during the draw</value></data>
   <data name="S_ShowTags" xml:space="preserve"><value>Show Tags</value></data>
-  <data name="S_ShowTags_D" xml:space="preserve"><value>Show member or prize tags in draw results</value></data>
+  <data name="S_ShowTags_D" xml:space="preserve"><value>Show list item tags in draw results</value></data>
   <data name="S_ShowWeightTransparency" xml:space="preserve"><value>Show Weight Transparency</value></data>
   <data name="S_ShowWeightTransparency_D" xml:space="preserve"><value>Show weight information in the result display</value></data>
   <data name="S_ReminderText" xml:space="preserve"><value>Reminder Text</value></data>
@@ -73,41 +82,41 @@
   <data name="S_ColorTheme_D" xml:space="preserve"><value>Set the source of colors for draw animations and results</value></data>
   <data name="S_FixedColor" xml:space="preserve"><value>Fixed Color</value></data>
   <data name="S_FixedColor_D" xml:space="preserve"><value>Used when the color theme is fixed color</value></data>
-  <data name="S_StudentImage" xml:space="preserve"><value>Show Member Images</value></data>
-  <data name="S_StudentImage_D" xml:space="preserve"><value>Show member images in draw results</value></data>
-  <data name="S_StudentImagePosition" xml:space="preserve"><value>Image Position</value></data>
-  <data name="S_StudentImagePosition_D" xml:space="preserve"><value>Position of the member image relative to the text</value></data>
-  <data name="O_Repeat" xml:space="preserve"><value>Allow Repeats</value></data><data name="O_NoRepeat" xml:space="preserve"><value>No Repeats</value></data><data name="O_HalfRepeat" xml:space="preserve"><value>Half Repeat</value></data><data name="O_Orchestrated" xml:space="preserve"><value>Orchestrated</value></data><data name="O_Restarted" xml:space="preserve"><value>Reset on Restart</value></data><data name="O_Cleared" xml:space="preserve"><value>Keep on Restart</value></data><data name="O_NoMusic" xml:space="preserve"><value>No Music</value></data><data name="O_RandomMusic" xml:space="preserve"><value>Random Playback</value></data><data name="O_MusicExternal" xml:space="preserve"><value>External file: {0}</value></data><data name="O_MusicUnavailable" xml:space="preserve"><value>Unavailable: {0}</value></data><data name="O_FollowGlobal" xml:space="preserve"><value>Follow Global</value></data><data name="O_Custom" xml:space="preserve"><value>Custom</value></data><data name="O_Both" xml:space="preserve"><value>Number and Name</value></data><data name="O_Name" xml:space="preserve"><value>Name Only</value></data><data name="O_Id" xml:space="preserve"><value>Number Only</value></data><data name="O_Default" xml:space="preserve"><value>Default</value></data><data name="O_Card" xml:space="preserve"><value>Card</value></data><data name="O_ManualStop" xml:space="preserve"><value>Manual Stop</value></data><data name="O_AutoPlay" xml:space="preserve"><value>Autoplay</value></data><data name="O_NoAnimation" xml:space="preserve"><value>No Animation</value></data><data name="O_AnimationDirectRotate" xml:space="preserve"><value>Direct Rotation</value></data><data name="O_AnimationFadeFloat" xml:space="preserve"><value>Fade and Float Up</value></data><data name="O_AnimationHorizontalShake" xml:space="preserve"><value>Horizontal Shake</value></data><data name="O_NoColor" xml:space="preserve"><value>None</value></data><data name="O_RandomColor" xml:space="preserve"><value>Random</value></data><data name="O_FixedColor" xml:space="preserve"><value>Fixed Color</value></data><data name="O_Left" xml:space="preserve"><value>Left</value></data><data name="O_Top" xml:space="preserve"><value>Top</value></data><data name="O_Right" xml:space="preserve"><value>Right</value></data><data name="O_Bottom" xml:space="preserve"><value>Bottom</value></data>
-  <data name="O_PrizeBreakGroupHyphenName" xml:space="preserve"><value>Prize/Group-Name</value></data><data name="O_PrizeHyphenName" xml:space="preserve"><value>Prize-Name</value></data><data name="O_PrizeHyphenGroup" xml:space="preserve"><value>Prize-Group</value></data>
-  <data name="Section_Overridable" xml:space="preserve"><value>Overridable Settings</value></data><data name="Section_Music" xml:space="preserve"><value>Music Settings</value></data><data name="Section_VoiceAnnouncement" xml:space="preserve"><value>Voice Announcement</value></data><data name="S_VoiceAnnouncementEnabled" xml:space="preserve"><value>Enable Voice Announcement</value></data><data name="S_VoiceAnnouncementEnabled_D" xml:space="preserve"><value>Announce results after a draw; ineffective when global voice announcements are disabled</value></data><data name="S_AnimationMusic" xml:space="preserve"><value>Animation Music</value></data><data name="S_AnimationMusic_D" xml:space="preserve"><value>Music used while the draw animation plays</value></data><data name="S_AnimationMusicLoop" xml:space="preserve"><value>Loop Animation Music</value></data><data name="S_AnimationMusicLoop_D" xml:space="preserve"><value>Repeat animation music while the animation continues</value></data><data name="S_ResultMusic" xml:space="preserve"><value>Result Music</value></data><data name="S_ResultMusic_D" xml:space="preserve"><value>Music used when the draw result appears</value></data><data name="S_MusicVolume" xml:space="preserve"><value>Music Volume</value></data><data name="S_MusicFadeInOut" xml:space="preserve"><value>Music Fade In and Out</value></data><data name="S_AnimationMusicVolume" xml:space="preserve"><value>Animation Music Volume</value></data><data name="S_AnimationMusicVolume_D" xml:space="preserve"><value>Set the animation music volume</value></data><data name="S_ResultMusicVolume" xml:space="preserve"><value>Result Music Volume</value></data><data name="S_ResultMusicVolume_D" xml:space="preserve"><value>Set the result music volume</value></data><data name="S_AnimationMusicFade" xml:space="preserve"><value>Animation Music Fade In and Out</value></data><data name="S_AnimationMusicFade_D" xml:space="preserve"><value>Top slider controls fade-in, bottom slider controls fade-out, in milliseconds</value></data><data name="S_ResultMusicFade" xml:space="preserve"><value>Result Music Fade In and Out</value></data><data name="S_ResultMusicFade_D" xml:space="preserve"><value>Top slider controls fade-in, bottom slider controls fade-out, in milliseconds</value></data><data name="C_FadeIn" xml:space="preserve"><value>Fade In</value></data><data name="C_FadeOut" xml:space="preserve"><value>Fade Out</value></data><data name="Section_LotteryImage" xml:space="preserve"><value>Prize Image Settings</value></data><data name="S_LotteryImage" xml:space="preserve"><value>Show Prize Images</value></data><data name="S_LotteryImage_D" xml:space="preserve"><value>Show prize images in lottery results</value></data><data name="S_LotteryImagePosition" xml:space="preserve"><value>Prize Image Position</value></data><data name="S_LotteryImagePosition_D" xml:space="preserve"><value>Position of the prize image relative to the text</value></data><data name="C_BatchAvatar" xml:space="preserve"><value>Batch Set Avatars</value></data><data name="C_BatchAvatarHint" xml:space="preserve"><value>Batch match and set avatars from the first-level images of the chosen directory by record name or number</value></data><data name="C_BatchAvatarDirectoryHint" xml:space="preserve"><value>Images are only searched in the first level of the chosen directory</value></data><data name="C_BatchAvatarChooseDirectory" xml:space="preserve"><value>Choose Directory</value></data><data name="C_BatchAvatarRoster" xml:space="preserve"><value>Roll-call Roster</value></data><data name="C_BatchAvatarTargetRoster" xml:space="preserve"><value>Target Roll-call Roster</value></data><data name="C_BatchAvatarTargetPrize" xml:space="preserve"><value>Target Lottery Roster</value></data><data name="C_BatchAvatarPrize" xml:space="preserve"><value>Lottery Roster</value></data><data name="C_BatchAvatarChooseFile" xml:space="preserve"><value>Re-select external file</value></data><data name="C_BatchAvatarSet" xml:space="preserve"><value>Set</value></data><data name="C_BatchAvatarRecord" xml:space="preserve"><value>Record</value></data><data name="C_BatchAvatarFile" xml:space="preserve"><value>Avatar File</value></data><data name="C_BatchAvatarMatchSummary" xml:space="preserve"><value>{0} records auto-matched</value></data><data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data><data name="C_Confirm" xml:space="preserve"><value>OK</value></data><data name="M_BatchAvatarNoDirectory" xml:space="preserve"><value>Please choose a directory containing images first</value></data><data name="M_BatchAvatarFileNotFound" xml:space="preserve"><value>Avatar file not found: {0}</value></data><data name="M_BatchAvatarApplied" xml:space="preserve"><value>Avatars set for {0} records</value></data><data name="C_BatchAvatarNoDirectorySelected" xml:space="preserve"><value>No directory selected</value></data><data name="C_SetAvatarViaRoster" xml:space="preserve"><value>Set Roll-call Roster Avatars</value></data><data name="C_SetAvatarViaRoster_D" xml:space="preserve"><value>Open the roll-call roster page and set member avatars through the Show Image attached setting</value></data><data name="C_SetAvatarViaPrize" xml:space="preserve"><value>Set Lottery Roster Avatars</value></data><data name="C_SetAvatarViaPrize_D" xml:space="preserve"><value>Open the lottery roster page and set prize images through the Show Image attached setting</value></data>
-  <data name="S_StudentImageSize" xml:space="preserve"><value>Image Size</value></data>
-  <data name="S_StudentImageSize_D" xml:space="preserve"><value>Display edge length of member images in draw results, in pixels</value></data>
-  <data name="S_LotteryImageSize" xml:space="preserve"><value>Prize Image Size</value></data>
-  <data name="S_LotteryImageSize_D" xml:space="preserve"><value>Display edge length of prize images in draw results, in pixels</value></data>
-  <data name="S_RollCallHistoryGroup" xml:space="preserve"><value>Record group</value></data>
-  <data name="S_RollCallHistoryGroup_D" xml:space="preserve"><value>When a group is picked, the roll-call page starts on that group and computes weights from its history alone; pick Default record group to count only ungrouped records</value></data>
+  <data name="S_StudentImage" xml:space="preserve"><value>Show entry images</value></data>
+  <data name="S_StudentImage_D" xml:space="preserve"><value>Show each entry’s image in draw results</value></data>
+  <data name="S_StudentImagePosition" xml:space="preserve"><value>Image position</value></data>
+  <data name="S_StudentImagePosition_D" xml:space="preserve"><value>Image position relative to the result text</value></data>
+  <data name="O_Repeat" xml:space="preserve"><value>Allow Repeats</value></data><data name="O_NoRepeat" xml:space="preserve"><value>No Repeats</value></data><data name="O_HalfRepeat" xml:space="preserve"><value>Half Repeat</value></data><data name="O_Orchestrated" xml:space="preserve"><value>Orchestrated</value></data><data name="O_Restarted" xml:space="preserve"><value>Reset on Restart</value></data><data name="O_Cleared" xml:space="preserve"><value>Keep on Restart</value></data><data name="O_NoMusic" xml:space="preserve"><value>No Music</value></data><data name="O_RandomMusic" xml:space="preserve"><value>Random Playback</value></data><data name="O_MusicExternal" xml:space="preserve"><value>External file: {0}</value></data><data name="O_MusicUnavailable" xml:space="preserve"><value>Unavailable: {0}</value></data><data name="O_FollowGlobal" xml:space="preserve"><value>Follow Global</value></data><data name="O_Custom" xml:space="preserve"><value>Custom</value></data><data name="O_Both" xml:space="preserve"><value>Number and Name</value></data><data name="O_Name" xml:space="preserve"><value>Name Only</value></data><data name="O_Id" xml:space="preserve"><value>Number Only</value></data><data name="O_ManualStop" xml:space="preserve"><value>Manual Stop</value></data><data name="O_AutoPlay" xml:space="preserve"><value>Autoplay</value></data><data name="O_NoAnimation" xml:space="preserve"><value>No Animation</value></data><data name="O_AnimationDirectRotate" xml:space="preserve"><value>Direct Rotation</value></data><data name="O_AnimationFadeFloat" xml:space="preserve"><value>Fade and Float Up</value></data><data name="O_AnimationHorizontalShake" xml:space="preserve"><value>Horizontal Shake</value></data><data name="O_NoColor" xml:space="preserve"><value>None</value></data><data name="O_RandomColor" xml:space="preserve"><value>Random</value></data><data name="O_FixedColor" xml:space="preserve"><value>Fixed Color</value></data><data name="O_Left" xml:space="preserve"><value>Left</value></data><data name="O_Top" xml:space="preserve"><value>Top</value></data><data name="O_Right" xml:space="preserve"><value>Right</value></data><data name="O_Bottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="O_PrizeBreakGroupHyphenName" xml:space="preserve"><value>Entry/Group-Member name</value></data><data name="O_PrizeHyphenName" xml:space="preserve"><value>Entry-Member name</value></data><data name="O_PrizeHyphenGroup" xml:space="preserve"><value>Entry-Group</value></data>
+  <data name="Section_Overridable" xml:space="preserve"><value>Overridable Settings</value></data><data name="Section_Music" xml:space="preserve"><value>Music Settings</value></data><data name="Section_VoiceAnnouncement" xml:space="preserve"><value>Voice Announcement</value></data><data name="S_VoiceAnnouncementEnabled" xml:space="preserve"><value>Enable Voice Announcement</value></data><data name="S_VoiceAnnouncementEnabled_D" xml:space="preserve"><value>Announce results after a draw; ineffective when global voice announcements are disabled</value></data><data name="S_AnimationMusic" xml:space="preserve"><value>Animation Music</value></data><data name="S_AnimationMusic_D" xml:space="preserve"><value>Music used while the draw animation plays</value></data><data name="S_AnimationMusicLoop" xml:space="preserve"><value>Loop Animation Music</value></data><data name="S_AnimationMusicLoop_D" xml:space="preserve"><value>Repeat animation music while the animation continues</value></data><data name="S_ResultMusic" xml:space="preserve"><value>Result Music</value></data><data name="S_ResultMusic_D" xml:space="preserve"><value>Music used when the draw result appears</value></data><data name="S_MusicVolume" xml:space="preserve"><value>Music Volume</value></data><data name="S_MusicFadeInOut" xml:space="preserve"><value>Music Fade In and Out</value></data><data name="S_AnimationMusicVolume" xml:space="preserve"><value>Animation Music Volume</value></data><data name="S_AnimationMusicVolume_D" xml:space="preserve"><value>Set the animation music volume</value></data><data name="S_ResultMusicVolume" xml:space="preserve"><value>Result Music Volume</value></data><data name="S_ResultMusicVolume_D" xml:space="preserve"><value>Set the result music volume</value></data><data name="S_AnimationMusicFade" xml:space="preserve"><value>Animation Music Fade In and Out</value></data><data name="S_AnimationMusicFade_D" xml:space="preserve"><value>Top slider controls fade-in, bottom slider controls fade-out, in milliseconds</value></data><data name="S_ResultMusicFade" xml:space="preserve"><value>Result Music Fade In and Out</value></data><data name="S_ResultMusicFade_D" xml:space="preserve"><value>Top slider controls fade-in, bottom slider controls fade-out, in milliseconds</value></data><data name="C_FadeIn" xml:space="preserve"><value>Fade In</value></data><data name="C_FadeOut" xml:space="preserve"><value>Fade Out</value></data><data name="Section_LotteryImage" xml:space="preserve"><value>Entry images</value></data><data name="S_LotteryImage" xml:space="preserve"><value>Show entry images</value></data><data name="S_LotteryImage_D" xml:space="preserve"><value>Show each entry’s image in draw results</value></data><data name="S_LotteryImagePosition" xml:space="preserve"><value>Image position</value></data><data name="S_LotteryImagePosition_D" xml:space="preserve"><value>Image position relative to the result text</value></data><data name="C_BatchAvatar" xml:space="preserve"><value>Set images in bulk</value></data><data name="C_BatchAvatarHint" xml:space="preserve"><value>Match images by entry name or ID in the selected folder, excluding subfolders</value></data><data name="C_BatchAvatarDirectoryHint" xml:space="preserve"><value>Only images directly in the selected folder are included</value></data><data name="C_BatchAvatarChooseDirectory" xml:space="preserve"><value>Choose Directory</value></data><data name="C_BatchAvatarRoster" xml:space="preserve"><value>List</value></data><data name="C_BatchAvatarTargetRoster" xml:space="preserve"><value>Target list</value></data><data name="C_BatchAvatarTargetPrize" xml:space="preserve"><value>Target list</value></data><data name="C_BatchAvatarPrize" xml:space="preserve"><value>List</value></data><data name="C_BatchAvatarChooseFile" xml:space="preserve"><value>Re-select external file</value></data><data name="C_BatchAvatarSet" xml:space="preserve"><value>Set</value></data><data name="C_BatchAvatarRecord" xml:space="preserve"><value>Entry</value></data><data name="C_BatchAvatarFile" xml:space="preserve"><value>Image file</value></data><data name="C_BatchAvatarMatchSummary" xml:space="preserve"><value>Entries matched automatically: {0}</value></data><data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data><data name="C_Confirm" xml:space="preserve"><value>OK</value></data><data name="M_BatchAvatarNoDirectory" xml:space="preserve"><value>Please choose a directory containing images first</value></data><data name="M_BatchAvatarFileNotFound" xml:space="preserve"><value>Image file not found: {0}</value></data><data name="M_BatchAvatarApplied" xml:space="preserve"><value>Images set for {0} entries</value></data><data name="C_BatchAvatarNoDirectorySelected" xml:space="preserve"><value>No directory selected</value></data><data name="C_SetAvatarViaRoster" xml:space="preserve"><value>Set list images</value></data><data name="C_SetAvatarViaRoster_D" xml:space="preserve"><value>Add images to individual entries using attached settings in Manage lists</value></data><data name="C_SetAvatarViaPrize" xml:space="preserve"><value>Set list images</value></data><data name="C_SetAvatarViaPrize_D" xml:space="preserve"><value>Add images to individual entries using attached settings in Manage lists</value></data>
+  <data name="S_StudentImageSize" xml:space="preserve"><value>Image size</value></data>
+  <data name="S_StudentImageSize_D" xml:space="preserve"><value>Side length of each image in the results, in pixels</value></data>
+  <data name="S_LotteryImageSize" xml:space="preserve"><value>Image size</value></data>
+  <data name="S_LotteryImageSize_D" xml:space="preserve"><value>Side length of each image in the results, in pixels</value></data>
+  <data name="S_RollCallHistoryGroup" xml:space="preserve"><value>Default record group</value></data>
+  <data name="S_RollCallHistoryGroup_D" xml:space="preserve"><value>The group selected when Draw opens; switching groups there does not change this default</value></data>
   <data name="S_LotteryHistoryGroup" xml:space="preserve"><value>Record group</value></data>
-  <data name="S_LotteryHistoryGroup_D" xml:space="preserve"><value>When a group is picked, the lottery page starts on that group and computes weights from its history alone; pick Default record group to count only ungrouped records</value></data>
+  <data name="S_LotteryHistoryGroup_D" xml:space="preserve"><value>The group selected when Draw opens; switching groups there does not change this default</value></data>
   <data name="S_QuickDrawHistoryGroup" xml:space="preserve"><value>Record group</value></data>
   <data name="S_QuickDrawHistoryGroup_D" xml:space="preserve"><value>When a group is picked, Quick Draw computes weights from that group's history alone and writes this draw's records into it as well; pick Default record group to count only ungrouped records</value></data>
   <data name="O_HistoryGroupDefault" xml:space="preserve"><value>Default record group</value></data>
   
   <data name="Page_RandomNumber" xml:space="preserve"><value>Random numbers</value></data>
-  <data name="Section_RandomNumber_Defaults" xml:space="preserve"><value>Default ranges</value></data>
-  <data name="S_RandomNumber_RollCallRange" xml:space="preserve"><value>Roll-call default range</value></data>
-  <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve"><value>Number range applied when the roll-call page opens</value></data>
-  <data name="S_RandomNumber_LotteryRange" xml:space="preserve"><value>Lottery default range</value></data>
-  <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve"><value>Number range applied when the lottery page opens</value></data>
+  <data name="Section_RandomNumber_Defaults" xml:space="preserve"><value>Random numbers</value></data>
+  <data name="S_RandomNumber_RollCallRange" xml:space="preserve"><value>Default range</value></data>
+  <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve"><value>Number range used by Draw and Quick Draw</value></data>
+  <data name="S_RandomNumber_LotteryRange" xml:space="preserve"><value>Default range</value></data>
+  <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve"><value>Default range for random number draws</value></data>
   <data name="C_RandomNumber_To" xml:space="preserve"><value>to</value></data>
   <data name="S_RandomNumber_ResetBehavior" xml:space="preserve"><value>What reset clears</value></data>
-  <data name="S_RandomNumber_ResetBehavior_D" xml:space="preserve"><value>Reset only affects drawn numbers and random-number statistics; roll-call and lottery roster history is always kept</value></data>
+  <data name="S_RandomNumber_ResetBehavior_D" xml:space="preserve"><value>Reset only affects drawn numbers and random-number statistics; list history is always kept</value></data>
   <data name="O_RandomNumber_ResetTemporaryOnly" xml:space="preserve"><value>Drawn numbers only</value></data>
   <data name="O_RandomNumber_ResetTemporaryAndStatistics" xml:space="preserve"><value>Drawn numbers and random-number statistics</value></data>
   <data name="Page_Orchestration" xml:space="preserve">
-    <value>Orchestration Draw</value>
+    <value>Manage Orchestrations</value>
   </data>
   <data name="S_Orchestration_List_D" xml:space="preserve">
-    <value>Each orchestration list binds one draw channel and one source list, matched automatically</value>
+    <value>Each orchestration applies to one source list</value>
   </data>
   <data name="C_Orchestration_New" xml:space="preserve">
     <value>New</value>
@@ -119,7 +128,7 @@
     <value>Delete</value>
   </data>
   <data name="S_Orchestration_Target" xml:space="preserve">
-    <value>Draw channel</value>
+    <value>List fields</value>
   </data>
   <data name="S_Orchestration_Source" xml:space="preserve">
     <value>Source list</value>
@@ -140,13 +149,13 @@
     <value>Rounds</value>
   </data>
   <data name="S_Orchestration_Round_D" xml:space="preserve">
-    <value>One round means everyone appears once; a reset also counts, up to 10 rounds</value>
+    <value>Each eligible entry is drawn once per round; drawing all entries or resetting advances to the next round, with up to 10 rounds</value>
   </data>
   <data name="C_Orchestration_Empty" xml:space="preserve">
     <value>No orchestration list yet</value>
   </data>
   <data name="C_Orchestration_Empty_D" xml:space="preserve">
-    <value>Create one first: pick a draw channel and a source list, members come in automatically</value>
+    <value>Choose a source list when creating an orchestration to import its entries</value>
   </data>
   <data name="C_Orchestration_Enable" xml:space="preserve">
     <value>Enable</value>
@@ -155,10 +164,10 @@
     <value>Disable</value>
   </data>
   <data name="O_Orchestration_TargetRollCall" xml:space="preserve">
-    <value>Roll call</value>
+    <value>Groups and gender</value>
   </data>
   <data name="O_Orchestration_TargetLottery" xml:space="preserve">
-    <value>Lottery</value>
+    <value>Quantity and weight</value>
   </data>
   <data name="C_Orchestration_Active" xml:space="preserve">
     <value>Active</value>
@@ -182,19 +191,19 @@
     <value>Edit orchestration list</value>
   </data>
   <data name="S_Orchestration_Name_D" xml:space="preserve">
-    <value>Blank names are generated as source list | draw channel</value>
+    <value>Leave blank to use the source list name</value>
   </data>
   <data name="S_Orchestration_Source_D" xml:space="preserve">
-    <value>Switching the source list never deletes members, it flags the missing ones</value>
+    <value>Changing the source list keeps all entries and marks any missing from the new list</value>
   </data>
   <data name="S_Orchestration_Sync_D" xml:space="preserve">
-    <value>Adds members the list does not carry yet, leaving the arrangement alone</value>
+    <value>Add missing entries from the source list without changing the existing order</value>
   </data>
   <data name="S_Orchestration_Progress" xml:space="preserve">
     <value>The draw has reached round {0}</value>
   </data>
   <data name="M_Orchestration_NoSource" xml:space="preserve">
-    <value>This draw channel has no list yet, create one in list management first</value>
+    <value>Create a list in list management first</value>
   </data>
   <data name="M_Orchestration_DeleteTitle" xml:space="preserve">
     <value>Delete orchestration list</value>
@@ -221,16 +230,16 @@
     <value>Weight multiplier before the order is fixed, applied when you leave the box</value>
   </data>
   <data name="S_Orchestration_ChannelRollCall" xml:space="preserve">
-    <value>Roll-call draw channel</value>
+    <value>Source list draw method</value>
   </data>
   <data name="S_Orchestration_ChannelLottery" xml:space="preserve">
-    <value>Lottery draw channel</value>
+    <value>Source list draw method</value>
   </data>
   <data name="S_Orchestration_ChannelOn" xml:space="preserve">
-    <value>already orchestrated, so this list applies in its arranged order</value>
+    <value>Orchestrated draw selected</value>
   </data>
   <data name="S_Orchestration_ChannelOff" xml:space="preserve">
-    <value>not orchestrated right now, so this list has no effect</value>
+    <value>Select orchestrated draw to use this arrangement</value>
   </data>
   <data name="S_Orchestration_ProfileInactive" xml:space="preserve">
     <value>This list is not active yet, so draws will not use it</value>
@@ -239,7 +248,7 @@
     <value>Use orchestrated draw</value>
   </data>
   <data name="M_Orchestration_ChannelSwitched" xml:space="preserve">
-    <value>Switched the draw mode to orchestrated</value>
+    <value>Orchestrated draw enabled for the source list</value>
   </data>
   <data name="M_Orchestration_ActiveChanged" xml:space="preserve">
     <value>{0} orchestration list "{1}"</value>
@@ -257,7 +266,7 @@
     <value>Excluded</value>
   </data>
   <data name="S_Orchestration_Exclude_D" xml:space="preserve">
-    <value>Members here sit out the whole arrangement</value>
+    <value>Exclude these entries from every round of this orchestration</value>
   </data>
   <data name="S_Orchestration_Weight" xml:space="preserve">
     <value>Weight</value>
@@ -266,19 +275,19 @@
     <value>Deferred</value>
   </data>
   <data name="S_Orchestration_Defer_D" xml:space="preserve">
-    <value>Skipped this round, back to normal next round</value>
+    <value>Skip these entries in this round only</value>
   </data>
   <data name="S_Orchestration_Order" xml:space="preserve">
     <value>Ordered</value>
   </data>
   <data name="S_Orchestration_Order_D" xml:space="preserve">
-    <value>This round&apos;s queue: drawn members leave and the rest move up</value>
+    <value>Draw entries in order, removing each from this round’s queue as it is drawn</value>
   </data>
   <data name="S_Orchestration_Guarantee" xml:space="preserve">
     <value>Guaranteed</value>
   </data>
   <data name="S_Orchestration_Guarantee_D" xml:space="preserve">
-    <value>Must appear this round, placed first</value>
+    <value>Draw guaranteed entries first this round</value>
   </data>
   <data name="C_Orchestration_RuleOpen" xml:space="preserve">
     <value>Settings</value>
@@ -287,25 +296,25 @@
     <value>Off</value>
   </data>
   <data name="C_Orchestration_ProfileSummary" xml:space="preserve">
-    <value>{0} | {1} | {2} members</value>
+    <value>{0} | {1} | Entries: {2}</value>
   </data>
   <data name="C_Orchestration_ExcludeSummary" xml:space="preserve">
-    <value>{0} excluded | {1} still take part</value>
+    <value>Excluded: {0} | Not excluded: {1}</value>
   </data>
   <data name="C_Orchestration_WeightSummary" xml:space="preserve">
-    <value>{0} with a manual weight</value>
+    <value>Entries with custom weights: {0}</value>
   </data>
   <data name="C_Orchestration_DeferSummary" xml:space="preserve">
-    <value>{0} deferred this round</value>
+    <value>Skipped this round: {0}</value>
   </data>
   <data name="C_Orchestration_OrderSummary" xml:space="preserve">
-    <value>{0} in this round's queue</value>
+    <value>Queued this round: {0}</value>
   </data>
   <data name="C_Orchestration_OrderSummaryEmpty" xml:space="preserve">
     <value>No order yet this round, drawn by weight</value>
   </data>
   <data name="C_Orchestration_GuaranteeSummary" xml:space="preserve">
-    <value>{0} guaranteed this round</value>
+    <value>Guaranteed this round: {0}</value>
   </data>
   <data name="S_Orchestration_SectionEnabled" xml:space="preserve">
     <value>Turn lists on</value>
@@ -323,7 +332,7 @@
     <value>Off: fair weight only</value>
   </data>
   <data name="S_Orchestration_Rules_Defer_D" xml:space="preserve">
-    <value>Off: nobody is pushed to the tail</value>
+    <value>Turn off to ignore the skip list for each round</value>
   </data>
   <data name="S_Orchestration_Rules_Order_D" xml:space="preserve">
     <value>Off: weighted draw instead</value>
@@ -338,10 +347,10 @@
     <value>This list is switched off on the overview page, so nothing here affects the draw yet</value>
   </data>
   <data name="S_Rule_Count" xml:space="preserve">
-    <value>({0} members, {1} on this list)</value>
+    <value>(Total: {0}, selected: {1})</value>
   </data>
   <data name="C_Rule_Search" xml:space="preserve">
-    <value>Search number or name</value>
+    <value>Search by ID or name</value>
   </data>
   <data name="C_Rule_Shuffle" xml:space="preserve">
     <value>Shuffle</value>
@@ -362,7 +371,7 @@
     <value>Default</value>
   </data>
   <data name="C_Rule_NoMembers" xml:space="preserve">
-    <value>No members to show</value>
+    <value>No entries to show</value>
   </data>
   <data name="C_Rule_NoProfile" xml:space="preserve">
     <value>No arrangement selected</value>
@@ -374,25 +383,25 @@
     <value>Pick an arrangement on the orchestrated draw overview first</value>
   </data>
   <data name="C_Rule_NoMembers_D" xml:space="preserve">
-    <value>Sync the source roster on the overview page to bring members in</value>
+    <value>Sync the source list in Manage Orchestrations to import its entries</value>
   </data>
   <data name="C_Rule_NoMatch_D" xml:space="preserve">
-    <value>No member matches, try another keyword</value>
+    <value>No matching entries; try a different search term</value>
   </data>
   <data name="C_Rule_ExcludeHint_D" xml:space="preserve">
-    <value>Checked members sit out the whole arrangement</value>
+    <value>Checked entries are excluded from every round of this orchestration</value>
   </data>
   <data name="C_Rule_WeightHint_D" xml:space="preserve">
     <value>Weight multiplier for this round, blank means fair weight</value>
   </data>
   <data name="C_Rule_DeferHint_D" xml:space="preserve">
-    <value>Checked members go to the tail this round and return next round</value>
+    <value>Checked entries are skipped for this round only</value>
   </data>
   <data name="C_Rule_OrderHint_D" xml:space="preserve">
-    <value>Check to join the tail, use the arrows to reorder, drawn members leave</value>
+    <value>Check an entry to add it to the end of the queue and use the arrows to reorder it; drawn entries leave the queue</value>
   </data>
   <data name="C_Rule_GuaranteeHint_D" xml:space="preserve">
-    <value>Checked members go first this round</value>
+    <value>Checked entries are drawn first this round</value>
   </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
     <value>Sit out</value>
@@ -425,10 +434,10 @@
     <value>Cleared &quot;{0}&quot;</value>
   </data>
   <data name="M_Rule_ConflictTitle" xml:space="preserve">
-    <value>Other lists will be cancelled</value>
+    <value>Conflicting settings will be removed</value>
   </data>
   <data name="M_Rule_ConflictContent" xml:space="preserve">
-    <value>Adding to {0} cancels this member&apos;s entries in {1}</value>
+    <value>Adding this entry to {0} removes it from {1}</value>
   </data>
   <data name="M_Rule_ConflictRound" xml:space="preserve">
     <value>round {0} | {1}</value>
@@ -446,10 +455,10 @@
     <value>Replace queue</value>
   </data>
   <data name="M_Rule_ShuffleConflict" xml:space="preserve">
-    <value>Shuffling rebuilds the queue, so guaranteed members are removed from it</value>
+    <value>Shuffling rebuilds this round’s queue. Entries added to it will be removed from this round’s guaranteed list</value>
   </data>
   <data name="M_Rule_CopyConflict" xml:space="preserve">
-    <value>Copying overwrites the other rounds and removes their guaranteed members from the queue</value>
+    <value>Copying replaces the queues in other rounds. Entries added to each queue will be removed from that round’s guaranteed list</value>
   </data>
   <data name="C_Rule_ConflictJoin" xml:space="preserve">
     <value>, </value>
@@ -470,19 +479,34 @@
     <data name="C_LotteryShowRandomFormatMember"><value>Member</value></data>
     <data name="C_LotteryShowRandomFormatMemberId"><value>Member ID</value></data>
     <data name="C_LotteryShowRandomFormatMemberName"><value>Member name</value></data>
-    <data name="C_LotteryShowRandomFormatPrize"><value>Prize</value></data>
-    <data name="C_LotteryShowRandomFormatPrizeId"><value>Prize ID</value></data>
-    <data name="C_LotteryShowRandomFormatPrizeName"><value>Prize name</value></data>
+    <data name="C_LotteryShowRandomFormatPrize"><value>Entry</value></data>
+    <data name="C_LotteryShowRandomFormatPrizeId"><value>Entry ID</value></data>
+    <data name="C_LotteryShowRandomFormatPrizeName"><value>Entry name</value></data>
     <data name="C_LotteryShowRandomFormatTokens"><value>Insert format variable</value></data>
     <data name="O_AlgorithmFair"><value>Fair draw</value></data>
-    <data name="O_AlgorithmInventory"><value>By remaining quantity</value></data>
+    <data name="O_AlgorithmInventory"><value>Draw from stock</value></data>
     <data name="O_AlgorithmRandom"><value>Random draw</value></data>
     <data name="O_AlgorithmWeighted"><value>Weighted draw</value></data>
-    <data name="O_PrizeIdPrizeBreakGroupHyphenMember"><value>Number Prize/Group-Name</value></data>
-    <data name="S_LotteryAlgorithm"><value>Lottery algorithm</value></data>
-    <data name="S_LotteryAlgorithm_D"><value>Pick how the prize pool is sampled; choosing the orchestrated draw takes prizes in the orchestrated list order</value></data>
+    <data name="O_PrizeIdPrizeBreakGroupHyphenMember"><value>Number Entry/Group-Member name</value></data>
+    <data name="S_LotteryAlgorithm"><value>Draw algorithm</value></data>
+    <data name="S_LotteryAlgorithm_D"><value>Draw based on stock or weight, or choose orchestrated draw to follow a preset order</value></data>
     <data name="S_LotteryShowRandomFormat"><value>Custom display format</value></data>
-    <data name="S_LotteryShowRandomFormat_D"><value>Set a custom display format for the lottery process</value></data>
-    <data name="S_QuickDrawAlgorithm"><value>Quick draw algorithm</value></data>
-    <data name="S_RollCallAlgorithm"><value>Roll-call algorithm</value></data>
+    <data name="S_LotteryShowRandomFormat_D"><value>Customize how candidates appear during the draw</value></data>
+    <data name="S_QuickDrawAlgorithm"><value>Quick Draw algorithm</value></data>
+    <data name="S_RollCallAlgorithm"><value>Draw algorithm</value></data>
+  <data name="S_ResultPresentation" xml:space="preserve"><value>Result presentation</value></data>
+  <data name="S_ResultContent" xml:space="preserve"><value>Display content</value></data>
+  <data name="S_ResultContent_D" xml:space="preserve"><value>Select at least one item, including just an image if you like; random members apply to group draws only</value></data>
+  <data name="S_FollowDrawSettings" xml:space="preserve"><value>Follow draw settings</value></data>
+  <data name="S_FollowDrawSettings_D" xml:space="preserve"><value>Use the result content from Draw settings, or turn this off to choose content for Quick Draw</value></data>
+  <data name="S_MemberLayout" xml:space="preserve"><value>Member layout</value></data>
+  <data name="S_MemberLayout_D" xml:space="preserve"><value>Choose how to separate the group and its random member</value></data>
+  <data name="C_MissingImages" xml:space="preserve"><value>{1} eligible entries in “{0}” have no image</value></data>
+  <data name="C_ImageCheckFailed" xml:space="preserve"><value>Could not check the list images</value></data>
+  <data name="O_ResultContent_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="O_ResultContent_Number" xml:space="preserve"><value>Number</value></data>
+  <data name="O_ResultContent_Image" xml:space="preserve"><value>Image</value></data>
+  <data name="O_ResultContent_Group" xml:space="preserve"><value>Group</value></data>
+  <data name="O_ResultContent_Member" xml:space="preserve"><value>Random member</value></data>
+  <data name="O_ResultContent_Tags" xml:space="preserve"><value>Tags</value></data>
 </root>

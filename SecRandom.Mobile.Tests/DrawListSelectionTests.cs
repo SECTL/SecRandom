@@ -1,0 +1,933 @@
+using System.Reflection;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using SecRandom.Controls;
+using SecRandom.Controls.Guide;
+using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Attributes;
+using SecRandom.Core.Enums;
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Icons;
+using SecRandom.Core.Models.Orchestration;
+using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Core.Services;
+using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.ControlNode;
+using SecRandom.Core.Services.FeatureConfiguration;
+using SecRandom.Core.Services.Orchestration;
+using SecRandom.Core.Services.Profiles;
+using SecRandom.Platforms.Abstractions;
+using SecRandom.Services;
+using SecRandom.Services.Config;
+using SecRandom.Services.Desktop;
+using SecRandom.Services.Draw;
+using SecRandom.Services.Guide;
+using SecRandom.Services.Linkage;
+using SecRandom.Services.Music;
+using SecRandom.Services.Security;
+using SecRandom.Services.Verification;
+using SecRandom.Shared;
+using SecRandom.Shared.Models.Profile;
+using SecRandom.ViewModels;
+using SecRandom.ViewModels.MainPages;
+using SecRandom.Views;
+using SecRandom.Views.MainPages;
+using SecRandom.Views.Mobile;
+using SecRandom.Views.SettingsPages.ListManagement;
+using SecRandom.Views.SettingsPages.Picking;
+
+namespace SecRandom.Mobile.Tests;
+
+public sealed class DrawListSelectionTests
+{
+    [AvaloniaFact]
+    public async Task MultiSelectionShowsFiltersFromFirstListAndOnlyFiltersItsColumn()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.FirstListFilter-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.DefaultDrawSettings.Animation = AnimationMode.NoAnimation;
+            config.EffectiveMoreSettings.RollCallHistoryGroupSelector = true;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var first = new DrawListKey("Z", false);
+            var other = new DrawListKey("A", false);
+            var stock = new DrawListKey("Z", true);
+            foreach (var key in new[] { first, other })
+                Assert.True(rules.Create(key, rules.GetDefaults(false) with { AlgorithmId = "builtin.random", Repeat = DrawMode.NoRepeat }));
+            Assert.True(catalog.ReplaceStudents(first.Name, [
+                new Student { Name = "Alice", Group = "Blue", Gender = "F" },
+                new Student { Name = "Brian", Group = "Blue", Gender = "M" },
+                new Student { Name = "Carol", Group = "Red", Gender = "F" }
+            ]));
+            Assert.True(catalog.ReplaceStudents(other.Name, [
+                new Student { Name = "Other 1", Group = "Green", Gender = "X" },
+                new Student { Name = "Other 2", Group = "Green", Gender = "X" }
+            ]));
+            Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+            Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Book", Count = 3 }]));
+            var history = host.Services.GetRequiredService<IHistoryGroupCatalog>();
+            Assert.True(history.TryCreate(HistoryGroupKind.RollCall, first.Name, "lesson", out _));
+            Assert.True(history.TryCreate(HistoryGroupKind.Lottery, stock.Name, "reward", out _));
+            config.DefaultDrawList = other;
+            var page = new RollCallPage();
+            var vm = page.ViewModel;
+            window = new Window { Content = page, Width = 1000, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var panel = page.GetVisualDescendants().OfType<DrawControlPanel>().Single(p => p.IsEffectivelyVisible);
+            ComboBox Selector(string name) => panel.Children.OfType<ComboBox>().Single(c => c.Name == name);
+            var group = Selector("TutRollCallGroup");
+            var gender = Selector("TutRollCallGender");
+            var recordGroup = Selector("TutRollCallHistoryGroup");
+            vm.SelectedChoice = vm.Choices.Single(c => c.Key is null);
+            Assert.False(group.IsEffectivelyVisible);
+            vm.SelectLists([first, other]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(group.IsEffectivelyVisible);
+            Assert.True(gender.IsEffectivelyVisible);
+            Assert.True(recordGroup.IsEffectivelyVisible);
+            Assert.Contains("lesson", vm.HistoryGroupOptions);
+            Assert.DoesNotContain("reward", vm.HistoryGroupOptions);
+            Assert.Contains("Blue", vm.GroupOptions);
+            Assert.DoesNotContain("Green", vm.GroupOptions);
+            Assert.DoesNotContain("X", vm.GenderOptions);
+            group.SelectedItem = "Red";
+            gender.SelectedItem = "M";
+            Assert.Equal(0, vm.RemainingCount);
+            Assert.False(vm.CanStartDraw);
+            vm.SelectLists([first]);
+            group.SelectedItem = "Blue";
+            gender.SelectedItem = "F";
+            recordGroup.SelectedItem = "lesson";
+            vm.SelectLists([first, other]);
+            Assert.Equal("Blue", group.SelectedItem);
+            Assert.Equal("F", gender.SelectedItem);
+            Assert.Equal("lesson", recordGroup.SelectedItem);
+            vm.SelectLists([first, other, stock]);
+            vm.RefreshAfterProfileChange();
+            Assert.Equal("Blue", group.SelectedItem);
+            Assert.Equal("F", gender.SelectedItem);
+            Assert.Equal("lesson", recordGroup.SelectedItem);
+            Assert.Equal(1, vm.MaximumDrawCount);
+            await vm.ToggleDrawFromShortcutAsync();
+            var cells = Assert.Single(vm.ResultItems).Cells!;
+            Assert.Equal("Alice", cells[0].Item.Name);
+            Assert.StartsWith("Other", cells[1].Item.Name);
+            Assert.Equal("Book", cells[2].Item.Name);
+            Assert.Equal(0, vm.RemainingCount);
+            Assert.False(vm.CanStartDraw);
+            Assert.Equal(other, config.DefaultDrawList);
+            Assert.Equal(1, Assert.Single(history.GetGroupSummaries(HistoryGroupKind.RollCall, first.Name)).Count);
+            Assert.Empty(history.GetGroupSummaries(HistoryGroupKind.RollCall, other.Name));
+
+            vm.SelectLists([other, first]);
+            Assert.Equal(vm.GroupOptions[0], group.SelectedItem);
+            Assert.Equal(vm.GenderOptions[0], gender.SelectedItem);
+            Assert.Contains("Green", vm.GroupOptions);
+            Assert.DoesNotContain("Blue", vm.GroupOptions);
+            Assert.DoesNotContain("lesson", vm.HistoryGroupOptions);
+            group.SelectedItem = "Green";
+            vm.SelectLists([stock, first]);
+            Assert.False(group.IsEffectivelyVisible);
+            Assert.False(gender.IsEffectivelyVisible);
+            Assert.Contains("reward", vm.HistoryGroupOptions);
+            Assert.Equal(2, vm.RemainingCount);
+            vm.SelectLists([first, stock]);
+            group.SelectedItem = "Red";
+            Assert.Equal(1, vm.RemainingCount);
+            config.EffectiveMoreSettings.RollCallRangeSelector = false;
+            Assert.False(group.IsEffectivelyVisible);
+            Assert.Equal(2, vm.RemainingCount);
+            vm.SelectLists([first]);
+            Assert.Equal(vm.GroupOptions[0], group.SelectedItem);
+            Assert.Equal(2, vm.RemainingCount);
+
+            config.EffectiveMoreSettings.RollCallRangeSelector = true;
+            config.DefaultDrawSettings.ResultContent = SecRandom.Core.Models.Notification.ResultContent.Name;
+            vm.SelectLists([first, other]);
+            group.SelectedItem = vm.GroupOptions[1];
+            gender.SelectedItem = "M";
+            await vm.ToggleDrawFromShortcutAsync();
+            cells = Assert.Single(vm.ResultItems).Cells!;
+            Assert.Equal("Blue", cells[0].Item.DisplayText);
+            Assert.Equal("Brian", cells[0].Item.Name);
+            Assert.StartsWith("Other", cells[1].Item.DisplayText);
+            Assert.Equal(new[] { "Blue", cells[1].Item.Name }, vm.LastResultDisplayTitles);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void PhoneMoreMenuFiltersOnlyTheFirstSelectedList()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.PhoneListFilters-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.EffectiveMoreSettings.RollCallHistoryGroupSelector = true;
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var first = new DrawListKey("Class", false);
+            var second = new DrawListKey("Rewards", true);
+            Assert.True(rules.Create(first, rules.GetDefaults(false)));
+            Assert.True(rules.Create(second, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+            Assert.True(catalog.ReplaceStudents(first.Name, [
+                new Student { Name = "Alice", Group = "Blue", Gender = "F" },
+                new Student { Name = "Brian", Group = "Red", Gender = "M" }
+            ]));
+            Assert.True(catalog.ReplacePrizes(second.Name, [new Prize { Name = "Book", Count = 3 }]));
+            var vm = host.Services.GetRequiredService<RollCallPageViewModel>();
+            vm.SelectLists([first, second]);
+            var page = new MobileDrawPage(vm);
+            window = new Window { Content = page, Width = 390, Height = 844 };
+            window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/Field.axaml")));
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var more = page.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Langs.Mobile.Resources.C_More));
+            var flyout = Assert.IsType<Flyout>(more.Flyout);
+            flyout.ShowAt(more);
+            Dispatcher.UIThread.RunJobs();
+            var selectors = Assert.IsType<ScrollViewer>(flyout.Content).GetVisualDescendants().OfType<ComboBox>()
+                .Where(c => c.IsEffectivelyVisible).ToArray();
+            Assert.Equal(3, selectors.Length);
+            Assert.Equal(2, vm.RemainingCount);
+            selectors.Single(c => c.ItemsSource == vm.GroupOptions).SelectedItem = "Blue";
+            Assert.Equal(1, vm.RemainingCount);
+            selectors.Single(c => c.ItemsSource == vm.GenderOptions).SelectedItem = "M";
+            Assert.Equal(0, vm.RemainingCount);
+            Assert.Contains(selectors, c => c.ItemsSource == vm.HistoryGroupOptions);
+            flyout.Hide();
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MainSelectorImmediatelyChangesDisplayedAndDrawnListWithoutChangingDefaults()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.DrawSelector-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.DefaultDrawSettings.Animation = AnimationMode.NoAnimation;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var first = new DrawListKey("A", false);
+            var second = new DrawListKey("B", false);
+            var stock = new DrawListKey("B", true);
+            var namedLikeNumbers = new DrawListKey(RollCallPageViewModel.NoListOption, false);
+            foreach (var key in new[] { first, second, namedLikeNumbers })
+                Assert.True(rules.Create(key, rules.GetDefaults(false) with { AlgorithmId = "builtin.random", Repeat = DrawMode.NoRepeat }));
+            Assert.True(catalog.ReplaceStudents(namedLikeNumbers.Name, [new Student { Name = "Real entry" }]));
+            Assert.True(catalog.ReplaceStudents("A", [new Student { Name = "Alpha" }]));
+            Assert.True(catalog.ReplaceStudents("B", [new Student { Name = "Beta" }, new Student { Name = "Bravo" }]));
+            Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+            Assert.True(catalog.ReplacePrizes("B", [new Prize { Name = "Book", Count = 3 }]));
+            config.DefaultDrawList = first;
+
+            var page = new RollCallPage();
+            var vm = page.ViewModel;
+            window = new Window { Content = page, Width = 1000, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var selector = page.GetVisualDescendants().OfType<ComboBox>()
+                .Single(c => c.Name == "TutRollCallListSelector" && c.IsEffectivelyVisible);
+            var options = vm.Choices;
+            void Select(DrawListKey? key)
+            {
+                var choice = options.Single(c => c.Key == key);
+                selector.SelectedItem = choice;
+                Assert.Same(options, vm.Choices);
+                Assert.Equal(choice, vm.SelectedChoice);
+                vm.RefreshAfterProfileChange();
+                Assert.Equal(choice, selector.SelectedItem);
+                Assert.Equal(first, config.DefaultDrawList);
+            }
+
+            Assert.Equal(first, vm.SelectedChoice?.Key);
+            Select(second);
+            Assert.Equal(2, vm.RemainingCount);
+            Assert.All(vm.RemainingItems, item => Assert.StartsWith("B", item.Name));
+            await vm.ToggleDrawFromShortcutAsync();
+            Assert.StartsWith("B", Assert.Single(vm.LastResultStudents).Name);
+            Assert.Equal(1, vm.RemainingCount);
+            Select(stock);
+            Assert.Empty(vm.ResultItems);
+            Assert.Equal(3, vm.RemainingCount);
+            Assert.Equal("Book", Assert.Single(vm.RemainingItems).Name);
+            await vm.ToggleDrawFromShortcutAsync();
+            Assert.Equal(2, vm.RemainingCount);
+            Assert.Equal(3, vm.TotalCount);
+            SelectAdditionalList(window, selector, vm, stock, first);
+            Assert.Null(selector.SelectedItem);
+            Assert.NotEmpty(selector.PlaceholderText!);
+            using (vm.BeginProofPlayback(second.Name, 12, 1))
+            {
+                Assert.Equal(second, Assert.IsType<DrawChoice>(selector.SelectedItem).Key);
+                Assert.Equal(12, vm.RemainingCount);
+            }
+            Assert.Null(selector.SelectedItem);
+            Assert.Equal(new[] { first, stock }, vm.SelectedLists);
+            Assert.Equal(1, vm.RemainingCount);
+            Select(second);
+            Assert.Equal(1, vm.RemainingCount);
+            Select(null);
+            Assert.True(vm.IsNumberMode);
+            Select(namedLikeNumbers);
+            Assert.False(vm.IsNumberMode);
+            Assert.Equal("Real entry", Assert.Single(vm.RemainingItems).Name);
+            Select(null);
+            Assert.True(vm.IsNumberMode);
+            Select(first);
+            Assert.Equal("Alpha", Assert.Single(vm.RemainingItems).Name);
+            config.DefaultDrawList = stock;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(stock, vm.SelectedChoice?.Key);
+            Assert.Equal(2, vm.RemainingCount);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MultiListGuideAdvancesOnlyAfterApplyingTheSelection()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.MultiListGuide-");
+        var previous = IAppHost.Host;
+        var desktop = App.IsDesktop;
+        var items = PagesRegistryService.MainItems.ToArray();
+        Window? window = null;
+        GuideService? guide = null;
+        IHost? host = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            host = CreateHostBuilder().ConfigureServices(services => services
+                .AddSingleton<IGuideService, GuideService>().AddSingleton<MainViewModel>()
+                .AddKeyedSingleton<UserControl>("main.rollCall", (_, _) => new RollCallPage())).Build();
+            IAppHost.Host = host;
+            App.IsDesktop = true;
+            PagesRegistryService.MainItems.Clear();
+            PagesRegistryService.MainItems.Add(new PageInfo("main.rollCall", FluentIcons.PeopleFilled,
+                location: PageLocation.Bottom) { Name = "Draw" });
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var members = new DrawListKey("A", false);
+            var prizes = new DrawListKey("B", true);
+            Assert.True(rules.Create(members, rules.GetDefaults(false)));
+            Assert.True(rules.Create(prizes, rules.GetDefaults(true)));
+            host.Services.GetRequiredService<MainConfigHandler>().Data.DefaultDrawList = prizes;
+            var main = new MainView();
+            window = new Window { Content = main, Width = 1100, Height = 760 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            guide = Assert.IsType<GuideService>(host.Services.GetRequiredService<IGuideService>());
+            guide.PlayGuide("multiList/basics");
+            for (var attempt = 0; attempt < 30 && guide.CurrentLine is null; attempt++)
+            {
+                await Task.Delay(50);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.Equal("tut.rollcall.lists", guide.CurrentLine?.WaitEvent);
+            var page = Assert.IsType<RollCallPage>(main.ActivePage);
+            var barrier = Assert.Single(main.GetVisualDescendants().OfType<GuideBarrier>());
+            Assert.True(barrier.IsBarrierActive);
+            Control Visible(string name) => page.GetVisualDescendants().OfType<Control>()
+                .Single(c => c.Name == name && c.IsEffectivelyVisible);
+            Assert.True(barrier.IsAllowedTarget(Visible("TutMultiListButton")));
+            Assert.False(barrier.IsAllowedTarget(Visible("TutRollCallStart")));
+            var selector = Assert.IsType<ComboBox>(Visible("TutRollCallListSelector"));
+            SelectAdditionalList(window, selector, page.ViewModel, prizes, members, guide);
+            Assert.Equal("#TutRollCallCount", guide.CurrentLine?.Anchor);
+            Assert.False(barrier.IsAllowedTarget(Visible("TutRollCallStart")));
+        }
+        finally
+        {
+            guide?.StopGuide();
+            window?.Close();
+            host?.Dispose();
+            PagesRegistryService.MainItems.Clear();
+            foreach (var item in items) PagesRegistryService.MainItems.Add(item);
+            App.IsDesktop = desktop;
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    private static void SelectAdditionalList(Window window, ComboBox selector, RollCallPageViewModel vm,
+        DrawListKey current, DrawListKey additional, GuideService? guide = null)
+    {
+        var additionalLabel = vm.Choices.Single(c => c.Key == additional).Label;
+        var multi = window.GetVisualDescendants().OfType<MultiListButton>().Single(b => b.IsEffectivelyVisible);
+        Assert.NotEmpty(Assert.IsType<TextBlock>(multi.Content).Text!);
+        Assert.Equal(typeof(Button), multi.StyleKey);
+        Assert.Equal(selector.Bounds.Height, multi.Bounds.Height);
+        var flyout = Assert.IsType<Flyout>(multi.Flyout);
+
+        CheckBox OpenAndFindAdditionalList()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            var center = multi.TranslatePoint(new Point(multi.Bounds.Width / 2, multi.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(center, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            return Assert.IsType<StackPanel>(flyout.Content).GetVisualDescendants().OfType<CheckBox>()
+                .Single(c => c.Content is TextBlock label && label.Text == additionalLabel);
+        }
+        OpenAndFindAdditionalList().IsChecked = true;
+        flyout.Hide();
+        Assert.Equal(current, Assert.Single(vm.SelectedLists));
+        if (guide is not null) Assert.Equal("tut.rollcall.lists", guide.CurrentLine?.WaitEvent);
+        var check = OpenAndFindAdditionalList();
+        Assert.False(check.IsChecked);
+        check.IsChecked = true;
+        var apply = Assert.IsType<StackPanel>(flyout.Content).GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Classes.Contains("accent"));
+        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(flyout.IsOpen);
+        Assert.Equal(new[] { additional, current }, vm.SelectedLists);
+    }
+
+    [AvaloniaFact]
+    public async Task DraggingUncheckedListsAndEditingTheCatalogShareOrderWithoutChangingDefaultsOrRows()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RosterOrder-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.DefaultDrawSettings.Animation = AnimationMode.NoAnimation;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var members = new DrawListKey("A", false);
+            var extra = new DrawListKey("B", false);
+            var stock = new DrawListKey("A", true);
+            Assert.True(catalog.ReplaceStudents(members.Name, [new Student { Name = "Alice", Group = "Blue" }]));
+            Assert.True(catalog.ReplaceStudents(extra.Name, [new Student { Name = "Bob" }]));
+            Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Book", Count = 4 }]));
+            config.DefaultDrawList = members;
+            var vm = host.Services.GetRequiredService<RollCallPageViewModel>();
+            var manager = new RollCallListSettingsPage();
+            var current = manager.SelectedStudentList;
+            var versions = catalog.GetStudentListVersions(members.Name).Count;
+            var drawer = Assert.IsType<Grid>(manager.Resources["ChangeCurrentListDrawer"]);
+            drawer.DataContext = manager;
+            var multi = new MultiListButton { DataContext = vm, Height = 44, VerticalAlignment = VerticalAlignment.Top };
+            Grid.SetColumn(drawer, 1);
+            Grid.SetColumn(multi, 2);
+            window = new Window { Width = 1440, Height = 720, Content = new Grid
+                { ColumnDefinitions = new ColumnDefinitions("*,360,110"), Children = { manager, drawer, multi } } };
+            window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/TouchDragThumb.axaml")));
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var flyout = Assert.IsType<Flyout>(multi.Flyout);
+            StackPanel Open()
+            {
+                flyout.ShowAt(multi);
+                Dispatcher.UIThread.RunJobs();
+                return Assert.IsType<StackPanel>(flyout.Content);
+            }
+            var draft = Open();
+            Drag(draft, 2, 0);
+            Assert.Equal(new bool?[] { false, true, false },
+                draft.GetVisualDescendants().OfType<CheckBox>().Select(check => check.IsChecked));
+            flyout.Hide();
+            Assert.Equal(new[] { members, extra, stock }, config.DrawListOrder);
+            draft = Open();
+            Drag(draft, 2, 0);
+            var checks = draft.GetVisualDescendants().OfType<CheckBox>().ToArray();
+            checks[0].IsChecked = true;
+            Assert.Equal(members, Assert.Single(vm.SelectedLists));
+            draft.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("accent"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { stock, members, extra }, config.DrawListOrder);
+            Assert.Equal(config.DrawListOrder, manager.Choices.Select(item => item.Key));
+            Assert.Equal(new[] { stock, members }, vm.SelectedLists);
+            Assert.False(vm.IsGroupSelectorVisible);
+            Assert.Same(current, manager.SelectedStudentList);
+            var box = drawer.GetVisualDescendants().OfType<ListBox>().Single();
+            Assert.Equal(manager.CurrentChoice, box.SelectedItem);
+            Drag(drawer, 0, 2);
+            Assert.Equal(new[] { members, extra, stock }, config.DrawListOrder);
+            Assert.Equal(config.DrawListOrder, vm.Choices.Select(item => item.Key).OfType<DrawListKey>());
+            Assert.Equal(new[] { members, stock }, vm.SelectedLists);
+            Assert.True(vm.IsGroupSelectorVisible);
+            Assert.Contains("Blue", vm.GroupOptions);
+            Assert.Equal(members, config.DefaultDrawList);
+            Assert.Equal(manager.CurrentChoice, box.SelectedItem);
+            Assert.Same(current, manager.SelectedStudentList);
+            Assert.Equal(versions, catalog.GetStudentListVersions(members.Name).Count);
+            await vm.ToggleDrawFromShortcutAsync();
+            Assert.Equal(new[] { "Alice", "Book" }, Assert.Single(vm.ResultItems).Cells!.Select(cell => cell.Item.Name));
+            draft = Open();
+            Drag(draft, 1, 0);
+            draft.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("accent"))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { extra, members, stock }, config.DrawListOrder);
+            Assert.Equal(new[] { "Alice", "Book" }, Assert.Single(vm.ResultItems).Cells!.Select(cell => cell.Item.Name));
+            using (vm.BeginProofPlayback(extra.Name, 12, 1))
+            {
+                Drag(drawer, 2, 0);
+                Assert.Equal(new[] { stock, extra, members }, config.DrawListOrder);
+                Assert.Equal(extra, Assert.Single(vm.SelectedLists));
+                Assert.Equal(12, vm.RemainingCount);
+            }
+            Assert.Equal(new[] { stock, members }, vm.SelectedLists);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TouchHandleScrollsAtTheEdgeAndCancelsWhenItLosesCapture()
+    {
+        var rows = new StackPanel { Spacing = 2 };
+        var handle = new RosterDragHandle();
+        var first = new Grid { Children = { handle } };
+        rows.Children.Add(first);
+        for (var i = 1; i < 15; i++) rows.Children.Add(new Grid { Height = 40 });
+        var scroll = new ScrollViewer { Content = rows, Height = 180 };
+        var window = new Window { Width = 320, Height = 240, Content = scroll };
+        window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/TouchDragThumb.axaml")));
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(handle.IsEffectivelyVisible);
+            Assert.InRange(handle.GetVisualDescendants().OfType<Viewbox>().Single().Bounds.Width, 1, 18);
+            var moves = new List<(int, int)>();
+            handle.Moved += (from, to) => moves.Add((from, to));
+            using var finger = new Avalonia.Input.Pointer(42, PointerType.Touch, true);
+            var pressed = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            var start = handle.TranslatePoint(new Point(18, 20), window)!.Value;
+            var edge = scroll.TranslatePoint(new Point(18, 176), window)!.Value;
+            void DragToEdge()
+            {
+                handle.RaiseEvent(new PointerPressedEventArgs(handle, finger, window, start, 1, pressed, KeyModifiers.None, 1));
+                Assert.Same(handle, finger.Captured);
+                handle.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, handle, finger, window,
+                    edge, 2, pressed, KeyModifiers.None));
+            }
+            DragToEdge();
+            finger.Capture(null);
+            Assert.Empty(moves);
+            Assert.All(rows.Children, row => Assert.Null(row.RenderTransform));
+            DragToEdge();
+            for (var step = 0; step < 30 && scroll.Offset.Y < 60; step++)
+                await Task.Delay(25, TestContext.Current.CancellationToken);
+            Assert.True(scroll.Offset.Y >= 60);
+            window.UpdateLayout();
+            handle.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, handle, finger, window,
+                edge, 3, pressed, KeyModifiers.None));
+            handle.RaiseEvent(new PointerReleasedEventArgs(handle, finger, window, edge, 4,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+            Assert.Null(finger.Captured);
+            Assert.True(Assert.Single(moves) is (0, >= 5));
+            Assert.All(rows.Children, row => Assert.Null(row.RenderTransform));
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void DrawDefaultsKeepTheChosenOrchestrationLayoutWhenReopeningSettings()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RosterDefaults-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 980, Height = 720 };
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHostBuilder().ConfigureServices(services => services.AddSingleton<ViewModelBase>()).Build();
+            IAppHost.Host = host;
+            var service = host.Services.GetRequiredService<RosterRuleService>();
+            window.Show();
+            var picker = OpenPage();
+            foreach (var stock in new[] { true, false })
+            {
+                picker.SelectedItem = picker.ItemsSource!.Cast<RosterRuleEditor.Method>()
+                    .Single(item => item.Id == DrawModeCatalog.OrchestratedOptionId && item.IsPrize == stock);
+                Assert.Equal(stock, service.GetNewListDefaults().UsePrizeOrchestration);
+                picker = OpenPage();
+                var selected = Assert.IsType<RosterRuleEditor.Method>(picker.SelectedItem);
+                Assert.Equal(DrawModeCatalog.OrchestratedOptionId, selected.Id);
+                Assert.Equal(stock, selected.IsPrize);
+            }
+
+            ComboBox OpenPage()
+            {
+                var page = new DefaultDrawSettingsPage();
+                window.Content = page;
+                Dispatcher.UIThread.RunJobs();
+                return page.FindControl<ComboBox>("AlgorithmPicker")!;
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task EditingMemberListEnablesStockFieldsAndPrizeOrchestrationWithoutLegacyLottery()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RosterMethod-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 1120, Height = 720 };
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            Assert.False(host.Services.GetRequiredService<FeatureRuntimeSnapshot>().IsEnabled(StartupFeatureCatalog.Lottery));
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var people = new DrawListKey("Class", false);
+            var stock = people with { IsPrize = true };
+            Assert.True(catalog.ReplaceStudents(people.Name, [new Student { Name = "Book", Group = "A" }]));
+            var page = new RollCallListSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            await ChangeMethod(people, stock, "builtin.inventory");
+            var inventory = page.GetVisualDescendants().OfType<LotteryListSettingsPage>().Single();
+            var prize = Assert.Single(inventory.SelectedPrizeList!.Prizes);
+            Assert.Equal(("Book", 1, 1d), (prize.Name, prize.Count, prize.Weight));
+            prize.Count = 4;
+            prize.Weight = 2;
+            await ChangeMethod(stock, stock, "builtin.weighted");
+            var saved = Assert.Single(catalog.LoadPrizeList(stock.Name)!.Prizes);
+            Assert.Equal((4, 2d), (saved.Count, saved.Weight));
+            var profile = new OrchestrationProfile { Name = "Plan", Id = Guid.NewGuid().ToString("N"),
+                Target = OrchestrationTarget.Lottery, SourceListName = stock.Name };
+            var drawer = new OrchestrationEditorDrawer(profile, _ => { });
+            Assert.Equal(stock, drawer.SelectedSourceList?.Key);
+            host.Services.GetRequiredService<IOrchestrationStore>().Save(profile);
+            Assert.True(new OrchestrationSettingsPage().CanSwitchChannel);
+            await ChangeMethod(stock, people, "builtin.fair");
+            Assert.Equal("A", Assert.Single(page.SelectedStudentList!.Students).Group);
+
+            async Task ChangeMethod(DrawListKey before, DrawListKey after, string id)
+            {
+                var button = page.FindControl<FACommandBarButton>("TutRosterRules")!;
+                Assert.True(button.IsEnabled);
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                var dialog = window.GetVisualDescendants().OfType<FAContentDialog>().Single();
+                var editor = Assert.IsType<RosterRuleEditor>(dialog.Content);
+                Assert.Equal(before, editor.Draft.Key);
+                Assert.Equal(rules.Get(before).AlgorithmId, editor.Draft.Rules.AlgorithmId);
+                var picker = editor.FindControl<ListBox>("AlgorithmPicker")!;
+                picker.SelectedItem = picker.ItemsSource!.Cast<RosterRuleEditor.Method>().Single(item => item.Id == id);
+                Assert.True(dialog.IsPrimaryButtonEnabled);
+                dialog.Hide(FAContentDialogResult.Primary);
+                while (dialog.IsAttachedToVisualTree() || page.CurrentChoice?.Key != after || rules.Get(after).AlgorithmId != id)
+                    await Task.Delay(10, timeout.Token);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.HasSelectedList);
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void CatalogChangesKeepOtherCheckedListsAndOnlyDropDeletedKeys()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RosterKeys-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var first = new DrawListKey("Z", false);
+            var second = new DrawListKey("B", false);
+            var third = new DrawListKey("Z", true);
+            Assert.True(catalog.ReplaceStudents(first.Name, [new Student { Name = "Zoe" }]));
+            Assert.True(catalog.ReplaceStudents(second.Name, [new Student { Name = "Bob" }]));
+            config.DefaultDrawList = first;
+            var vm = host.Services.GetRequiredService<RollCallPageViewModel>();
+            var manager = new RollCallListSettingsPage();
+            window = new Window { Content = manager, Width = 900, Height = 640 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var table = manager.SelectedStudentList;
+            Assert.True(catalog.ReplacePrizes(third.Name, [new Prize { Name = "Book", Count = 4 }]));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { first, second, third }, manager.Choices.Select(choice => choice.Key));
+            Assert.Same(table, manager.SelectedStudentList);
+            Assert.NotEqual(first.Name, manager.CurrentListLabel);
+            vm.SelectLists([first, second, third]);
+            var renamed = first with { Name = "R" };
+            Assert.True(catalog.RenameStudentList(first.Name, renamed.Name));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { renamed, second, third }, vm.SelectedLists);
+            Assert.Equal(renamed, config.DefaultDrawList);
+            Assert.Equal(renamed, manager.CurrentChoice?.Key);
+            Assert.True(catalog.DeleteStudentList(renamed.Name, false));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(config.DefaultDrawList);
+            Assert.Equal(new[] { second, third }, vm.SelectedLists);
+            Assert.Equal(vm.SelectedLists, manager.Choices.Select(choice => choice.Key));
+            Assert.True(catalog.DeleteStudentList(second.Name, false));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(third, Assert.Single(vm.SelectedLists));
+            Assert.Equal(third, manager.CurrentChoice?.Key);
+            window.Close();
+            window = null;
+            Assert.Empty(catalog.GetStudentListNames());
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    private static void Drag(Control picker, int from, int to)
+    {
+        var top = TopLevel.GetTopLevel(picker)!;
+        top.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        var handles = picker.GetVisualDescendants().OfType<RosterDragHandle>().ToArray();
+        Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), top)!.Value;
+        var start = Center(handles[from]);
+        var end = Center(handles[to]);
+        top.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        top.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        top.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, RollCallControlPanelPosition.Left)]
+    [InlineData(false, RollCallControlPanelPosition.Right)]
+    [InlineData(true, RollCallControlPanelPosition.Left)]
+    [InlineData(true, RollCallControlPanelPosition.Right)]
+    public void CountSummaryStaysCenteredAtItsSelectedPosition(bool lottery, RollCallControlPanelPosition side)
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.DrawPanel-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            var settings = config.EffectiveMoreSettings;
+            settings.RollCallControlPanelPosition = side;
+            UserControl page = lottery ? new LotteryPage() : new RollCallPage();
+            window = new Window { Content = page, Width = 1000, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var panel = page.GetVisualDescendants().OfType<DrawControlPanel>().Single(p => p.IsEffectivelyVisible);
+            var start = panel.Children.Single(c => c.Name == (lottery ? "TutLotteryStart" : "TutRollCallStart"));
+            Assert.Equal(side == RollCallControlPanelPosition.Left ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                start.HorizontalAlignment);
+            var summary = panel.Children.Single(c => c.Classes.Contains("drawSummary"));
+            var label = summary.GetVisualDescendants().OfType<TextBlock>().Single();
+            Assert.True(label.IsEffectivelyVisible);
+            Assert.False(string.IsNullOrEmpty(label.Text));
+
+            settings.CustomDrawPanelOrder = [DrawPanelItem.Summary, DrawPanelItem.Start];
+            foreach (var layout in new[] { DrawPanelLayout.Custom, DrawPanelLayout.RosterFirst })
+            {
+                settings.DrawPanelLayout = layout;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(layout, panel.PanelLayout);
+                var first = layout == DrawPanelLayout.Custom;
+                Assert.Same(summary, first ? panel.Children[0] : panel.Children[^1]);
+                Assert.Equal(first ? DrawPanelItem.Start : DrawPanelItem.List,
+                    DrawControlPanel.GetSlot(panel.Children[first ? 1 : 0]));
+                foreach (var text in new[] { "3 / 5", "Total: 1234567890 | Remaining: 1234567890" })
+                {
+                    label.SetCurrentValue(TextBlock.TextProperty, text);
+                    window.UpdateLayout();
+                    Assert.All(panel.Children.Where(c => c != summary && c.IsVisible),
+                        c => Assert.True(first ? c.Bounds.Top >= summary.Bounds.Bottom : c.Bounds.Bottom <= summary.Bounds.Top));
+                    // 在面板坐标系中比较缩放后的文字边界和按钮中心。
+                    var left = label.TranslatePoint(default, panel)!.Value.X;
+                    var right = label.TranslatePoint(new Point(label.Bounds.Width, 0), panel)!.Value.X;
+                    var expected = start.Bounds.Center.X;
+                    Assert.InRange((left + right) / 2, expected - 1, expected + 1);
+                    Assert.InRange(right - left, 1, start.Bounds.Width + 1);
+                }
+            }
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindowShortcutFallbackSkipsTextInputAndRepeatedKeyDown()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.LocalShortcuts-");
+        var previous = IAppHost.Host;
+        var desktop = App.IsDesktop;
+        var items = PagesRegistryService.MainItems.ToArray();
+        Window? window = null;
+        IHost? host = null;
+        GlobalShortcutService? shortcuts = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            var button = new Button { Content = "Draw" };
+            var input = new TextBox();
+            var page = new UserControl { Content = new StackPanel { Children = { button, input } } };
+            host = CreateHostBuilder().ConfigureServices(services => services
+                .AddSingleton<IGuideService, GuideService>().AddSingleton<MainViewModel>()
+                .AddSingleton<GlobalShortcutService>().AddKeyedSingleton("main.rollCall", page)).Build();
+            IAppHost.Host = host;
+            App.IsDesktop = true;
+            PagesRegistryService.MainItems.Clear();
+            PagesRegistryService.MainItems.Add(new PageInfo("main.rollCall", FluentIcons.PeopleFilled,
+                location: PageLocation.Bottom) { Name = "Draw" });
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.MoreSettings.EnableShortcut = true;
+            config.MoreSettings.IncreaseRollCallCountShortcut = "Ctrl+K";
+            shortcuts = host.Services.GetRequiredService<GlobalShortcutService>();
+            await shortcuts.StartAsync(TestContext.Current.CancellationToken);
+            var vm = host.Services.GetRequiredService<RollCallPageViewModel>();
+            window = new Window { Content = new MainView(), Width = 900, Height = 600 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var initial = vm.DrawCount;
+            void Press() => window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.Control);
+            void Release() => window.KeyReleaseQwerty(PhysicalKey.K, RawInputModifiers.Control);
+            Assert.True(input.Focus());
+            Press();
+            Release();
+            Assert.Equal(initial, vm.DrawCount);
+            Assert.True(button.Focus());
+            Press();
+            Press();
+            Assert.Equal(initial + 1, vm.DrawCount);
+            Release();
+            Press();
+            Release();
+            Assert.Equal(initial + 2, vm.DrawCount);
+            config.MoreSettings.EnableShortcut = false;
+            Press();
+            Release();
+            Assert.Equal(initial + 2, vm.DrawCount);
+        }
+        finally
+        {
+            window?.Close();
+            if (shortcuts != null) await shortcuts.StopAsync(CancellationToken.None);
+            host?.Dispose();
+            PagesRegistryService.MainItems.Clear();
+            foreach (var item in items) PagesRegistryService.MainItems.Add(item);
+            App.IsDesktop = desktop;
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    private static IHost CreateHost() => CreateHostBuilder().Build();
+
+    private static IHostBuilder CreateHostBuilder() => new HostBuilder().ConfigureServices(services => services.AddLogging()
+        .AddCoreRuntimeServices().AddSingleton<DeviceUuidStore>().AddSingleton<PlatformUsageReportService>()
+        .AddSecRandomVerificationServices().AddSecRandomDrawServices().AddSecRandomSecurityServices()
+        .AddSingleton<IRemovableStorageCatalog>(UnsupportedRemovableStorageCatalog.Instance)
+        .AddSingleton(new FeatureRuntimeSnapshot([])).AddSingleton<CourseLinkageService>()
+        .AddSingleton<IControlDrawGate, UnlockedControlDrawGate>().AddSingleton<LinkageDrawCoordinator>()
+        .AddSingleton<MusicLibraryService>().AddSingleton<DrawAudioService>()
+        .AddSingleton<RollCallPageViewModel>().AddSingleton<LotteryPageViewModel>());
+
+    private static void SetRoot(string name, params object[] args) =>
+        typeof(Utils).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, args);
+}

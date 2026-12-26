@@ -58,6 +58,8 @@ namespace SecRandom.Langs.MainPages.RollCall {
         public static string M_NumberRangeStart => ResourceManager.GetString("M_NumberRangeStart", resourceCulture);
         public static string M_NumberRangeEnd => ResourceManager.GetString("M_NumberRangeEnd", resourceCulture);
         public static string M_ResultSeparator => ResourceManager.GetString("M_ResultSeparator", resourceCulture);
+        public static string M_Drawing => ResourceManager.GetString(nameof(M_Drawing), resourceCulture);
+        public static string M_EmptyList => ResourceManager.GetString(nameof(M_EmptyList), resourceCulture);
         public static string M_Ready => ResourceManager.GetString("M_Ready", resourceCulture);
         public static string M_RepeatLimitExhausted => ResourceManager.GetString("M_RepeatLimitExhausted", resourceCulture);
         public static string M_ResetDone => ResourceManager.GetString("M_ResetDone", resourceCulture);

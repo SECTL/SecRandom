@@ -11,7 +11,7 @@ using SR = SecRandom.Langs.MainPages.Lottery.Resources;
 
 namespace SecRandom.Views.MainPages;
 
-[PageInfo("main.lottery", FluentIcons.GiftFilled, location: PageLocation.Bottom, useFullWidth: true, hidePageTitle: true)]
+[PageInfo("main.lottery", FluentIcons.GiftFilled, location: PageLocation.Bottom, useFullWidth: true, hidePageTitle: true, isHide: true)]
 public sealed partial class LotteryPage : UserControl
 {
     public LotteryPage()

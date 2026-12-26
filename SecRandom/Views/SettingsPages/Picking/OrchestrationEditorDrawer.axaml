@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Picking"
+             xmlns:lists="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
              xmlns:lp="clr-namespace:SecRandom.Langs.SettingsPages.Picking"
              mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="600"
              x:Class="SecRandom.Views.SettingsPages.Picking.OrchestrationEditorDrawer"
@@ -26,17 +27,16 @@
                 </StackPanel>
 
                 <StackPanel Spacing="4">
-                    <TextBlock Classes="caption" Text="{x:Static lp:Resources.S_Orchestration_Target}" />
-                    <ComboBox HorizontalAlignment="Stretch"
-                              ItemsSource="{Binding TargetModes}"
-                              SelectedIndex="{Binding SelectedTargetIndex, Mode=TwoWay}" />
-                </StackPanel>
-
-                <StackPanel Spacing="4">
                     <TextBlock Classes="caption" Text="{x:Static lp:Resources.S_Orchestration_Source}" />
                     <ComboBox HorizontalAlignment="Stretch"
                               ItemsSource="{Binding SourceLists}"
-                              SelectedItem="{Binding SelectedSourceList, Mode=TwoWay}" />
+                              SelectedItem="{Binding SelectedSourceList, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="lists:RosterChoice">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Classes="caption"
                                IsVisible="{Binding !HasAnySourceList}"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"

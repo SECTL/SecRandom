@@ -32,22 +32,6 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="S_RandomNumber_LotteryRange"
-                                   Header="{x:Static lp:Resources.S_RandomNumber_LotteryRange}"
-                                   Description="{x:Static lp:Resources.S_RandomNumber_LotteryRange_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi GiftFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <NumericUpDown Value="{Binding Settings.LotteryRangeStart}" Minimum="0"
-                                       Maximum="1000000" Width="150" />
-                        <TextBlock Text="{x:Static lp:Resources.C_RandomNumber_To}"
-                                   VerticalAlignment="Center" />
-                        <NumericUpDown Value="{Binding Settings.LotteryRangeEnd}" Minimum="0"
-                                       Maximum="1000000" Width="150" />
-                    </StackPanel>
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
             <fa:FASettingsExpander x:Name="S_RandomNumber_ResetBehavior"
                                    Header="{x:Static lp:Resources.S_RandomNumber_ResetBehavior}"
                                    Description="{x:Static lp:Resources.S_RandomNumber_ResetBehavior_D}"

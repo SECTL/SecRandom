@@ -1,21 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums;
-using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.Draw;
-using SecRandom.Shared;
 using SecRandom.ViewModels;
 using SecRandom.Services.Music;
 using PickingResources = SecRandom.Langs.SettingsPages.Picking.Resources;
@@ -32,6 +25,7 @@ public partial class QuickDrawSettingsPage : UserControl
     public QuickDrawSettingsPage()
     {
         Settings = ViewModel.Config.QuickDrawSettings;
+        Presentation = new(ViewModel.Config, () => ConfigHandler.Save(), NotificationSettingsType.QuickDraw);
         DefaultClassSource = new DefaultRosterSettingSource(
             "roll_call_list",
             ProfileCatalogManager,
@@ -50,7 +44,6 @@ public partial class QuickDrawSettingsPage : UserControl
         if (IsMusicEnabled) MusicLibrary.Refresh();
         DataContext = this;
         InitializeComponent();
-        ApplyFairDrawModeVisibility();
         SubscribeSettings();
         RefreshStudentLists();
         NormalizeDrawSettings();
@@ -58,81 +51,13 @@ public partial class QuickDrawSettingsPage : UserControl
 
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
     public QuickDrawSettingsConfig Settings { get; }
+    public ResultContentSelection Presentation { get; }
     public DefaultRosterSettingSource DefaultClassSource { get; }
-    /// <summary>随机抽取排第一位、公平抽取第二位，其余算法保持注册顺序，编排抽取固定在最后。</summary>
-    public IReadOnlyList<RollCallAlgorithmOption> Algorithms { get; } =
-        OrderAlgorithms(RollCallAlgorithmRegistryService.RegisteredAlgorithms
-                .Select(x => new RollCallAlgorithmOption(x.Id, x.Name)))
-            .Append(OrchestratedOption)
-            .ToArray();
-
-    /// <summary>「编排抽取」不是注册的抽样算法，只是「抽取方式」里的第三个选项。</summary>
-    private static readonly RollCallAlgorithmOption OrchestratedOption =
-        new(DrawModeCatalog.OrchestratedOptionId, PickingResources.O_Orchestrated);
-
-    private static IReadOnlyList<RollCallAlgorithmOption> OrderAlgorithms(
-        IEnumerable<RollCallAlgorithmOption> algorithms) =>
-        algorithms.OrderBy(option => option.Id switch
-        {
-            "builtin.random" => 0,
-            "builtin.fair" => 1,
-            _ => 2
-        }).ToArray();
-
-    public RollCallAlgorithmOption? SelectedAlgorithm
-    {
-        get => DrawModeSelection.IsOrchestrated(Settings.DrawMode)
-            ? OrchestratedOption
-            : Algorithms.FirstOrDefault(x => string.Equals(x.Id, Settings.AlgorithmId, StringComparison.OrdinalIgnoreCase))
-              ?? Algorithms.FirstOrDefault(x => x.Id == "builtin.fair")
-              ?? Algorithms.FirstOrDefault();
-        set
-        {
-            if (value is null)
-                return;
-
-            if (string.Equals(value.Id, DrawModeCatalog.OrchestratedOptionId, StringComparison.OrdinalIgnoreCase))
-            {
-                DrawModeSelection.SelectOrchestrated(Settings);
-                return;
-            }
-
-            if (string.Equals(Settings.AlgorithmId, value.Id, StringComparison.OrdinalIgnoreCase)
-                && !DrawModeSelection.IsOrchestrated(Settings.DrawMode))
-                return;
-
-            // 改回抽样算法：先把进入编排前的重复策略还回去，否则抽取端还以为这个通道在编排。
-            DrawModeSelection.LeaveOrchestrated(Settings);
-            Settings.AlgorithmId = value.Id;
-            SynchronizeLegacyDrawType();
-        }
-    }
     public ObservableCollection<string> DefaultClassOptions => DefaultClassSource.Options;
     private readonly ObservableCollection<MusicSelection> _emptyMusicSelections = [];
     public bool IsMusicEnabled => DrawFeatureVisibility.Music;
     public bool IsVoiceEnabled => DrawFeatureVisibility.Voice;
     public ObservableCollection<MusicSelection> MusicSelections => IsMusicEnabled ? MusicLibrary.Selections : _emptyMusicSelections;
-
-    /// <summary>
-    ///     公平抽取策略：0 = 均匀优先（平均次数硬门槛），1 = 随机优先（零概率软门槛）。
-    ///     这是全局公平策略，闪抽声明的算法仍决定是否使用公平抽取。
-    /// </summary>
-    public int FairDrawModeIndex
-    {
-        get => ViewModel.Config.FairDrawSettings.Mode == FairDrawMode.RandomFirst ? 1 : 0;
-        set
-        {
-            if (SettingsView.Current?.IsPreviewMode == true || value is < 0 or > 1)
-                return;
-
-            var mode = value == 1 ? FairDrawMode.RandomFirst : FairDrawMode.UniformFirst;
-            if (ViewModel.Config.FairDrawSettings.Mode == mode)
-                return;
-
-            ViewModel.Config.FairDrawSettings.Mode = mode;
-            ConfigHandler.Save();
-        }
-    }
 
     /// <summary>
     ///     闪抽默认记录组。闪抽没有自己的选择器，所以这一行就是它的默认值：锁定后权重只读该组历史，
@@ -198,9 +123,9 @@ public partial class QuickDrawSettingsPage : UserControl
     {
         if (IsMusicEnabled) MusicLibrary.Refresh();
         RefreshHistoryGroupSelection();
-        ApplyFairDrawModeVisibility();
         ApplyDefaultClassCardVisibility();
         SubscribeSettings();
+        Presentation.Refresh();
     }
 
     private void OnUnloaded(object? sender, RoutedEventArgs e)
@@ -209,28 +134,13 @@ public partial class QuickDrawSettingsPage : UserControl
             return;
 
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
+        Presentation.Detach();
         _isSubscribed = false;
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(QuickDrawSettingsConfig.AlgorithmId))
-        {
-            SynchronizeLegacyDrawType();
-            ApplyFairDrawModeVisibility();
-        }
-
-        if (e.PropertyName == nameof(QuickDrawSettingsConfig.DrawMode))
-        {
-            // 抽取方式换了（含进出编排）：只有非编排时，记住的重复策略才跟着 DrawMode 走。
-            DrawModeSelection.SynchronizeRepeatPolicy(Settings);
-            ApplyFairDrawModeVisibility();
-        }
-
-        // 「抽取模式」下拉框绑的是 SampledDrawMode：非编排时它才是真正生效的重复策略。
-        if (e.PropertyName == nameof(QuickDrawSettingsConfig.SampledDrawMode))
-            DrawModeSelection.SetRepeatPolicy(Settings, Settings.SampledDrawMode);
-
+        if (Presentation.IsWriting) return;
         if (e.PropertyName == nameof(QuickDrawSettingsConfig.HistoryGroup))
         {
             HistoryGroup.NotifySelectionChanged();
@@ -271,47 +181,12 @@ public partial class QuickDrawSettingsPage : UserControl
         _normalizingSettings = true;
         try
         {
-            SynchronizeLegacyDrawType();
-
-            // 「抽取模式」下拉框绑的是 SampledDrawMode，每一项都必须是 0..2 的重复策略：
-            // 手改的配置、旧存档或控制面下发可能写成编排，三个选项的下拉框还会先把越界索引
-            // 压成 -1 再经 TwoWay 写回，所以任何非重复策略都要修回当前应显示的那一档。
-            var repeatPolicy = DrawModeSelection.ResolveRepeatPolicy(Settings);
-            Settings.SampledDrawMode = repeatPolicy;
-
-            // 半重复档位按「抽取模式」下拉框显示的那一档来夹：编排期间显示的是记住的重复策略。
-            Settings.HalfRepeat = repeatPolicy switch
-            {
-                DrawMode.Repeat => 0,
-                DrawMode.NoRepeat => 1,
-                DrawMode.HalfRepeat => System.Math.Clamp(Settings.HalfRepeat, 2, 100),
-                _ => Settings.HalfRepeat
-            };
-
             Settings.DisableAfterClick = System.Math.Clamp(Settings.DisableAfterClick, 0, 60);
         }
         finally
         {
             _normalizingSettings = false;
         }
-    }
-
-    private void SynchronizeLegacyDrawType()
-    {
-        if (SettingsView.Current?.IsPreviewMode == true)
-            return;
-
-        Settings.DrawType = string.Equals(Settings.AlgorithmId, "builtin.random", StringComparison.OrdinalIgnoreCase)
-            ? DrawType.Random
-            : DrawType.Fair;
-    }
-
-    /// <summary>公平抽取策略只对公平抽取有意义：抽取方式选随机抽取或编排抽取时整行隐藏。</summary>
-    private void ApplyFairDrawModeVisibility()
-    {
-        if (this.FindControl<FluentAvalonia.UI.Controls.FASettingsExpander>("S_FairDrawMode") is { } card)
-            card.IsVisible = !DrawModeSelection.IsOrchestrated(Settings.DrawMode)
-                             && !string.Equals(Settings.AlgorithmId, "builtin.random", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>名单可以全部删除：没有名单时这张默认名单卡没有可选项，整卡隐藏。</summary>

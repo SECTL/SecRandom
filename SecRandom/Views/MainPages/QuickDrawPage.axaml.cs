@@ -29,6 +29,9 @@ namespace SecRandom.Views.MainPages;
 public partial class QuickDrawPage : UserControl
 {
     private bool _isUnloaded;
+    private readonly INotifyPropertyChanged _floatingSettings;
+    private readonly INotifyPropertyChanged _notificationSettings;
+    private readonly INotifyPropertyChanged _performanceSettings;
     private int _autoCloseRevision;
     private CancellationTokenSource? _autoCloseCts;
     private readonly ItemsControl? _resultPresenter;
@@ -50,12 +53,16 @@ public partial class QuickDrawPage : UserControl
         DrawBlockedNoticePopup.PlacementTarget = RootBorder;
         _resultPresenter = this.FindControl<ItemsControl>("ResultPresenter");
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
-        ViewModel.Config.EffectiveFloatingWindowSettings.PropertyChanged += FloatingWindowSettings_OnPropertyChanged;
-        ViewModel.Config.NotificationSettings.Default.PropertyChanged += NotificationSettings_OnPropertyChanged;
-        UpdateFloatingWindowOpacity();
+        _floatingSettings = ViewModel.Config.EffectiveFloatingWindowSettings;
+        _notificationSettings = ViewModel.Config.NotificationSettings.Default;
+        _performanceSettings = ViewModel.Config.General.PerformanceSettings;
+        _floatingSettings.PropertyChanged += FloatingWindowSettings_OnPropertyChanged;
+        _notificationSettings.PropertyChanged += NotificationSettings_OnPropertyChanged;
+        _performanceSettings.PropertyChanged += NotificationSettings_OnPropertyChanged;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
         ApplyNotificationTheme(ViewModel.NotificationTheme);
         Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        Unloaded += (_, _) => ReleaseWindowResources();
     }
 
     public QuickDrawPageViewModel ViewModel { get; }
@@ -82,18 +89,21 @@ public partial class QuickDrawPage : UserControl
             ViewModel.StartDrawCommand.Execute(null);
     }
 
-    private void OnUnloaded(object? sender, RoutedEventArgs e)
+    // 预览可能在首帧 Loaded 前就被取消，此时不会收到 Unloaded。
+    internal void ReleaseWindowResources()
     {
+        if (_isUnloaded)
+            return;
         _isUnloaded = true;
+        Loaded -= OnLoaded;
         CancelAutoClose();
         CancelClickSequence();
         ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
-        ViewModel.Config.EffectiveFloatingWindowSettings.PropertyChanged -= FloatingWindowSettings_OnPropertyChanged;
-        ViewModel.Config.NotificationSettings.Default.PropertyChanged -= NotificationSettings_OnPropertyChanged;
-        if (_notificationWindow is not null)
-        {
-            _notificationWindow = null;
-        }
+        _floatingSettings.PropertyChanged -= FloatingWindowSettings_OnPropertyChanged;
+        _notificationSettings.PropertyChanged -= NotificationSettings_OnPropertyChanged;
+        _performanceSettings.PropertyChanged -= NotificationSettings_OnPropertyChanged;
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        _notificationWindow = null;
         NotificationBackgroundBorder.Background = null;
         _notificationBackgroundBitmap?.Dispose();
         _notificationBackgroundBitmap = null;
@@ -101,8 +111,8 @@ public partial class QuickDrawPage : UserControl
 
     private void FloatingWindowSettings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(FloatingWindowSettingsConfig.FloatingWindowOpacity))
-            UpdateFloatingWindowOpacity();
+        if (e.PropertyName == nameof(FloatingWindowSettingsConfig.FloatingWindowOpacity) && ViewModel.NotificationOpacity is null)
+            ApplyNotificationTheme(ViewModel.NotificationTheme);
     }
 
     private void UpdateFloatingWindowOpacity()
@@ -118,6 +128,22 @@ public partial class QuickDrawPage : UserControl
 
     private void NotificationSettings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(NotificationChannelSettings.Transparency) && ViewModel.NotificationOpacity is not null)
+        {
+            ViewModel.NotificationOpacity = Math.Clamp(ViewModel.Config.NotificationSettings.Default.Transparency, 20, 100);
+            return;
+        }
+        ApplyNotificationTheme(ViewModel.NotificationTheme);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        // 采样失败时保留的是上一种应用主题的回退色。切换主题只更新回退，不重新采样。
+        if (ViewModel.NotificationTheme is { SampledBackdrop: null })
+        {
+            ViewModel.ApplyNotificationTheme(AdaptiveBackdropResolver.FromAppTheme(ActualThemeVariant == ThemeVariant.Dark));
+            return;
+        }
         ApplyNotificationTheme(ViewModel.NotificationTheme);
     }
 
@@ -125,9 +151,7 @@ public partial class QuickDrawPage : UserControl
     ///     把通知窗口的 Fluent 画笔替换成按桌面亮度算出的自适应配色；null 表示恢复应用主题。
     /// </summary>
     /// <remarks>
-    ///     写入的是 <see cref="RootBorder" /> 自己的资源字典。DynamicResource 从控件自身开始向上查找，
-    ///     所以卡片里所有模板（结果项、头像占位、状态文字）会一起换色，而页面上层
-    ///     <c>QuickDrawAvatarTemplate</c> 之类的模板资源不受影响；传 null 时清空该字典即可落回主题。
+    ///     卡片和头像从 RootBorder 取动态资源，状态文字和结果项使用同一套本地画刷。
     /// </remarks>
     public void ApplyNotificationTheme(AdaptiveTheme? theme)
     {
@@ -136,17 +160,32 @@ public partial class QuickDrawPage : UserControl
 
         var settings = ViewModel.Config.NotificationSettings.Default;
         var hasImage = TryLoadNotificationBackgroundImage(settings.BackgroundStyle == WindowBackgroundStyle.Image);
-        var appPalette = AdaptiveBackdropResolver.FromAppTheme(
-            Application.Current?.ActualThemeVariant == ThemeVariant.Dark);
-        var palette = settings.BackgroundStyle == WindowBackgroundStyle.Theme ? appPalette : theme ?? appPalette;
-        var brush = NotificationBackgroundBrushes.Create(settings, NotificationBackgroundBrushes.ResolveThemeSurfaceColor(ActualThemeVariant));
-        if (settings.BackgroundStyle is WindowBackgroundStyle.Solid or WindowBackgroundStyle.Gradient)
+        UpdateFloatingWindowOpacity();
+        if (!settings.AdaptiveForeground || UiRenderQuality.IsLowSpecMode)
+            theme = null;
+
+        var palette = theme ?? AdaptiveBackdropResolver.FromAppTheme(ActualThemeVariant == ThemeVariant.Dark);
+        var brush = NotificationBackgroundBrushes.Create(settings,
+            theme?.Surface ?? NotificationBackgroundBrushes.ResolveThemeSurfaceColor(ActualThemeVariant));
+        if (hasImage)
         {
-            static double Luminance(Color color) => (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255;
-            var luminance = settings.BackgroundStyle == WindowBackgroundStyle.Solid
-                ? Luminance(settings.BackgroundColor)
-                : (Luminance(settings.BackgroundGradientStart) + Luminance(settings.BackgroundGradientEnd)) / 2;
-            palette = AdaptiveBackdropResolver.FromAppTheme(luminance < 0.55);
+            // 图片上方始终有深色遮罩，文字和描边也应跟随遮罩。
+            palette = AdaptiveBackdropResolver.FromAppTheme(true);
+        }
+        else if (settings.BackgroundStyle is WindowBackgroundStyle.Solid or WindowBackgroundStyle.Gradient
+                 || settings.BackgroundStyle == WindowBackgroundStyle.Theme && theme?.SampledBackdrop is not null)
+        {
+            var (start, end) = settings.BackgroundStyle switch
+            {
+                WindowBackgroundStyle.Solid => (settings.BackgroundColor, settings.BackgroundColor),
+                WindowBackgroundStyle.Gradient => (settings.BackgroundGradientStart, settings.BackgroundGradientEnd),
+                _ => (palette.Surface, palette.Surface)
+            };
+            var ink = AdaptiveBackdropResolver.SelectForeground(start, end, brush.Opacity,
+                RootBorder.Opacity, theme?.SampledBackdrop);
+            // 保留外层的实际画刷。内层结果卡片必须和文字配套，避免深底黑字或浅底白字。
+            if (ink != palette.Foreground || settings.BackgroundStyle != WindowBackgroundStyle.Theme)
+                palette = AdaptiveBackdropResolver.FromAppTheme(ink == Colors.White);
         }
 
         RootBorder.Margin = new Thickness(6);
@@ -165,10 +204,8 @@ public partial class QuickDrawPage : UserControl
             ["ControlFillColorSecondaryBrush"] = new SolidColorBrush(palette.AvatarSurface)
         };
 
-        SetNotificationTextBrushes(hasImage ? Colors.White : palette.Foreground,
-            hasImage ? Color.FromArgb(0xCC, 255, 255, 255) : palette.SecondaryForeground);
-        ApplyCardInk(palette, hasImage);
-        UpdateFloatingWindowOpacity();
+        SetNotificationTextBrushes(palette.Foreground, palette.SecondaryForeground);
+        ViewModel.ApplyNotificationInk(StatusTextBlock.Foreground);
     }
 
     private static SolidColorBrush CreateImageOverlayBrush()
@@ -239,29 +276,11 @@ public partial class QuickDrawPage : UserControl
 
     private static string? ResolveNotificationBackgroundPath(string fileName)
     {
-        var directory = Path.GetFullPath(Path.Combine(Utils.DataRoot, "images", "notification"));
+        var directory = Path.GetFullPath(Utils.GetPath("images", "notification"));
         var path = Path.GetFullPath(Path.Combine(directory, fileName.Trim()));
         return path.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
             ? path
             : null;
-    }
-
-    /// <summary>
-    ///     把"通知卡片现在这层底有多亮"换算成黑/白文字色，并推给结果项。
-    /// </summary>
-    /// <remarks>
-    ///     <paramref name="adaptive" /> 非 null 时直接用它的前景色，两者本来就是同一个判据。
-    ///     为 null（自适应关闭、低配回退、采样失败）时卡片回到应用主题底色，此时按应用主题的
-    ///     明暗取黑/白——绝不能再让结果项沿用强调色当文字色，那正是浅色桌面上"看不清"的来源。
-    /// </remarks>
-    private void ApplyCardInk(AdaptiveTheme? adaptive, bool customImage)
-    {
-        var isDarkTheme = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
-        var ink = customImage
-                  ? Colors.White
-                  : adaptive?.Foreground
-                  ?? AdaptiveBackdropResolver.FromAppTheme(isDarkTheme).Foreground;
-        ViewModel.ApplyNotificationInk(new SolidColorBrush(ink));
     }
 
     private PointerPressedEventArgs? _quickDrawPressEvent;
@@ -317,10 +336,7 @@ public partial class QuickDrawPage : UserControl
         if (_isUnloaded)
             return;
 
-        if (e.PropertyName == nameof(QuickDrawPageViewModel.NotificationOpacity))
-            UpdateFloatingWindowOpacity();
-
-        if (e.PropertyName == nameof(QuickDrawPageViewModel.NotificationTheme))
+        if (e.PropertyName is nameof(QuickDrawPageViewModel.NotificationOpacity) or nameof(QuickDrawPageViewModel.NotificationTheme))
             ApplyNotificationTheme(ViewModel.NotificationTheme);
 
         if (e.PropertyName == nameof(QuickDrawPageViewModel.IsDrawBlockedNoticeVisible)
@@ -381,7 +397,8 @@ public partial class QuickDrawPage : UserControl
                 await WaitForResultPresenterLayoutAsync();
                 if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
                     return;
-                if (await TryPresentAsync(DrawPresentationPhase.Reveal))
+                if (ViewModel.ShouldPresentNotificationResult
+                    && await TryPresentAsync(DrawPresentationPhase.Reveal))
                 {
                     await CloseAfterDelayAsync(autoCloseRevision);
                     return;
@@ -413,6 +430,9 @@ public partial class QuickDrawPage : UserControl
 
     private Task<bool> TryPresentAsync(DrawPresentationPhase phase)
     {
+        // 纯图没有插件可用的文本标题，旧插件会退回显示姓名。
+        if (ViewModel.IsImageOnly)
+            return Task.FromResult(false);
         var students = ViewModel.LastResultStudents;
         return ResultPresentationBridge.TryPresentAsync(
             ResultPresentationBridge.BuildRequest(DrawPresentationChannel.QuickDraw, phase, students,

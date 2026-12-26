@@ -11,33 +11,34 @@
     <UserControl.Resources>
         <DataTemplate x:Key="LotteryControlPanelTemplate" DataType="vm:LotteryPageViewModel">
             <Viewbox Width="280">
-                <StackPanel Width="216" Spacing="6">
-                    <StackPanel.Resources>
+                <local:DrawControlPanel Width="216" Spacing="6" PanelLayout="{Binding MoreSettings.DrawPanelLayout}"
+                                        CustomOrder="{Binding MoreSettings.CustomDrawPanelOrder}">
+                    <local:DrawControlPanel.Resources>
                         <ResourceDictionary>
                             <system:Double x:Key="SizeBase">36</system:Double>
                         </ResourceDictionary>
-                    </StackPanel.Resources>
-                    <StackPanel.Styles>
-                        <Style Selector="StackPanel > Button">
+                    </local:DrawControlPanel.Resources>
+                    <local:DrawControlPanel.Styles>
+                        <Style Selector="local|DrawControlPanel > Button">
+                            <Setter Property="Width" Value="180" />
                             <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                            <Setter Property="HorizontalAlignment" Value="Stretch" />
                         </Style>
-                        <Style Selector="StackPanel > ComboBox">
+                        <Style Selector="local|DrawControlPanel > ComboBox">
+                            <Setter Property="Width" Value="180" />
                             <Setter Property="Height" Value="{DynamicResource SizeBase}" />
-                            <Setter Property="HorizontalAlignment" Value="Stretch" />
                         </Style>
-                    </StackPanel.Styles>
+                    </local:DrawControlPanel.Styles>
 
-                    <!-- 内容列固定 144：上方的按钮/下拉框与下方的数字输入框共用同一条外边；
-                         起止标签不占内容列，而是落在面板另一侧 36px 的留白里 -->
-                    <StackPanel Width="180" Spacing="6"
-                                HorizontalAlignment="{Binding ControlPanelContentAlignment}">
-                    <Button x:Name="TutLotteryReset"
+                    <Button x:Name="TutLotteryReset" local:DrawControlPanel.Slot="Reset" Classes="drawReset"
+                            HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                             Content="{x:Static langs:Resources.C_Reset}"
-                            IsVisible="{Binding MoreSettings.LotteryResetButton}"
+                            IsEnabled="{Binding CanEditDrawSettings}"
+                            IsVisible="{Binding MoreSettings.RollCallResetButton}"
                             Command="{Binding ResetDisplayCommand}" />
-                    <Grid x:Name="TutLotteryCount"
-                          HorizontalAlignment="Stretch" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Grid x:Name="TutLotteryCount" local:DrawControlPanel.Slot="Quantity" Classes="drawAction"
+                          IsEnabled="{Binding CanEditDrawSettings}" IsVisible="{Binding MoreSettings.RollCallQuantityControl}"
+                          Width="180" HorizontalAlignment="{Binding ControlPanelContentAlignment}"
+                          ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Grid.Styles>
                             <Style Selector="Grid > Button">
                                 <Setter Property="Width" Value="{DynamicResource SizeBase}" />
@@ -56,20 +57,21 @@
                                                       IsEnabled="{Binding CanIncreaseCount}"
                                                       Command="{Binding IncreaseCountCommand}" />
                     </Grid>
-                    <Button x:Name="TutLotteryStart"
-                            Classes="accent" Content="{Binding DrawButtonText}"
-                            IsVisible="{Binding MoreSettings.LotteryStartButton}"
+                    <Button x:Name="TutLotteryStart" local:DrawControlPanel.Slot="Start"
+                            HorizontalAlignment="{Binding ControlPanelContentAlignment}"
+                            Classes="accent drawAction" Content="{Binding DrawButtonText}"
+                            IsVisible="{Binding MoreSettings.RollCallStartButton}"
                             IsEnabled="{Binding CanStartDraw}" Command="{Binding StartDrawCommand}" />
-                    <ComboBox x:Name="TutLotteryListSelector"
-                              IsVisible="{Binding MoreSettings.LotteryListSelector}"
+                    <ComboBox x:Name="TutRollCallListSelector" local:DrawControlPanel.Slot="List"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
+                              IsVisible="{Binding MoreSettings.RollCallListSelector}"
                               ItemsSource="{Binding PrizeListNames}" SelectedItem="{Binding SelectedPrizeListName}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    </StackPanel>
-                    <StackPanel IsVisible="{Binding IsNumberPrizeMode}" Spacing="4"
-                                HorizontalAlignment="Stretch">
+                    <StackPanel x:Name="TutLotteryRange" local:DrawControlPanel.Slot="Range" IsVisible="{Binding IsNumberPrizeMode}" Spacing="4"
+                                IsEnabled="{Binding CanEditDrawSettings}" HorizontalAlignment="Stretch">
                         <StackPanel.Styles>
-                            <!-- 数字框与上方控件同宽（144）：起止标签放在旁边 36px 的留白里，保留调节按钮并放大数字 -->
+                            <!-- 数字框与按钮同宽，起止标签占另一侧的 36px 留白 -->
                             <Style Selector="NumericUpDown">
                                 <Setter Property="FontSize" Value="18" />
                                 <Setter Property="Padding" Value="6,0" />
@@ -119,52 +121,61 @@
                                        Text="{x:Static langs:Resources.M_NumberRangeEnd}" />
                         </Grid>
                     </StackPanel>
-                    <StackPanel Width="180" Spacing="6"
-                                HorizontalAlignment="{Binding ControlPanelContentAlignment}">
-                    <ComboBox IsVisible="{Binding MoreSettings.LotteryStudentListSelector}"
+                    <ComboBox x:Name="TutLotteryStudents" local:DrawControlPanel.Slot="List" IsVisible="{Binding MoreSettings.LotteryStudentListSelector}"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
                               ItemsSource="{Binding StudentListNames}" SelectedItem="{Binding SelectedStudentListName}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ComboBox IsVisible="{Binding IsGroupSelectorVisible}"
+                    <ComboBox x:Name="TutLotteryGroup" local:DrawControlPanel.Slot="Range" IsVisible="{Binding IsGroupSelectorVisible}"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
                               ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ComboBox IsVisible="{Binding IsGenderSelectorVisible}"
+                    <ComboBox x:Name="TutLotteryGender" local:DrawControlPanel.Slot="Gender" IsVisible="{Binding IsGenderSelectorVisible}"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
                               ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ComboBox IsVisible="{Binding IsHistoryGroupSelectorVisible}"
+                    <ComboBox x:Name="TutLotteryHistoryGroup" local:DrawControlPanel.Slot="HistoryGroup" IsVisible="{Binding IsHistoryGroupSelectorVisible}"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
                               ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}">
                         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
-                    <Button Content="{x:Static langs:Resources.C_ShowRemainingList}"
+                    <Button local:DrawControlPanel.Slot="Remaining" Classes="drawRemaining" Content="{x:Static langs:Resources.C_ShowRemainingList}"
+                            HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                             IsVisible="{Binding IsRemainingListVisible}"
                             Click="RemainingListButton_OnClick" />
-                    <Viewbox HorizontalAlignment="Stretch" StretchDirection="DownOnly">
-                        <TextBlock Text="{Binding CountSummary}" IsVisible="{Binding MoreSettings.LotteryQuantityLabel}"
-                                   HorizontalAlignment="Center" TextAlignment="Center" />
-                    </Viewbox>
-                    </StackPanel>
-                </StackPanel>
+                    <Grid local:DrawControlPanel.Slot="Summary" Classes="drawSummary" Width="180" HorizontalAlignment="{Binding ControlPanelContentAlignment}"
+                          IsVisible="{Binding MoreSettings.RollCallQuantityLabel}">
+                        <Viewbox HorizontalAlignment="Center" StretchDirection="DownOnly">
+                            <TextBlock Text="{Binding CountSummary}" TextAlignment="Center" />
+                        </Viewbox>
+                    </Grid>
+                </local:DrawControlPanel>
             </Viewbox>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="*" MinHeight="560">
-        <Border Grid.Column="0" Margin="0,0,24,24" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="*,Auto" MinHeight="560">
+        <Border Grid.Column="0" Grid.RowSpan="2" Margin="0,0,24,24" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                 IsVisible="{Binding IsControlPanelOnLeft}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LotteryControlPanelTemplate}" />
         </Border>
         <local:LotteryResultPresenter x:Name="TutLotteryResult" Grid.Column="1" Margin="28,0,12,28" DataContext="{Binding}" />
-        <Border Grid.Column="2" Margin="0,0,24,24" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+        <Border Grid.Column="2" Grid.RowSpan="2" Margin="0,0,24,24" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 IsVisible="{Binding IsControlPanelOnRight}">
             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource LotteryControlPanelTemplate}" />
         </Border>
-        <fa:FAInfoBar Grid.ColumnSpan="3"
-                      HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                      Margin="12,12,24,24" MaxWidth="360"
+        <fa:FAInfoBar Grid.Column="1" Grid.Row="1" HorizontalAlignment="Center"
+                      Margin="12,12,12,24" MaxWidth="520"
                       IsOpen="{Binding IsDrawUnavailableNoticeVisible}"
                       IsVisible="{Binding IsDrawUnavailableNoticeVisible}"
                       IsClosable="False" Severity="Warning"
-                      Message="{Binding DrawUnavailableMessage}" />
+                      Message="{Binding DrawUnavailableMessage}">
+            <fa:FAInfoBar.Styles>
+                <Style Selector="fa|FAInfoBar /template/ TextBlock">
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+            </fa:FAInfoBar.Styles>
+        </fa:FAInfoBar>
     </Grid>
 </UserControl>

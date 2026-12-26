@@ -14,7 +14,7 @@ public class SettingsMarkupTests
         Assert.Contains("IsVisible=\"{Binding ViewModel.HasSearchText}\"", markup, StringComparison.Ordinal);
         Assert.Contains("ExecuteSettingsSearch(settings);", source, StringComparison.Ordinal);
 
-        int navigate = source.IndexOf("SelectNavigationItemById(settings.PageId);", StringComparison.Ordinal);
+        int navigate = source.IndexOf("if (!await SelectNavigationItemByIdAsync(settings.PageId)) return;", StringComparison.Ordinal);
         int clear = source.IndexOf("ClearSearch();", navigate, StringComparison.Ordinal);
         int pageResultReturn = source.IndexOf("if (settings.IsPage) return;", navigate, StringComparison.Ordinal);
         Assert.InRange(clear, navigate + 1, pageResultReturn - 1);
@@ -23,7 +23,12 @@ public class SettingsMarkupTests
     [Theory]
     [InlineData("SecRandom/Views/SettingsPages/General/VerificationSettingsPage.axaml", "S_VerificationMode")]
     [InlineData("SecRandom/Views/SettingsPages/General/BackupSettingsPage.axaml", "S_Includes")]
-    [InlineData("SecRandom/Views/SettingsPages/More/MoreSettingsPage.axaml", "S_Shortcut_Enable")]
+    [InlineData("SecRandom/Views/SettingsPages/More/MoreSettingsPage.axaml", "S_Shortcut")]
+    [InlineData("SecRandom/Views/SettingsPages/More/ShortcutSettingsPage.axaml", "S_Shortcut_Enable")]
+    [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml", "S_ListRules")]
+    [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml", "S_DrawDefaults")]
+    [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml", "S_DefaultClass")]
+    [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml", "S_RollCallHistoryGroup")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml", "S_AnimationStyle")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml", "S_ReminderText")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml", "S_LotteryImage")]
@@ -40,12 +45,10 @@ public class SettingsMarkupTests
     public void SearchUsesExplicitControlIdsForNestedAndSharedSettings()
     {
         string metadata = File.ReadAllText(GetRepositoryPath("SecRandom/Models/SettingsMetadata.cs"));
-        string service = File.ReadAllText(GetRepositoryPath("SecRandom/Services/Settings/SettingsSearchService.cs"));
         string view = File.ReadAllText(GetRepositoryPath("SecRandom/Views/SettingsView.axaml.cs"));
 
         Assert.Contains("public string ControlId", metadata, StringComparison.Ordinal);
         Assert.Contains("public string CategoryControlId", metadata, StringComparison.Ordinal);
-        Assert.Contains("GetControlId(settingsPageResourceId, fullId, false)", service, StringComparison.Ordinal);
         Assert.Contains("FindSettingsControl(pageRoot, settings.ControlId)", view, StringComparison.Ordinal);
         Assert.Contains("GetVisualDescendants()", view, StringComparison.Ordinal);
     }
@@ -76,10 +79,11 @@ public class SettingsMarkupTests
         [
             "RollCallResetButton", "RollCallQuantityControl", "RollCallStartButton", "RollCallListSelector",
             "RollCallRangeSelector", "RollCallGenderSelector", "RollCallRemainingButton", "RollCallQuantityLabel",
-            "LotteryResetButton", "LotteryQuantityControl", "LotteryStartButton", "LotteryListSelector",
-            "LotteryStudentListSelector", "LotteryRangeSelector", "LotteryGenderSelector", "LotteryRemainingButton",
-            "LotteryQuantityLabel"
+            "RollCallHistoryGroupSelector"
         ];
+
+        Assert.DoesNotContain("x:Name=\"S_LotteryControls\"", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Name=\"S_LotteryPanelPosition\"", markup, StringComparison.Ordinal);
 
         foreach (string key in checkboxKeys)
         {
@@ -113,15 +117,18 @@ public class SettingsMarkupTests
                               && element.Attribute("IsExpanded") is not null)
             .ToList();
 
-        Assert.Equal(2, overrideSections.Count);
-        Assert.All(overrideSections, section =>
+        var section = Assert.Single(overrideSections);
+        var x = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        Assert.Equal("S_Default_NotificationService", (string?)section.Attribute(x + "Name"));
+        var items = section.Elements()
+            .Where(element => element.Name.LocalName != "FASettingsExpander.Footer")
+            .ToArray();
+        Assert.All(items, item => Assert.Equal("FASettingsExpanderItem", item.Name.LocalName));
+        Assert.Equal(new[]
         {
-            var items = section.Elements()
-                .Where(element => element.Name.LocalName != "FASettingsExpander.Footer")
-                .ToList();
-            Assert.NotEmpty(items);
-            Assert.All(items, item => Assert.Equal("FASettingsExpanderItem", item.Name.LocalName));
-        });
+            "S_Default_NotificationServiceType", "S_Default_NotificationServiceFailureFallback",
+            "S_Default_DisplayDuration", "S_Default_UseMainWindowWhenExceedThreshold", "S_Default_MainWindowDisplayThreshold"
+        }, items.Select(item => (string?)item.Attribute(x + "Name")));
     }
 
     [Fact]
@@ -135,12 +142,8 @@ public class SettingsMarkupTests
     [Fact]
     public void NotificationMonitorShowsUnspecifiedWhenNoValueIsSelected()
     {
-        string markup = File.ReadAllText(GetNotificationMarkupPath());
-
-        Assert.Contains(
-            "PlaceholderText=\"{x:Static lsp:Resources.O_Monitor_Unspecified}\"",
-            markup,
-            StringComparison.Ordinal);
+        var monitor = GetNotificationMonitorPicker();
+        Assert.Equal("{x:Static lsp:Resources.O_Monitor_Unspecified}", (string?)monitor.Attribute("PlaceholderText"));
     }
 
     [Fact]
@@ -149,8 +152,9 @@ public class SettingsMarkupTests
         string markup = File.ReadAllText(GetNotificationMarkupPath());
 
         Assert.DoesNotContain("OverrideBasicSettings", markup, StringComparison.Ordinal);
-        Assert.Contains("IsExpanded=\"{Binding OverrideNotificationWindowSettings, Mode=OneWay}\"", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("OverrideNotificationWindowSettings", markup, StringComparison.Ordinal);
         Assert.Contains("IsExpanded=\"{Binding OverrideServiceSettings, Mode=OneWay}\"", markup, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding OverrideServiceSettings}\"", markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -164,7 +168,12 @@ public class SettingsMarkupTests
             .Where(element => element.Name.LocalName == "FASettingsExpander")
             .ToList();
 
-        Assert.Equal(9, rows.Count);
+        var x = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        Assert.Equal(new[]
+        {
+            "S_Common_Test", "S_Default_NotificationServiceType", "S_Default_NotificationServiceFailureFallback",
+            "S_Default_DisplayDuration", "S_Default_UseMainWindowWhenExceedThreshold", "S_Default_MainWindowDisplayThreshold"
+        }, rows.Select(row => (string?)row.Attribute(x + "Name")));
         Assert.All(rows, row =>
         {
             Assert.Null(row.Attribute("IsExpanded"));
@@ -203,59 +212,81 @@ public class SettingsMarkupTests
     [Theory]
     [InlineData("SecRandom/Views/SettingsPages/Notification/DefaultNotificationSettingsPage.axaml")]
     [InlineData("SecRandom/Views/SettingsPages/Notification/NotificationChannelSettingsContent.axaml")]
-    public void NotificationTransparencyUsesANumericSlider(string relativePath)
+    public void NotificationChannelsDoNotEditGlobalWindowSettings(string relativePath)
     {
         string markup = File.ReadAllText(GetRepositoryPath(relativePath));
+        foreach (var property in new[] { "WindowPosition", "MonitorOptions", "SelectedMonitor", "EnabledMonitor",
+                     "HorizontalOffset", "VerticalOffset", "Transparency", "BackgroundStyle", "CountdownStyle" })
+            Assert.DoesNotContain(property, markup, StringComparison.Ordinal);
+    }
 
-        Assert.Contains("<Slider Minimum=\"20\"", markup, StringComparison.Ordinal);
-        Assert.Contains("Value=\"{Binding ChannelSettings.Transparency, Mode=TwoWay}\"", markup, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding ChannelSettings.Transparency}\"", markup, StringComparison.Ordinal);
-        Assert.DoesNotContain("NumericUpDown Value=\"{Binding ChannelSettings.Transparency}", markup, StringComparison.Ordinal);
+    [Fact]
+    public void NotificationTransparencyUsesANumericSlider()
+    {
+        var row = GetNotificationWindowRow("S_FloatingWindow_Transparency");
+        var slider = Assert.Single(row.Descendants(), element => element.Name.LocalName == "Slider");
+        Assert.Equal("20", (string?)slider.Attribute("Minimum"));
+        Assert.Equal("100", (string?)slider.Attribute("Maximum"));
+        Assert.Equal("1", (string?)slider.Attribute("TickFrequency"));
+        Assert.Equal("True", (string?)slider.Attribute("IsSnapToTickEnabled"));
+        Assert.Equal("{Binding Settings.Transparency, Mode=TwoWay}", (string?)slider.Attribute("Value"));
+        Assert.Contains(row.Descendants(), element => element.Name.LocalName == "TextBlock"
+            && (string?)element.Attribute("Text") == "{Binding Settings.Transparency}");
+        Assert.DoesNotContain(row.Descendants(), element => element.Name.LocalName == "NumericUpDown");
+    }
+
+    [Fact]
+    public void NotificationWindowGeometryEditsOnlyTheDefaultChannel()
+    {
+        string source = File.ReadAllText(GetNotificationWindowMarkupPath() + ".cs");
+        Assert.Contains("Settings = ConfigHandler.Data.NotificationSettings.Default;", source, StringComparison.Ordinal);
+        var position = GetNotificationWindowRow("S_FloatingWindow_WindowPosition");
+        var picker = Assert.Single(position.Descendants(), element => element.Name.LocalName == "AnchorGridDropDown");
+        Assert.Equal("{Binding Settings.WindowPosition, Mode=TwoWay}", (string?)picker.Attribute("SelectedValue"));
+        var offset = GetNotificationWindowRow("S_FloatingWindow_Offset");
+        Assert.Equal(new[] { "{Binding Settings.HorizontalOffset, Mode=TwoWay}", "{Binding Settings.VerticalOffset, Mode=TwoWay}" },
+            offset.Descendants().Where(element => element.Name.LocalName == "NumericUpDown")
+                .Select(element => (string?)element.Attribute("Value")));
     }
 
     [Fact]
     public void NotificationMonitorRefreshDoesNotClearTheCurrentSelection()
     {
-        string overrideMarkup = File.ReadAllText(GetNotificationMarkupPath());
-        string defaultMarkup = File.ReadAllText(GetDefaultNotificationMarkupPath());
-        string source = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Views/SettingsPages/Notification/NotificationChannelSettingsPageBase.cs"));
-
-        const string binding = "SelectedItem=\"{Binding SelectedMonitor, Mode=TwoWay}\"";
-        Assert.Contains(binding, overrideMarkup, StringComparison.Ordinal);
-        Assert.Contains(binding, defaultMarkup, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedValue=", overrideMarkup, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedValue=", defaultMarkup, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectionChanged=", overrideMarkup, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectionChanged=", defaultMarkup, StringComparison.Ordinal);
+        var monitor = GetNotificationMonitorPicker();
+        string source = File.ReadAllText(GetNotificationWindowMarkupPath() + ".cs");
+        Assert.Equal("{Binding MonitorOptions}", (string?)monitor.Attribute("ItemsSource"));
+        Assert.Equal("{Binding SelectedMonitor, Mode=TwoWay}", (string?)monitor.Attribute("SelectedItem"));
+        Assert.Null(monitor.Attribute("SelectedValue"));
+        Assert.Null(monitor.Attribute("SelectionChanged"));
         Assert.DoesNotContain("MonitorOptions.Clear()", source, StringComparison.Ordinal);
         Assert.DoesNotContain("MonitorOptions.Remove", source, StringComparison.Ordinal);
-        Assert.Contains("MonitorOptions.Add(new MonitorOption(ChannelSettings.EnabledMonitor", source, StringComparison.Ordinal);
+        Assert.Contains("MonitorOptions.Add(new MonitorOption(Settings.EnabledMonitor, Settings.EnabledMonitor))", source, StringComparison.Ordinal);
+        Assert.Contains("if (value is null || value.Value == Settings.EnabledMonitor)", source, StringComparison.Ordinal);
+        Assert.Contains("MonitorOptions.Add(new MonitorOption(selectedMonitor, selectedMonitor))", source, StringComparison.Ordinal);
         Assert.Contains("WindowsMonitorNameProvider.GetNames()", source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void NotificationMainWindowFallbackStopsFurtherDelivery()
     {
-        string source = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Services/Notification/NotificationService.cs"));
+        string source = GetAutomaticNotificationQueueSource();
         int fallbackStart = source.IndexOf("if (useMainWindow)", StringComparison.Ordinal);
-        int backendDeliveryStart = source.IndexOf("if (serviceSettings.UsesBuiltInNotificationService || fullscreenFallbackToBuiltIn)", fallbackStart, StringComparison.Ordinal);
-
+        int backendDeliveryStart = source.IndexOf("if (serviceSettings.UsesBuiltInNotificationService || fullscreenFallbackToBuiltIn)", StringComparison.Ordinal);
         Assert.True(fallbackStart >= 0 && backendDeliveryStart > fallbackStart);
-        Assert.Contains("return;", source[fallbackStart..backendDeliveryStart], StringComparison.Ordinal);
+        Assert.Matches(@"Dispatcher\.UIThread\.Post\(App\.ShowMainWindow\);\s*return;", source[fallbackStart..backendDeliveryStart]);
     }
 
     [Fact]
     public void NotificationDeliveryChecksTheChannelEnabledSwitchBeforeShowingBuiltInWindow()
     {
-        string source = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Services/Notification/NotificationService.cs"));
+        string source = GetAutomaticNotificationQueueSource();
         int enabledCheck = source.IndexOf("if (!basicSettings.Enabled)", StringComparison.Ordinal);
         int builtInDelivery = source.IndexOf("ShowBuiltIn(", StringComparison.Ordinal);
+        int externalDelivery = source.IndexOf("SendToClassIslandAsync(", StringComparison.Ordinal);
 
         Assert.True(enabledCheck >= 0 && builtInDelivery > enabledCheck);
-        Assert.Contains("return;", source[enabledCheck..builtInDelivery], StringComparison.Ordinal);
+        Assert.True(externalDelivery > enabledCheck);
+        Assert.Matches(@"if \(!basicSettings\.Enabled\)\s*return;", source[enabledCheck..builtInDelivery]);
     }
 
     [Theory]
@@ -342,7 +373,6 @@ public class SettingsMarkupTests
     }
 
     [Theory]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml.cs")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml.cs")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml.cs")]
     public void DrawSettingsPagesSubscribeBeforeNormalizing(string relativePath)
@@ -358,7 +388,6 @@ public class SettingsMarkupTests
     }
 
     [Theory]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml.cs")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml.cs")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml.cs")]
     public void DrawSettingsPagesDoNotNormalizeInReadOnlyPreview(string relativePath)
@@ -476,11 +505,38 @@ public class SettingsMarkupTests
             "SecRandom/Views/SettingsPages/Notification/NotificationChannelSettingsContent.axaml");
     }
 
+    private static string GetNotificationWindowMarkupPath() => GetRepositoryPath(
+        "SecRandom/Views/SettingsPages/Notification/NotificationFloatingWindowSettingsPage.axaml");
+
+    private static System.Xml.Linq.XElement GetNotificationWindowRow(string id)
+    {
+        var document = System.Xml.Linq.XDocument.Load(GetNotificationWindowMarkupPath());
+        var x = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        return Assert.Single(document.Descendants(), element => element.Name.LocalName == "FASettingsExpander"
+            && (string?)element.Attribute(x + "Name") == id);
+    }
+
+    private static System.Xml.Linq.XElement GetNotificationMonitorPicker() =>
+        Assert.Single(GetNotificationWindowRow("S_FloatingWindow_EnabledMonitor").Descendants(),
+            element => element.Name.LocalName == "ComboBox");
+
+    private static string GetAutomaticNotificationQueueSource()
+    {
+        // Manual tests and operator messages intentionally bypass the automatic delivery switch.
+        string source = File.ReadAllText(GetRepositoryPath("SecRandom/Services/Notification/NotificationService.cs"));
+        int start = source.IndexOf("private void Queue(", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        int end = source.IndexOf("private void ShowBuiltIn(", start, StringComparison.Ordinal);
+        Assert.True(end > start);
+        return source[start..end];
+    }
+
     /// <summary>
     /// A settings page whose code-behind forgets InitializeComponent() compiles and constructs fine,
     /// but its visual tree stays empty – the page simply renders as blank, which is easy to miss.
     /// </summary>
     [Theory]
+    [InlineData("NotificationFloatingWindowSettingsPage")]
     [InlineData("FullscreenNotificationSettingsPage")]
     [InlineData("TextLibrarySettingsPage")]
     public void SettingsPageCodeBehindLoadsItsMarkup(string pageName)
@@ -496,85 +552,88 @@ public class SettingsMarkupTests
     [InlineData("SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml")]
     [InlineData("SecRandom/Views/SettingsPages/Picking/DefaultDrawSettingsPage.axaml")]
-    public void DrawModeDropdownListsOnlyRepeatPolicies(string relativePath)
+    public void DrawPreferencesDoNotEditRosterRules(string relativePath)
     {
         string markup = File.ReadAllText(GetRepositoryPath(relativePath));
+        string source = File.ReadAllText(GetRepositoryPath(relativePath + ".cs"));
+        foreach (var rule in new[] { "S_DrawMode", "S_HalfRepeat", "S_DrawType", "S_LotteryAlgorithm", "S_FairDrawMode", "S_ClearRecord" })
+            Assert.DoesNotContain($"x:Name=\"{rule}\"", markup, StringComparison.Ordinal);
 
-        // 「抽取模式」只回答重复记录怎么处理；编排抽取属于「抽取方式」，不能重新出现在这一行里。
-        int card = markup.IndexOf("x:Name=\"S_DrawMode\"", StringComparison.Ordinal);
-        Assert.True(card >= 0, $"{relativePath} must keep the S_DrawMode card.");
-        int end = markup.IndexOf("</fa:FASettingsExpander>", card, StringComparison.Ordinal);
-        Assert.True(end > card, $"{relativePath} must close the S_DrawMode card.");
-
-        string block = markup[card..end];
-        Assert.DoesNotContain("O_Orchestrated", block, StringComparison.Ordinal);
-        Assert.Equal(3, block.Split("<ComboBoxItem ").Length - 1);
-    }
-
-    [Theory]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml",
-        "SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml.cs")]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml",
-        "SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml.cs")]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml",
-        "SecRandom/Views/SettingsPages/Picking/LotteryDrawSettingsPage.axaml.cs")]
-    public void DrawTypeDropdownOffersOrchestrationBehindTheRepeatPolicyMemory(string markupPath,
-        string codeBehindPath)
-    {
-        string source = File.ReadAllText(GetRepositoryPath(codeBehindPath));
-
-        Assert.Contains("DrawModeCatalog.OrchestratedOptionId", source, StringComparison.Ordinal);
-        Assert.Contains("DrawModeSelection.SelectOrchestrated", source, StringComparison.Ordinal);
-        Assert.Contains("DrawModeSelection.LeaveOrchestrated", source, StringComparison.Ordinal);
-
-        // 编排抽取期间「抽取模式」卡不隐藏，也不能把卡片交给 DrawMode 去控制可见性。
-        Assert.DoesNotContain("ApplyDrawModeVisibility", source, StringComparison.Ordinal);
-
-        // 下拉框绑的是 SampledDrawMode：它永远是 0..2 的重复策略，绑 DrawMode 会让编排（索引 3）
-        // 越界、被强制成 -1 再经 TwoWay 写回配置，既清空下拉又静默丢掉编排状态。
-        string markup = File.ReadAllText(GetRepositoryPath(markupPath));
-        int card = markup.IndexOf("x:Name=\"S_DrawMode\"", StringComparison.Ordinal);
-        Assert.True(card >= 0, $"{markupPath} must keep the S_DrawMode card.");
-        int end = markup.IndexOf("</fa:FASettingsExpander>", card, StringComparison.Ordinal);
-        Assert.True(end > card, $"{markupPath} must close the S_DrawMode card.");
-
-        string block = markup[card..end];
-        Assert.Contains("SelectedIndex=\"{Binding Settings.SampledDrawMode}\"", block, StringComparison.Ordinal);
-        Assert.DoesNotContain("IsVisible", block, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml",
-        "SecRandom/Views/SettingsPages/Picking/RollCallDrawSettingsPage.axaml.cs")]
-    [InlineData("SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml",
-        "SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml.cs")]
-    public void OnlyTheFairDrawPolicyCardHidesInOrchestration(string markupPath, string codeBehindPath)
-    {
-        string source = File.ReadAllText(GetRepositoryPath(codeBehindPath));
-
-        // 公平抽取策略对编排确实没有意义，这一张卡仍按抽取方式和算法隐藏。
-        Assert.Contains("IsVisible = !DrawModeSelection.IsOrchestrated(Settings.DrawMode)", source,
-            StringComparison.Ordinal);
-
-        string markup = File.ReadAllText(GetRepositoryPath(markupPath));
-        Assert.Contains("x:Name=\"S_FairDrawMode\"", markup, StringComparison.Ordinal);
+        // A visit to a presentation page must not silently replace legacy rules before their migration.
+        Assert.DoesNotContain("Settings.DrawMode =", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings.HalfRepeat =", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings.AlgorithmId =", source, StringComparison.Ordinal);
+        Assert.Contains("SubscribeSettings();", source, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void QuickDrawDisplayStyleOffersDefaultAndUsesTheMatchingResultLayout()
+    public void RosterEditorKeepsThreeRepeatPoliciesSeparateFromTheDrawAlgorithm()
     {
-        string settingsMarkup = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Views/SettingsPages/Picking/QuickDrawSettingsPage.axaml"));
-        string resultMarkup = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Views/MainPages/QuickDrawPage.axaml"));
+        const string path = "SecRandom/Views/SettingsPages/ListManagement/RosterRuleEditor.axaml";
+        var document = System.Xml.Linq.XDocument.Load(GetRepositoryPath(path));
+        var x = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        var pickers = document.Descendants().Where(element => element.Name.LocalName == "ComboBox")
+            .ToDictionary(element => (string)element.Attribute(x + "Name")!);
+        var methods = document.Descendants().Single(element => element.Name.LocalName == "ListBox" &&
+            (string?)element.Attribute(x + "Name") == "AlgorithmPicker");
+        Assert.Equal("2", (string?)methods.Descendants().Single(element => element.Name.LocalName == "UniformGrid").Attribute("Columns"));
+        Assert.Contains("ResetPicker", pickers.Keys);
+        Assert.Equal(2, pickers["FairPicker"].Elements().Count());
+        var repeats = pickers["RepeatPicker"].Elements().ToArray();
+        Assert.Equal(3, repeats.Length);
+        Assert.DoesNotContain(repeats, row => row.ToString().Contains("O_Orchestrated", StringComparison.Ordinal));
+        string source = File.ReadAllText(GetRepositoryPath(path + ".cs"));
+        Assert.Contains("DrawModeCatalog.OrchestratedOptionId", source, StringComparison.Ordinal);
+        Assert.Contains("DrawMode.HalfRepeat", source, StringComparison.Ordinal);
+    }
 
-        Assert.Contains("x:Name=\"S_DisplayStyle\"", settingsMarkup, StringComparison.Ordinal);
-        Assert.Contains("SelectedIndex=\"{Binding Settings.DisplayStyle}\"", settingsMarkup,
-            StringComparison.Ordinal);
-        Assert.Contains("<Border IsVisible=\"{Binding IsCardStyle}\"", resultMarkup,
-            StringComparison.Ordinal);
-        Assert.Contains("<StackPanel IsVisible=\"{Binding !IsCardStyle}\"", resultMarkup,
-            StringComparison.Ordinal);
+    [Fact]
+    public void DrawDefaultsAreInlineAndSearchableWithoutLegacyPreferencePages()
+    {
+        const string folder = "SecRandom/Views/SettingsPages/Picking/";
+        string source = File.ReadAllText(GetRepositoryPath(folder + "DefaultDrawSettingsPage.axaml.cs"));
+        string markup = File.ReadAllText(GetRepositoryPath(folder + "DefaultDrawSettingsPage.axaml"));
+        string search = File.ReadAllText(GetRepositoryPath("SecRandom/Services/Settings/SettingsSearchService.cs"));
+        Assert.Contains("settings.listManagement.rollCallList", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("settings.picking.rollCall", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("settings.picking.lottery", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("S_DrawOverrides", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Picking.RollCallDrawSettingsPage", search, StringComparison.Ordinal);
+        Assert.DoesNotContain("Picking.LotteryDrawSettingsPage", search, StringComparison.Ordinal);
+        foreach (var id in new[] { "S_DrawDefaults", "S_DefaultClass", "S_RollCallHistoryGroup", "S_ListRules_Method",
+                     "S_ListRules_Fair", "S_ListRules_Repeat", "S_ListRules_Limit", "S_ListRules_Reset" })
+        {
+            Assert.Contains($"x:Name=\"{id}\"", markup, StringComparison.Ordinal);
+            Assert.Contains($"Resources.{id}}}", markup, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void OrchestrationSwitchChangesOnlyTheSourceRosterAlgorithm()
+    {
+        string source = File.ReadAllText(GetRepositoryPath(
+            "SecRandom/Views/SettingsPages/Picking/OrchestrationSettingsPage.axaml.cs"));
+        Assert.Contains("\"settings.listManagement\"", source, StringComparison.Ordinal);
+        Assert.Contains("with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId }", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("DrawModeSelection.SelectOrchestrated", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DrawResultsAlwaysUseCardsExceptForImageOnlyContent()
+    {
+        foreach (var page in new[] { "Default", "Quick", "RollCall", "Lottery" })
+        {
+            var markup = File.ReadAllText(GetRepositoryPath(
+                $"SecRandom/Views/SettingsPages/Picking/{page}DrawSettingsPage.axaml"));
+            Assert.DoesNotContain("DisplayStyle", markup, StringComparison.Ordinal);
+        }
+        foreach (var page in new[] { "QuickDrawPage", "RollCallResultPresenter", "LotteryResultPresenter" })
+        {
+            var markup = File.ReadAllText(GetRepositoryPath($"SecRandom/Views/MainPages/{page}.axaml"));
+            Assert.DoesNotContain("IsPlain", markup, StringComparison.Ordinal);
+            Assert.DoesNotContain("IsCardStyle", markup, StringComparison.Ordinal);
+            Assert.Contains(page == "QuickDrawPage" ? "!IsImageOnly" : "IsSingleCard", markup, StringComparison.Ordinal);
+        }
     }
 
     private static string GetDefaultNotificationMarkupPath()

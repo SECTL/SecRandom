@@ -1,17 +1,19 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="C_Start" xml:space="preserve"><value>Quick Draw</value></data>
   <data name="C_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="M_Ready" xml:space="preserve"><value>Ready for quick draw</value></data>
-  <data name="M_NoMembers" xml:space="preserve"><value>No members are available to draw</value></data>
+  <data name="M_NoMembers" xml:space="preserve"><value>No entries are available to draw</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>Drawing...</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>Quick draw failed</value></data>
   <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>Quick draw was not authorized. Complete verification and try again</value></data>
   <data name="M_DrawLocked" xml:space="preserve"><value>Quick draw is locked by the control console</value></data>
   <data name="M_Cooldown" xml:space="preserve"><value>Quick draw is temporarily disabled after a draw. Try again shortly</value></data>
-  <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} member(s) drawn</value></data>
-  <data name="M_ResetDone" xml:space="preserve"><value>Current list roll-call records cleared</value></data>
-  <data name="M_DefaultListRequired" xml:space="preserve"><value>Select a default member list in Quick Draw settings first</value></data>
+  <data name="M_DrawnCountFormat" xml:space="preserve"><value>Entries drawn: {0}</value></data>
+  <data name="M_NumbersDrawnFormat" xml:space="preserve"><value>Random numbers drawn: {0}</value></data>
+  <data name="M_NumbersReset" xml:space="preserve"><value>Random number round reset</value></data>
+  <data name="M_ResetDone" xml:space="preserve"><value>Round reset for the current list. History was kept</value></data>
+  <data name="M_DefaultListRequired" xml:space="preserve"><value>The default list is unavailable. Choose a list or random numbers in Quick Draw settings</value></data>
   <data name="M_HistoryGroupLocked" xml:space="preserve"><value>Record group</value></data>
   <data name="M_HistoryGroupMissing" xml:space="preserve"><value>The saved record group no longer exists; this draw uses the default record group</value></data>
 </root>
