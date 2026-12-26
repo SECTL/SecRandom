@@ -122,10 +122,7 @@ public sealed class ControlDrawResetHandler(
             listName ?? "(全部)",
             cleared);
 
-        return new ControlCommandOutcome(
-            true,
-            null,
-            ControlCommandOutcome.ToDetail(new ControlDrawResetDetail(request.Target, listName, cleared)));
+        return ControlCommandOutcome.SuccessWith(new ControlDrawResetDetail(request.Target, listName, cleared));
     }
 
     private bool Exists(ControlDrawResetRequest request, string listName) =>

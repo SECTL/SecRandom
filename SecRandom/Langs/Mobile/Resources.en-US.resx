@@ -90,31 +90,31 @@
         <value>Settings</value>
     </data>
     <data name="C_RollCall" xml:space="preserve">
-        <value>Roll Call</value>
+        <value>Draw</value>
     </data>
     <data name="C_Lottery" xml:space="preserve">
-        <value>Lottery</value>
+        <value>Draw</value>
     </data>
     <data name="C_DrawOne" xml:space="preserve">
-        <value>Draw One</value>
+        <value>Draw one entry</value>
     </data>
     <data name="C_DrawPrize" xml:space="preserve">
-        <value>Draw a Prize</value>
+        <value>Draw one entry</value>
     </data>
     <data name="C_ManageStudentList" xml:space="preserve">
-        <value>Manage Member List</value>
+        <value>Manage lists</value>
     </data>
     <data name="C_ManagePrizePool" xml:space="preserve">
-        <value>Manage Prize Pool</value>
+        <value>Manage lists</value>
     </data>
     <data name="C_ClearTemporaryRecords" xml:space="preserve">
         <value>Clear Temporary Draw Records</value>
     </data>
     <data name="C_AddStudent" xml:space="preserve">
-        <value>Add Member</value>
+        <value>Add entry</value>
     </data>
     <data name="C_AddPrize" xml:space="preserve">
-        <value>Add Prize</value>
+        <value>Add entry</value>
     </data>
     <data name="C_Remove" xml:space="preserve">
         <value>Remove</value>
@@ -126,10 +126,10 @@
         <value>Download and Install Update</value>
     </data>
     <data name="S_CurrentList" xml:space="preserve">
-        <value>Current List</value>
+        <value>Current list</value>
     </data>
     <data name="S_CurrentPool" xml:space="preserve">
-        <value>Current Pool</value>
+        <value>Current list</value>
     </data>
     <data name="S_RecentDraws" xml:space="preserve">
         <value>Recent Draws</value>
@@ -138,10 +138,10 @@
         <value>Data Overview</value>
     </data>
     <data name="S_StudentList" xml:space="preserve">
-        <value>Member List</value>
+        <value>List</value>
     </data>
     <data name="S_PrizePool" xml:space="preserve">
-        <value>Prize Pool</value>
+        <value>List</value>
     </data>
     <data name="S_AppUpdates" xml:space="preserve">
         <value>App Updates</value>
@@ -159,16 +159,16 @@
         <value>Settings</value>
     </data>
     <data name="W_StudentName" xml:space="preserve">
-        <value>Member name</value>
+        <value>Name</value>
     </data>
     <data name="W_StudentId" xml:space="preserve">
         <value>ID (optional)</value>
     </data>
     <data name="W_PrizeName" xml:space="preserve">
-        <value>Prize name</value>
+        <value>Name</value>
     </data>
     <data name="W_PrizeId" xml:space="preserve">
-        <value>Prize ID (optional)</value>
+        <value>ID (optional)</value>
     </data>
     <data name="M_Ready" xml:space="preserve">
         <value>Ready to start</value>
@@ -177,13 +177,13 @@
         <value>Default list</value>
     </data>
     <data name="M_DefaultPool" xml:space="preserve">
-        <value>Default pool</value>
+        <value>Default list</value>
     </data>
     <data name="M_NoStudents" xml:space="preserve">
-        <value>No members available for roll call yet</value>
+        <value>This list has no eligible entries</value>
     </data>
     <data name="M_AddStudentsPrompt" xml:space="preserve">
-        <value>Add members in Settings</value>
+        <value>Add entries in Settings</value>
     </data>
     <data name="M_AddMemberHistoryResetTitle" xml:space="preserve">
         <value>Clear list history</value>
@@ -201,16 +201,16 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Keep history</value>
     </data>
     <data name="M_NoPrizes" xml:space="preserve">
-        <value>No prizes available to draw yet</value>
+        <value>This list has no eligible entries</value>
     </data>
     <data name="M_AddPrizesPrompt" xml:space="preserve">
-        <value>Add prizes in Settings</value>
+        <value>Add entries in Settings</value>
     </data>
     <data name="M_CandidateStudents" xml:space="preserve">
-        <value>{0} members available</value>
+        <value>Available entries: {0}</value>
     </data>
     <data name="M_CandidatePrizes" xml:space="preserve">
-        <value>{0} prizes available</value>
+        <value>Available entries: {0}</value>
     </data>
     <data name="M_DrawCompleted" xml:space="preserve">
         <value>Draw completed</value>
@@ -225,16 +225,16 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>No draw records yet</value>
     </data>
     <data name="M_Students" xml:space="preserve">
-        <value>Members</value>
+        <value>Entries</value>
     </data>
     <data name="M_Prizes" xml:space="preserve">
-        <value>Prizes</value>
+        <value>Entries</value>
     </data>
     <data name="M_RollCallRounds" xml:space="preserve">
-        <value>Roll call rounds</value>
+        <value>Draw rounds</value>
     </data>
     <data name="M_LotteryRounds" xml:space="preserve">
-        <value>Lottery rounds</value>
+        <value>Draw rounds</value>
     </data>
     <data name="M_Enabled" xml:space="preserve">
         <value>Enabled</value>
@@ -294,13 +294,13 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>List Management</value>
     </data>
     <data name="S_ListManagement_D" xml:space="preserve">
-        <value>Member list and prize pool</value>
+        <value>Create and edit lists and manage their entries</value>
     </data>
     <data name="S_DrawSettings" xml:space="preserve">
         <value>Draw</value>
     </data>
     <data name="S_DrawSettings_D" xml:space="preserve">
-        <value>Roll call and lottery rules</value>
+        <value>Draw methods and repeat rules</value>
     </data>
     <data name="S_Backup" xml:space="preserve">
         <value>Backup</value>
@@ -321,10 +321,10 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Theme</value>
     </data>
     <data name="S_RollCall" xml:space="preserve">
-        <value>Roll Call</value>
+        <value>Groups and gender</value>
     </data>
     <data name="S_Lottery" xml:space="preserve">
-        <value>Lottery</value>
+        <value>Quantity and weight</value>
     </data>
     <data name="S_RepeatMode" xml:space="preserve">
         <value>Repeat Rule</value>
@@ -354,10 +354,10 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Allow Repeats</value>
     </data>
     <data name="O_Count" xml:space="preserve">
-        <value>By Stock Count</value>
+        <value>Draw from stock</value>
     </data>
     <data name="O_Pan" xml:space="preserve">
-        <value>Wheel Weights</value>
+        <value>Weighted draw</value>
     </data>
     <data name="O_HalfRepeat" xml:space="preserve">
         <value>Half Repeat</value>
@@ -381,7 +381,7 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Go to Draw</value>
     </data>
     <data name="M_NoHistoryPrompt" xml:space="preserve">
-        <value>Results will appear here after you finish a roll call or lottery</value>
+        <value>Draw results will appear here</value>
     </data>
     <data name="M_TimeJustNow" xml:space="preserve">
         <value>Just now</value>
@@ -423,10 +423,10 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Language</value>
     </data>
     <data name="S_Language_D" xml:space="preserve">
-        <value>Language changes take effect immediately; no restart required.</value>
+        <value>Language changes take effect immediately without restarting the app</value>
     </data>
     <data name="S_GroupPreferences" xml:space="preserve">
-        <value>Preferences</value>
+        <value>General settings</value>
     </data>
     <data name="S_GroupData" xml:space="preserve">
         <value>Data</value>
@@ -438,13 +438,13 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>The list is empty</value>
     </data>
     <data name="M_EmptyStudentListHint" xml:space="preserve">
-        <value>Add members to start a roll call</value>
+        <value>Add entries to start drawing</value>
     </data>
     <data name="M_EmptyPrizePool" xml:space="preserve">
-        <value>The prize pool is empty</value>
+        <value>The list is empty</value>
     </data>
     <data name="M_EmptyPrizePoolHint" xml:space="preserve">
-        <value>Add prizes to start a lottery</value>
+        <value>Add entries to start drawing</value>
     </data>
     <data name="C_ExportAllData" xml:space="preserve">
         <value>Export All Data</value>
@@ -465,13 +465,13 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>All Data</value>
     </data>
     <data name="S_AllData_D" xml:space="preserve">
-        <value>Packages lists, history, configuration, and all other data into a ZIP archive.</value>
+        <value>Package lists, history, settings and all other data in a ZIP file</value>
     </data>
     <data name="S_SettingsSection" xml:space="preserve">
         <value>Settings</value>
     </data>
     <data name="S_SettingsSection_D" xml:space="preserve">
-        <value>Export / import app settings only (settings envelope).</value>
+        <value>Export or import app settings only</value>
     </data>
     <data name="M_ExportingAllData" xml:space="preserve">
         <value>Exporting all data…</value>
@@ -588,7 +588,7 @@ Clearing history before fair drawing helps keep the new member’s chance from b
         <value>Update packages are verified for length and hash against an Ed25519-signed manifest, then handed to the system installer</value>
     </data>
     <data name="C_StartDraw" xml:space="preserve"><value>Start</value></data>
-    <data name="C_RemainingList" xml:space="preserve"><value>View Remaining</value></data>
+    <data name="C_RemainingList" xml:space="preserve"><value>Show remaining entries</value></data>
     <data name="C_More" xml:space="preserve"><value>More</value></data>
     <data name="C_ResetRange" xml:space="preserve"><value>Reset Current Scope</value></data>
     <data name="C_DrawSettings" xml:space="preserve"><value>Draw Settings</value></data>
@@ -599,7 +599,7 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="S_DrawCount" xml:space="preserve"><value>Draw Count</value></data>
     <data name="S_Group" xml:space="preserve"><value>Group</value></data>
     <data name="S_Gender" xml:space="preserve"><value>Gender</value></data>
-    <data name="S_Profile" xml:space="preserve"><value>List / Pool</value></data>
+    <data name="S_Profile" xml:space="preserve"><value>List</value></data>
     <data name="S_HistoryMode" xml:space="preserve"><value>View</value></data>
     <data name="S_Tags" xml:space="preserve"><value>Tags</value></data>
     <data name="S_Weight" xml:space="preserve"><value>Weight</value></data>
@@ -607,13 +607,13 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="O_All" xml:space="preserve"><value>All</value></data>
     <data name="O_HistoryOverview" xml:space="preserve"><value>Overview</value></data>
     <data name="O_HistoryRecords" xml:space="preserve"><value>Records</value></data>
-    <data name="M_CountSummary" xml:space="preserve"><value>Members: {0}  |  Remaining: {1}</value></data>
-    <data name="M_RemainingTitle" xml:space="preserve"><value>Remaining Members</value></data>
-    <data name="M_NoRemaining" xml:space="preserve"><value>No members remain in the current scope</value></data>
-    <data name="M_DrawResultCount" xml:space="preserve"><value>{0} members drawn</value></data>
+    <data name="M_CountSummary" xml:space="preserve"><value>Total: {0}  |  Remaining: {1}</value></data>
+    <data name="M_RemainingTitle" xml:space="preserve"><value>Remaining entries</value></data>
+    <data name="M_NoRemaining" xml:space="preserve"><value>No entries remain in the selected range</value></data>
+    <data name="M_DrawResultCount" xml:space="preserve"><value>Entries drawn: {0}</value></data>
     <data name="M_ListTableHint" xml:space="preserve"><value>Swipe the table horizontally to view more fields</value></data>
-    <data name="M_MoreStudentTitle" xml:space="preserve"><value>More Member Settings</value></data>
-    <data name="M_MorePrizeTitle" xml:space="preserve"><value>More Prize Settings</value></data>
+    <data name="M_MoreStudentTitle" xml:space="preserve"><value>Entry details</value></data>
+    <data name="M_MorePrizeTitle" xml:space="preserve"><value>Entry details</value></data>
     <data name="H_Enabled" xml:space="preserve"><value>Enabled</value></data>
     <data name="H_Id" xml:space="preserve"><value>ID</value></data>
     <data name="H_Name" xml:space="preserve"><value>Name</value></data>
@@ -683,14 +683,14 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="RD_NoRoster" xml:space="preserve"><value>No roster loaded yet</value></data>
     <data name="RD_NotAdmin" xml:space="preserve"><value>Reading rosters requires the admin role</value></data>
     <data name="RD_NotOperator" xml:space="preserve"><value>Triggering a draw requires the operator role</value></data>
-    <data name="RD_Truncated" xml:space="preserve"><value>The roster is large; only the first {0} members were loaded</value></data>
-    <data name="RD_Total" xml:space="preserve"><value>{0} members</value></data>
+    <data name="RD_Truncated" xml:space="preserve"><value>The list is large; only the first {0} entries were loaded</value></data>
+    <data name="RD_Total" xml:space="preserve"><value>Total: {0}</value></data>
     <data name="RD_Failed" xml:space="preserve"><value>The draw failed</value></data>
     <data name="RD_CommandTimeout" xml:space="preserve"><value>The device has not reported back yet; check again later</value></data>
     <data name="RD_ListNotFound" xml:space="preserve"><value>That roster does not exist on this device</value></data>
     <data name="RD_NotInList" xml:space="preserve"><value>The roster has no member matching the selected filters</value></data>
     <data name="RD_OutOfRange" xml:space="preserve"><value>The count is outside the allowed range</value></data>
-    <data name="RD_NoCandidate" xml:space="preserve"><value>No eligible member matches the filters</value></data>
+    <data name="RD_NoCandidate" xml:space="preserve"><value>No entries match the filters</value></data>
     <data name="RD_InvalidValue" xml:space="preserve"><value>The request was rejected as invalid</value></data>
     <data name="RD_InvalidValueField" xml:space="preserve"><value>The value of {0} was rejected</value></data>
     <data name="RD_LocalRemoteDisabled" xml:space="preserve"><value>That device has remote control turned off locally</value></data>
@@ -700,7 +700,7 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="RD_Expired" xml:space="preserve"><value>The command expired before it could run</value></data>
     <data name="RD_RateLimited" xml:space="preserve"><value>Too many commands; try again later</value></data>
     <data name="RD_Denied" xml:space="preserve"><value>The device refused the draw</value></data>
-    <data name="RD_ClassTime" xml:space="preserve"><value>The device is in class time and refuses draws</value></data>
+    <data name="RD_ClassTime" xml:space="preserve"><value>The device’s course schedule settings prevent draws at this time</value></data>
     <data name="RD_Network" xml:space="preserve"><value>Network unavailable; check your connection</value></data>
     <data name="RD_Unauthorized" xml:space="preserve"><value>Your session expired; sign in again</value></data>
     <data name="RD_Forbidden" xml:space="preserve"><value>Your account is not allowed to do this</value></data>
@@ -723,30 +723,22 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="MA_SignOut" xml:space="preserve"><value>Sign out</value></data>
     <data name="MA_SignedOutHint" xml:space="preserve"><value>Not signed in</value></data>
     <data name="MA_Reauthorize" xml:space="preserve"><value>Your session expired; sign in again</value></data>
-    <data name="RD_ResultUnreadable" xml:space="preserve"><value>The device ran the draw, but the receipt carries no member</value></data>
-    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>This roster has no member that can be drawn</value></data>
-    <data name="RD_Kind" xml:space="preserve"><value>Draw type</value></data>
-    <data name="RD_KindRollCall" xml:space="preserve"><value>Roll call</value></data>
-    <data name="RD_KindLottery" xml:space="preserve"><value>Lottery</value></data>
+    <data name="RD_ResultUnreadable" xml:space="preserve"><value>The device ran the draw but returned no results to display</value></data>
+    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>This list has no eligible entries</value></data>
     <data name="RD_Roster" xml:space="preserve"><value>List</value></data>
-    <data name="RD_Pool" xml:space="preserve"><value>Prize pool</value></data>
-    <data name="RD_LotteryNoScope" xml:space="preserve"><value>Lottery does not filter by gender or group</value></data>
-    <data name="RD_DrawnPrizeCount" xml:space="preserve"><value>Drew {0} prize(s)</value></data>
-    <data name="RD_LotteryDisabled" xml:space="preserve"><value>Lottery is turned off on this device</value></data>
+    <data name="RD_ResetTargetWarning" xml:space="preserve"><value>Reset is unavailable because the current list could not be matched to the last draw</value></data>
     <data name="RD_Reset" xml:space="preserve"><value>Reset this round</value></data>
     <data name="RD_Resetting" xml:space="preserve"><value>Resetting…</value></data>
-    <data name="RD_ResetDone" xml:space="preserve"><value>Round reset; cleared {0} draw record(s)</value></data>
+    <data name="RD_ResetDone" xml:space="preserve"><value>Round reset</value></data>
     <data name="RD_ResetConfirm" xml:space="preserve"><value>Tap again to confirm</value></data>
     <data name="RD_NoResult" xml:space="preserve"><value>No result yet</value></data>
-    <data name="RD_NoResult_D" xml:space="preserve"><value>Once a draw is sent, the members or prizes in the device's receipt appear here</value></data>
+    <data name="RD_NoResult_D" xml:space="preserve"><value>Results from the classroom device will appear here after the draw</value></data>
     <data name="RD_SelfBadge" xml:space="preserve"><value>This device</value></data>
-    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>This is the local device; to draw on it, use the Roll call and Lottery pages of the main view</value></data>
+    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>This is your device. You can also use the Draw page in the main window</value></data>
     <data name="RD_Conditions" xml:space="preserve"><value>Draw conditions</value></data>
-    <data name="RD_PrizeTags" xml:space="preserve"><value>Prize tags</value></data>
-    <data name="RD_PrizeTagsHint" xml:space="preserve"><value>Only prizes carrying these tags are drawn; select several, or none for the whole pool</value></data>
     <data name="RD_Recipient" xml:space="preserve"><value>Recipients</value></data>
     <data name="RD_RecipientNone" xml:space="preserve"><value>Not specified</value></data>
-    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>This device does not support conditional draws, so the whole pool is used</value></data>
+    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>This device does not support filters, so the draw uses the whole list</value></data>
     <data name="RD_EnrollmentRequired" xml:space="preserve"><value>Not enrolled in a self-hosted control platform yet. Enter the console-issued enrollment code to start</value></data>
     <data name="RD_EnrollmentExpired" xml:space="preserve"><value>The enrollment token has expired. Enter a new enrollment code to reconnect</value></data>
     <data name="RD_Reenroll" xml:space="preserve"><value>Re-enroll</value></data>

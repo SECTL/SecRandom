@@ -71,7 +71,7 @@ public static class ControlSettingsSchemaBuilder
         "default_draw.half_repeat",
         "default_draw.voice_announcement_enabled",
 
-        // 点名。
+        // 抽取。
         "roll_call.draw_mode",
         "roll_call.half_repeat",
         "roll_call.voice_announcement_enabled",
@@ -81,11 +81,6 @@ public static class ControlSettingsSchemaBuilder
         "quick_draw.half_repeat",
         "quick_draw.disable_after_click",
         "quick_draw.voice_announcement_enabled",
-
-        // 抽奖。
-        "lottery.draw_mode",
-        "lottery.half_repeat",
-        "lottery.voice_announcement_enabled",
 
         // 语音播报：引擎、声线等是设备安装环境（系统 SAPI / Edge / OmniTTS），
         // 远程列出来只会给出一堆改不了的选项，因此只报开关、音量、语速与播报内容。
@@ -102,20 +97,28 @@ public static class ControlSettingsSchemaBuilder
         "notification.roll_call.enabled",
         "notification.roll_call.display_duration",
         "notification.quick_draw.enabled",
-        "notification.quick_draw.display_duration",
-        "notification.lottery.enabled",
-        "notification.lottery.display_duration"
+        "notification.quick_draw.display_duration"
+    ];
+
+    // 旧控制台可能仍缓存着这些已发布的键。只在校验旧 patch 时补回原有字段定义，
+    // 不能把整份目录的兼容别名都开放给只允许少量设置的 v4 接口。
+    private static readonly string[] LegacyPaths =
+    [
+        "lottery.draw_mode", "lottery.half_repeat", "lottery.voice_announcement_enabled",
+        "notification.lottery.enabled", "notification.lottery.display_duration"
     ];
 
     /// <summary>
     ///     生成 schema。纯函数：不读写文件、不抛异常；不合法的项被丢弃并通过 <see cref="ControlSettingsSchemaResult.Issues" /> 说明。
     /// </summary>
-    public static ControlSettingsSchemaResult Build(MainConfigModel model)
+    public static ControlSettingsSchemaResult Build(MainConfigModel model) => Build(model, includeLegacy: false);
+
+    private static ControlSettingsSchemaResult Build(MainConfigModel model, bool includeLegacy)
     {
         ArgumentNullException.ThrowIfNull(model);
 
         var issues = new List<string>();
-        var categories = ControlSettingsCatalog.Describe(model);
+        var categories = ControlSettingsCatalog.Describe(model, null, includeLegacy);
         var fields = new Dictionary<string, ControlSettingField>(StringComparer.Ordinal);
         var categoryLabels = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -129,7 +132,7 @@ public static class ControlSettingsSchemaBuilder
         var ordered = new List<string>(AllowedPaths.Length);
         var schema = new Dictionary<string, ControlV4SettingSchemaField>(StringComparer.Ordinal);
 
-        foreach (var path in AllowedPaths)
+        foreach (var path in includeLegacy ? AllowedPaths.Concat(LegacyPaths) : AllowedPaths)
         {
             if (!KeyPattern.IsMatch(path) || path.Length > MaxKeyChars)
             {
@@ -282,7 +285,8 @@ public static class ControlSettingsSchemaBuilder
         if (!patch.EnumerateObject().Any())
             return false;
 
-        var schema = Build(model).Schema;
+        var includeLegacy = patch.EnumerateObject().Any(property => LegacyPaths.Contains(property.Name, StringComparer.Ordinal));
+        var schema = Build(model, includeLegacy).Schema;
 
         foreach (var property in patch.EnumerateObject())
         {

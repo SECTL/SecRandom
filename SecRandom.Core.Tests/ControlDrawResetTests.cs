@@ -122,7 +122,8 @@ public sealed class ControlDrawResetTests : IDisposable
         Assert.Equal(historyBytes, File.ReadAllBytes(historyPath));
 
         // 回执形状：{ target, list_name, cleared }
-        var detail = outcome.Detail!.Value;
+        Assert.Null(outcome.Detail);
+        var detail = outcome.Payload!.Value;
         Assert.Equal("roll_call", detail.GetProperty("target").GetString());
         Assert.Equal("测试 1", detail.GetProperty("list_name").GetString());
         Assert.Equal(2, detail.GetProperty("cleared").GetInt32());
@@ -254,14 +255,13 @@ public sealed class ControlDrawResetTests : IDisposable
     [Fact]
     public void 三个页面都提供非交互的展示态重置入口()
     {
-        // 展示态清理必须复用各页面既有的本地重置路径（而不是另写一套只清数据的逻辑）。
+        // 集控已清指定名单；页面不能再按当前选择清第二份数据。
         var rollCall = File.ReadAllText(GetRepositoryPath("SecRandom/ViewModels/MainPages/RollCallPageViewModel.cs"));
         var quick = File.ReadAllText(GetRepositoryPath("SecRandom/ViewModels/MainPages/QuickDrawPageViewModel.cs"));
         var lottery = File.ReadAllText(GetRepositoryPath("SecRandom/ViewModels/MainPages/LotteryPageViewModel.cs"));
 
-        Assert.Contains("public void ResetRemotePresentation() => ResetDrawHistoryCore(showToast: false);", rollCall, StringComparison.Ordinal);
-        Assert.Contains("public void ResetRemotePresentation() => ClearHistoryCore();", quick, StringComparison.Ordinal);
-        Assert.Contains("public void ResetRemotePresentation() => ResetDisplayCore(showToast: false);", lottery, StringComparison.Ordinal);
+        foreach (var source in new[] { rollCall, quick, lottery })
+            Assert.Contains("public void ResetRemotePresentation() => ClearPresentation();", source, StringComparison.Ordinal);
 
         // 闸门判定与清理分开：先判定，数据清完再清展示态。
         foreach (var source in new[] { rollCall, quick, lottery })

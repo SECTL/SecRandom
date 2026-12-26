@@ -90,31 +90,31 @@
         <value>设置</value>
     </data>
     <data name="C_RollCall" xml:space="preserve">
-        <value>点名</value>
+        <value>抽取</value>
     </data>
     <data name="C_Lottery" xml:space="preserve">
-        <value>抽奖</value>
+        <value>抽取</value>
     </data>
     <data name="C_DrawOne" xml:space="preserve">
-        <value>抽取一人</value>
+        <value>抽取一项</value>
     </data>
     <data name="C_DrawPrize" xml:space="preserve">
-        <value>抽取奖品</value>
+        <value>抽取一项</value>
     </data>
     <data name="C_ManageStudentList" xml:space="preserve">
-        <value>管理成员名单</value>
+        <value>管理名单</value>
     </data>
     <data name="C_ManagePrizePool" xml:space="preserve">
-        <value>管理奖池</value>
+        <value>管理名单</value>
     </data>
     <data name="C_ClearTemporaryRecords" xml:space="preserve">
         <value>清空临时抽取记录</value>
     </data>
     <data name="C_AddStudent" xml:space="preserve">
-        <value>添加成员</value>
+        <value>添加条目</value>
     </data>
     <data name="C_AddPrize" xml:space="preserve">
-        <value>添加奖品</value>
+        <value>添加条目</value>
     </data>
     <data name="C_Remove" xml:space="preserve">
         <value>移除</value>
@@ -129,7 +129,7 @@
         <value>当前名单</value>
     </data>
     <data name="S_CurrentPool" xml:space="preserve">
-        <value>当前奖池</value>
+        <value>当前名单</value>
     </data>
     <data name="S_RecentDraws" xml:space="preserve">
         <value>最近抽取</value>
@@ -138,10 +138,10 @@
         <value>数据概览</value>
     </data>
     <data name="S_StudentList" xml:space="preserve">
-        <value>成员名单</value>
+        <value>名单</value>
     </data>
     <data name="S_PrizePool" xml:space="preserve">
-        <value>奖池</value>
+        <value>名单</value>
     </data>
     <data name="S_AppUpdates" xml:space="preserve">
         <value>应用更新</value>
@@ -159,16 +159,16 @@
         <value>设置</value>
     </data>
     <data name="W_StudentName" xml:space="preserve">
-        <value>成员名称</value>
+        <value>名称</value>
     </data>
     <data name="W_StudentId" xml:space="preserve">
         <value>编号（可选）</value>
     </data>
     <data name="W_PrizeName" xml:space="preserve">
-        <value>奖品名称</value>
+        <value>名称</value>
     </data>
     <data name="W_PrizeId" xml:space="preserve">
-        <value>奖品编号（可选）</value>
+        <value>编号（可选）</value>
     </data>
     <data name="M_Ready" xml:space="preserve">
         <value>准备开始</value>
@@ -177,13 +177,13 @@
         <value>默认名单</value>
     </data>
     <data name="M_DefaultPool" xml:space="preserve">
-        <value>默认奖池</value>
+        <value>默认名单</value>
     </data>
     <data name="M_NoStudents" xml:space="preserve">
-        <value>名单中还没有可点名成员</value>
+        <value>这份名单中没有可抽取的条目</value>
     </data>
     <data name="M_AddStudentsPrompt" xml:space="preserve">
-        <value>请在设置中添加成员</value>
+        <value>请在设置中添加条目</value>
     </data>
     <data name="M_AddMemberHistoryResetTitle" xml:space="preserve">
         <value>清除名单历史记录</value>
@@ -201,13 +201,13 @@
         <value>保留历史记录</value>
     </data>
     <data name="M_NoPrizes" xml:space="preserve">
-        <value>奖池中还没有可抽取奖品</value>
+        <value>这份名单中没有可抽取的条目</value>
     </data>
     <data name="M_AddPrizesPrompt" xml:space="preserve">
-        <value>请在设置中添加奖品</value>
+        <value>请在设置中添加条目</value>
     </data>
     <data name="M_CandidateStudents" xml:space="preserve">
-        <value>当前可点名 {0} 人</value>
+        <value>当前可抽取 {0} 项</value>
     </data>
     <data name="M_CandidatePrizes" xml:space="preserve">
         <value>当前可抽取 {0} 项</value>
@@ -225,16 +225,16 @@
         <value>尚无抽取记录</value>
     </data>
     <data name="M_Students" xml:space="preserve">
-        <value>成员</value>
+        <value>条目</value>
     </data>
     <data name="M_Prizes" xml:space="preserve">
-        <value>奖品</value>
+        <value>条目</value>
     </data>
     <data name="M_RollCallRounds" xml:space="preserve">
-        <value>点名轮次</value>
+        <value>抽取轮次</value>
     </data>
     <data name="M_LotteryRounds" xml:space="preserve">
-        <value>抽奖轮次</value>
+        <value>抽取轮次</value>
     </data>
     <data name="M_Enabled" xml:space="preserve">
         <value>已启用</value>
@@ -294,13 +294,13 @@
         <value>名单管理</value>
     </data>
     <data name="S_ListManagement_D" xml:space="preserve">
-        <value>成员名单与奖池</value>
+        <value>创建和编辑名单，管理名单条目</value>
     </data>
     <data name="S_DrawSettings" xml:space="preserve">
         <value>抽取</value>
     </data>
     <data name="S_DrawSettings_D" xml:space="preserve">
-        <value>点名和抽奖规则</value>
+        <value>抽取方式与重复规则</value>
     </data>
     <data name="S_Backup" xml:space="preserve">
         <value>备份</value>
@@ -321,10 +321,10 @@
         <value>主题</value>
     </data>
     <data name="S_RollCall" xml:space="preserve">
-        <value>点名</value>
+        <value>分组与性别</value>
     </data>
     <data name="S_Lottery" xml:space="preserve">
-        <value>抽奖</value>
+        <value>数量与权重</value>
     </data>
     <data name="S_RepeatMode" xml:space="preserve">
         <value>重复规则</value>
@@ -354,10 +354,10 @@
         <value>允许重复</value>
     </data>
     <data name="O_Count" xml:space="preserve">
-        <value>按库存数量</value>
+        <value>按库存抽取</value>
     </data>
     <data name="O_Pan" xml:space="preserve">
-        <value>转盘权重</value>
+        <value>加权抽取</value>
     </data>
     <data name="O_HalfRepeat" xml:space="preserve">
         <value>半重复</value>
@@ -381,7 +381,7 @@
         <value>去抽取</value>
     </data>
     <data name="M_NoHistoryPrompt" xml:space="preserve">
-        <value>完成一次点名或抽奖后，结果会显示在这里</value>
+        <value>完成抽取后，结果会显示在这里</value>
     </data>
     <data name="M_TimeJustNow" xml:space="preserve">
         <value>刚刚</value>
@@ -426,7 +426,7 @@
         <value>切换语言后立即生效，无需重启应用</value>
     </data>
     <data name="S_GroupPreferences" xml:space="preserve">
-        <value>偏好</value>
+        <value>常规设置</value>
     </data>
     <data name="S_GroupData" xml:space="preserve">
         <value>数据</value>
@@ -438,13 +438,13 @@
         <value>名单为空</value>
     </data>
     <data name="M_EmptyStudentListHint" xml:space="preserve">
-        <value>添加成员后即可开始点名</value>
+        <value>添加条目后即可开始抽取</value>
     </data>
     <data name="M_EmptyPrizePool" xml:space="preserve">
-        <value>奖池为空</value>
+        <value>名单为空</value>
     </data>
     <data name="M_EmptyPrizePoolHint" xml:space="preserve">
-        <value>添加奖品后即可开始抽奖</value>
+        <value>添加条目后即可开始抽取</value>
     </data>
     <data name="C_ExportAllData" xml:space="preserve">
         <value>导出全量数据</value>
@@ -465,13 +465,13 @@
         <value>全量数据</value>
     </data>
     <data name="S_AllData_D" xml:space="preserve">
-        <value>名单、历史、配置等全部数据打包为 ZIP 归档</value>
+        <value>将名单、历史记录、配置等全部数据打包为 ZIP 文件</value>
     </data>
     <data name="S_SettingsSection" xml:space="preserve">
         <value>设置</value>
     </data>
     <data name="S_SettingsSection_D" xml:space="preserve">
-        <value>仅导出 / 导入应用设置（settings envelope）</value>
+        <value>仅导出或导入应用设置</value>
     </data>
     <data name="M_ExportingAllData" xml:space="preserve">
         <value>正在导出全量数据…</value>
@@ -588,7 +588,7 @@
         <value>更新包经 Ed25519 签名清单校验长度与哈希后，交给系统安装器</value>
     </data>
     <data name="C_StartDraw" xml:space="preserve"><value>开始</value></data>
-    <data name="C_RemainingList" xml:space="preserve"><value>查看剩余名单</value></data>
+    <data name="C_RemainingList" xml:space="preserve"><value>查看剩余条目</value></data>
     <data name="C_More" xml:space="preserve"><value>更多</value></data>
     <data name="C_ResetRange" xml:space="preserve"><value>重置当前范围</value></data>
     <data name="C_DrawSettings" xml:space="preserve"><value>抽取设置</value></data>
@@ -599,7 +599,7 @@
     <data name="S_DrawCount" xml:space="preserve"><value>抽取数量</value></data>
     <data name="S_Group" xml:space="preserve"><value>分组</value></data>
     <data name="S_Gender" xml:space="preserve"><value>性别</value></data>
-    <data name="S_Profile" xml:space="preserve"><value>名单 / 奖池</value></data>
+    <data name="S_Profile" xml:space="preserve"><value>名单</value></data>
     <data name="S_HistoryMode" xml:space="preserve"><value>显示方式</value></data>
     <data name="S_Tags" xml:space="preserve"><value>标签</value></data>
     <data name="S_Weight" xml:space="preserve"><value>权重</value></data>
@@ -607,13 +607,13 @@
     <data name="O_All" xml:space="preserve"><value>全部</value></data>
     <data name="O_HistoryOverview" xml:space="preserve"><value>汇总</value></data>
     <data name="O_HistoryRecords" xml:space="preserve"><value>记录</value></data>
-    <data name="M_CountSummary" xml:space="preserve"><value>成员数量：{0}  |  剩余数量：{1}</value></data>
-    <data name="M_RemainingTitle" xml:space="preserve"><value>剩余名单</value></data>
-    <data name="M_NoRemaining" xml:space="preserve"><value>当前范围没有剩余成员</value></data>
-    <data name="M_DrawResultCount" xml:space="preserve"><value>已抽取 {0} 人</value></data>
+    <data name="M_CountSummary" xml:space="preserve"><value>总数：{0}  |  剩余：{1}</value></data>
+    <data name="M_RemainingTitle" xml:space="preserve"><value>剩余条目</value></data>
+    <data name="M_NoRemaining" xml:space="preserve"><value>当前范围内没有剩余条目</value></data>
+    <data name="M_DrawResultCount" xml:space="preserve"><value>已抽取 {0} 项</value></data>
     <data name="M_ListTableHint" xml:space="preserve"><value>可横向滑动表格查看更多字段</value></data>
-    <data name="M_MoreStudentTitle" xml:space="preserve"><value>成员更多设置</value></data>
-    <data name="M_MorePrizeTitle" xml:space="preserve"><value>奖品更多设置</value></data>
+    <data name="M_MoreStudentTitle" xml:space="preserve"><value>条目详细设置</value></data>
+    <data name="M_MorePrizeTitle" xml:space="preserve"><value>条目详细设置</value></data>
     <data name="H_Enabled" xml:space="preserve"><value>启用</value></data>
     <data name="H_Id" xml:space="preserve"><value>编号</value></data>
     <data name="H_Name" xml:space="preserve"><value>名称</value></data>
@@ -659,7 +659,7 @@
     <data name="O_RandomMusic" xml:space="preserve"><value>随机播放</value></data>
     <data name="N_RemoteDraw" xml:space="preserve"><value>远程抽取</value></data>
     <data name="P_RemoteDraw" xml:space="preserve"><value>远程抽取</value></data>
-    <data name="RD_Hint" xml:space="preserve"><value>登录 SECTL 账号后，选择地点、年级与班级，再点抽取。抽取发生在教室机</value></data>
+    <data name="RD_Hint" xml:space="preserve"><value>登录 SECTL 账号，选择地点、年级和班级后，在教室设备上执行抽取</value></data>
     <data name="RD_Group" xml:space="preserve"><value>分组</value></data>
     <data name="RD_Device" xml:space="preserve"><value>目标设备</value></data>
     <data name="RD_Online" xml:space="preserve"><value>在线</value></data>
@@ -668,7 +668,7 @@
     <data name="RD_Refresh" xml:space="preserve"><value>刷新</value></data>
     <data name="RD_LoadRoster" xml:space="preserve"><value>读取名单</value></data>
     <data name="RD_List" xml:space="preserve"><value>名单</value></data>
-    <data name="RD_Count" xml:space="preserve"><value>人数</value></data>
+    <data name="RD_Count" xml:space="preserve"><value>抽取数量</value></data>
     <data name="RD_Gender" xml:space="preserve"><value>性别</value></data>
     <data name="RD_GroupScope" xml:space="preserve"><value>分组条件</value></data>
     <data name="RD_Any" xml:space="preserve"><value>不限</value></data>
@@ -676,21 +676,21 @@
     <data name="RD_Drawing" xml:space="preserve"><value>正在抽取…</value></data>
     <data name="RD_Loading" xml:space="preserve"><value>正在加载…</value></data>
     <data name="RD_Drawn" xml:space="preserve"><value>抽到了</value></data>
-    <data name="RD_DrawnCount" xml:space="preserve"><value>抽到 {0} 人</value></data>
+    <data name="RD_DrawnCount" xml:space="preserve"><value>抽到 {0} 项</value></data>
     <data name="RD_SignedOut" xml:space="preserve"><value>尚未登录 SECTL 账号，请先在设置里登录</value></data>
     <data name="RD_NoGroups" xml:space="preserve"><value>这个账号还没有加入任何组</value></data>
     <data name="RD_NoNodes" xml:space="preserve"><value>这个组里还没有设备</value></data>
     <data name="RD_NoRoster" xml:space="preserve"><value>还没有读取名单</value></data>
     <data name="RD_NotAdmin" xml:space="preserve"><value>读取名单需要管理员权限</value></data>
     <data name="RD_NotOperator" xml:space="preserve"><value>下发抽取需要操作员权限</value></data>
-    <data name="RD_Truncated" xml:space="preserve"><value>名单较大，只读取了前 {0} 人</value></data>
-    <data name="RD_Total" xml:space="preserve"><value>共 {0} 人</value></data>
+    <data name="RD_Truncated" xml:space="preserve"><value>名单较大，仅加载了前 {0} 项</value></data>
+    <data name="RD_Total" xml:space="preserve"><value>共 {0} 项</value></data>
     <data name="RD_Failed" xml:space="preserve"><value>抽取失败</value></data>
     <data name="RD_CommandTimeout" xml:space="preserve"><value>设备还没有回执，请稍后再看</value></data>
     <data name="RD_ListNotFound" xml:space="preserve"><value>这台机器上没有这个名单</value></data>
     <data name="RD_NotInList" xml:space="preserve"><value>这个名单里没有所选的条件</value></data>
-    <data name="RD_OutOfRange" xml:space="preserve"><value>人数超出可选范围</value></data>
-    <data name="RD_NoCandidate" xml:space="preserve"><value>该名单里没有符合条件的人</value></data>
+    <data name="RD_OutOfRange" xml:space="preserve"><value>抽取数量超出可选范围</value></data>
+    <data name="RD_NoCandidate" xml:space="preserve"><value>该名单中没有符合条件的条目</value></data>
     <data name="RD_InvalidValue" xml:space="preserve"><value>请求内容不合法</value></data>
     <data name="RD_InvalidValueField" xml:space="preserve"><value>字段 {0} 的取值不被接受</value></data>
     <data name="RD_LocalRemoteDisabled" xml:space="preserve"><value>这台机器关闭了本机远控</value></data>
@@ -700,7 +700,7 @@
     <data name="RD_Expired" xml:space="preserve"><value>命令已过期，没有被执行</value></data>
     <data name="RD_RateLimited" xml:space="preserve"><value>命令太频繁，请稍后再试</value></data>
     <data name="RD_Denied" xml:space="preserve"><value>设备拒绝了这次抽取</value></data>
-    <data name="RD_ClassTime" xml:space="preserve"><value>现在是上课时间，设备不允许抽取</value></data>
+    <data name="RD_ClassTime" xml:space="preserve"><value>设备的课程联动设置限制了当前时段的抽取</value></data>
     <data name="RD_Network" xml:space="preserve"><value>网络不可用，请检查连接</value></data>
     <data name="RD_Unauthorized" xml:space="preserve"><value>登录状态已失效，请重新登录</value></data>
     <data name="RD_Forbidden" xml:space="preserve"><value>当前账号没有权限执行这一步</value></data>
@@ -723,30 +723,22 @@
     <data name="MA_SignOut" xml:space="preserve"><value>退出登录</value></data>
     <data name="MA_SignedOutHint" xml:space="preserve"><value>未登录</value></data>
     <data name="MA_Reauthorize" xml:space="preserve"><value>登录状态已失效，请重新登录</value></data>
-    <data name="RD_ResultUnreadable" xml:space="preserve"><value>设备已执行，但回执里没有可显示的成员</value></data>
-    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>这个名单里没有可抽取的成员</value></data>
-    <data name="RD_Kind" xml:space="preserve"><value>抽取类型</value></data>
-    <data name="RD_KindRollCall" xml:space="preserve"><value>点名</value></data>
-    <data name="RD_KindLottery" xml:space="preserve"><value>抽奖</value></data>
+    <data name="RD_ResultUnreadable" xml:space="preserve"><value>设备已执行抽取，但回执中没有可显示的结果</value></data>
+    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>这份名单中没有可抽取的条目</value></data>
     <data name="RD_Roster" xml:space="preserve"><value>名单</value></data>
-    <data name="RD_Pool" xml:space="preserve"><value>奖池</value></data>
-    <data name="RD_LotteryNoScope" xml:space="preserve"><value>抽奖不按性别与分组筛选</value></data>
-    <data name="RD_DrawnPrizeCount" xml:space="preserve"><value>抽到 {0} 个奖品</value></data>
-    <data name="RD_LotteryDisabled" xml:space="preserve"><value>这台机器已关闭抽奖功能</value></data>
+    <data name="RD_ResetTargetWarning" xml:space="preserve"><value>无法确认当前名单与上次抽取的名单一致，不能重置本轮</value></data>
     <data name="RD_Reset" xml:space="preserve"><value>重置本轮</value></data>
     <data name="RD_Resetting" xml:space="preserve"><value>正在重置…</value></data>
-    <data name="RD_ResetDone" xml:space="preserve"><value>已重置本轮，清掉 {0} 条抽取进度</value></data>
+    <data name="RD_ResetDone" xml:space="preserve"><value>已重置本轮</value></data>
     <data name="RD_ResetConfirm" xml:space="preserve"><value>再点一次确认重置</value></data>
     <data name="RD_NoResult" xml:space="preserve"><value>还没有结果</value></data>
-    <data name="RD_NoResult_D" xml:space="preserve"><value>下发抽取后，设备回执里抽到的人或奖品会显示在这里</value></data>
+    <data name="RD_NoResult_D" xml:space="preserve"><value>抽取后，教室设备返回的结果会显示在这里</value></data>
     <data name="RD_SelfBadge" xml:space="preserve"><value>本机</value></data>
-    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>这是本机；要给本机点名或抽奖，请用主界面的『点名』『抽奖』页面</value></data>
-    <data name="RD_Conditions" xml:space="preserve"><value>抽奖条件</value></data>
-    <data name="RD_PrizeTags" xml:space="preserve"><value>奖品标签</value></data>
-    <data name="RD_PrizeTagsHint" xml:space="preserve"><value>只抽带这些标签的奖品，可多选，不选即整池抽</value></data>
+    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>这是本机，也可以在主界面的「抽取」页直接抽取</value></data>
+    <data name="RD_Conditions" xml:space="preserve"><value>抽取条件</value></data>
     <data name="RD_Recipient" xml:space="preserve"><value>发放对象</value></data>
     <data name="RD_RecipientNone" xml:space="preserve"><value>不指定</value></data>
-    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>这台设备不支持条件抽取，只能整池抽</value></data>
+    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>这台设备不支持条件抽取，将从整份名单中抽取</value></data>
     <data name="RD_EnrollmentRequired" xml:space="preserve"><value>尚未接入自建集控，填入控制台签发的接入码即可使用</value></data>
     <data name="RD_EnrollmentExpired" xml:space="preserve"><value>接入令牌已失效，请重新填入接入码接入</value></data>
     <data name="RD_Reenroll" xml:space="preserve"><value>重新接入</value></data>

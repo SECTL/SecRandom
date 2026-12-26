@@ -100,7 +100,7 @@
 
         <!--
             ============ 右：控制区 ============
-            与点名/抽奖页同一套桌面版式：右侧固定宽度的操作面板，纵向排列、控件等高。
+            与抽取页同一套桌面版式：右侧固定宽度的操作面板，纵向排列、控件等高。
             账号登录后逐级选地点/年级/班级；抽取目标由班级当前占班的设备决定，设备列表只用于确认"谁来执行"。
         -->
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
@@ -162,22 +162,11 @@
                     </ComboBox>
                 </sr:Field>
 
-                <sr:Field Label="{x:Static langs:Resources.RD_Kind}" IsVisible="{Binding ViewModel.HasSelection}">
-                    <ComboBox ItemsSource="{Binding ViewModel.DrawKindOptions}"
-                              SelectedItem="{Binding ViewModel.SelectedDrawKind}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DrawKindOption">
-                                <TextBlock Text="{Binding Label}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </sr:Field>
-
                 <!-- 名单名称由占班设备的 roster.list 现取；设备不支持时不显示下拉，抽取用设备默认名单。 -->
                 <sr:Field Label="{x:Static langs:Resources.RD_Roster}" IsVisible="{Binding ViewModel.HasRosters}">
                     <ComboBox ItemsSource="{Binding ViewModel.Rosters}"
                               SelectedItem="{Binding ViewModel.SelectedRoster}"
+                              IsEnabled="{Binding !ViewModel.IsBusy}"
                               HorizontalAlignment="Stretch" />
                 </sr:Field>
 
@@ -225,12 +214,6 @@
                     <TextBlock Text="{Binding ViewModel.EmptyStateText}" TextWrapping="Wrap" />
                 </Border>
 
-                <!--
-                    人数：默认 1 人，最多 50（与 draw.trigger 的服务端校验一致）。
-                    用数字输入框（与点名页同一种控件），不是下拉：手输和点按钮都能改。
-                    draw.trigger 的其余参数（名单/性别/组）在 v4.3 command-options 到手前拿不到，
-                    所以这里刻意不提供——设备会用它的默认名单。
-                -->
                 <sr:Field Label="{x:Static langs:Resources.RD_Count}" IsVisible="{Binding ViewModel.HasSelection}">
                     <NumericUpDown Value="{Binding ViewModel.SelectedCount}"
                                    Minimum="1"
@@ -260,6 +243,8 @@
                         IsVisible="{Binding ViewModel.HasResult}"
                         HorizontalContentAlignment="Center"
                         HorizontalAlignment="Stretch" />
+                <TextBlock Classes="hint" Text="{x:Static langs:Resources.RD_ResetTargetWarning}"
+                           IsVisible="{Binding ViewModel.HasResetTargetWarning}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

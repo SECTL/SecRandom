@@ -4,10 +4,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.ControlNode;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.Auth;
 using SecRandom.Services.ControlCenter;
 using SecRandom.Services.ControlPlane;
 using SecRandom.Shared.Models.ControlCenter;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.Mobile.Resources;
 
 namespace SecRandom.ViewModels.Mobile;
@@ -23,7 +26,7 @@ namespace SecRandom.ViewModels.Mobile;
 ///     </para>
 ///     <para>
 ///         抽取仍然发生在教室机：手机只发 <c>draw.trigger</c> 并显示设备回执里的
-///         <c>payload.drawn</c>。抽取类型（点名/抽奖）与名单也在这里选：名单名称通过
+///         <c>payload.drawn</c>。名单名称通过
 ///         <c>roster.list</c> 向占班设备现取（只回名称，operator 可读），成员明细仍留在教室机。
 ///         设备没声明这条能力时名单下拉为空，抽取回落到设备自己的默认名单。
 ///     </para>
@@ -45,10 +48,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     /// <summary>名单名称的加载序号：换班/刷新时作废旧结果，避免旧班的名单落到新班的下拉框里。</summary>
     private int _rosterToken;
 
-    private IReadOnlyList<string> _rollCallNames = [];
-    private IReadOnlyList<string> _lotteryNames = [];
-    private string? _defaultRollCall;
-    private string? _defaultLottery;
+    private DrawListKey? _resultRoster;
 
     private bool _subscribed;
     private bool _disposed;
@@ -56,10 +56,12 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     /// <summary>重置需要二次确认：第一次点只把按钮换成"再点一次"。</summary>
     [ObservableProperty] private bool _isResetConfirmPending;
 
-    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanDraw), nameof(CanReset))]
+    private bool _isBusy;
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private string _statusText = string.Empty;
-    [ObservableProperty] private string? _loadFailure;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLoadFailure), nameof(HasEmptyState))]
+    private string? _loadFailure;
     [ObservableProperty] private string? _statusDetail;
 
     [ObservableProperty] private bool _isSignedIn;
@@ -72,11 +74,8 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     [ObservableProperty] private int _selectedCount = 1;
     [ObservableProperty] private bool _drawLocked = true;
 
-    /// <summary>抽取类型：点名（roll_call）或抽奖（lottery），与设备 <c>draw.trigger.target</c> 同值。</summary>
-    [ObservableProperty] private DrawKindOption _selectedDrawKind = new(DrawKindOption.RollCall, LR.RD_KindRollCall);
-
-    /// <summary>选中的点名名单 / 奖池名；空表示用设备当前的默认名单。</summary>
-    [ObservableProperty] private string? _selectedRoster;
+    /// <summary>空表示用设备当前的默认名单。显示标签不参与协议寻址。</summary>
+    [ObservableProperty] private RosterChoice? _selectedRoster;
 
     public MobileRemoteDrawViewModel(
         MainConfigHandler configHandler,
@@ -90,8 +89,6 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         _logger = logger;
         IsSignedIn = auth.IsSignedIn;
         AccountName = ResolveAccountName();
-        DrawKindOptions = [new DrawKindOption(DrawKindOption.RollCall, LR.RD_KindRollCall),
-            new DrawKindOption(DrawKindOption.Lottery, LR.RD_KindLottery)];
         Subscribe();
     }
 
@@ -107,11 +104,8 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     /// <summary>当前班级的 SecRandom 设备（含占班标记）。</summary>
     public ObservableCollection<DeviceRow> Devices { get; } = [];
 
-    /// <summary>抽取类型（点名/抽奖）。</summary>
-    public IReadOnlyList<DrawKindOption> DrawKindOptions { get; }
-
-    /// <summary>当前抽取类型下可选的名单/奖池名称；设备不支持时为 0 项。</summary>
-    public ObservableCollection<string> Rosters { get; } = [];
+    /// <summary>当前占班设备上的全部名单；设备不支持时为 0 项。</summary>
+    public IReadOnlyList<RosterChoice> Rosters { get; private set; } = [];
 
     /// <summary>最近一次抽取结果（只来自设备回执的 <c>payload.drawn</c>）。</summary>
     public ObservableCollection<ControlDrawnMember> DrawnMembers { get; } = [];
@@ -128,9 +122,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     public bool HasLoadFailure => !string.IsNullOrWhiteSpace(LoadFailure);
     public bool HasStatusDetail => !string.IsNullOrWhiteSpace(StatusDetail);
 
-    public string DrawnCountText => DrawnMembers.Count == 1
-        ? string.Format(LR.RD_DrawnCount, DrawnMembers.Count)
-        : string.Format(LR.RD_DrawnPrizeCount, DrawnMembers.Count);
+    public string DrawnCountText => string.Format(LR.RD_DrawnCount, DrawnMembers.Count);
 
     public string ResultPlaceholderTitle => LR.RD_NoResult;
 
@@ -190,9 +182,12 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         }
     }
 
-    public bool HasEmptyState => !HasResult && !IsBusy && !HasLoadFailure;
+    public bool HasEmptyState => !HasDevices && !HasResult && !IsBusy && !HasLoadFailure;
 
-    public bool CanReset => IsSignedIn && SelectedClass is not null && HasResult && !IsBusy;
+    public bool CanReset => CanDraw && HasResult && !HasResetTargetWarning;
+
+    public bool HasResetTargetWarning => HasResult &&
+        (_resultRoster is null || SelectedRoster is { } selected && selected.Key != _resultRoster);
 
     public string ResetButtonText => IsResetConfirmPending ? LR.RD_ResetConfirm : LR.RD_Reset;
 
@@ -211,7 +206,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         await LoadSitesAsync().ConfigureAwait(true);
     }
 
-    /// <summary>刷新：从当前选择的最深一级重新加载；没有选择就从地点开始。</summary>
+    /// <summary>刷新地点目录，再更新当前选择链，让组织官网新建的地点立即可见。</summary>
     [RelayCommand]
     private async Task RefreshAsync()
     {
@@ -221,6 +216,15 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
             AccountName = ResolveAccountName();
             if (!IsSignedIn) return;
         }
+
+        var selectedSiteId = SelectedSite?.PublicId;
+        await LoadSitesAsync().ConfigureAwait(true);
+        if (HasLoadFailure)
+            return;
+
+        // 选择的地点已被移除时，LoadSitesAsync 会自动选一个可访问地点并启动级联加载。
+        if (!string.Equals(selectedSiteId, SelectedSite?.PublicId, StringComparison.Ordinal))
+            return;
 
         if (SelectedClass is not null)
         {
@@ -274,6 +278,9 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     {
         if (!CanDraw || SelectedClass is null) return;
 
+        var classId = SelectedClass.Id;
+        var deviceId = TargetDeviceId;
+        var requested = SelectedRoster?.Key;
         IsBusy = true;
         LoadFailure = null;
         StatusDetail = null;
@@ -283,12 +290,14 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         {
             var result = await _client
                 .SendCommandAsync(
-                    SelectedClass.Id,
+                    classId,
                     ControlCenterClient.Platform,
                     "draw.trigger",
-                    BuildDrawArgs())
+                    BuildDrawArgs(requested, SelectedCount))
                 .ConfigureAwait(true);
+            if (SelectedClass?.Id != classId || TargetDeviceId != deviceId) return;
             ApplyCommandResult(result);
+            if (HasResult) _resultRoster = ResolveResetTarget(requested, result.Payload);
         }
         catch (ControlPlaneException ex)
         {
@@ -306,7 +315,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
             OnPropertyChanged(nameof(CanDraw));
             OnPropertyChanged(nameof(HasDrawDisabledReason));
             OnPropertyChanged(nameof(DrawDisabledReason));
-            OnPropertyChanged(nameof(CanReset));
+            OnPropertyChanged(nameof(HasResetTargetWarning));
             OnPropertyChanged(nameof(HasEmptyState));
         }
     }
@@ -314,7 +323,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     [RelayCommand]
     private async Task ResetRoundAsync()
     {
-        if (!CanReset || SelectedClass is null) return;
+        if (!CanReset || SelectedClass is null || _resultRoster is not { } target) return;
         if (!IsResetConfirmPending)
         {
             IsResetConfirmPending = true;
@@ -330,13 +339,20 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         StatusText = LR.RD_Resetting;
         try
         {
-            await _client
+            var result = await _client
                 .SendCommandAsync(
                     SelectedClass.Id,
                     ControlCenterClient.Platform,
                     "draw.reset",
-                    BuildDrawTargetArgs())
+                    BuildTargetArgs(target))
                 .ConfigureAwait(true);
+            if (_resultRoster != target) return;
+            if (!result.Ok)
+            {
+                StatusText = string.Empty;
+                LoadFailure = LR.RD_Failed;
+                return;
+            }
             ClearResult();
             StatusText = LR.RD_ResetDone;
         }
@@ -398,15 +414,10 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     partial void OnSelectedClassChanged(RemoteClassOption? value)
     {
         if (_disposed) return;
-        if (value is null)
-        {
-            Devices.Clear();
-            ClearTarget();
-            OnCascadeChanged();
-            return;
-        }
-
-        _ = LoadClassDetailAsync(value.Id);
+        Devices.Clear();
+        ClearTarget();
+        OnCascadeChanged();
+        if (value is not null) _ = LoadClassDetailAsync(value.Id);
     }
 
     partial void OnSelectedCountChanged(int value)
@@ -415,10 +426,11 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         if (value > 50) SelectedCount = 50;
     }
 
-    partial void OnSelectedDrawKindChanged(DrawKindOption value)
+    partial void OnSelectedRosterChanged(RosterChoice? value)
     {
-        if (_disposed) return;
-        ApplyRosterOptions();
+        CancelPendingReset();
+        OnPropertyChanged(nameof(CanReset));
+        OnPropertyChanged(nameof(HasResetTargetWarning));
     }
 
     private async Task LoadSitesAsync()
@@ -557,12 +569,14 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         try
         {
             var detail = await _client.GetClassAsync(classId).ConfigureAwait(true);
-            if (token != _loadToken) return;
+            if (token != _loadToken || SelectedClass?.Id != classId) return;
 
-            DrawLocked = detail.DrawLocked;
-            TargetDeviceId = detail.Occupancy.TryGetValue(ControlCenterClient.Platform, out var occupied)
+            var target = detail.Occupancy.TryGetValue(ControlCenterClient.Platform, out var occupied)
                 ? occupied
                 : null;
+            if (target != TargetDeviceId) ClearTarget();
+            TargetDeviceId = target;
+            DrawLocked = detail.DrawLocked;
 
             Devices.Clear();
             foreach (var device in detail.Devices)
@@ -624,11 +638,12 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
                 || !string.Equals(SelectedClass?.Id, classId, StringComparison.Ordinal))
                 return;
 
-            _rollCallNames = rosters.RollCall;
-            _lotteryNames = rosters.Lottery;
-            _defaultRollCall = rosters.DefaultRollCall;
-            _defaultLottery = rosters.DefaultLottery;
-            ApplyRosterOptions();
+            // ItemsSource 变更时 ComboBox 会回写 null，先按完整键确定刷新后的选中项。
+            var (choices, selected) = ResolveRosterOptions(rosters, SelectedRoster?.Key);
+            Rosters = choices;
+            OnPropertyChanged(nameof(Rosters));
+            OnPropertyChanged(nameof(HasRosters));
+            SelectedRoster = selected;
         }
         catch (ControlPlaneException ex)
         {
@@ -649,56 +664,64 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         }
     }
 
-    /// <summary>按当前抽取类型刷新名单下拉框，并尽量保留/选中一个有效项。</summary>
-    private void ApplyRosterOptions()
+    internal static (IReadOnlyList<RosterChoice> Choices, RosterChoice? Selected) ResolveRosterOptions(
+        ControlCenterRosterList rosters, DrawListKey? previous)
     {
-        var isLottery = SelectedDrawKind.Key == DrawKindOption.Lottery;
-        var names = isLottery ? _lotteryNames : _rollCallNames;
-        var preferred = isLottery ? _defaultLottery : _defaultRollCall;
-
-        Rosters.Clear();
-        foreach (var name in names)
-            Rosters.Add(name);
-        OnPropertyChanged(nameof(HasRosters));
-
-        if (SelectedRoster is { Length: > 0 } current
-            && names.Contains(current, StringComparer.Ordinal))
-            return;
-
-        SelectedRoster = preferred is { Length: > 0 } && names.Contains(preferred, StringComparer.Ordinal)
-            ? preferred
-            : names.Count > 0 ? names[0] : null;
+        var keys = rosters.RollCall.Select(name => new DrawListKey(name, false))
+            .Concat(rosters.Lottery.Select(name => new DrawListKey(name, true)))
+            .Where(key => !string.IsNullOrWhiteSpace(key.Name)).Distinct();
+        var choices = RosterChoice.Merge(keys);
+        var selected = choices.FirstOrDefault(item => item.Key == previous)
+            ?? choices.FirstOrDefault(item => !item.Key.IsPrize && item.Key.Name == rosters.DefaultRollCall)
+            ?? choices.FirstOrDefault(item => item.Key.IsPrize && item.Key.Name == rosters.DefaultLottery)
+            ?? choices.FirstOrDefault();
+        return (choices, selected);
     }
 
     private void ResetRosters()
     {
         _rosterToken++;
-        _rollCallNames = [];
-        _lotteryNames = [];
-        _defaultRollCall = null;
-        _defaultLottery = null;
-        Rosters.Clear();
+        Rosters = [];
+        OnPropertyChanged(nameof(Rosters));
         SelectedRoster = null;
         OnPropertyChanged(nameof(HasRosters));
     }
 
-    private Dictionary<string, object?> BuildDrawArgs()
+    internal static Dictionary<string, object?> BuildDrawArgs(DrawListKey? key, int count)
     {
-        var args = BuildDrawTargetArgs();
-        args["count"] = SelectedCount;
+        var args = key is { } selected ? BuildTargetArgs(selected)
+            : new Dictionary<string, object?> { ["target"] = ControlDrawTriggerRequest.TargetRollCall };
+        args["count"] = count;
         return args;
     }
 
-    /// <summary>点名/抽奖与名单：重置也按同一目标清，避免清错名单的进度。</summary>
-    private Dictionary<string, object?> BuildDrawTargetArgs()
+    private static string ProtocolTarget(DrawListKey? key) => key?.IsPrize == true
+        ? ControlDrawTriggerRequest.TargetLottery : ControlDrawTriggerRequest.TargetRollCall;
+
+    internal static Dictionary<string, object?> BuildTargetArgs(DrawListKey key)
     {
-        var args = new Dictionary<string, object?>(StringComparer.Ordinal)
+        ArgumentException.ThrowIfNullOrWhiteSpace(key.Name);
+        return new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            ["target"] = SelectedDrawKind.Key
+            ["target"] = ProtocolTarget(key),
+            ["list_name"] = key.Name
         };
-        if (!string.IsNullOrWhiteSpace(SelectedRoster))
-            args["list_name"] = SelectedRoster;
-        return args;
+    }
+
+    // draw.reset 省略 list_name 会清整个通道。旧设备用默认名单抽取后，只能根据回执定向重置。
+    internal static DrawListKey? ResolveResetTarget(DrawListKey? requested, JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Object } receipt) return null;
+        if (requested is { } key && string.IsNullOrWhiteSpace(key.Name)) return null;
+        if (receipt.TryGetProperty("target", out var target) &&
+            (target.ValueKind != JsonValueKind.String || target.GetString() != ProtocolTarget(requested))) return null;
+        // 旧版可以不回显已指定的名单；明确返回无效值时则不能推断它执行了哪份名单。
+        if (!receipt.TryGetProperty("list_name", out var list)) return requested;
+        if (list.ValueKind != JsonValueKind.String) return null;
+        var name = list.GetString();
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (requested is { } selected && selected.Name != name) return null;
+        return requested ?? new DrawListKey(name, false);
     }
 
     private void ApplyCommandResult(ControlCenterCommandResult result)
@@ -741,7 +764,10 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
 
     private void ClearResult()
     {
+        CancelPendingReset();
+        _resultRoster = null;
         DrawnMembers.Clear();
+        OnPropertyChanged(nameof(HasResetTargetWarning));
         OnPropertyChanged(nameof(HasResult));
         OnPropertyChanged(nameof(DrawnCountText));
         OnPropertyChanged(nameof(CanReset));
@@ -752,7 +778,6 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     {
         Devices.Clear();
         ClearTarget();
-        ResetRosters();
         SelectedClass = null;
         Classes.Clear();
         OnCascadeChanged();
@@ -773,6 +798,9 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
 
     private void ClearTarget()
     {
+        ResetRosters();
+        ClearResult();
+        StatusText = string.Empty;
         TargetDeviceId = null;
         TargetDeviceName = null;
         DrawLocked = true;
@@ -884,13 +912,6 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         _loadToken++;
         _rosterToken++;
     }
-}
-
-/// <summary>抽取类型：<c>draw.trigger.target</c> 的取值。</summary>
-public sealed record DrawKindOption(string Key, string Label)
-{
-    public const string RollCall = "roll_call";
-    public const string Lottery = "lottery";
 }
 
 /// <summary>可选择的地点。</summary>

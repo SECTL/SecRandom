@@ -36,7 +36,7 @@ namespace SecRandom.Core.Services.ControlNode;
 ///     或 <see cref="TargetLottery" />（抽奖）。
 /// </param>
 /// <param name="ListName">点名要用的名单名 / 抽奖要用的奖池名；空表示用本机当前的默认点名名单或默认奖池。</param>
-/// <param name="Count">抽取人数（点名）或数量（抽奖）；空表示 1。快抽固定抽 1 个。</param>
+/// <param name="Count">抽取人数（点名）或数量（抽奖）；快抽也可指定 1 到 5 人；空表示 1。</param>
 /// <param name="Gender">性别条件；空表示不限。取值必须存在于该名单；抽奖时存在即拒绝。</param>
 /// <param name="Group">分组条件；空表示不限。取值必须存在于该名单；抽奖时存在即拒绝。</param>
 /// <param name="Conditions">

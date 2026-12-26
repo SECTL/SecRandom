@@ -90,31 +90,31 @@
         <value>設定</value>
     </data>
     <data name="C_RollCall" xml:space="preserve">
-        <value>点呼</value>
+        <value>抽選</value>
     </data>
     <data name="C_Lottery" xml:space="preserve">
         <value>抽選</value>
     </data>
     <data name="C_DrawOne" xml:space="preserve">
-        <value>1人を抽選</value>
+        <value>1 件を抽選</value>
     </data>
     <data name="C_DrawPrize" xml:space="preserve">
-        <value>賞品を抽選</value>
+        <value>1 件を抽選</value>
     </data>
     <data name="C_ManageStudentList" xml:space="preserve">
-        <value>名簿を管理</value>
+        <value>リストを管理</value>
     </data>
     <data name="C_ManagePrizePool" xml:space="preserve">
-        <value>賞品プールを管理</value>
+        <value>リストを管理</value>
     </data>
     <data name="C_ClearTemporaryRecords" xml:space="preserve">
         <value>一時的な抽選記録をクリア</value>
     </data>
     <data name="C_AddStudent" xml:space="preserve">
-        <value>メンバーを追加</value>
+        <value>項目を追加</value>
     </data>
     <data name="C_AddPrize" xml:space="preserve">
-        <value>賞品を追加</value>
+        <value>項目を追加</value>
     </data>
     <data name="C_Remove" xml:space="preserve">
         <value>削除</value>
@@ -126,10 +126,10 @@
         <value>更新をダウンロードしてインストール</value>
     </data>
     <data name="S_CurrentList" xml:space="preserve">
-        <value>現在の名簿</value>
+        <value>現在のリスト</value>
     </data>
     <data name="S_CurrentPool" xml:space="preserve">
-        <value>現在の賞品プール</value>
+        <value>現在のリスト</value>
     </data>
     <data name="S_RecentDraws" xml:space="preserve">
         <value>最近の抽選</value>
@@ -138,10 +138,10 @@
         <value>データ概要</value>
     </data>
     <data name="S_StudentList" xml:space="preserve">
-        <value>名簿</value>
+        <value>リスト</value>
     </data>
     <data name="S_PrizePool" xml:space="preserve">
-        <value>賞品プール</value>
+        <value>リスト</value>
     </data>
     <data name="S_AppUpdates" xml:space="preserve">
         <value>アプリの更新</value>
@@ -159,31 +159,31 @@
         <value>設定</value>
     </data>
     <data name="W_StudentName" xml:space="preserve">
-        <value>メンバー名</value>
+        <value>名前</value>
     </data>
     <data name="W_StudentId" xml:space="preserve">
         <value>番号（任意）</value>
     </data>
     <data name="W_PrizeName" xml:space="preserve">
-        <value>賞品名</value>
+        <value>名前</value>
     </data>
     <data name="W_PrizeId" xml:space="preserve">
-        <value>賞品番号（任意）</value>
+        <value>番号（任意）</value>
     </data>
     <data name="M_Ready" xml:space="preserve">
         <value>開始の準備ができました</value>
     </data>
     <data name="M_DefaultList" xml:space="preserve">
-        <value>既定の名簿</value>
+        <value>既定のリスト</value>
     </data>
     <data name="M_DefaultPool" xml:space="preserve">
-        <value>既定の賞品プール</value>
+        <value>既定のリスト</value>
     </data>
     <data name="M_NoStudents" xml:space="preserve">
-        <value>名簿に点呼できるメンバーがまだいません</value>
+        <value>このリストには抽選できる項目がありません</value>
     </data>
     <data name="M_AddStudentsPrompt" xml:space="preserve">
-        <value>設定でメンバーを追加してください</value>
+        <value>設定で項目を追加してください</value>
     </data>
     <data name="M_AddMemberHistoryResetTitle" xml:space="preserve">
         <value>リストの履歴を削除</value>
@@ -201,16 +201,16 @@
         <value>履歴を保持</value>
     </data>
     <data name="M_NoPrizes" xml:space="preserve">
-        <value>賞品プールに抽選できる賞品がまだありません</value>
+        <value>このリストには抽選できる項目がありません</value>
     </data>
     <data name="M_AddPrizesPrompt" xml:space="preserve">
-        <value>設定で賞品を追加してください</value>
+        <value>設定で項目を追加してください</value>
     </data>
     <data name="M_CandidateStudents" xml:space="preserve">
-        <value>現在 {0} 人が点呼可能です</value>
+        <value>現在 {0} 件を抽選できます</value>
     </data>
     <data name="M_CandidatePrizes" xml:space="preserve">
-        <value>現在 {0} 件が抽選可能です</value>
+        <value>現在 {0} 件を抽選できます</value>
     </data>
     <data name="M_DrawCompleted" xml:space="preserve">
         <value>抽選が完了しました</value>
@@ -225,13 +225,13 @@
         <value>抽選記録はまだありません</value>
     </data>
     <data name="M_Students" xml:space="preserve">
-        <value>メンバー</value>
+        <value>項目</value>
     </data>
     <data name="M_Prizes" xml:space="preserve">
-        <value>賞品</value>
+        <value>項目</value>
     </data>
     <data name="M_RollCallRounds" xml:space="preserve">
-        <value>点呼ラウンド</value>
+        <value>抽選ラウンド</value>
     </data>
     <data name="M_LotteryRounds" xml:space="preserve">
         <value>抽選ラウンド</value>
@@ -294,13 +294,13 @@
         <value>名簿管理</value>
     </data>
     <data name="S_ListManagement_D" xml:space="preserve">
-        <value>名簿と賞品プール</value>
+        <value>リストの作成と編集、項目の管理</value>
     </data>
     <data name="S_DrawSettings" xml:space="preserve">
         <value>抽選</value>
     </data>
     <data name="S_DrawSettings_D" xml:space="preserve">
-        <value>点呼と抽選のルール</value>
+        <value>抽選方法と重複ルール</value>
     </data>
     <data name="S_Backup" xml:space="preserve">
         <value>バックアップ</value>
@@ -321,10 +321,10 @@
         <value>テーマ</value>
     </data>
     <data name="S_RollCall" xml:space="preserve">
-        <value>点呼</value>
+        <value>グループ・性別</value>
     </data>
     <data name="S_Lottery" xml:space="preserve">
-        <value>抽選</value>
+        <value>数量・重み</value>
     </data>
     <data name="S_RepeatMode" xml:space="preserve">
         <value>繰り返しルール</value>
@@ -354,10 +354,10 @@
         <value>繰り返しを許可</value>
     </data>
     <data name="O_Count" xml:space="preserve">
-        <value>在庫数で決定</value>
+        <value>在庫から抽選</value>
     </data>
     <data name="O_Pan" xml:space="preserve">
-        <value>ルーレットの重み</value>
+        <value>重み付き抽選</value>
     </data>
     <data name="O_HalfRepeat" xml:space="preserve">
         <value>半繰り返し</value>
@@ -381,7 +381,7 @@
         <value>抽選へ移動</value>
     </data>
     <data name="M_NoHistoryPrompt" xml:space="preserve">
-        <value>点呼または抽選を完了すると、結果がここに表示されます</value>
+        <value>抽選を終えるとここに結果が表示されます</value>
     </data>
     <data name="M_TimeJustNow" xml:space="preserve">
         <value>たった今</value>
@@ -423,10 +423,10 @@
         <value>言語</value>
     </data>
     <data name="S_Language_D" xml:space="preserve">
-        <value>言語の切り替えはすぐに反映されます。再起動は不要です。</value>
+        <value>言語の変更はアプリを再起動せずにすぐ反映されます</value>
     </data>
     <data name="S_GroupPreferences" xml:space="preserve">
-        <value>環境設定</value>
+        <value>一般設定</value>
     </data>
     <data name="S_GroupData" xml:space="preserve">
         <value>データ</value>
@@ -435,16 +435,16 @@
         <value>アプリ</value>
     </data>
     <data name="M_EmptyStudentList" xml:space="preserve">
-        <value>名簿が空です</value>
+        <value>リストが空です</value>
     </data>
     <data name="M_EmptyStudentListHint" xml:space="preserve">
-        <value>メンバーを追加すると点呼を開始できます</value>
+        <value>項目を追加すると抽選を開始できます</value>
     </data>
     <data name="M_EmptyPrizePool" xml:space="preserve">
-        <value>賞品プールが空です</value>
+        <value>リストが空です</value>
     </data>
     <data name="M_EmptyPrizePoolHint" xml:space="preserve">
-        <value>賞品を追加すると抽選を開始できます</value>
+        <value>項目を追加すると抽選を開始できます</value>
     </data>
     <data name="C_ExportAllData" xml:space="preserve">
         <value>すべてのデータをエクスポート</value>
@@ -465,13 +465,13 @@
         <value>すべてのデータ</value>
     </data>
     <data name="S_AllData_D" xml:space="preserve">
-        <value>名簿・履歴・設定などの全データを ZIP アーカイブにまとめます。</value>
+        <value>リスト、履歴、設定などの全データを ZIP ファイルにまとめます</value>
     </data>
     <data name="S_SettingsSection" xml:space="preserve">
         <value>設定</value>
     </data>
     <data name="S_SettingsSection_D" xml:space="preserve">
-        <value>アプリ設定のみをエクスポート / インポートします（settings envelope）。</value>
+        <value>アプリの設定のみを書き出しまたは取り込みます</value>
     </data>
     <data name="M_ExportingAllData" xml:space="preserve">
         <value>すべてのデータをエクスポートしています…</value>
@@ -588,7 +588,7 @@
         <value>更新パッケージは Ed25519 署名マニフェストで長さとハッシュを検証した後、システムインストーラーに引き渡されます</value>
     </data>
     <data name="C_StartDraw" xml:space="preserve"><value>開始</value></data>
-    <data name="C_RemainingList" xml:space="preserve"><value>残りの名簿を表示</value></data>
+    <data name="C_RemainingList" xml:space="preserve"><value>残りの項目を表示</value></data>
     <data name="C_More" xml:space="preserve"><value>その他</value></data>
     <data name="C_ResetRange" xml:space="preserve"><value>現在の範囲をリセット</value></data>
     <data name="C_DrawSettings" xml:space="preserve"><value>抽選設定</value></data>
@@ -599,7 +599,7 @@
     <data name="S_DrawCount" xml:space="preserve"><value>抽選人数</value></data>
     <data name="S_Group" xml:space="preserve"><value>グループ</value></data>
     <data name="S_Gender" xml:space="preserve"><value>性別</value></data>
-    <data name="S_Profile" xml:space="preserve"><value>名簿 / 賞品プール</value></data>
+    <data name="S_Profile" xml:space="preserve"><value>リスト</value></data>
     <data name="S_HistoryMode" xml:space="preserve"><value>表示方法</value></data>
     <data name="S_Tags" xml:space="preserve"><value>タグ</value></data>
     <data name="S_Weight" xml:space="preserve"><value>重み</value></data>
@@ -607,13 +607,13 @@
     <data name="O_All" xml:space="preserve"><value>すべて</value></data>
     <data name="O_HistoryOverview" xml:space="preserve"><value>集計</value></data>
     <data name="O_HistoryRecords" xml:space="preserve"><value>記録</value></data>
-    <data name="M_CountSummary" xml:space="preserve"><value>メンバー数：{0}  |  残り：{1}</value></data>
-    <data name="M_RemainingTitle" xml:space="preserve"><value>残りの名簿</value></data>
-    <data name="M_NoRemaining" xml:space="preserve"><value>現在の範囲に残りのメンバーはいません</value></data>
-    <data name="M_DrawResultCount" xml:space="preserve"><value>{0} 人を抽選しました</value></data>
+    <data name="M_CountSummary" xml:space="preserve"><value>合計：{0}  |  残り：{1}</value></data>
+    <data name="M_RemainingTitle" xml:space="preserve"><value>残りの項目</value></data>
+    <data name="M_NoRemaining" xml:space="preserve"><value>選択範囲に項目が残っていません</value></data>
+    <data name="M_DrawResultCount" xml:space="preserve"><value>{0} 件を抽選しました</value></data>
     <data name="M_ListTableHint" xml:space="preserve"><value>表を横にスワイプすると、その他の項目を表示できます</value></data>
-    <data name="M_MoreStudentTitle" xml:space="preserve"><value>メンバーの詳細設定</value></data>
-    <data name="M_MorePrizeTitle" xml:space="preserve"><value>賞品の詳細設定</value></data>
+    <data name="M_MoreStudentTitle" xml:space="preserve"><value>項目の詳細設定</value></data>
+    <data name="M_MorePrizeTitle" xml:space="preserve"><value>項目の詳細設定</value></data>
     <data name="H_Enabled" xml:space="preserve"><value>有効</value></data>
     <data name="H_Id" xml:space="preserve"><value>番号</value></data>
     <data name="H_Name" xml:space="preserve"><value>名前</value></data>
@@ -668,7 +668,7 @@
     <data name="RD_Refresh" xml:space="preserve"><value>更新</value></data>
     <data name="RD_LoadRoster" xml:space="preserve"><value>名簿を読み込む</value></data>
     <data name="RD_List" xml:space="preserve"><value>名簿</value></data>
-    <data name="RD_Count" xml:space="preserve"><value>抽選人数</value></data>
+    <data name="RD_Count" xml:space="preserve"><value>抽選件数</value></data>
     <data name="RD_Gender" xml:space="preserve"><value>性別</value></data>
     <data name="RD_GroupScope" xml:space="preserve"><value>グループ条件</value></data>
     <data name="RD_Any" xml:space="preserve"><value>指定なし</value></data>
@@ -676,21 +676,21 @@
     <data name="RD_Drawing" xml:space="preserve"><value>抽選中…</value></data>
     <data name="RD_Loading" xml:space="preserve"><value>読み込み中…</value></data>
     <data name="RD_Drawn" xml:space="preserve"><value>抽選結果</value></data>
-    <data name="RD_DrawnCount" xml:space="preserve"><value>{0} 名を抽選しました</value></data>
+    <data name="RD_DrawnCount" xml:space="preserve"><value>{0} 件を抽選しました</value></data>
     <data name="RD_SignedOut" xml:space="preserve"><value>先に設定で SECTL アカウントにログインしてください</value></data>
     <data name="RD_NoGroups" xml:space="preserve"><value>このアカウントはまだグループに参加していません</value></data>
     <data name="RD_NoNodes" xml:space="preserve"><value>このグループには端末がありません</value></data>
     <data name="RD_NoRoster" xml:space="preserve"><value>名簿はまだ読み込まれていません</value></data>
     <data name="RD_NotAdmin" xml:space="preserve"><value>名簿の読み取りには管理者権限が必要です</value></data>
     <data name="RD_NotOperator" xml:space="preserve"><value>抽選の実行にはオペレーター権限が必要です</value></data>
-    <data name="RD_Truncated" xml:space="preserve"><value>名簿が大きいため、先頭 {0} 名のみ読み込みました</value></data>
-    <data name="RD_Total" xml:space="preserve"><value>全 {0} 名</value></data>
+    <data name="RD_Truncated" xml:space="preserve"><value>リストが大きいため、先頭の {0} 件のみ読み込みました</value></data>
+    <data name="RD_Total" xml:space="preserve"><value>全 {0} 件</value></data>
     <data name="RD_Failed" xml:space="preserve"><value>抽選に失敗しました</value></data>
     <data name="RD_CommandTimeout" xml:space="preserve"><value>端末からまだ応答がありません。後でもう一度確認してください</value></data>
     <data name="RD_ListNotFound" xml:space="preserve"><value>この端末にその名簿はありません</value></data>
     <data name="RD_NotInList" xml:space="preserve"><value>その名簿に選択した条件のメンバーがいません</value></data>
-    <data name="RD_OutOfRange" xml:space="preserve"><value>人数が許容範囲外です</value></data>
-    <data name="RD_NoCandidate" xml:space="preserve"><value>条件に合うメンバーがいません</value></data>
+    <data name="RD_OutOfRange" xml:space="preserve"><value>抽選件数が許容範囲外です</value></data>
+    <data name="RD_NoCandidate" xml:space="preserve"><value>条件に合う項目がありません</value></data>
     <data name="RD_InvalidValue" xml:space="preserve"><value>リクエストが不正です</value></data>
     <data name="RD_InvalidValueField" xml:space="preserve"><value>{0} の値が受け付けられませんでした</value></data>
     <data name="RD_LocalRemoteDisabled" xml:space="preserve"><value>その端末はローカルで遠隔操作が無効です</value></data>
@@ -700,7 +700,7 @@
     <data name="RD_Expired" xml:space="preserve"><value>コマンドは期限切れで実行されませんでした</value></data>
     <data name="RD_RateLimited" xml:space="preserve"><value>コマンドが多すぎます。後で再試行してください</value></data>
     <data name="RD_Denied" xml:space="preserve"><value>端末が抽選を拒否しました</value></data>
-    <data name="RD_ClassTime" xml:space="preserve"><value>授業中は抽選できません</value></data>
+    <data name="RD_ClassTime" xml:space="preserve"><value>端末の授業連携設定により、現在の時間帯は抽選できません</value></data>
     <data name="RD_Network" xml:space="preserve"><value>ネットワークに接続できません</value></data>
     <data name="RD_Unauthorized" xml:space="preserve"><value>ログイン状態が無効です。再度ログインしてください</value></data>
     <data name="RD_Forbidden" xml:space="preserve"><value>この操作を行う権限がありません</value></data>
@@ -723,30 +723,22 @@
     <data name="MA_SignOut" xml:space="preserve"><value>ログアウト</value></data>
     <data name="MA_SignedOutHint" xml:space="preserve"><value>未ログイン</value></data>
     <data name="MA_Reauthorize" xml:space="preserve"><value>ログイン状態が無効です。再度ログインしてください</value></data>
-    <data name="RD_ResultUnreadable" xml:space="preserve"><value>端末は実行しましたが、結果にメンバーが含まれていません</value></data>
-    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>この名簿には抽選できるメンバーがいません</value></data>
-    <data name="RD_Kind" xml:space="preserve"><value>抽選の種類</value></data>
-    <data name="RD_KindRollCall" xml:space="preserve"><value>点呼</value></data>
-    <data name="RD_KindLottery" xml:space="preserve"><value>抽選</value></data>
-    <data name="RD_Roster" xml:space="preserve"><value>名簿</value></data>
-    <data name="RD_Pool" xml:space="preserve"><value>賞品プール</value></data>
-    <data name="RD_LotteryNoScope" xml:space="preserve"><value>抽選では性別とグループによる絞り込みを行いません</value></data>
-    <data name="RD_DrawnPrizeCount" xml:space="preserve"><value>{0} 個の賞品を抽選しました</value></data>
-    <data name="RD_LotteryDisabled" xml:space="preserve"><value>この端末では抽選機能が無効です</value></data>
+    <data name="RD_ResultUnreadable" xml:space="preserve"><value>端末で抽選が実行されましたが、表示できる結果が返されませんでした</value></data>
+    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>このリストには抽選できる項目がありません</value></data>
+    <data name="RD_Roster" xml:space="preserve"><value>リスト</value></data>
+    <data name="RD_ResetTargetWarning" xml:space="preserve"><value>現在のリストが前回の抽選と同じか確認できないため、ラウンドをリセットできません</value></data>
     <data name="RD_Reset" xml:space="preserve"><value>このラウンドをリセット</value></data>
     <data name="RD_Resetting" xml:space="preserve"><value>リセット中…</value></data>
-    <data name="RD_ResetDone" xml:space="preserve"><value>ラウンドをリセットし、抽選記録を {0} 件消去しました</value></data>
+    <data name="RD_ResetDone" xml:space="preserve"><value>ラウンドをリセットしました</value></data>
     <data name="RD_ResetConfirm" xml:space="preserve"><value>もう一度タップして確定</value></data>
     <data name="RD_NoResult" xml:space="preserve"><value>結果はまだありません</value></data>
-    <data name="RD_NoResult_D" xml:space="preserve"><value>送信すると、端末の応答に含まれる当選者や景品がここに表示されます</value></data>
+    <data name="RD_NoResult_D" xml:space="preserve"><value>抽選後、教室の端末から返された結果がここに表示されます</value></data>
     <data name="RD_SelfBadge" xml:space="preserve"><value>この端末</value></data>
-    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>これはこの端末です。この端末で点呼や抽選を行うには、メイン画面の「点呼」「抽選」ページを使ってください</value></data>
+    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>この端末ではメイン画面の「抽選」ページから直接抽選することもできます</value></data>
     <data name="RD_Conditions" xml:space="preserve"><value>抽選の条件</value></data>
-    <data name="RD_PrizeTags" xml:space="preserve"><value>景品タグ</value></data>
-    <data name="RD_PrizeTagsHint" xml:space="preserve"><value>これらのタグが付いた景品だけを抽選します。複数選択でき、未選択ならプール全体から抽選します</value></data>
     <data name="RD_Recipient" xml:space="preserve"><value>配布先</value></data>
     <data name="RD_RecipientNone" xml:space="preserve"><value>指定しない</value></data>
-    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>この端末は条件付き抽選に対応していないため、プール全体から抽選します</value></data>
+    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>この端末は条件付き抽選に対応していないため、リスト全体から抽選します</value></data>
     <data name="RD_EnrollmentRequired" xml:space="preserve"><value>自建集控にまだ接続していません。コンソールが発行した接続コードを入力してください</value></data>
     <data name="RD_EnrollmentExpired" xml:space="preserve"><value>接続の有効期限が切れました。新しい接続コードを入力して再接続してください</value></data>
     <data name="RD_Reenroll" xml:space="preserve"><value>再接続</value></data>

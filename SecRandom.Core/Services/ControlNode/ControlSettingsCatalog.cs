@@ -1,8 +1,10 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Models.SubConfigs.Personalized;
@@ -77,7 +79,9 @@ public static class ControlSettingsCatalog
         (typeof(HistoryManagementSettingsConfig), "history"),
         (typeof(UpdateSettingsConfig), "update"),
         (typeof(MoreSettingsConfig), "more"),
-        (typeof(TimerSettingsConfig), "timer")
+        (typeof(TimerSettingsConfig), "timer"),
+        (typeof(RandomNumberSettingsConfig), "random_number"),
+        (typeof(SoundEffectSettingsConfig), "sound_effect")
     ];
 
     /// <summary>已发布到控制台的路径别名（自然名 → 协议名）。</summary>
@@ -97,6 +101,39 @@ public static class ControlSettingsCatalog
         ["voice.speech_rate"] = "voice.speech_rate"
     };
 
+    // 旧控制台可以继续按这些路径读写，但它们不再是第二份可调设置。
+    // lottery.* 的名单规则仍有独立存储，不能把它们也写到普通名单上。
+    private static readonly Dictionary<string, string> LegacyAliases = new(StringComparer.Ordinal)
+    {
+        ["notification.lottery.enabled"] = "notification.roll_call.enabled",
+        ["notification.lottery.display_duration"] = "notification.roll_call.display_duration",
+        ["random_number.lottery_range_start"] = "random_number.roll_call_range_start",
+        ["random_number.lottery_range_end"] = "random_number.roll_call_range_end",
+        ["history.show_lottery_history"] = "history.show_roll_call_history",
+        ["floating_window.show_lottery_button"] = "floating_window.show_roll_call_button",
+        ["more.open_lottery_page_shortcut"] = "more.open_roll_call_page_shortcut",
+        ["more.start_lottery_shortcut"] = "more.start_roll_call_shortcut",
+        ["more.increase_lottery_count_shortcut"] = "more.increase_roll_call_count_shortcut",
+        ["more.decrease_lottery_count_shortcut"] = "more.decrease_roll_call_count_shortcut",
+        ["more.lottery_control_panel_position"] = "more.roll_call_control_panel_position",
+        ["more.lottery_reset_button"] = "more.roll_call_reset_button",
+        ["more.lottery_quantity_control"] = "more.roll_call_quantity_control",
+        ["more.lottery_start_button"] = "more.roll_call_start_button",
+        ["more.lottery_list_selector"] = "more.roll_call_list_selector",
+        ["more.lottery_range_selector"] = "more.roll_call_range_selector",
+        ["more.lottery_gender_selector"] = "more.roll_call_gender_selector",
+        ["more.lottery_history_group_selector"] = "more.roll_call_history_group_selector",
+        ["more.lottery_remaining_button"] = "more.roll_call_remaining_button",
+        ["more.lottery_quantity_label"] = "more.roll_call_quantity_label"
+    };
+
+    internal static string ResolveLegacyPath(string path) => LegacyAliases.GetValueOrDefault(path, path);
+
+    private static bool IsCompatibilityOnly(string path) => LegacyAliases.ContainsKey(path)
+        || path.StartsWith("lottery.", StringComparison.Ordinal)
+        || path is "more.lottery_enabled" or "more.lottery_student_list_selector"
+            or "history.show_lottery_history" or "history.selected_pool_name";
+
     /// <summary>数值范围：按属性名给，不按类目给。</summary>
     /// <remarks>
     ///     同一个设置名在多个类目里出现（<c>HalfRepeat</c> 在通用/点名/快捷/抽奖四处都有），
@@ -104,6 +141,7 @@ public static class ControlSettingsCatalog
     /// </remarks>
     private static readonly Dictionary<string, (double Min, double Max)> KnownRanges = new(StringComparer.Ordinal)
     {
+        [nameof(BasicSettingsConfig.WindowReclaimMinutes)] = (0, BasicSettingsConfig.MaxWindowReclaimMinutes),
         [nameof(RollCallSettingsConfig.HalfRepeat)] = (1, 20),
         [nameof(QuickDrawSettingsConfig.DisableAfterClick)] = (1, 20),
         [nameof(DrawSettingsConfigBase.StudentImageSize)] =
@@ -135,7 +173,7 @@ public static class ControlSettingsCatalog
     /// </remarks>
     private static readonly HashSet<string> ReadOnlyPathSegments = new(StringComparer.OrdinalIgnoreCase)
     {
-        "security", "update", "backup", "autostart", "protocol"
+        "security", "control", "update", "backup", "autostart", "protocol"
     };
 
     /// <summary>这些字段单独点名只读（段规则盖不住它们）。</summary>
@@ -152,10 +190,12 @@ public static class ControlSettingsCatalog
         // URL 协议注册：它的路径段是 url_protocol 而不是 protocol，段规则盖不住，
         // 但它和 autostart 一样是系统级集成（注册 secrandom:// 并常驻 IPC），必须逐条点名。
         "general.basic.url_protocol",
+        "general.basic.automation_ipc_enabled",
 
         // 模型里标着 Hidden Configs 的项：引导完成标记与四份协议/声明的"已同意"版本。
         // 远程改它们等于替这台机器的主人按下"我已阅读并同意"。
         "general.basic.guide_completed",
+        "general.basic.accepted_terms_version",
         "general.basic.accepted_eula_version",
         "general.basic.accepted_privacy_policy_version",
         "general.basic.accepted_gpl_version",
@@ -223,7 +263,10 @@ public static class ControlSettingsCatalog
     ///     五类设置一起读就会顶穿单帧上限——这不是估算，是一次真实故障（帧根本没发出去，
     ///     控制台干等到过期）。控制台一次只显示一种语言，让**请求**说它要哪一种就够了。
     /// </remarks>
-    public static IReadOnlyList<ControlSettingCategory> Describe(MainConfigModel model, string? locale)
+    public static IReadOnlyList<ControlSettingCategory> Describe(MainConfigModel model, string? locale) =>
+        Describe(model, locale, includeLegacy: false);
+
+    internal static IReadOnlyList<ControlSettingCategory> Describe(MainConfigModel model, string? locale, bool includeLegacy)
     {
         ArgumentNullException.ThrowIfNull(model);
 
@@ -233,7 +276,9 @@ public static class ControlSettingsCatalog
             var fields = new List<ControlSettingField>(category.Fields.Count);
             foreach (var plan in category.Fields)
             {
-                var holder = plan.Holder(model);
+                if (!includeLegacy && IsCompatibilityOnly(plan.Path)) continue;
+                var source = FieldsByPath[ResolveLegacyPath(plan.Path)];
+                var holder = source.Holder(model);
                 if (holder is null)
                     continue;
 
@@ -241,7 +286,7 @@ public static class ControlSettingsCatalog
                     plan.Path,
                     category.Id,
                     plan.Type,
-                    ReadValue(plan, holder),
+                    ReadValue(source, holder),
                     plan.Writable,
                     plan.Min,
                     plan.Max,
@@ -289,7 +334,7 @@ public static class ControlSettingsCatalog
         foreach (var property in patch.EnumerateObject())
         {
             // 未知路径与被描述但只读的路径给同一个原因：控制台需要知道的都是"这条我改不了"。
-            if (!FieldsByPath.TryGetValue(property.Name, out var plan) || !plan.Writable)
+            if (!FieldsByPath.TryGetValue(ResolveLegacyPath(property.Name), out var plan) || !plan.Writable)
             {
                 reason = $"not_writable:{property.Name}";
                 return false;
@@ -318,17 +363,37 @@ public static class ControlSettingsCatalog
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(changes);
 
+        ResultContent defaultFields = 0, quickFields = 0;
         foreach (var change in changes)
         {
-            if (!FieldsByPath.TryGetValue(change.Path, out var plan) || !plan.Writable)
+            var path = ResolveLegacyPath(change.Path);
+            // 旧控制台可能整表提交。显式的统一设置优先，不让 JSON 键顺序决定最终值。
+            if (path != change.Path && changes.Any(item => item.Path == path)) continue;
+            if (!FieldsByPath.TryGetValue(path, out var plan) || !plan.Writable)
                 continue;
 
             var holder = plan.Holder(model);
             if (holder is null)
                 continue;
 
+            // 控制台可能回传整张旧表。只覆盖实际改变的位，否则一个未变的显示格式也会给纯图补上名称。
+            if (!Equals(plan.Property.GetValue(holder), change.Value))
+            {
+                var fields = plan.Property.Name switch
+                {
+                    nameof(DrawSettingsConfigBase.DisplayFormat) => ResultContent.Name | ResultContent.Number,
+                    nameof(DrawSettingsConfigBase.StudentImage) => ResultContent.Image,
+                    nameof(DrawSettingsConfigBase.ShowTags) => ResultContent.Tags,
+                    nameof(RollCallSettingsConfig.GroupMemberDisplay) => ResultContent.Member,
+                    _ => ResultContent.None
+                };
+                if (holder is DefaultDrawSettingsConfig || path == "roll_call.group_member_display") defaultFields |= fields;
+                if (holder is QuickDrawSettingsConfig) quickFields |= fields;
+            }
             plan.Property.SetValue(holder, change.Value);
         }
+
+        ResultPresentation.ApplyLegacyPatch(model, defaultFields, quickFields);
     }
 
     private static IReadOnlyList<CategoryPlan> BuildCategories(out Dictionary<string, FieldPlan> fieldsByPath)
@@ -349,6 +414,12 @@ public static class ControlSettingsCatalog
             var id = ResolveCategoryId(root.PropertyType);
             var plans = new List<FieldPlan>();
             AppendCategoryFields(root, id, plans);
+            // 旧控制台读取的别名直接复用统一字段，不要求模型为旧路径保留另一份可写状态。
+            foreach (var (alias, current) in LegacyAliases)
+            {
+                if (plans.Find(plan => plan.Path == current) is { } source)
+                    plans.Add(source with { Path = alias });
+            }
 
             // 字段按路径字母序：控制台的表单顺序不该随代码里属性的摆放位置变化。
             plans.Sort(static (left, right) => string.CompareOrdinal(left.Path, right.Path));
@@ -392,7 +463,7 @@ public static class ControlSettingsCatalog
                 continue;
             }
 
-            // 一级字段：直接挂在类目对象上（voice.volume、more.lottery_enabled ……）。
+            // 一级字段：直接挂在类目对象上（voice.volume、more.draw_panel_layout ……）。
             if (TryAddScalar(root, null, property, prefix, plans))
                 continue;
 
@@ -558,6 +629,8 @@ public static class ControlSettingsCatalog
         property.GetIndexParameters().Length == 0
         && property.GetMethod is { IsPublic: true }
         && property.SetMethod is { IsPublic: true }
+        // init-only 记录（如新名单的规则模板）必须整体替换，不能暴露成可单独写入的属性。
+        && !property.SetMethod.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit))
         && property.GetCustomAttribute<JsonIgnoreAttribute>() is null
         && !property.Name.StartsWith("Legacy", StringComparison.Ordinal);
 

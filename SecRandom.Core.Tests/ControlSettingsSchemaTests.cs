@@ -104,7 +104,7 @@ public sealed class ControlSettingsSchemaTests
                      "default_draw.draw_mode",
                      "roll_call.half_repeat",
                      "quick_draw.disable_after_click",
-                     "lottery.draw_mode",
+                     "roll_call.draw_mode",
                      "voice.enable",
                      "voice.volume",
                      "voice.speech_rate",
@@ -124,6 +124,7 @@ public sealed class ControlSettingsSchemaTests
         Assert.DoesNotContain(paths, path => path.StartsWith("general.", StringComparison.Ordinal));
         Assert.DoesNotContain(paths, path => path.StartsWith("floating_window.", StringComparison.Ordinal));
         Assert.DoesNotContain("voice.voice_engine", paths);
+        Assert.DoesNotContain(paths, path => path.Contains("lottery", StringComparison.Ordinal));
 
         // 通知时长按 duration 表达（秒），而不是没有单位的普通整数。
         var duration = result.Schema["notification.quick_draw.display_duration"];
@@ -277,6 +278,18 @@ public sealed class ControlSettingsSchemaTests
         Assert.Equal("voice.voice_engine", field);
     }
 
+    [Fact]
+    public void settings_write_兼容旧表单不能顺带开放其他旧目录项()
+    {
+        var planned = ControlSettingsSchemaBuilder.TryPlanPatch(new MainConfigModel(),
+            Payload("""{ "patch": { "notification.lottery.enabled": true, "more.start_lottery_shortcut": "Ctrl+J" } }"""),
+            out var changes, out var reason, out var field);
+        Assert.False(planned);
+        Assert.Empty(changes);
+        Assert.Equal(ControlRejectReasons.UnknownSetting, reason);
+        Assert.Equal("more.start_lottery_shortcut", field);
+    }
+
     [Theory]
     [InlineData("""{ "patch": { "voice.volume": 101 } }""", "voice.volume")]
     [InlineData("""{ "patch": { "voice.volume": -1 } }""", "voice.volume")]
@@ -286,6 +299,8 @@ public sealed class ControlSettingsSchemaTests
         "notification.roll_call.display_duration")]
     [InlineData("""{ "patch": { "notification.roll_call.display_duration": 61 } }""",
         "notification.roll_call.display_duration")]
+    [InlineData("""{ "patch": { "notification.lottery.display_duration": 61 } }""", "notification.lottery.display_duration")]
+    [InlineData("""{ "patch": { "lottery.half_repeat": 0 } }""", "lottery.half_repeat")]
     public void settings_write_非法值整体拒绝并指出字段(string json, string expectedField)
     {
         var model = new MainConfigModel();
@@ -345,6 +360,28 @@ public sealed class ControlSettingsSchemaTests
         Assert.Equal(35, values["voice.volume"]);
         Assert.Equal("Repeat", values["default_draw.draw_mode"]);
         Assert.Equal(5, values["notification.roll_call.display_duration"]);
+    }
+
+    [Fact]
+    public void settings_write_旧版通知路径更新统一通知而名单规则仍按原存储写入()
+    {
+        var model = new MainConfigModel();
+        model.NotificationSettings.RollCall.Enabled = false;
+        model.RollCallSettings.HalfRepeat = 1;
+        Assert.True(ControlSettingsSchemaBuilder.TryPlanPatch(model, Payload("""
+            { "patch": { "notification.lottery.enabled": true, "notification.lottery.display_duration": 9,
+                         "lottery.half_repeat": 5, "lottery.draw_mode": "Repeat", "lottery.voice_announcement_enabled": false } }
+            """), out var changes, out var reason, out var field), reason);
+        Assert.Null(field);
+        ControlSettingsCatalog.Apply(model, changes);
+        var values = ControlSettingsSchemaBuilder.ReadValues(model);
+        Assert.Equal(true, values["notification.roll_call.enabled"]);
+        Assert.Equal(9, values["notification.roll_call.display_duration"]);
+        Assert.Equal(1, model.RollCallSettings.HalfRepeat);
+        Assert.Equal(5, model.LotterySettings.HalfRepeat);
+        Assert.Equal(SecRandom.Core.Enums.Configs.DrawMode.Repeat, model.LotterySettings.DrawMode);
+        Assert.False(model.LotterySettings.VoiceAnnouncementEnabled);
+        Assert.DoesNotContain(values.Keys, path => path.Contains("lottery", StringComparison.Ordinal));
     }
 
     // ---------------------------------------------------------------- 工具

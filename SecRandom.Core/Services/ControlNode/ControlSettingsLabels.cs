@@ -65,6 +65,7 @@ public static class ControlSettingsLabels
     private const string Linkage = "SettingsPages.Linkage.Resources";
     private const string History = "SettingsPages.HistoryManagement.Resources";
     private const string Update = "SettingsPages.Update.Resources";
+    private const string Shortcut = "SettingsPages.Shortcut.Resources";
     private const string More = "SettingsPages.More.Resources";
     private const string Appearance = "SettingsPages.Personalized.Appearance.Resources";
     private const string Timer = "SettingsPages.Personalized.Timer.Resources";
@@ -121,13 +122,15 @@ public static class ControlSettingsLabels
         ["appearance"] = Lit("外观", "Appearance", "外観"),
         ["fair_draw"] = Lit("公平抽取", "Fair draw", "公平抽選"),
         ["default_draw"] = Lit("默认抽取设置", "Default draw settings", "既定の抽選設定"),
-        ["roll_call"] = Lit("点名设置", "Roll call settings", "点呼設定"),
+        ["roll_call"] = Lit("抽取设置", "Draw settings", "抽選設定"),
         ["quick_draw"] = Lit("闪抽设置", "Quick draw settings", "クイック抽選設定"),
-        ["lottery"] = Lit("抽奖设置", "Lottery settings", "抽選設定"),
+        ["lottery"] = Lit("抽取设置", "Draw settings", "抽選設定"),
+        ["random_number"] = Lit("随机数抽取", "Random number draw", "乱数抽選"),
         ["floating_window"] = Lit("悬浮窗", "Floating window", "フローティングウィンドウ"),
         ["notification"] = Lit("通知", "Notifications", "通知"),
         ["linkage"] = Lit("联动", "Linkage", "連携"),
         ["voice"] = Lit("语音", "Voice", "音声"),
+        ["sound_effect"] = Lit("音效", "Sound effects", "効果音"),
         ["history"] = Lit("历史记录", "History", "履歴"),
         ["update"] = Lit("更新", "Updates", "更新"),
         ["more"] = Lit("更多设置", "More settings", "その他の設定"),
@@ -139,10 +142,16 @@ public static class ControlSettingsLabels
 
     private static readonly Dictionary<string, FieldSpec> FieldsByPath = new(StringComparer.Ordinal)
     {
-        // 三个抽取页各有自己的算法选择器，标签也必须跟着页面走。
-        ["roll_call.algorithm_id"] = R(Picking, "S_RollCallAlgorithm"),
-        ["quick_draw.algorithm_id"] = R(Picking, "S_QuickDrawAlgorithm"),
-        ["lottery.algorithm_id"] = R(Picking, "S_LotteryAlgorithm"),
+        ["fair_draw.mode"] = R(Picking, "S_FairDrawMode"),
+        ["sound_effect.enabled"] = L("启用音效", "Enable sound effects", "効果音を有効にする", "播放操作和抽取音效", "Play interface and draw sounds", "操作と抽選の効果音を再生します"),
+        ["sound_effect.volume"] = L("音效音量", "Sound effect volume", "効果音の音量", "音效音量（0–100）", "Sound effect volume (0–100)", "効果音の音量（0–100）"),
+        ["random_number.roll_call_range_start"] = L(
+            "起始值", "Range start", "開始値",
+            "随机数抽取的默认最小值（含）", "Default lower bound for number draws, inclusive", "乱数抽選の既定の最小値（この値を含む）"),
+        ["random_number.roll_call_range_end"] = L(
+            "结束值", "Range end", "終了値",
+            "随机数抽取的默认最大值（含）", "Default upper bound for number draws, inclusive", "乱数抽選の既定の最大値（この値を含む）"),
+        ["random_number.reset_behavior"] = R(Picking, "S_RandomNumber_ResetBehavior"),
 
         // 抽奖的"抽取方式"是按奖盘还是按剩余数量，与点名页的随机/公平不是同一件事。
         ["lottery.draw_type"] = R(Picking, "S_LotteryDrawType"),
@@ -152,15 +161,15 @@ public static class ControlSettingsLabels
         ["quick_draw.history_group"] = R(Picking, "S_QuickDrawHistoryGroup"),
         ["lottery.history_group"] = R(Picking, "S_LotteryHistoryGroup"),
 
-        // 通知类目只暴露渠道开关与显示时长，四个渠道各有一套文案。
+        // 旧通知路径只作为兼容入口，使用统一抽取通知的文案。
         ["notification.default.enabled"] = R(Notification, "S_Default_Enabled"),
         ["notification.roll_call.enabled"] = R(Notification, "S_RollCall_Enabled"),
         ["notification.quick_draw.enabled"] = R(Notification, "S_QuickDraw_Enabled"),
-        ["notification.lottery.enabled"] = R(Notification, "S_Lottery_Enabled"),
+        ["notification.lottery.enabled"] = R(Notification, "S_RollCall_Enabled"),
         ["notification.default.display_duration"] = R(Notification, "S_Default_DisplayDuration"),
-        ["notification.roll_call.display_duration"] = R(Notification, "S_RollCall_DisplayDuration"),
-        ["notification.quick_draw.display_duration"] = R(Notification, "S_QuickDraw_DisplayDuration"),
-        ["notification.lottery.display_duration"] = R(Notification, "S_Lottery_DisplayDuration"),
+        ["notification.roll_call.display_duration"] = R(Notification, "S_RollCall_DisplayDuration", Notification, "S_Default_DisplayDuration_D"),
+        ["notification.quick_draw.display_duration"] = R(Notification, "S_QuickDraw_DisplayDuration", Notification, "S_Default_DisplayDuration_D"),
+        ["notification.lottery.display_duration"] = R(Notification, "S_RollCall_DisplayDuration", Notification, "S_Default_DisplayDuration_D"),
 
         // 通用设置下面有两个 "mode"：崩溃恢复方式与可验证抽取模式，同名字不同事。
         ["general.crash_recovery.mode"] = R(Basic, "S_Behavior_CrashRecovery"),
@@ -186,9 +195,13 @@ public static class ControlSettingsLabels
         ["language"] = R(Basic, "S_Behavior_Language"),
         ["autostart"] = R(Basic, "S_Behavior_Autostart"),
         ["show_startup_window"] = R(Basic, "S_Behavior_ShowStartupWindow"),
+        ["show_startup_splash"] = R(Basic, "S_Behavior_ShowStartupSplash"),
+        ["automation_ipc_enabled"] = R(Basic, "S_Behavior_AutomationIpc"),
+        ["selected_profile_id"] = R(Basic, "S_SimpleMode_Enabled"),
         ["auto_save_window_size"] = R(Basic, "S_Behavior_AutoSaveWindowSize"),
         ["main_window_topmost_mode"] = R(Basic, "S_Behavior_MainWindowTopmostMode"),
         ["background_resident"] = R(Basic, "S_Behavior_BackgroundResident"),
+        ["window_reclaim_minutes"] = R(Basic, "S_Behavior_WindowReclaimMinutes"),
         ["url_protocol"] = R(Basic, "S_Behavior_UrlProtocol"),
         ["disable_crashed_plugin"] = R(Basic, "S_Behavior_DisableCrashedPlugin"),
         ["low_spec_mode"] = R(Basic, "S_Performance_LowSpecMode"),
@@ -217,6 +230,9 @@ public static class ControlSettingsLabels
         ["guide_completed"] = L(
             "已完成首次引导", "First-run guide completed", "初回ガイド完了",
             "首次运行引导是否已经走完；控制面不允许替用户勾选", "Whether the first-run guide has been completed; the control plane never answers it for the user", "初回ガイドが完了しているか。管理側から代理で完了にはできません"),
+        ["accepted_terms_version"] = L(
+            "已确认的条款版本", "Accepted terms version", "確認済みの規約バージョン",
+            "本机用户已确认的合并条款版本", "Version of the combined terms accepted on this device", "この端末で確認済みの統合規約のバージョン"),
         ["accepted_eula_version"] = L(
             "已同意的用户协议版本", "Accepted terms version", "同意済み利用規約バージョン",
             "这台机器已确认过的用户协议版本号", "Version of the terms this device has acknowledged", "この端末が確認済みの利用規約バージョン"),
@@ -327,6 +343,16 @@ public static class ControlSettingsLabels
 
         // ---------------- 抽取设置（默认/点名/闪抽/抽奖四页共用）
         ["draw_mode"] = R(Picking, "S_DrawMode"),
+        ["sampled_draw_mode"] = L(
+            "常规抽取的重复规则", "Sampling repeat rule", "通常抽選の重複ルール",
+            "退出编排抽取时恢复的重复规则", "Repeat rule restored after leaving an orchestrated draw", "編成抽選の終了時に復元する重複ルール"),
+        ["algorithm_id"] = L(
+            "抽取算法", "Draw algorithm", "抽選アルゴリズム",
+            "抽取所用的内置或插件算法标识", "Identifier of the built-in or plugin algorithm used for draws", "抽選に使う組み込みまたはプラグインのアルゴリズム ID"),
+        ["group_member_display"] = R(Picking, "S_GroupMemberDisplay"),
+        ["plugin_animation_id"] = L(
+            "动画来源", "Animation provider", "アニメーションの提供元",
+            "抽取时使用的内置或插件动画标识", "Identifier of the built-in or plugin animation used for draws", "抽選に使う組み込みまたはプラグインのアニメーション ID"),
         ["half_repeat"] = R(Picking, "S_HalfRepeat"),
         ["clear_record"] = R(Picking, "S_ClearRecord"),
         ["draw_type"] = R(Picking, "S_DrawType"),
@@ -338,7 +364,6 @@ public static class ControlSettingsLabels
         ["custom_font"] = R(Picking, "S_CustomFont"),
         ["font_size"] = R(Picking, "S_FontSize"),
         ["display_format"] = R(Picking, "S_DisplayFormat"),
-        ["display_style"] = R(Picking, "S_DisplayStyle"),
         ["lottery_show_random"] = R(Picking, "S_LotteryShowRandom"),
         ["custom_lottery_show_random_format"] = R(Picking, "S_LotteryShowRandomFormat"),
         ["show_tags"] = R(Picking, "S_ShowTags"),
@@ -409,7 +434,6 @@ public static class ControlSettingsLabels
         ["floating_window_topmost_mode"] = R(FloatingWindow, "S_Display_TopmostMode"),
         ["show_roll_call_button"] = R(FloatingWindow, "S_Buttons_RollCall"),
         ["show_quick_draw_button"] = R(FloatingWindow, "S_Buttons_QuickDraw"),
-        ["show_lottery_button"] = R(FloatingWindow, "S_Buttons_Lottery"),
         // 计时器按钮在页面资源里只有标题没有说明，而"点名入口"那句说明属于点名按钮，不能借用。
         ["show_timer_button"] = R(FloatingWindow, "S_Buttons_Timer") with
         {
@@ -488,43 +512,26 @@ public static class ControlSettingsLabels
             "记录旧配置使用过的更新模式格式，仅用于升级时的兼容判断", "Records which update-mode format an older configuration used, only for upgrade compatibility", "旧設定が使っていた更新モード形式の記録で、アップグレード時の互換判定にのみ使われます"),
 
         // ---------------- 更多设置：快捷键（标签就是页面上的行标题）
-        ["enable_shortcut"] = R(More, "S_Shortcut_Enable"),
-        ["open_roll_call_page_shortcut"] = R(More, "S_Shortcut_OpenRollCallPage"),
-        ["quick_draw_shortcut"] = R(More, "S_Shortcut_QuickDraw"),
-        ["open_lottery_page_shortcut"] = R(More, "S_Shortcut_OpenLotteryPage"),
-        ["increase_roll_call_count_shortcut"] = R(More, "S_Shortcut_IncreaseRollCallCount") with
+        ["enable_shortcut"] = R(Shortcut, "S_Shortcut_Enable"),
+        ["open_roll_call_page_shortcut"] = R(Shortcut, "S_Shortcut_OpenRollCallPage"),
+        ["quick_draw_shortcut"] = R(Shortcut, "S_Shortcut_QuickDraw"),
+        ["increase_roll_call_count_shortcut"] = R(Shortcut, "S_Shortcut_IncreaseRollCallCount") with
         {
             Description = Lit(
-                "增加抽取人数的快捷键", "Shortcut that increases the number of members drawn", "抽選人数を増やすショートカット")
+                "增加抽取数量的快捷键", "Shortcut that increases the draw count", "抽選件数を増やすショートカット")
         },
-        ["decrease_roll_call_count_shortcut"] = R(More, "S_Shortcut_DecreaseRollCallCount") with
+        ["decrease_roll_call_count_shortcut"] = R(Shortcut, "S_Shortcut_DecreaseRollCallCount") with
         {
             Description = Lit(
-                "减少抽取人数的快捷键", "Shortcut that decreases the number of members drawn", "抽選人数を減らすショートカット")
+                "减少抽取数量的快捷键", "Shortcut that decreases the draw count", "抽選件数を減らすショートカット")
         },
-        ["increase_lottery_count_shortcut"] = R(More, "S_Shortcut_IncreaseLotteryCount") with
+        ["start_roll_call_shortcut"] = R(Shortcut, "S_Shortcut_StartRollCall") with
         {
             Description = Lit(
-                "增加抽奖数量的快捷键", "Shortcut that increases the number of prizes drawn", "抽選数量を増やすショートカット")
+                "开始或停止抽取的快捷键", "Shortcut that starts or stops a draw", "抽選を開始または停止するショートカット")
         },
-        ["decrease_lottery_count_shortcut"] = R(More, "S_Shortcut_DecreaseLotteryCount") with
-        {
-            Description = Lit(
-                "减少抽奖数量的快捷键", "Shortcut that decreases the number of prizes drawn", "抽選数量を減らすショートカット")
-        },
-        ["start_roll_call_shortcut"] = R(More, "S_Shortcut_StartRollCall") with
-        {
-            Description = Lit(
-                "开始或停止点名的快捷键", "Shortcut that starts or stops a roll call", "点呼を開始または停止するショートカット")
-        },
-        ["start_lottery_shortcut"] = R(More, "S_Shortcut_StartLottery") with
-        {
-            Description = Lit(
-                "开始或停止抽奖的快捷键", "Shortcut that starts or stops a lottery draw", "抽選を開始または停止するショートカット")
-        },
-        ["lottery_enabled"] = R(More, "S_LotteryEnabled"),
+        ["draw_panel_layout"] = R(More, "S_DrawPanelLayout"),
         ["roll_call_control_panel_position"] = R(More, "S_RollCallPanelPosition"),
-        ["lottery_control_panel_position"] = R(More, "S_LotteryPanelPosition"),
 
         // ---------------- 计时器：三种模式各一个开关，共用一个阈值
         ["auto_mini_window_countdown_enabled"] = R(Timer, "S_AutoMiniWindow_Countdown"),
@@ -535,55 +542,31 @@ public static class ControlSettingsLabels
         // ---------------- 更多设置：页面控件开关（页面把整组开关放进一个多选框，没有逐项文案）
         ["roll_call_start_button"] = L(
             "开始按钮", "Start button", "開始ボタン",
-            "在点名页控制面板中显示开始按钮", "Shows the start button on the roll-call control panel", "点呼ページのコントロールパネルに開始ボタンを表示します"),
+            "在抽取页显示开始按钮", "Shows the start button on the draw page", "抽選ページに開始ボタンを表示します"),
         ["roll_call_reset_button"] = L(
             "重置按钮", "Reset button", "リセットボタン",
-            "在点名页控制面板中显示重置按钮", "Shows the reset button on the roll-call control panel", "点呼ページのコントロールパネルにリセットボタンを表示します"),
+            "在抽取页显示重置按钮", "Shows the reset button on the draw page", "抽選ページにリセットボタンを表示します"),
         ["roll_call_quantity_control"] = L(
-            "人数控件", "Member count control", "人数コントロール",
-            "在点名页控制面板中显示抽取人数的加减控件", "Shows the member-count stepper on the roll-call control panel", "点呼ページのコントロールパネルに抽選人数の増減コントロールを表示します"),
+            "数量控件", "Draw count control", "件数の調整",
+            "在抽取页显示调整抽取数量的控件", "Shows the draw count stepper on the draw page", "抽選ページに抽選件数の調整ボタンを表示します"),
         ["roll_call_quantity_label"] = L(
-            "人数标签", "Member count label", "人数ラベル",
-            "在点名页控制面板中显示当前抽取人数", "Shows the current member count on the roll-call control panel", "点呼ページのコントロールパネルに現在の抽選人数を表示します"),
+            "数量标签", "Draw count label", "件数ラベル",
+            "在抽取页显示当前抽取数量", "Shows the current draw count on the draw page", "抽選ページに現在の抽選件数を表示します"),
         ["roll_call_list_selector"] = L(
             "名单选择", "List selector", "リスト選択",
-            "在点名页控制面板中显示点名名单下拉框", "Shows the roll-call list dropdown on the control panel", "点呼ページのコントロールパネルにリスト選択を表示します"),
+            "在抽取页显示名单选择器", "Shows the list selector on the draw page", "抽選ページにリスト選択を表示します"),
         ["roll_call_range_selector"] = L(
             "范围选择", "Range selector", "範囲選択",
-            "在点名页控制面板中显示抽取范围选择", "Shows the draw-range selector on the roll-call control panel", "点呼ページのコントロールパネルに抽選範囲の選択を表示します"),
+            "在抽取页显示抽取范围选择", "Shows the range selector on the draw page", "抽選ページに抽選範囲の選択を表示します"),
         ["roll_call_gender_selector"] = L(
             "性别选择", "Gender selector", "性別選択",
-            "在点名页控制面板中显示性别筛选", "Shows the gender filter on the roll-call control panel", "点呼ページのコントロールパネルに性別フィルターを表示します"),
+            "在抽取页显示性别筛选", "Shows the gender filter on the draw page", "抽選ページに性別フィルターを表示します"),
+        ["roll_call_history_group_selector"] = L(
+            "记录组选择", "History group selector", "履歴グループ選択",
+            "在抽取页显示历史记录组选择器", "Shows the history group selector on the draw page", "抽選ページに履歴グループの選択を表示します"),
         ["roll_call_remaining_button"] = L(
             "剩余名单按钮", "Remaining list button", "残りリストボタン",
-            "在点名页控制面板中显示查看剩余名单的入口", "Shows the remaining-list entry on the roll-call control panel", "点呼ページのコントロールパネルに残りリストの入口を表示します"),
-        ["lottery_start_button"] = L(
-            "开始按钮", "Start button", "開始ボタン",
-            "在抽奖页控制面板中显示开始按钮", "Shows the start button on the lottery control panel", "抽選ページのコントロールパネルに開始ボタンを表示します"),
-        ["lottery_reset_button"] = L(
-            "重置按钮", "Reset button", "リセットボタン",
-            "在抽奖页控制面板中显示重置按钮", "Shows the reset button on the lottery control panel", "抽選ページのコントロールパネルにリセットボタンを表示します"),
-        ["lottery_quantity_control"] = L(
-            "数量控件", "Prize count control", "数量コントロール",
-            "在抽奖页控制面板中显示抽取数量的加减控件", "Shows the prize-count stepper on the lottery control panel", "抽選ページのコントロールパネルに抽選数量の増減コントロールを表示します"),
-        ["lottery_quantity_label"] = L(
-            "数量标签", "Prize count label", "数量ラベル",
-            "在抽奖页控制面板中显示当前抽取数量", "Shows the current prize count on the lottery control panel", "抽選ページのコントロールパネルに現在の抽選数量を表示します"),
-        ["lottery_list_selector"] = L(
-            "奖池选择", "Pool selector", "賞品プール選択",
-            "在抽奖页控制面板中显示奖池下拉框", "Shows the prize-pool dropdown on the lottery control panel", "抽選ページのコントロールパネルに賞品プールの選択を表示します"),
-        ["lottery_student_list_selector"] = L(
-            "成员名单选择", "Member list selector", "メンバーリスト選択",
-            "在抽奖页控制面板中显示参与抽奖的成员名单", "Shows the member list that also takes part in the lottery", "抽選ページのコントロールパネルに抽選に参加するメンバーリストを表示します"),
-        ["lottery_range_selector"] = L(
-            "范围选择", "Range selector", "範囲選択",
-            "在抽奖页控制面板中显示抽取范围选择", "Shows the draw-range selector on the lottery control panel", "抽選ページのコントロールパネルに抽選範囲の選択を表示します"),
-        ["lottery_gender_selector"] = L(
-            "性别选择", "Gender selector", "性別選択",
-            "在抽奖页控制面板中显示性别筛选", "Shows the gender filter on the lottery control panel", "抽選ページのコントロールパネルに性別フィルターを表示します"),
-        ["lottery_remaining_button"] = L(
-            "剩余奖项按钮", "Remaining prize button", "残り賞品ボタン",
-            "在抽奖页控制面板中显示查看剩余奖项的入口", "Shows the remaining-prizes entry on the lottery control panel", "抽選ページのコントロールパネルに残り賞品の入口を表示します")
+            "在抽取页显示查看剩余名单的入口", "Shows the remaining-list button on the draw page", "抽選ページに残りリストのボタンを表示します")
     };
 
     // ---------------------------------------------------------------- 对外接口
@@ -815,6 +798,9 @@ public static class ControlSettingsLabels
         if (FieldsByPath.TryGetValue(path, out var exact))
             return exact;
 
+        path = ControlSettingsCatalog.ResolveLegacyPath(path);
+        if (FieldsByPath.TryGetValue(path, out var canonical))
+            return canonical;
         return FieldsByToken.TryGetValue(Token(path), out var token) ? token : null;
     }
 

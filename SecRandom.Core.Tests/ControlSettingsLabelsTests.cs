@@ -79,7 +79,6 @@ public sealed class ControlSettingsLabelsTests
         var described = fields.Count(field => !string.IsNullOrWhiteSpace(field.Description));
 
         // 说明来自设置页自己的 *_D 文案，设置页没有写过的项（隐藏配置、页面开关）才允许为空。
-        // 说明来自设置页自己的 *_D 文案，设置页没有写过的项（隐藏配置、页面开关）才允许为空。
         Assert.True(
             described >= 200,
             $"只有 {described}/{fields.Count} 个字段带说明，控制台里绝大多数设置只剩一个名字");
@@ -135,8 +134,28 @@ public sealed class ControlSettingsLabelsTests
     public void 文案_类目标签取客户端自己的分组说法()
     {
         Assert.Equal("语音", UnderCulture("zh-CN", () => DescribeAll().Single(category => category.Id == "voice").Label));
-        Assert.Equal("点名设置", UnderCulture("zh-CN", () => DescribeAll().Single(category => category.Id == "roll_call").Label));
+        Assert.Equal("抽取设置", UnderCulture("zh-CN", () => DescribeAll().Single(category => category.Id == "roll_call").Label));
         Assert.Equal("Voice", UnderCulture("en-US", () => DescribeAll().Single(category => category.Id == "voice").Label));
+    }
+
+    [Theory]
+    [InlineData("zh-CN", "抽取设置")]
+    [InlineData("en-US", "Draw settings")]
+    [InlineData("ja-JP", "抽選設定")]
+    public void 文案_统一抽取与兼容路径共用相同说明(string locale, string drawLabel)
+    {
+        Assert.Equal(drawLabel, ControlSettingsLabels.GetCategoryLabel("roll_call", locale));
+        Assert.Equal(drawLabel, ControlSettingsLabels.GetCategoryLabel("lottery", locale));
+        foreach (var path in new[] { "notification.lottery.enabled", "notification.lottery.display_duration",
+                     "more.start_lottery_shortcut", "more.lottery_history_group_selector", "random_number.lottery_range_end" })
+        {
+            var unified = path.Replace("lottery", "roll_call", StringComparison.Ordinal);
+            var label = ControlSettingsLabels.GetFieldLabel(unified, locale);
+            var description = ControlSettingsLabels.GetFieldDescription(unified, locale);
+            Assert.False(string.IsNullOrWhiteSpace(description), path);
+            Assert.Equal(label, ControlSettingsLabels.GetFieldLabel(path, locale));
+            Assert.Equal(description, ControlSettingsLabels.GetFieldDescription(path, locale));
+        }
     }
 
     [Fact]

@@ -70,7 +70,8 @@ public sealed class ControlDrawTriggerHandlerTests
             CancellationToken.None);
 
         Assert.True(outcome.Ok, outcome.Reason);
-        var detail = outcome.Detail!.Value;
+        Assert.Null(outcome.Detail);
+        var detail = outcome.Payload!.Value;
         Assert.Equal("roll_call", detail.GetProperty("target").GetString());
         Assert.Equal("高一（1）班", detail.GetProperty("list_name").GetString());
         Assert.Equal(2, detail.GetProperty("count").GetInt32());
@@ -184,7 +185,8 @@ public sealed class ControlDrawTriggerHandlerTests
             CancellationToken.None);
 
         Assert.True(outcome.Ok, outcome.Reason);
-        var detail = outcome.Detail!.Value;
+        Assert.Null(outcome.Detail);
+        var detail = outcome.Payload!.Value;
         Assert.Equal("lottery", detail.GetProperty("target").GetString());
         Assert.Equal("元旦抽奖", detail.GetProperty("list_name").GetString());
         Assert.Equal(2, detail.GetProperty("count").GetInt32());

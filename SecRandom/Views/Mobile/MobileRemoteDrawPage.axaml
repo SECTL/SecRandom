@@ -156,22 +156,11 @@
                     </ComboBox>
                 </sr:Field>
 
-                <sr:Field Label="{x:Static langs:Resources.RD_Kind}" IsVisible="{Binding ViewModel.HasSelection}">
-                    <ComboBox ItemsSource="{Binding ViewModel.DrawKindOptions}"
-                              SelectedItem="{Binding ViewModel.SelectedDrawKind}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DrawKindOption">
-                                <TextBlock Text="{Binding Label}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </sr:Field>
-
                 <!-- 名单名称由占班设备的 roster.list 现取；设备不支持时不显示下拉，抽取用设备默认名单。 -->
                 <sr:Field Label="{x:Static langs:Resources.RD_Roster}" IsVisible="{Binding ViewModel.HasRosters}">
                     <ComboBox ItemsSource="{Binding ViewModel.Rosters}"
                               SelectedItem="{Binding ViewModel.SelectedRoster}"
+                              IsEnabled="{Binding !ViewModel.IsBusy}"
                               HorizontalAlignment="Stretch" />
                 </sr:Field>
 
@@ -225,11 +214,6 @@
                     </ListBox>
                 </StackPanel>
 
-            <!--
-                抽取：默认 1 人，最多 50（与 draw.trigger 的服务端校验一致）。
-                人数用数字输入框而不是下拉：点名页也是同一个输入控件，手输 12 人和点两下都是同一件事。
-                抽不了的时候输入框和抽取按钮一起禁用，不能让"本来抽不了"的页面还留着能改的人数。
-            -->
             <sr:Field Label="{x:Static langs:Resources.RD_Count}" IsVisible="{Binding ViewModel.HasSelection}">
                 <NumericUpDown Value="{Binding ViewModel.SelectedCount}"
                                Minimum="1"
@@ -264,6 +248,9 @@
                     IsVisible="{Binding ViewModel.HasResult}"
                     HorizontalContentAlignment="Center"
                     HorizontalAlignment="Stretch" />
+            <TextBlock Text="{x:Static langs:Resources.RD_ResetTargetWarning}"
+                       IsVisible="{Binding ViewModel.HasResetTargetWarning}"
+                       FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
             </StackPanel>
 
             <!--

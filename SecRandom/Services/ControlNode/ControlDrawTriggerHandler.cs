@@ -111,10 +111,9 @@ public sealed class ControlDrawTriggerHandler(
                 _ => await executor.DrawQuickAsync(cancellationToken).ConfigureAwait(false)
             };
 
-            // 抽取结果放 **detail**（协议里 command.result.detail），不是查询用的 result_payload：
-            // 手机与旧控制台都按 detail 读这条回执。
+            // v4 的成功回执经 cmd.result.payload.data 转发给网页和移动端，失败原因保留在 detail。
             return execution.Succeeded
-                ? new ControlCommandOutcome(true, null, ControlCommandOutcome.ToDetail(execution.Detail))
+                ? ControlCommandOutcome.SuccessWith(execution.Detail!)
                 : ControlCommandOutcome.Failure(execution.Reason ?? ControlRejectReasons.ExecutionFailed, execution.Detail);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

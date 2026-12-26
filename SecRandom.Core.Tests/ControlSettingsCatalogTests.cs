@@ -2,6 +2,7 @@ using System.Text.Json;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.ControlNode;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.ControlNode;
 
 namespace SecRandom.Core.Tests;
@@ -46,12 +47,18 @@ public sealed class ControlSettingsCatalogTests
         string[] expectedCategories =
         [
             "float_position", "general", "appearance", "fair_draw", "default_draw", "roll_call", "quick_draw",
-            "lottery", "floating_window", "notification", "linkage", "voice", "history", "update", "more",
+            "floating_window", "notification", "linkage", "voice", "history", "update", "more",
             // 计时器是后加的一类：控制台要能读到它，否则「计时器」页在集控里永远停在「未读取」
-            "timer"
+            "timer", "random_number", "sound_effect"
         ];
 
         Assert.Equal(expectedCategories, described.Select(category => category.Id).ToArray());
+        Assert.Equal(new[] { "sound_effect.enabled", "sound_effect.volume" },
+            described.Single(category => category.Id == "sound_effect").Fields.Select(field => field.Path));
+        Assert.Equal(new[] { "random_number.reset_behavior", "random_number.roll_call_range_end", "random_number.roll_call_range_start" },
+            described.Single(category => category.Id == "random_number").Fields.Select(field => field.Path));
+        Assert.DoesNotContain(described.SelectMany(category => category.Fields),
+            field => field.Path.Contains("lottery", StringComparison.Ordinal) || field.Path == "history.selected_pool_name");
 
         // 安全设置住在加密的 data/config/security/settings.json 里，不再属于 settings.json 描述的配置面，
         // 所以控制面既读不到也写不了它——这比"描述出来但标成只读"更彻底。
@@ -153,12 +160,65 @@ public sealed class ControlSettingsCatalogTests
         string[] expectedFields =
         [
             "notification.default.display_duration", "notification.default.enabled",
-            "notification.lottery.display_duration", "notification.lottery.enabled",
             "notification.quick_draw.display_duration", "notification.quick_draw.enabled",
             "notification.roll_call.display_duration", "notification.roll_call.enabled"
         ];
 
         Assert.Equal(expectedFields, fields);
+    }
+
+    [Fact]
+    public void 兼容_旧路径读写统一字段但不重复展示()
+    {
+        var model = new MainConfigModel();
+        model.NotificationSettings.RollCall.Enabled = false;
+        model.MoreSettings.RollCallQuantityControl = true;
+        Assert.True(ControlSettingsCatalog.TryPlan(Payload("""
+            { "patch": { "notification.lottery.enabled": true, "notification.lottery.display_duration": 6,
+                         "more.lottery_quantity_control": false, "more.start_lottery_shortcut": "Ctrl+J",
+                         "random_number.lottery_range_end": 80 } }
+            """), out var changes, out var reason), reason);
+        ControlSettingsCatalog.Apply(model, changes);
+        Assert.True(model.NotificationSettings.RollCall.Enabled);
+        Assert.Equal(6, model.NotificationSettings.RollCall.DisplayDuration);
+        Assert.False(model.MoreSettings.RollCallQuantityControl);
+        Assert.Equal("Ctrl+J", model.MoreSettings.StartRollCallShortcut);
+        Assert.Equal(80, model.RandomNumberSettings.RollCallRangeEnd);
+
+        var fields = ControlSettingsCatalog.Describe(model, null, includeLegacy: true)
+            .SelectMany(category => category.Fields).ToDictionary(field => field.Path, StringComparer.Ordinal);
+        Assert.Equal(true, fields["notification.lottery.enabled"].Value);
+        Assert.Equal(6, fields["notification.lottery.display_duration"].Value);
+        Assert.Equal(fields["more.roll_call_quantity_control"].Value, fields["more.lottery_quantity_control"].Value);
+        Assert.Equal(fields["more.start_roll_call_shortcut"].Value, fields["more.start_lottery_shortcut"].Value);
+        Assert.Equal(fields["random_number.roll_call_range_end"].Value, fields["random_number.lottery_range_end"].Value);
+    }
+
+    [Theory]
+    [InlineData("""{ "patch": { "notification.roll_call.enabled": false, "notification.lottery.enabled": true } }""")]
+    [InlineData("""{ "patch": { "notification.lottery.enabled": true, "notification.roll_call.enabled": false } }""")]
+    public void 兼容_新旧字段同时提交时优先统一字段(string json)
+    {
+        var model = new MainConfigModel();
+        model.NotificationSettings.RollCall.Enabled = true;
+        Assert.True(ControlSettingsCatalog.TryPlan(Payload(json), out var changes, out var reason), reason);
+        ControlSettingsCatalog.Apply(model, changes);
+        Assert.False(model.NotificationSettings.RollCall.Enabled);
+    }
+
+    [Fact]
+    public void 排除面_名单规则模板不能经反射逐项修改()
+    {
+        var model = new MainConfigModel
+        {
+            NewListDefaults = new RosterRules("builtin.random", default, 2, default, default)
+        };
+        Assert.DoesNotContain(ControlSettingsCatalog.Describe(model, null, includeLegacy: true), category => category.Id == "roster_rules");
+        Assert.DoesNotContain(ControlSettingsCatalog.WritablePaths, path => path.StartsWith("roster_rules.", StringComparison.Ordinal));
+        Assert.False(ControlSettingsCatalog.TryPlan(Payload("""{ "patch": { "roster_rules.algorithm_id": "other" } }"""),
+            out var changes, out var reason));
+        Assert.Empty(changes);
+        Assert.Equal("not_writable:roster_rules.algorithm_id", reason);
     }
 
     [Fact]
@@ -345,9 +405,8 @@ public sealed class ControlSettingsCatalogTests
             ControlSettingsCatalog.WritablePaths.Order(StringComparer.Ordinal).ToArray(),
             ControlSettingsWhitelist.WritablePaths.Order(StringComparer.Ordinal).ToArray());
 
-        // 已发布路径同时是控制台上最早出现的那批控件：加上标签/说明以后它们也得有名字，
-        // 否则旧控制台看到的是一排突然变成空白的设置。
-        var fields = ControlSettingsCatalog.Describe(new MainConfigModel())
+        // 九条历史路径仍能读取，只有兼容入口不再出现在默认表单中。
+        var fields = ControlSettingsCatalog.Describe(new MainConfigModel(), null, includeLegacy: true)
             .SelectMany(category => category.Fields)
             .Where(field => ShippedPaths.Contains(field.Path, StringComparer.Ordinal))
             .ToList();
@@ -363,7 +422,7 @@ public sealed class ControlSettingsCatalogTests
     [Fact]
     public void 白名单_已发布路径的限值保持原样()
     {
-        var fields = ControlSettingsCatalog.Describe(new MainConfigModel())
+        var fields = ControlSettingsCatalog.Describe(new MainConfigModel(), null, includeLegacy: true)
             .SelectMany(category => category.Fields)
             .ToDictionary(field => field.Path, StringComparer.Ordinal);
 
@@ -386,13 +445,13 @@ public sealed class ControlSettingsCatalogTests
     [Fact]
     public void 排除面_被排除的设置都不在可写清单里()
     {
-        var described = ControlSettingsCatalog.Describe(new MainConfigModel());
+        var described = ControlSettingsCatalog.Describe(new MainConfigModel(), null, includeLegacy: true);
         var writable = described.SelectMany(category => category.Fields)
             .Where(field => field.Writable)
             .Select(field => field.Path)
             .ToHashSet(StringComparer.Ordinal);
 
-        // Describe 里标着可写的，与 WritablePaths 必须完全一致。
+        // 包含兼容路径的完整目录与 WritablePaths 必须完全一致。
         Assert.Equal(
             ControlSettingsCatalog.WritablePaths.Order(StringComparer.Ordinal).ToArray(),
             writable.Order(StringComparer.Ordinal).ToArray());
@@ -438,7 +497,8 @@ public sealed class ControlSettingsCatalogTests
                      "general.basic.background_resident",
                      "general.basic.show_startup_window",
                      "general.basic.guide_completed",
-                     "general.basic.accepted_privacy_policy_version",
+                     "general.basic.accepted_terms_version",
+                     "general.basic.automation_ipc_enabled",
                      "general.proof_retention.retention_days",
                      // 收纳手柄的文字/图标内容是本机外观，远程改它只会让手柄变样或指向本机不存在的图片。
                      "floating_window.stick_to_edge_display_text",
@@ -487,7 +547,7 @@ public sealed class ControlSettingsCatalogTests
         foreach (var path in mustStayWritable)
             Assert.Contains(path, writable);
 
-        var fields = ControlSettingsCatalog.Describe(new MainConfigModel())
+        var fields = ControlSettingsCatalog.Describe(new MainConfigModel(), null, includeLegacy: true)
             .SelectMany(category => category.Fields)
             .ToDictionary(field => field.Path, StringComparer.Ordinal);
 
@@ -568,6 +628,7 @@ public sealed class ControlSettingsCatalogTests
     // 类型不对
     [InlineData("""{ "patch": { "voice.volume": "大" } }""", "invalid_value:voice.volume:type_mismatch")]
     [InlineData("""{ "patch": { "voice.enable": "true" } }""", "invalid_value:voice.enable:type_mismatch")]
+    [InlineData("""{ "patch": { "notification.lottery.enabled": 1 } }""", "invalid_value:notification.lottery.enabled:type_mismatch")]
     [InlineData("""{ "patch": { "roll_call.default_class": 7 } }""", "invalid_value:roll_call.default_class:type_mismatch")]
     [InlineData("""{ "patch": { "appearance.theme": 3 } }""", "invalid_value:appearance.theme:type_mismatch")]
     [InlineData("""{ "patch": { "appearance.theme": "NoSuchTheme" } }""", "invalid_value:appearance.theme:type_mismatch")]

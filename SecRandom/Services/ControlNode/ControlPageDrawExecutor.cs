@@ -116,8 +116,7 @@ public sealed class ControlPageDrawExecutor : IControlDrawExecutor
                 return ControlDrawExecutionFactory.From(RemoteDrawOutcome.Invalid("feature_disabled"),
                     ControlDrawTriggerRequest.TargetQuick, null);
             var quickDraw = IAppHost.GetService<QuickDrawPageViewModel>();
-            App.ShowQuickDrawWindow();
-
+            // 远程闪抽自己会准备预览窗口，调用 ShowQuickDrawWindow 会额外触发一次本地抽取。
             var outcome = await quickDraw.StartRemoteDrawAsync(cancellationToken).ConfigureAwait(true);
             return ControlDrawExecutionFactory.From(
                 outcome,

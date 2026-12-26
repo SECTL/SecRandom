@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Services.ControlNode;
@@ -245,7 +246,9 @@ public sealed class ControlNodePayloadTests
         Assert.Equal(4, model.LotterySettings.HalfRepeat);
         Assert.False(model.NotificationSettings.RollCall.Enabled);
         Assert.True(model.NotificationSettings.QuickDraw.Enabled);
-        Assert.True(model.NotificationSettings.Lottery.Enabled);
+        Assert.Same(model.NotificationSettings.RollCall,
+            model.GetNotificationChannelSettings(NotificationSettingsType.Lottery));
+        Assert.False(model.GetNotificationChannelSettings(NotificationSettingsType.Lottery).Enabled);
     }
 
     /// <summary>
