@@ -1,98 +1,48 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
 using SecRandom.Core.Abstraction.Services;
-using SecRandom.Shared.Abstraction;
+using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Services.FirstRun;
 
 public sealed class OobeDataSetupService(
     IProfileService profileService,
-    IProfileCatalogManager catalogManager)
+    IProfileCatalogManager catalogManager,
+    MainConfigHandler config,
+    RosterRuleService rules)
 {
-    public void SaveStudentList(string name, IReadOnlyList<Student> students)
+    public void Select(DrawListKey key)
     {
-        name = ValidateName(name);
-        // ReplaceStudents 负责 RecordId 规范化、排序与落盘；SetDefaultStudentList 持久化默认班级。
-        catalogManager.ReplaceStudents(name, students);
-        catalogManager.SetDefaultStudentList(name);
-        profileService.LoadStudentProfile(name, saveCurrent: false);
+        if (key.IsPrize)
+            profileService.LoadPrizeProfile(key.Name, saveCurrent: false);
+        else
+            profileService.LoadStudentProfile(key.Name, saveCurrent: false);
+
+        if (config.Data.DefaultDrawList == key) return;
+        config.Data.DefaultDrawList = key;
+        config.Save();
     }
 
-    public void SavePrizeList(string name, IReadOnlyList<Prize> prizes)
-    {
-        name = ValidateName(name);
-        catalogManager.ReplacePrizes(name, prizes);
-        catalogManager.SetDefaultPrizePool(name);
-        profileService.LoadPrizeProfile(name, saveCurrent: false);
-    }
+    public bool Create(DrawListKey key, RosterRules draft) => rules.Create(key, draft);
 
-    public void CreateStudentList(string name)
-    {
-        name = ValidateName(name);
-        if (!catalogManager.CreateStudentList(name))
-            throw new OobeDataSetupException(OobeDataSetupError.ListAlreadyExists);
-    }
+    public bool Rename(DrawListKey key, string name) => key.IsPrize
+        ? catalogManager.RenamePrizeList(key.Name, name)
+        : catalogManager.RenameStudentList(key.Name, name);
 
-    public void CreatePrizeList(string name)
-    {
-        name = ValidateName(name);
-        if (!catalogManager.CreatePrizeList(name))
-            throw new InvalidOperationException("同名奖品池已存在。");
-    }
+    public bool Delete(DrawListKey key) => key.IsPrize
+        ? catalogManager.DeletePrizeList(key.Name, deleteHistory: true)
+        : catalogManager.DeleteStudentList(key.Name, deleteHistory: true);
 
-    public void RenameStudentList(string oldName, string newName)
-    {
-        oldName = ValidateName(oldName);
-        newName = ValidateName(newName);
-        if (oldName == newName)
-            return;
-        if (!catalogManager.RenameStudentList(oldName, newName))
-            throw new OobeDataSetupException(OobeDataSetupError.ListAlreadyExists);
-    }
+    // 按打开抽屉时的完整键检查覆盖目标，不能用当前活动档案的条数代替，也不能把读取失败当作空名单。
+    public int? GetCount(DrawListKey key) => key.IsPrize
+        ? catalogManager.LoadPrizeList(key.Name)?.Prizes.Count
+        : catalogManager.LoadStudentList(key.Name)?.Students.Count;
 
-    public void RenamePrizeList(string oldName, string newName)
-    {
-        oldName = ValidateName(oldName);
-        newName = ValidateName(newName);
-        if (oldName == newName)
-            return;
-        if (!catalogManager.RenamePrizeList(oldName, newName))
-            throw new InvalidOperationException("同名奖品池已存在。");
-    }
+    // 只替换条目，由目录服务保留名单规则、写入导入版本并同步已激活的档案。
+    public bool Replace(DrawListKey key, IReadOnlyList<Student> entries) =>
+        !key.IsPrize && catalogManager.ReplaceStudents(key.Name, entries);
 
-    public void DeleteStudentList(string name)
-    {
-        name = ValidateName(name);
-        if (!catalogManager.DeleteStudentList(name, deleteHistory: true))
-            throw new InvalidOperationException("未找到点名名单。");
-    }
-
-    public void DeletePrizeList(string name)
-    {
-        name = ValidateName(name);
-        if (!catalogManager.DeletePrizeList(name, deleteHistory: true))
-            throw new InvalidOperationException("未找到奖品池。");
-    }
-
-    private static string ValidateName(string name)
-    {
-        name = name.Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new OobeDataSetupException(OobeDataSetupError.ListNameInvalid);
-        return name;
-    }
-
-}
-
-public enum OobeDataSetupError
-{
-    ListNameInvalid,
-    ListAlreadyExists
-}
-
-public sealed class OobeDataSetupException(OobeDataSetupError error) : InvalidOperationException
-{
-    public OobeDataSetupError Error { get; } = error;
+    public bool Replace(DrawListKey key, IReadOnlyList<Prize> entries) =>
+        key.IsPrize && catalogManager.ReplacePrizes(key.Name, entries);
 }

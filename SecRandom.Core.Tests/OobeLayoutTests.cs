@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using SecRandom.Core.Enums.Configs;
 
 namespace SecRandom.Core.Tests;
 
@@ -21,6 +22,7 @@ namespace SecRandom.Core.Tests;
 public sealed class OobeLayoutTests
 {
     private static readonly XNamespace Avalonia = "https://github.com/avaloniaui";
+    private static readonly XNamespace Fluent = "clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia";
 
     /// <summary>页面上引用资源的两条写法：XAML 的 <c>x:Static</c> 与 C# 的 <c>LR</c> 别名。</summary>
     private static readonly Regex ReferencedKeyPattern = new(
@@ -48,6 +50,90 @@ public sealed class OobeLayoutTests
             steps == stepCount,
             $"Carousel 有 {steps} 个子项，而 StepCount 是 {stepCount}："
             + "加/删一页时必须同时改这两个地方（StepCount - 1 是进度分母与最后一步的序号）");
+    }
+
+    [Fact]
+    public void 五个配置页直接使用设置卡片()
+    {
+        var carousel = XDocument.Load(OobeWindowPath).Root!.Descendants(Avalonia + "Carousel").Single();
+        var pages = carousel.Elements().Skip(1).SkipLast(1).ToArray();
+        Assert.Equal(5, pages.Length);
+        foreach (var page in pages)
+        {
+            var content = Assert.Single(page.Descendants(Avalonia + "StackPanel"),
+                panel => (string?)panel.Attribute("Classes") == "page-container settings");
+            var cards = page.Descendants(Fluent + "FASettingsExpander").ToArray();
+            Assert.NotEmpty(cards);
+            Assert.All(cards, card => Assert.Same(content, card.Parent));
+        }
+    }
+
+    [Fact]
+    public void 引导设置卡仅覆盖模板边框的圆角()
+    {
+        var styles = XDocument.Load(OobeWindowPath).Descendants(Avalonia + "Style");
+        var cardStyle = Assert.Single(styles, style =>
+            ((string?)style.Attribute("Selector"))?.Contains("fa|FASettingsExpander") == true);
+        var selectors = ((string)cardStyle.Attribute("Selector")!).Split(',', StringSplitOptions.TrimEntries);
+        Assert.All(selectors, selector => Assert.StartsWith("Carousel#OobeCarousel .settings ", selector));
+        Assert.Contains(selectors, selector => selector.EndsWith("ToggleButton /template/ Border#Root"));
+        Assert.Contains(selectors, selector => selector.EndsWith("Border#ExpanderContent"));
+        Assert.Contains(selectors, selector => selector.EndsWith("FASettingsExpanderItem /template/ Border#Root"));
+        var setter = Assert.Single(cardStyle.Elements(Avalonia + "Setter"));
+        Assert.Equal("CornerRadius", (string?)setter.Attribute("Property"));
+        Assert.Equal("0", (string?)setter.Attribute("Value"));
+    }
+
+    [Fact]
+    public void 外观页可切换功能方案且仅在允许动画时播放预览()
+    {
+        var window = XDocument.Load(OobeWindowPath);
+        var page = window.Descendants(Avalonia + "Carousel").Single().Elements().ElementAt(2);
+        var card = page.Descendants(Fluent + "FASettingsExpander").First();
+        Assert.Equal("True", (string?)card.Attribute("IsExpanded"));
+        var options = card.Descendants(Avalonia + "RadioButton").ToArray();
+        Assert.Equal(2, options.Length);
+        Assert.All(options, button => Assert.Equal("FeatureProfile", (string?)button.Attribute("GroupName")));
+        Assert.Contains("ViewModel.IsFullProfile", (string?)options[0].Attribute("IsChecked"));
+        Assert.Contains("ViewModel.IsSimpleProfile", (string?)options[1].Attribute("IsChecked"));
+        var tools = Assert.Single(card.Descendants(Avalonia + "StackPanel"), item => item.Attribute("Classes.simple") != null);
+        Assert.Equal("{Binding ViewModel.IsSimpleProfile}", (string?)tools.Attribute("Classes.simple"));
+        Assert.Equal("{Binding ViewModel.IsMotionEnabled}", (string?)tools.Attribute("Classes.animate"));
+        var style = window.Descendants(Avalonia + "Style").Single(item =>
+            (string?)item.Attribute("Selector") == "StackPanel#OptionalTools.animate");
+        Assert.Equal(new[] { "Height", "Opacity" }, style.Descendants(Avalonia + "DoubleTransition")
+            .Select(transition => (string?)transition.Attribute("Property")));
+    }
+
+    [Fact]
+    public void 隐私选项顺序与上报模式枚举一致()
+    {
+        var page = XDocument.Load(OobeWindowPath).Root!
+            .Descendants(Avalonia + "Carousel").Single().Elements().ElementAt(5);
+        var selector = Assert.Single(page.Descendants(Avalonia + "ComboBox"));
+        Assert.Equal("{Binding ViewModel.PrivacySettings.OnlineStatusMode}", (string?)selector.Attribute("SelectedIndex"));
+        var options = selector.Elements(Avalonia + "ComboBoxItem").ToArray();
+        var modes = Enum.GetValues<OnlineStatusMode>();
+        Assert.Equal(modes.Length, options.Length);
+        foreach (var mode in modes)
+            Assert.Equal($"{{x:Static langs:Resources.O_OnlineStatusMode_{mode}}}",
+                (string?)options[(int)mode].Attribute("Content"));
+    }
+
+    [Fact]
+    public void 名单页只有一个选择器且新建和导入不依赖功能开关()
+    {
+        var page = XDocument.Load(OobeWindowPath).Root!
+            .Descendants(Avalonia + "Carousel").Single().Elements().ElementAt(1);
+
+        var selector = Assert.Single(page.Descendants(Avalonia + "ComboBox"));
+        Assert.Equal("{Binding ViewModel.Rosters}", (string?)selector.Attribute("ItemsSource"));
+        Assert.Empty(page.Descendants(Avalonia + "ToggleSwitch"));
+        var card = Assert.Single(selector.Ancestors(Fluent + "FASettingsExpander"));
+        Assert.Equal("True", (string?)card.Attribute("IsExpanded"));
+        var actions = card.Descendants(Avalonia + "Button").Select(button => (string?)button.Attribute("Click"));
+        Assert.Contains("AddList_OnClick", actions);
+        Assert.Contains("ImportRoster_OnClick", actions);
     }
 
     [Fact]

@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,11 +11,13 @@ using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Models.SubConfigs.Personalized;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.FeatureConfiguration;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.FirstRun;
 using SecRandom.Services.Voice;
-using SecRandom.Shared.Models.Profile;
 using SecRandom.ViewModels.SettingsPages;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.FirstRunOobe.Resources;
 
 namespace SecRandom.ViewModels;
@@ -30,19 +31,31 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
 {
     private readonly MainConfigHandler _configHandler;
     private readonly FirstRunOobeService _oobeService;
-    private readonly OobeDataSetupService _dataSetupService;
     private readonly DesktopIntegrationService _desktopIntegration;
-    private readonly IProfileService _profileService;
     private readonly IProfileCatalogManager _catalogManager;
     private AppearanceSettingsConfig? _appearanceSettings;
     private BasicSettingsConfig? _basicSettings;
     private PrivacySettingsConfig? _privacySettings;
     private FloatingWindowSettingsConfig? _floatingWindowSettings;
-    private MoreSettingsConfig? _moreSettings;
+    private RosterChoice? _selectedRoster;
+    private bool _refreshingRosters;
 
     [ObservableProperty] private int _selectedStep;
-    [ObservableProperty] private string _selectedStudentListName = string.Empty;
-    [ObservableProperty] private string _selectedPrizeListName = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFullProfile), nameof(ProfileTitle), nameof(ProfileDescription))]
+    private bool _isSimpleProfile;
+
+    public bool IsFullProfile
+    {
+        get => !IsSimpleProfile;
+        set { if (value) IsSimpleProfile = false; }
+    }
+
+    public string ProfileTitle => IsSimpleProfile ? LR.C_SimpleProfileTitle : LR.C_FullProfileTitle;
+    public string ProfileDescription => IsSimpleProfile ? LR.C_SimpleProfileDescription : LR.C_FullProfileDescription;
+    private readonly bool _initialSimpleProfile;
+    public bool ProfileChanged { get; private set; }
+
     [ObservableProperty] private bool _autostart;
     [ObservableProperty] private bool _externalIntegration;
     [ObservableProperty] private string _statusMessage = string.Empty;
@@ -52,17 +65,16 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         FirstRunOobeService oobeService,
         OobeDataSetupService dataSetupService,
         DesktopIntegrationService desktopIntegration,
-        IProfileService profileService,
         IProfileCatalogManager catalogManager,
         ControlSettingsPageViewModel control) : base(configHandler)
     {
         _configHandler = configHandler;
         _oobeService = oobeService;
-        _dataSetupService = dataSetupService;
+        DataSetup = dataSetupService;
         _desktopIntegration = desktopIntegration;
-        _profileService = profileService;
         _catalogManager = catalogManager;
         Control = control;
+        _initialSimpleProfile = configHandler.Data.General.SimpleMode.Enabled;
         RefreshFromConfig();
         RefreshStepMarks();
     }
@@ -71,7 +83,6 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public BasicSettingsConfig Basic => _configHandler.Data.General.Basic;
     public PrivacySettingsConfig PrivacySettings => _configHandler.Data.General.PrivacySettings;
     public FloatingWindowSettingsConfig FloatingWindow => _configHandler.Data.FloatingWindowSettings;
-    public MoreSettingsConfig MoreSettings => _configHandler.Data.MoreSettings;
 
     /// <summary>
     ///     v4.5 集控页的共享 ViewModel：开关、显示名、接入（地点码 / 账号）、班级绑定都在这里，
@@ -79,13 +90,26 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     /// </summary>
     public ControlSettingsPageViewModel Control { get; }
 
-    public ObservableCollection<string> StudentListNames { get; } = [];
-    public ObservableCollection<string> PrizeListNames { get; } = [];
-    public int SelectedStudentListCount => _profileService.CurrentStudentList?.Students.Count ?? 0;
-    public int SelectedPrizeListCount => _profileService.CurrentPrizeList?.Prizes.Count ?? 0;
+    internal OobeDataSetupService DataSetup { get; }
+    public IReadOnlyList<RosterChoice> Rosters { get; private set; } = [];
+    public bool HasSelectedRoster => SelectedRoster is not null;
+
+    public RosterChoice? SelectedRoster
+    {
+        get => _selectedRoster;
+        set
+        {
+            // ComboBox 在换源时会回写空值。刷新、重播和条款重确认都不能改动默认名单。
+            if (_refreshingRosters || value is null || value == _selectedRoster) return;
+            DataSetup.Select(value.Key);
+            SetProperty(ref _selectedRoster, value);
+            OnPropertyChanged(nameof(HasSelectedRoster));
+        }
+    }
+
     /// <summary>
     ///     引导已经走完、只是合并后的条款版本前进了：这时只显示欢迎页确认一次条款，
-    ///     名单、抽奖、外观、桌面集成、集控和隐私都不再重复询问。
+    ///     名单、外观、桌面集成、集控和隐私都不再重复询问。
     /// </summary>
     public bool IsTermsOnly => _oobeService.IsTermsAcknowledgementRequired();
     public bool IsFullSetup => !IsTermsOnly;
@@ -106,10 +130,14 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     public bool IsCompletionActionVisible => HasPrevious;
 
     /// <summary>
-    ///     整窗品牌底色（首屏与收尾页同款：窗口底色 + 强调色薄罩）只在首屏与
-    ///     完整引导的最后一页出现，中间的配置页保持 Mica 透底。
+    ///     「跳过」只在完整引导的欢迎页出现：那时用户还没做任何选择，
+    ///     跳过等于"我先不配了，直接用"，是最自然的一个动作。
     /// </summary>
-    public bool IsBrandStep => IsWelcomeStep || (IsFullSetup && SelectedStep == StepCount - 1);
+    /// <remarks>
+    ///     「仅隐私政策」流程不提供跳过——那一轮本来就只剩确认条款，
+    ///     跳过会让用户永远看不到条款入口。
+    /// </remarks>
+    public bool IsSkippable => IsFullSetup && IsWelcomeStep;
 
     /// <summary>
     ///     左下角的步骤指示器只在流程页出现：欢迎页那一格让给语言选择（还没开始走流程，
@@ -132,10 +160,13 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         : string.Format(LR.M_StepProgress, SelectedStep, StepCount - 1);
 
     /// <summary>
-    ///     每个流程页章节头上的序号（"02 / 07"）。纯数字 + 斜杠，不涉及翻译，
-    ///     所以七页共用同一套版式而不必为它维护三份资源。
+    ///     流程页的编号只保留底栏一处：胶囊进度条加上「步骤 x/6」。
     /// </summary>
-    public string StepHeroLabel => $"{SelectedStep:00} / {StepCount - 1:00}";
+    /// <remarks>
+    ///     旧版章节头里还有一份 "01 / 06"，和底栏的「步骤 1/6」说的不是一回事
+    ///     （一个按章节算、一个按轮播算），同一页上摆两个含义不同的数字，
+    ///     读者只会以为其中有一个是错的。现在章节头只负责标题和图标，编号统一由底栏负责。
+    /// </remarks>
 
     /// <summary>
     ///     条款不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意合并后的条款，
@@ -147,8 +178,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     ///     轮播的步数（含欢迎页与收尾页）。
     /// </summary>
     /// <remarks>
-    ///     顺序固定：欢迎 → 名单与抽奖 → 外观 → 桌面集成 → 集控 → 隐私 → 完成。
-    ///     抽奖不再单独一页：抽奖开关与奖池并进名单页，开关不开时奖池整块隐藏。
+    ///     顺序固定：欢迎 → 名单 → 外观 → 桌面集成 → 集控 → 隐私 → 完成。
     ///     条款不再是单独一页：欢迎页上的链接直接打开官网政策页，按下「开始」即确认。
     ///     集控排在桌面集成与隐私之间是有理由的：它和桌面集成同为"这台机器怎么接入"的本机设置
     ///     （两者都不写 <c>settings.json</c>），而隐私是"本机往外发什么"，必须留在完成页之前
@@ -187,7 +217,7 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsFullSetup));
         OnPropertyChanged(nameof(IsStatusVisible));
         OnPropertyChanged(nameof(IsStepBarVisible));
-        OnPropertyChanged(nameof(IsBrandStep));
+        OnPropertyChanged(nameof(IsSkippable));
         OnPropertyChanged(nameof(IsCompletionActionVisible));
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(NextButtonText));
@@ -197,7 +227,10 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
 
     public void RefreshLocalizedText()
     {
+        OnPropertyChanged(nameof(ProfileTitle));
+        OnPropertyChanged(nameof(ProfileDescription));
         StatusMessage = string.Empty;
+        RefreshRosters();
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
@@ -206,58 +239,16 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     partial void OnSelectedStepChanged(int value)
     {
         OnPropertyChanged(nameof(IsWelcomeStep));
-        OnPropertyChanged(nameof(IsBrandStep));
         OnPropertyChanged(nameof(IsStepBarVisible));
         OnPropertyChanged(nameof(HasPrevious));
         OnPropertyChanged(nameof(IsFinalStep));
         OnPropertyChanged(nameof(IsStatusVisible));
         OnPropertyChanged(nameof(IsCompletionActionVisible));
+        OnPropertyChanged(nameof(IsSkippable));
         OnPropertyChanged(nameof(NextButtonText));
         OnPropertyChanged(nameof(StepProgress));
-        OnPropertyChanged(nameof(StepHeroLabel));
         OnPropertyChanged(nameof(CanContinue));
         RefreshStepMarks();
-    }
-
-    partial void OnSelectedStudentListNameChanged(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            // 名单可以全部删除：选中项清空时同时把默认名单清掉，避免留下指向已删除名单的默认值。
-            if (!string.IsNullOrEmpty(_configHandler.Data.RollCallSettings.DefaultClass))
-            {
-                _configHandler.Data.RollCallSettings.DefaultClass = string.Empty;
-                _configHandler.Save();
-            }
-
-            OnPropertyChanged(nameof(SelectedStudentListCount));
-            return;
-        }
-
-        _profileService.LoadStudentProfile(value, saveCurrent: false);
-        _configHandler.Data.RollCallSettings.DefaultClass = value;
-        _configHandler.Save();
-        OnPropertyChanged(nameof(SelectedStudentListCount));
-    }
-
-    partial void OnSelectedPrizeListNameChanged(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            if (!string.IsNullOrEmpty(_configHandler.Data.LotterySettings.DefaultPool))
-            {
-                _configHandler.Data.LotterySettings.DefaultPool = string.Empty;
-                _configHandler.Save();
-            }
-
-            OnPropertyChanged(nameof(SelectedPrizeListCount));
-            return;
-        }
-
-        _profileService.LoadPrizeProfile(value, saveCurrent: false);
-        _configHandler.Data.LotterySettings.DefaultPool = value;
-        _configHandler.Save();
-        OnPropertyChanged(nameof(SelectedPrizeListCount));
     }
 
     public void Previous()
@@ -293,50 +284,61 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
     {
         // 条款不再单独一页、也不再逐条勾选：按下「开始」/「完成」即视为已阅读并同意合并后的条款，
         // Complete() 会落盘当前条款版本。
-        if (IsFullSetup && !ApplyDesktopIntegration())
-            StatusMessage = LR.M_DesktopIntegrationFailed;
+        if (IsFullSetup)
+        {
+            if (!ApplyDesktopIntegration())
+                StatusMessage = LR.M_DesktopIntegrationFailed;
+
+            // 切换时只预览，返回欢迎页跳过或关闭引导都不应写入试选的方案。
+            var profile = _configHandler.Data.General.SimpleMode;
+            ProfileChanged = IsSimpleProfile != _initialSimpleProfile;
+            if (IsSimpleProfile != profile.Enabled)
+                profile.SelectedProfileId = IsSimpleProfile ? StartupFeatureCatalog.SimpleProfile : StartupFeatureCatalog.FullProfile;
+        }
 
         _oobeService.Complete();
         await Task.CompletedTask;
         return true;
     }
 
-    public void ImportStudents(IReadOnlyList<Student> students)
+    /// <summary>
+    ///     跳过整个引导：立刻结束 OOBE，后续所有设置项都保持当前（默认）值，用户之后可以在设置里再调。
+    /// </summary>
+    /// <remarks>
+    ///     跳过必须走 <see cref="FirstRunOobeService.Complete" />，它会落盘条款版本与 <c>GuideCompleted</c>；
+    ///     只关窗口而不落盘的话，下次启动 <c>IsRequired()</c> 仍然为真，整个流程会原样再弹一遍。
+    ///     桌面集成（开机启动 / URL 协议）按"跳过"语义不主动写入系统，
+    ///     免得用户没点过任何开关却已经改了开机启动项。
+    /// </remarks>
+    public async Task<bool> SkipAsync()
     {
-        _dataSetupService.SaveStudentList(SelectedStudentListName, students);
-        RefreshListSelectors();
-        OnPropertyChanged(nameof(SelectedStudentListCount));
-        StatusMessage = string.Format(LR.M_StudentsImported, students.Count);
-    }
-
-    public void ImportPrizes(IReadOnlyList<Prize> prizes)
-    {
-        _dataSetupService.SavePrizeList(SelectedPrizeListName, prizes);
-        RefreshListSelectors();
-        OnPropertyChanged(nameof(SelectedPrizeListCount));
-        StatusMessage = string.Format(LR.M_PrizesImported, prizes.Count);
+        _oobeService.Complete();
+        await Task.CompletedTask;
+        return true;
     }
 
     public void RefreshFromConfig()
     {
         if (_appearanceSettings is not null)
+        {
             _appearanceSettings.PropertyChanged -= RefreshAppearance;
+            _appearanceSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
+        }
         if (_basicSettings is not null)
             _basicSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
         if (_privacySettings is not null)
             _privacySettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
         if (_floatingWindowSettings is not null)
             _floatingWindowSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
-        if (_moreSettings is not null)
-            _moreSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
         _appearanceSettings = _configHandler.Data.Appearance;
         _basicSettings = _configHandler.Data.General.Basic;
         _privacySettings = _configHandler.Data.General.PrivacySettings;
         _floatingWindowSettings = _configHandler.Data.FloatingWindowSettings;
-        _moreSettings = _configHandler.Data.MoreSettings;
+        ProfileChanged = false;
+        IsSimpleProfile = _configHandler.Data.General.SimpleMode.Enabled;
         Autostart = _basicSettings.Autostart;
         ExternalIntegration = _basicSettings.UrlProtocol;
-        RefreshListSelectors();
+        RefreshRosters();
         OnPropertyChanged(nameof(Basic));
         OnPropertyChanged(nameof(PrivacySettings));
         OnPropertyChanged(nameof(IsTermsOnly));
@@ -351,13 +353,11 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(StepProgress));
         OnPropertyChanged(nameof(Appearance));
         OnPropertyChanged(nameof(FloatingWindow));
-        OnPropertyChanged(nameof(MoreSettings));
         _appearanceSettings.PropertyChanged += RefreshAppearance;
         _appearanceSettings.PropertyChanged += PersistSettingsOnPropertyChanged;
         _basicSettings.PropertyChanged += PersistSettingsOnPropertyChanged;
         _privacySettings.PropertyChanged += PersistSettingsOnPropertyChanged;
         _floatingWindowSettings.PropertyChanged += PersistSettingsOnPropertyChanged;
-        _moreSettings.PropertyChanged += PersistSettingsOnPropertyChanged;
     }
 
     private void PersistSettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -365,70 +365,23 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
         _configHandler.Save();
     }
 
-    public void RefreshListSelectors()
+    public void RefreshRosters(DrawListKey? select = null)
     {
-        RefreshListSelector(
-            StudentListNames,
-            _catalogManager.GetStudentListNames(),
-            _configHandler.Data.RollCallSettings.DefaultClass,
-            name => SelectedStudentListName = name);
-        RefreshListSelector(
-            PrizeListNames,
-            _catalogManager.GetPrizeListNames(),
-            _configHandler.Data.LotterySettings.DefaultPool,
-            name => SelectedPrizeListName = name);
-    }
+        var rosters = RosterChoice.Load(_catalogManager, true);
+        var key = select ?? RosterSelection.ResolveDefault(_configHandler.Data, rosters.Select(item => item.Key));
+        var choice = rosters.FirstOrDefault(item => item.Key == key);
+        if (select.HasValue && choice is not null) DataSetup.Select(choice.Key);
 
-    private static void RefreshListSelector(
-        ObservableCollection<string> names,
-        IReadOnlyList<string> existingNames,
-        string preferredName,
-        Action<string> select)
-    {
-        names.Clear();
-        foreach (var name in existingNames)
-            names.Add(name);
-
-        // 名单不再是必须存在的：清空后保持"没有名单"，删掉最后一份不会再被凭空补建回来。
-        select(names.Contains(preferredName) ? preferredName : names.FirstOrDefault() ?? string.Empty);
-    }
-
-    public void CreateStudentList(string name)
-    {
-        _dataSetupService.CreateStudentList(name);
-        RefreshListSelectors();
-        SelectedStudentListName = name;
-    }
-
-    public void CreatePrizeList(string name)
-    {
-        _dataSetupService.CreatePrizeList(name);
-        RefreshListSelectors();
-        SelectedPrizeListName = name;
-    }
-
-    public void RenameStudentList(string newName)
-    {
-        _dataSetupService.RenameStudentList(SelectedStudentListName, newName);
-        RefreshListSelectors();
-    }
-
-    public void RenamePrizeList(string newName)
-    {
-        _dataSetupService.RenamePrizeList(SelectedPrizeListName, newName);
-        RefreshListSelectors();
-    }
-
-    public void DeleteStudentList()
-    {
-        _dataSetupService.DeleteStudentList(SelectedStudentListName);
-        RefreshListSelectors();
-    }
-
-    public void DeletePrizeList()
-    {
-        _dataSetupService.DeletePrizeList(SelectedPrizeListName);
-        RefreshListSelectors();
+        _refreshingRosters = true;
+        try
+        {
+            Rosters = rosters;
+            _selectedRoster = choice;
+            OnPropertyChanged(nameof(Rosters));
+            OnPropertyChanged(nameof(SelectedRoster));
+            OnPropertyChanged(nameof(HasSelectedRoster));
+        }
+        finally { _refreshingRosters = false; }
     }
 
     public void RefreshAppearance(object? sender = null, PropertyChangedEventArgs? e = null)
@@ -481,7 +434,5 @@ public sealed partial class FirstRunOobeViewModel : ViewModelBase, IDisposable
             _privacySettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
         if (_floatingWindowSettings is not null)
             _floatingWindowSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
-        if (_moreSettings is not null)
-            _moreSettings.PropertyChanged -= PersistSettingsOnPropertyChanged;
     }
 }

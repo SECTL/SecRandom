@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -13,34 +13,26 @@
   <data name="C_WelcomeTitle" xml:space="preserve"><value>欢迎使用 SecRandom</value></data>
   <data name="C_WelcomeCaption" xml:space="preserve"><value>从名单里，随机选中一个</value></data>
   <data name="C_Language" xml:space="preserve"><value>语言</value></data>
-  <data name="C_DataTitle" xml:space="preserve"><value>名单与抽奖</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>可恢复已有的 SecRandom v3 数据，选择或导入点名名单，并决定是否启用抽奖；跳过不会影响后续使用</value></data>
+  <data name="C_DataTitle" xml:space="preserve"><value>名单与数据</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>可以恢复 SecRandom v3 数据或新建名单，也可以跳过这一步，稍后再设置</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>恢复已有数据</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>导入前会检查导出版本，只接受 v3 文件</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>导入 v3 设置</value></data>
   <data name="C_ImportAllData" xml:space="preserve"><value>导入 v3 全部数据</value></data>
-  <data name="C_RollCallList" xml:space="preserve"><value>点名名单</value></data>
-  <data name="C_RollCallListDescription" xml:space="preserve"><value>选择首次用于点名的名单，也可导入名单文件</value></data>
+  <data name="C_DrawList" xml:space="preserve"><value>默认抽取名单</value></data>
+  <data name="C_DrawListDescription" xml:space="preserve"><value>选择已有名单，或在新建时指定抽取方式；选中名单后，即可从文件导入条目</value></data>
   <data name="C_ImportRoster" xml:space="preserve"><value>导入名单</value></data>
   <data name="C_RefreshList" xml:space="preserve"><value>刷新</value></data>
   <data name="C_AddList" xml:space="preserve"><value>新建</value></data>
   <data name="C_RenameList" xml:space="preserve"><value>重命名</value></data>
   <data name="C_DeleteList" xml:space="preserve"><value>删除</value></data>
-  <data name="C_AddStudentListTitle" xml:space="preserve"><value>新建名单</value></data>
-  <data name="C_AddPrizeListTitle" xml:space="preserve"><value>新建奖品池</value></data>
   <data name="C_RenameListTitle" xml:space="preserve"><value>重命名名单</value></data>
   <data name="C_DeleteListTitle" xml:space="preserve"><value>删除名单</value></data>
   <data name="C_ListNameTitle" xml:space="preserve"><value>名单名称</value></data>
   <data name="C_ListNamePlaceholder" xml:space="preserve"><value>请输入名称</value></data>
-  <data name="C_DefaultStudentListName" xml:space="preserve"><value>新名单</value></data>
-  <data name="C_DefaultPrizeListName" xml:space="preserve"><value>新奖品池</value></data>
-  <data name="C_LotteryTitle" xml:space="preserve"><value>抽奖功能</value></data>
-  <data name="C_LotteryDescription" xml:space="preserve"><value>关闭后会隐藏抽奖侧栏和浮窗选项，并拒绝抽奖快捷键及外部指令</value></data>
-  <data name="C_LotteryEnabled" xml:space="preserve"><value>启用抽奖</value></data>
-  <data name="C_PrizeImport" xml:space="preserve"><value>导入奖品池</value></data>
-  <data name="C_PrizeList" xml:space="preserve"><value>抽奖名单</value></data>
-  <data name="C_PrizeListDescription" xml:space="preserve"><value>选择首次用于抽奖的名单，也可导入奖品文件</value></data>
+  <data name="C_DefaultListName" xml:space="preserve"><value>新名单</value></data>
   <data name="C_AppearanceTitle" xml:space="preserve"><value>外观与浮窗</value></data>
+  <data name="C_AppearanceDescription" xml:space="preserve"><value>预览全功能和简洁两种界面，选择主题、强调色和浮窗透明度</value></data>
   <data name="C_Theme" xml:space="preserve"><value>主题</value></data>
   <data name="C_ThemeDescription" xml:space="preserve"><value>选择浅色、深色或跟随系统外观</value></data>
   <data name="O_ThemeLight" xml:space="preserve"><value>浅色</value></data>
@@ -72,19 +64,22 @@
   <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>打开第三方托管集控平台</value></data>
   <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>这台设备会在完成设置并启动后连接集控平台，届时可在「设置 > 通用 > 集控」查看连接状态</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>隐私</value></data>
-    <data name="C_PrivacyDescription" xml:space="preserve"><value>选择应用启动后可发送的诊断和在线状态信息，后续可随时在设置中调整</value></data>
-    <data name="C_PrivacyEncouragement" xml:space="preserve"><value>求求了嘛~开启会对我们未来的更新会起到更大的帮助</value></data>
+    <data name="C_PrivacyDescription" xml:space="preserve"><value>选择在线状态、版本和汇总使用统计的上报方式，之后可在设置中更改</value></data>
+    <data name="C_PrivacyEncouragement" xml:space="preserve"><value>此设置只影响相关信息上报，应用功能不受影响</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>在线状态</value></data>
-   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>正常上报包含粗略位置信息，匿名上报仅计入在线人数不报位置，停止则不上报在线状态</value></data>
+   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>这些选项控制在线状态、版本及汇总使用统计的上报方式</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>正常上报</value></data>
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>匿名上报</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>停止上报</value></data>
+  <data name="C_OnlineStatusModeFullDescription" xml:space="preserve"><value>上报在线状态，并包含粗略位置信息</value></data>
+  <data name="C_OnlineStatusModeAnonymousDescription" xml:space="preserve"><value>不发送位置，在线人数与使用统计仍计入汇总</value></data>
+  <data name="C_OnlineStatusModeOffDescription" xml:space="preserve"><value>停止在线状态、版本和汇总使用统计上报</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>完成设置</value></data>
   <data name="C_CompleteGreeting" xml:space="preserve"><value>一切就绪</value></data>
   <data name="C_CompleteDescription" xml:space="preserve"><value>点「完成」进入 SecRandom；刚才的每一项设置之后都能在设置里调整</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>已配置项目</value></data>
-  <data name="C_CompletedClass" xml:space="preserve"><value>点名名单与奖品池可在名单管理中维护</value></data>
-  <data name="C_CompletedAppearance" xml:space="preserve"><value>抽奖入口、主题和浮窗外观可在设置中修改</value></data>
+  <data name="C_CompletedClass" xml:space="preserve"><value>可在名单管理中维护抽取名单</value></data>
+  <data name="C_CompletedAppearance" xml:space="preserve"><value>主题和浮窗外观可在设置中修改</value></data>
   <data name="C_CompletedIntegration" xml:space="preserve"><value>外部链接开关不会关闭应用内部的单实例通信</value></data>
   <data name="C_CompletedControl" xml:space="preserve"><value>集控开关、显示名称与接入信息均可在集控设置中修改</value></data>
   <data name="C_CompletedPrivacy" xml:space="preserve"><value>遥测和在线状态均可在隐私设置中更改</value></data>
@@ -99,6 +94,7 @@
   <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ群：833875216；进群答案：思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>上一步</value></data>
   <data name="C_Start" xml:space="preserve"><value>开始</value></data>
+  <data name="C_Skip" xml:space="preserve"><value>跳过</value></data>
   <data name="C_Next" xml:space="preserve"><value>下一步</value></data>
   <data name="C_Finish" xml:space="preserve"><value>完成</value></data>
   <data name="C_ImportSettingsTitle" xml:space="preserve"><value>导入 v3 设置</value></data>
@@ -124,16 +120,21 @@
   <data name="M_ImportCompleted" xml:space="preserve"><value>导入完成；请继续确认当前版本的条款</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>导入失败</value></data>
   <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>部分桌面集成未能启用，已保留为关闭状态；可在设置中稍后重试</value></data>
-  <data name="M_StudentsImported" xml:space="preserve"><value>已导入 {0} 名成员，并设为默认名单</value></data>
-  <data name="M_PrizesImported" xml:space="preserve"><value>已导入 {0} 个奖品，并设为默认奖品池</value></data>
+  <data name="M_RosterImported" xml:space="preserve"><value>已导入 {0} 条记录，并将此名单设为默认抽取名单</value></data>
+  <data name="M_ListUnavailable" xml:space="preserve"><value>无法读取名单，请刷新后重试</value></data>
   <data name="M_OverwriteListContent" xml:space="preserve"><value>“{0}”当前包含 {1} 条记录；导入 {2} 条记录将覆盖现有内容</value></data>
   <data name="M_ListNameEmpty" xml:space="preserve"><value>名称不能为空</value></data>
-  <data name="M_ListNameInvalid" xml:space="preserve"><value>名称包含文件名非法字符</value></data>
+  <data name="M_ListNameInvalid" xml:space="preserve"><value>名单名称无效，请换一个名称</value></data>
   <data name="M_ListNameExists" xml:space="preserve"><value>同名名单已存在</value></data>
   <data name="M_DeleteListContent" xml:space="preserve"><value>确定要删除“{0}”吗？此操作无法撤销</value></data>
   <data name="M_StepProgress" xml:space="preserve"><value>步骤 {0}/{1}</value></data>
     <data name="M_SelectListFirst" xml:space="preserve">
-        <value>请先选择一份名单</value>
+        <value>选择或新建名单</value>
     </data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>无法打开浏览器，请手动访问以下地址</value></data>
+  <data name="C_FullProfileTitle" xml:space="preserve"><value>完整的课堂工具</value></data>
+  <data name="C_FullProfileDescription" xml:space="preserve"><value>除了抽取、闪抽和历史记录，还能使用计时器、语音播报和插件等功能</value></data>
+  <data name="C_SimpleProfileTitle" xml:space="preserve"><value>界面更简洁</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>保留抽取、闪抽和历史记录，隐藏计时器、语音播报和插件等入口，原有设置会保留</value></data>
+  <data name="C_ProfileRestart" xml:space="preserve"><value>切换方案后，重启应用即可生效</value></data>
 </root>

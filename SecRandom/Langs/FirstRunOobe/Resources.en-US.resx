@@ -6,34 +6,26 @@
   <data name="C_WelcomeTitle" xml:space="preserve"><value>Welcome to SecRandom</value></data>
   <data name="C_WelcomeCaption" xml:space="preserve"><value>One name out of the list, picked at random</value></data>
   <data name="C_Language" xml:space="preserve"><value>Language</value></data>
-  <data name="C_DataTitle" xml:space="preserve"><value>Lists &amp; lottery</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>Restore existing SecRandom v3 data, select or import the roll-call list, and decide whether to enable the lottery. Skipping this does not affect later use</value></data>
+  <data name="C_DataTitle" xml:space="preserve"><value>Lists and data</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>Restore SecRandom v3 data or create a list. You can also skip this step and set up your lists later</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>Restore existing data</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>Only v3 export files are accepted</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>Import v3 settings</value></data>
   <data name="C_ImportAllData" xml:space="preserve"><value>Import all v3 data</value></data>
-  <data name="C_RollCallList" xml:space="preserve"><value>Roll-call list</value></data>
-  <data name="C_RollCallListDescription" xml:space="preserve"><value>Select the list to use for roll call, or import a member-list file</value></data>
-  <data name="C_ImportRoster" xml:space="preserve"><value>Import member list</value></data>
+  <data name="C_DrawList" xml:space="preserve"><value>Default list for draws</value></data>
+  <data name="C_DrawListDescription" xml:space="preserve"><value>Choose an existing list or create one and choose how to draw. Then import entries from a file</value></data>
+  <data name="C_ImportRoster" xml:space="preserve"><value>Import list</value></data>
   <data name="C_RefreshList" xml:space="preserve"><value>Refresh</value></data>
   <data name="C_AddList" xml:space="preserve"><value>Add</value></data>
   <data name="C_RenameList" xml:space="preserve"><value>Rename</value></data>
   <data name="C_DeleteList" xml:space="preserve"><value>Delete</value></data>
-  <data name="C_AddStudentListTitle" xml:space="preserve"><value>New list</value></data>
-  <data name="C_AddPrizeListTitle" xml:space="preserve"><value>New prize pool</value></data>
   <data name="C_RenameListTitle" xml:space="preserve"><value>Rename list</value></data>
   <data name="C_DeleteListTitle" xml:space="preserve"><value>Delete list</value></data>
   <data name="C_ListNameTitle" xml:space="preserve"><value>List name</value></data>
   <data name="C_ListNamePlaceholder" xml:space="preserve"><value>Enter a name</value></data>
-  <data name="C_DefaultStudentListName" xml:space="preserve"><value>New list</value></data>
-  <data name="C_DefaultPrizeListName" xml:space="preserve"><value>New prize pool</value></data>
-  <data name="C_LotteryTitle" xml:space="preserve"><value>Lottery</value></data>
-  <data name="C_LotteryDescription" xml:space="preserve"><value>When disabled, lottery navigation, floating controls, shortcuts, and external commands are unavailable</value></data>
-  <data name="C_LotteryEnabled" xml:space="preserve"><value>Enable lottery</value></data>
-  <data name="C_PrizeImport" xml:space="preserve"><value>Import prize pool</value></data>
-  <data name="C_PrizeList" xml:space="preserve"><value>Lottery list</value></data>
-  <data name="C_PrizeListDescription" xml:space="preserve"><value>Select the list to use for lottery, or import a prize file</value></data>
+  <data name="C_DefaultListName" xml:space="preserve"><value>New list</value></data>
   <data name="C_AppearanceTitle" xml:space="preserve"><value>Appearance and floating window</value></data>
+  <data name="C_AppearanceDescription" xml:space="preserve"><value>Preview the Full and Simple profiles, then choose a theme, accent colour and floating window opacity.</value></data>
   <data name="C_Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="C_ThemeDescription" xml:space="preserve"><value>Choose light, dark, or follow the system appearance</value></data>
   <data name="O_ThemeLight" xml:space="preserve"><value>Light</value></data>
@@ -65,19 +57,22 @@
   <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>Open third-party hosted control platform</value></data>
   <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>This device connects to the control platform after setup is completed and SecRandom starts; the connection status is then available in Settings > General > Remote control</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>Privacy</value></data>
-  <data name="C_PrivacyDescription" xml:space="preserve"><value>Choose the diagnostic and online-status information that SecRandom may send after startup. You can change these options later in Settings</value></data>
-  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>Please enable them~ It would be a great help for our future updates</value></data>
+  <data name="C_PrivacyDescription" xml:space="preserve"><value>Choose how online status, version, and aggregate usage reports are sent. You can change this later in Settings</value></data>
+  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>This setting only affects reporting. App features remain available</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>Online status</value></data>
-   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>Standard reporting includes approximate location; anonymous reporting only counts online users; off disables online-status reporting</value></data>
+   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>These options control online-status, version, and aggregate usage reporting</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>Standard reporting</value></data>
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>Anonymous reporting</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>Do not report</value></data>
+  <data name="C_OnlineStatusModeFullDescription" xml:space="preserve"><value>Reports online status with approximate location</value></data>
+  <data name="C_OnlineStatusModeAnonymousDescription" xml:space="preserve"><value>Omits location while retaining aggregate counts</value></data>
+  <data name="C_OnlineStatusModeOffDescription" xml:space="preserve"><value>Stops online-status, version, and aggregate usage reports</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>Setup complete</value></data>
   <data name="C_CompleteGreeting" xml:space="preserve"><value>You're all set</value></data>
   <data name="C_CompleteDescription" xml:space="preserve"><value>Press Finish to open SecRandom — every setting can be adjusted later in Settings</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>Configured items</value></data>
-  <data name="C_CompletedClass" xml:space="preserve"><value>Manage member lists and prize pools from List Management</value></data>
-  <data name="C_CompletedAppearance" xml:space="preserve"><value>Change draw entry points, theme, and floating-window appearance in Settings</value></data>
+  <data name="C_CompletedClass" xml:space="preserve"><value>Manage your lists in List Management</value></data>
+  <data name="C_CompletedAppearance" xml:space="preserve"><value>Change the theme and floating window appearance in Settings</value></data>
   <data name="C_CompletedIntegration" xml:space="preserve"><value>External-link settings do not disable the app's internal single-instance communication</value></data>
   <data name="C_CompletedControl" xml:space="preserve"><value>The remote-control switch, display name, and enrollment can be changed in Remote control settings</value></data>
   <data name="C_CompletedPrivacy" xml:space="preserve"><value>Telemetry and online-status reporting can be changed in Privacy Settings</value></data>
@@ -92,6 +87,7 @@
   <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ group: 833875216. Join answer: 思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>Previous</value></data>
   <data name="C_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="C_Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="C_Next" xml:space="preserve"><value>Next</value></data>
   <data name="C_Finish" xml:space="preserve"><value>Finish</value></data>
   <data name="C_ImportSettingsTitle" xml:space="preserve"><value>Import v3 settings</value></data>
@@ -117,16 +113,21 @@ No data was changed</value></data>
   <data name="M_ImportCompleted" xml:space="preserve"><value>Import completed. Continue by acknowledging the current terms version</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>Import failed</value></data>
   <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>Some desktop integrations could not be enabled and remain off. You can retry later in Settings</value></data>
-  <data name="M_StudentsImported" xml:space="preserve"><value>Imported {0} members and set the list as the default list</value></data>
-  <data name="M_PrizesImported" xml:space="preserve"><value>Imported {0} prizes and set the pool as the default prize pool</value></data>
+  <data name="M_RosterImported" xml:space="preserve"><value>Imported {0} entries and set this list as the default for draws</value></data>
+  <data name="M_ListUnavailable" xml:space="preserve"><value>Could not load the list. Refresh and try again</value></data>
   <data name="M_OverwriteListContent" xml:space="preserve"><value>“{0}” currently has {1} records. Importing {2} records will replace its contents</value></data>
   <data name="M_ListNameEmpty" xml:space="preserve"><value>The name cannot be empty</value></data>
-  <data name="M_ListNameInvalid" xml:space="preserve"><value>The name contains invalid filename characters</value></data>
+  <data name="M_ListNameInvalid" xml:space="preserve"><value>Invalid list name. Choose a different name</value></data>
   <data name="M_ListNameExists" xml:space="preserve"><value>A list with the same name already exists</value></data>
   <data name="M_DeleteListContent" xml:space="preserve"><value>Delete “{0}”? This action cannot be undone</value></data>
   <data name="M_StepProgress" xml:space="preserve"><value>Step {0}/{1}</value></data>
     <data name="M_SelectListFirst" xml:space="preserve">
-        <value>Select a list first</value>
+        <value>Select or create a list</value>
     </data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>Could not open a browser. Please visit this address manually</value></data>
+  <data name="C_FullProfileTitle" xml:space="preserve"><value>All classroom tools</value></data>
+  <data name="C_FullProfileDescription" xml:space="preserve"><value>Use Draw, Quick Draw and History alongside the timer, voice announcements and plugins.</value></data>
+  <data name="C_SimpleProfileTitle" xml:space="preserve"><value>A simpler layout</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>Keep Draw, Quick Draw and History. Extras such as the timer, voice announcements and plugins are hidden. Your settings are saved.</value></data>
+  <data name="C_ProfileRestart" xml:space="preserve"><value>Restart the app to apply a different profile.</value></data>
 </root>

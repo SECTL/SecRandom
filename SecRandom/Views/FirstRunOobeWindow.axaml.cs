@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -12,15 +10,19 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Controls;
 using FluentAvalonia.UI.Windowing;
+using SecRandom.Services.Security;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Controls;
 using SecRandom.Core.Enums.Configs;
-using SecRandom.Services.FirstRun;
 using SecRandom.Core.Services.Archive;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
+using SecRandom.Services.FirstRun;
 using SecRandom.Services.ImportExport;
+using SecRandom.Shared.Abstraction;
 using SecRandom.ViewModels;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.FirstRunOobe.Resources;
 
 namespace SecRandom.Views;
@@ -99,6 +101,26 @@ public partial class FirstRunOobeWindow : FAAppWindow
     private void Start_OnClick(object? sender, RoutedEventArgs e)
     {
         _ = AdvanceAsync();
+    }
+
+    /// <summary>
+    ///     欢迎页上的「跳过」：不逐页配置，直接结束引导进入应用。
+    /// </summary>
+    /// <remarks>
+    ///     跳过必须走 <see cref="FirstRunOobeViewModel.SkipAsync" />，它会落盘条款版本与
+    ///     <c>GuideCompleted</c>；否则下次启动 <c>FirstRunOobeService.IsRequired()</c> 仍然为真，
+    ///     整个流程会原样再弹一遍。跳过不写桌面集成（开机启动 / URL 协议），
+    ///     免得用户没点过任何开关却已经改了开机启动项。
+    /// </remarks>
+    private async void Skip_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (!await ViewModel.SkipAsync())
+            return;
+
+        IsCompleted = true;
+        Completed?.Invoke(this, EventArgs.Empty);
+        _canClose = true;
+        Close();
     }
 
     /// <summary>
@@ -186,150 +208,76 @@ public partial class FirstRunOobeWindow : FAAppWindow
 
     private void ImportRoster_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedStudentListName))
-        {
-            _ = ShowDialogAsync(LR.C_ListNameTitle, LR.M_SelectListFirst);
-            return;
-        }
+        if (ViewModel.SelectedRoster is not { } roster) return;
 
-        OpenImportDrawer(new SettingsPages.ListManagement.RollCallListImportView(
-            ViewModel.SelectedStudentListName,
-            students => _ = ImportStudentsAsync(students)));
+        // 同名旧名单可以共存。打开抽屉时固定目标，确认和保存都沿用该键，不从显示文本推断。
+        var key = roster.Key;
+        OpenImportDrawer(key.IsPrize
+            ? new LotteryListImportView(key.Name, rows =>
+                _ = ImportRosterAsync(roster, rows.Count, () => ViewModel.DataSetup.Replace(key, rows)))
+            : new RollCallListImportView(key.Name, rows =>
+                _ = ImportRosterAsync(roster, rows.Count, () => ViewModel.DataSetup.Replace(key, rows))));
     }
 
-    private void ImportPrizePool_OnClick(object? sender, RoutedEventArgs e)
+    private void RefreshLists_OnClick(object? sender, RoutedEventArgs e) => ViewModel.RefreshRosters();
+
+    private async void AddList_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPrizeListName))
+        var lists = ViewModel.Rosters.Select(item => item.Key).ToArray();
+        var names = lists.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = LR.C_DefaultListName;
+        for (var suffix = 2; names.Contains(name); suffix++)
+            name = $"{LR.C_DefaultListName} {suffix}";
+
+        var draft = await RosterRuleEditor.ShowAsync(this, null, name, lists, IAppHost.GetService<RosterRuleService>());
+        if (draft is not { } list) return;
+        if (!ViewModel.DataSetup.Create(list.Key, list.Rules))
         {
-            _ = ShowDialogAsync(LR.C_ListNameTitle, LR.M_SelectListFirst);
+            await ShowDialogAsync(LR.C_ListNameTitle, LR.M_ListNameExists);
             return;
         }
-
-        OpenImportDrawer(new SettingsPages.ListManagement.LotteryListImportView(
-            ViewModel.SelectedPrizeListName,
-            prizes => _ = ImportPrizesAsync(prizes)));
+        ViewModel.RefreshRosters(list.Key);
     }
 
-    private void RefreshStudentLists_OnClick(object? sender, RoutedEventArgs e) => ViewModel.RefreshListSelectors();
-
-    private void RefreshPrizeLists_OnClick(object? sender, RoutedEventArgs e) => ViewModel.RefreshListSelectors();
-
-    private async void AddStudentList_OnClick(object? sender, RoutedEventArgs e)
+    private async void RenameList_OnClick(object? sender, RoutedEventArgs e)
     {
-        var name = await PromptListNameAsync(LR.C_AddStudentListTitle, LR.C_AddList, LR.C_DefaultStudentListName);
-        if (name is not null)
-            CreateList(name, ViewModel.StudentListNames, ViewModel.CreateStudentList);
-    }
-
-    private async void AddPrizeList_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var name = await PromptListNameAsync(LR.C_AddPrizeListTitle, LR.C_AddList, LR.C_DefaultPrizeListName);
-        if (name is not null)
-            CreateList(name, ViewModel.PrizeListNames, ViewModel.CreatePrizeList);
-    }
-
-    private async void RenameStudentList_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedStudentListName))
-        {
-            await ShowDialogAsync(LR.C_ListNameTitle, LR.M_SelectListFirst);
-            return;
-        }
-
-        var name = await PromptListNameAsync(LR.C_RenameListTitle, LR.C_RenameList, ViewModel.SelectedStudentListName);
-        if (name is not null && name != ViewModel.SelectedStudentListName)
-            CreateList(name, ViewModel.StudentListNames, ViewModel.RenameStudentList, ViewModel.SelectedStudentListName);
-    }
-
-    private async void RenamePrizeList_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPrizeListName))
-        {
-            await ShowDialogAsync(LR.C_ListNameTitle, LR.M_SelectListFirst);
-            return;
-        }
-
-        var name = await PromptListNameAsync(LR.C_RenameListTitle, LR.C_RenameList, ViewModel.SelectedPrizeListName);
-        if (name is not null && name != ViewModel.SelectedPrizeListName)
-            CreateList(name, ViewModel.PrizeListNames, ViewModel.RenamePrizeList, ViewModel.SelectedPrizeListName);
-    }
-
-    private async void DeleteStudentList_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedStudentListName))
-        {
-            await ShowDialogAsync(LR.C_DeleteListTitle, LR.M_SelectListFirst);
-            return;
-        }
-
-        if (!await ConfirmDeleteListAsync(ViewModel.SelectedStudentListName))
-            return;
-
-        ViewModel.DeleteStudentList();
-    }
-
-    private async void DeletePrizeList_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(ViewModel.SelectedPrizeListName))
-        {
-            await ShowDialogAsync(LR.C_DeleteListTitle, LR.M_SelectListFirst);
-            return;
-        }
-
-        if (!await ConfirmDeleteListAsync(ViewModel.SelectedPrizeListName))
-            return;
-
-        ViewModel.DeletePrizeList();
-    }
-
-    private void CreateList(string name, IEnumerable<string> existingNames, Action<string> action, string? currentName = null)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            _ = ShowDialogAsync(LR.C_ListNameTitle, LR.M_ListNameEmpty);
-            return;
-        }
-
-        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            _ = ShowDialogAsync(LR.C_ListNameTitle, LR.M_ListNameInvalid);
-            return;
-        }
-
-        if (existingNames.Any(existingName => existingName != currentName && existingName == name))
-        {
-            _ = ShowDialogAsync(LR.C_ListNameTitle, LR.M_ListNameExists);
-            return;
-        }
-
-        try
-        {
-            action(name);
-        }
-        catch (OobeDataSetupException exception)
-        {
-            var message = exception.Error switch
-            {
-                OobeDataSetupError.ListNameInvalid => LR.M_ListNameInvalid,
-                OobeDataSetupError.ListAlreadyExists => LR.M_ListNameExists,
-                _ => LR.M_ListNameInvalid
-            };
-            _ = ShowDialogAsync(LR.C_ListNameTitle, message);
-        }
-    }
-
-    private async Task<string?> PromptListNameAsync(string title, string primaryButtonText, string initialName)
-    {
-        var input = new TextBox { Text = initialName, PlaceholderText = LR.C_ListNamePlaceholder, MinWidth = 320 };
+        if (ViewModel.SelectedRoster is not { } roster) return;
+        var key = roster.Key;
+        var input = new TextBox { Text = key.Name, PlaceholderText = LR.C_ListNamePlaceholder, MinWidth = 320 };
         var result = await new FAContentDialog
         {
-            Title = title,
+            Title = LR.C_RenameListTitle,
             Content = input,
-            PrimaryButtonText = primaryButtonText,
+            PrimaryButtonText = LR.C_RenameList,
             CloseButtonText = LR.C_Cancel,
             DefaultButton = FAContentDialogButton.Primary
         }.ShowAsync(this);
-        return result == FAContentDialogResult.Primary ? input.Text?.Trim() : null;
+        if (result != FAContentDialogResult.Primary) return;
+
+        var name = input.Text?.Trim() ?? string.Empty;
+        if (name == key.Name) return;
+        if (!RosterSelection.IsUsable(name) || !ProfileConfigBase.IsValidProfileName(name))
+        {
+            await ShowDialogAsync(LR.C_ListNameTitle, name.Length == 0 ? LR.M_ListNameEmpty : LR.M_ListNameInvalid);
+            return;
+        }
+        if (ViewModel.Rosters.Any(item => item.Key != key && string.Equals(item.Key.Name, name, StringComparison.OrdinalIgnoreCase)) ||
+            !ViewModel.DataSetup.Rename(key, name))
+        {
+            await ShowDialogAsync(LR.C_ListNameTitle, LR.M_ListNameExists);
+            return;
+        }
+        ViewModel.RefreshRosters(key with { Name = name });
+    }
+
+    private async void DeleteList_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedRoster is not { } roster || !await ConfirmDeleteListAsync(roster.Label)) return;
+        if (!await IAppHost.GetService<ISecurityService>().AuthorizeAsync(
+                [SecurityOperation.ClearHistory, SecurityOperation.ClearOverview], () => System.Threading.Tasks.Task.CompletedTask)) return;
+        if (!ViewModel.DataSetup.Delete(roster.Key))
+            await ShowDialogAsync(LR.C_DeleteListTitle, LR.M_ListUnavailable);
+        ViewModel.RefreshRosters();
     }
 
     private async Task<bool> ConfirmDeleteListAsync(string listName)
@@ -346,21 +294,22 @@ public partial class FirstRunOobeWindow : FAAppWindow
         return result == FAContentDialogResult.Primary;
     }
 
-    private async Task ImportStudentsAsync(IReadOnlyList<Shared.Models.Profile.Student> students)
+    private async Task ImportRosterAsync(RosterChoice roster, int count, Func<bool> replace)
     {
-        if (!await ConfirmListOverwriteAsync(ViewModel.SelectedStudentListName, ViewModel.SelectedStudentListCount, students.Count))
+        var currentCount = ViewModel.DataSetup.GetCount(roster.Key);
+        if (currentCount is null)
+        {
+            await ShowDialogAsync(LR.M_ImportFailed, LR.M_ListUnavailable);
             return;
-
-        ViewModel.ImportStudents(students);
-        CloseImportDrawer();
-    }
-
-    private async Task ImportPrizesAsync(IReadOnlyList<Shared.Models.Profile.Prize> prizes)
-    {
-        if (!await ConfirmListOverwriteAsync(ViewModel.SelectedPrizeListName, ViewModel.SelectedPrizeListCount, prizes.Count))
+        }
+        if (!await ConfirmListOverwriteAsync(roster.Label, currentCount.Value, count)) return;
+        if (!replace())
+        {
+            await ShowDialogAsync(LR.M_ImportFailed, LR.M_ListUnavailable);
             return;
-
-        ViewModel.ImportPrizes(prizes);
+        }
+        ViewModel.RefreshRosters(roster.Key);
+        ViewModel.StatusMessage = string.Format(LR.M_RosterImported, count);
         CloseImportDrawer();
     }
 
@@ -384,10 +333,10 @@ public partial class FirstRunOobeWindow : FAAppWindow
     {
         switch (importView)
         {
-            case SettingsPages.ListManagement.RollCallListImportView rollCallImport:
+            case RollCallListImportView rollCallImport:
                 rollCallImport.CloseHandler = CloseImportDrawer;
                 break;
-            case SettingsPages.ListManagement.LotteryListImportView lotteryImport:
+            case LotteryListImportView lotteryImport:
                 lotteryImport.CloseHandler = CloseImportDrawer;
                 break;
         }

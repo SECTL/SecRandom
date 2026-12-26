@@ -10,6 +10,7 @@
                          xmlns:imports="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
                          xmlns:langs="clr-namespace:SecRandom.Langs.FirstRunOobe"
                          xmlns:common="clr-namespace:SecRandom.Langs.Common"
+                         xmlns:basic="clr-namespace:SecRandom.Langs.SettingsPages.General.Basic"
                          xmlns:lc="clr-namespace:SecRandom.Langs.SettingsPages.General.Control"
                          xmlns:cn="clr-namespace:SecRandom.Core.Services.ControlNode;assembly=SecRandom.Core"
                          xmlns:cc="clr-namespace:SecRandom.Shared.Models.ControlCenter;assembly=SecRandom.Shared"
@@ -23,40 +24,39 @@
                          WindowStartupLocation="CenterScreen"
                          Closing="Window_OnClosing">
     <!--
-        流程页的统一版式语言：每一页都以「序号 + 标题 + 徽记」开头，
-        七页共用同一套样式、只换序号和徽记图标。这样一页一页走下去是同一个人的笔迹，
-        而不是七张各自为政的设置表单。
+        五个配置页共用设置页的卡片和间距，欢迎页和完成页保留原有布局。
     -->
     <faWindowing:FAAppWindow.Styles>
-        <Style Selector="TextBlock.step-eyebrow">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            <Setter Property="Opacity" Value="0.95" />
-        </Style>
         <Style Selector="TextBlock.step-heading">
-            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontSize" Value="28" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         </Style>
-        <Style Selector="sr|FluentIcon.step-emblem">
-            <Setter Property="FontSize" Value="30" />
-            <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Opacity" Value="0.4" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            <Setter Property="VerticalAlignment" Value="Top" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Margin" Value="0,6,0,0" />
-        </Style>
-        <Style Selector="Border.step-rule">
-            <Setter Property="Height" Value="2" />
-            <Setter Property="Width" Value="26" />
-            <Setter Property="CornerRadius" Value="1" />
+        <!--
+            章节徽记：旧版是 30px / 0.4 透明度的小图标，实际渲染出来只有指甲盖大小，
+            认不出是什么图标，只像个占位符。现在放大到 44px 并给一层强调色底衬，
+            让它真的承担「这一页讲什么」的识别作用。
+        -->
+        <Style Selector="Border.step-emblem">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Margin" Value="0,2,0,0" />
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.step-emblem sr|FluentIcon">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.oobe-description">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style Selector="Button.external-link">
             <Setter Property="MinHeight" Value="36" />
@@ -80,21 +80,58 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
         </Style>
+
+        <Style Selector="Carousel#OobeCarousel StackPanel.page-container.settings">
+            <Setter Property="Margin" Value="40,24" />
+            <Setter Property="MaxWidth" Value="820" />
+        </Style>
+        <!-- 标题、展开区和子项分别绘制圆角。保留 .settings 条件以覆盖展开时的主题样式。 -->
+        <Style Selector="Carousel#OobeCarousel .settings fa|FASettingsExpander /template/ Expander /template/ ToggleButton /template/ Border#Root,
+                         Carousel#OobeCarousel .settings fa|FASettingsExpander /template/ Expander /template/ Border#ExpanderContent,
+                         Carousel#OobeCarousel .settings fa|FASettingsExpanderItem /template/ Border#Root">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Grid#ProfilePreview Border.tool">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Grid#ProfilePreview Border.tool sr|FluentIcon">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="StackPanel#OptionalTools">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="StackPanel#OptionalTools.animate">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Height" Duration="0:0:0.30" Easing="CubicEaseOut" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel#OptionalTools.simple">
+            <Setter Property="Height" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
     </faWindowing:FAAppWindow.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto,Auto">
         <!--
-            首屏与收尾页是整窗的品牌页：底色只用「窗口底色 + 强调色薄罩」两层推导，
+            整窗统一铺品牌底色：底色只用「窗口底色 + 强调色薄罩」两层推导，
             所以浅色/深色主题和自定义主题色下都自动成立，不需要为它维护第二套配色。
-            中间的配置页保持原来的 Mica 透底（这两层只在品牌页显示）。
+            这两层现在覆盖全部七页——旧版只在首尾页显示，中间的配置页透出 Mica，
+            翻页时底色、字体、版式同时翻转，前后两段像两个不同的应用。
         -->
         <Border Grid.RowSpan="4"
                 IsHitTestVisible="False"
-                IsVisible="{Binding ViewModel.IsBrandStep}"
                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
         <Border Grid.RowSpan="4"
                 IsHitTestVisible="False"
-                IsVisible="{Binding ViewModel.IsBrandStep}"
                 Opacity="0.055"
                 Background="{DynamicResource AccentFillColorDefaultBrush}" />
 
@@ -126,7 +163,7 @@
         -->
 
         <sr:DrawerHost x:Name="ImportDrawerHost" Grid.Row="1" DrawerPlacement="Right">
-            <Carousel Classes="animated" SelectedIndex="{Binding ViewModel.SelectedStep}">
+            <Carousel x:Name="OobeCarousel" Classes="animated" SelectedIndex="{Binding ViewModel.SelectedStep}">
                 <!--
                     欢迎页：把「从一整个名单里随机选中一个」这句话画成画面——
                     左边是问候语，右边是一列名单行，其中一行被强调色点亮。
@@ -314,105 +351,106 @@
                     </Grid>
                 </Grid>
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Margin="32" Spacing="16">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 2">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Classes="step-eyebrow" Text="{Binding ViewModel.StepHeroLabel}" />
+                    <StackPanel Classes="page-container settings">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,14">
+                            <Border Classes="step-emblem">
+                                <sr:FluentIcon Glyph="{sr:Fi PeopleListFilled}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Classes="step-heading" Text="{x:Static langs:Resources.C_DataTitle}" />
-                                <Border Classes="step-rule" Margin="0,6,0,0" />
+                                <TextBlock Classes="oobe-description" Text="{x:Static langs:Resources.C_DataDescription}" />
                             </StackPanel>
-                            <sr:FluentIcon Grid.Column="1" Classes="step-emblem" Glyph="{sr:Fi PeopleListFilled}" />
                         </Grid>
-                        <TextBlock Text="{x:Static langs:Resources.C_DataDescription}"
-                                   TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="1"
-                                CornerRadius="6" Padding="16">
-                            <StackPanel Spacing="10">
-                                <TextBlock Text="{x:Static langs:Resources.C_RestoreTitle}" FontWeight="SemiBold" />
-                                <TextBlock Text="{x:Static langs:Resources.C_RestoreDescription}" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_RestoreTitle}"
+                                               Description="{x:Static langs:Resources.C_RestoreDescription}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi DatabaseArrowDownFilled}}">
+                            <fa:FASettingsExpander.Footer>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="{x:Static langs:Resources.C_ImportSettings}"
-                                            Click="ImportSettings_OnClick" />
-                                    <Button Content="{x:Static langs:Resources.C_ImportAllData}"
-                                            Click="ImportAllData_OnClick" />
+                                    <Button Content="{x:Static langs:Resources.C_ImportSettings}" Click="ImportSettings_OnClick" />
+                                    <Button Content="{x:Static langs:Resources.C_ImportAllData}" Click="ImportAllData_OnClick" />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_RollCallList}"
-                                               Description="{x:Static langs:Resources.C_RollCallListDescription}"
+                            </fa:FASettingsExpander.Footer>
+                        </fa:FASettingsExpander>
+                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_DrawList}"
+                                               Description="{x:Static langs:Resources.C_DrawListDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
                                                IsExpanded="True">
                             <fa:FASettingsExpander.Footer>
-                                <ComboBox MinWidth="220"
-                                          ItemsSource="{Binding ViewModel.StudentListNames}"
-                                          SelectedItem="{Binding ViewModel.SelectedStudentListName, Mode=TwoWay}" />
+                                <ComboBox Width="220"
+                                          PlaceholderText="{x:Static langs:Resources.M_SelectListFirst}"
+                                          ItemsSource="{Binding ViewModel.Rosters}"
+                                          SelectedItem="{Binding ViewModel.SelectedRoster, Mode=TwoWay}" />
                             </fa:FASettingsExpander.Footer>
                             <fa:FASettingsExpanderItem>
-                                <fa:FASettingsExpanderItem.Footer>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Content="{x:Static langs:Resources.C_RefreshList}"
-                                                Click="RefreshStudentLists_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_AddList}"
-                                                Click="AddStudentList_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_RenameList}"
-                                                Click="RenameStudentList_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_DeleteList}"
-                                                Click="DeleteStudentList_OnClick" />
-                                        <Button Classes="accent" Content="{x:Static langs:Resources.C_ImportRoster}"
-                                                Click="ImportRoster_OnClick" />
-                                    </StackPanel>
-                                </fa:FASettingsExpanderItem.Footer>
-                            </fa:FASettingsExpanderItem>
-                        </fa:FASettingsExpander>
-                        <!-- 抽奖：原独立一步已并入本页。开关不开时奖池整块隐藏，页面回归纯名单 -->
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_LotteryEnabled}"
-                                               Description="{x:Static langs:Resources.C_LotteryDescription}"
-                                               IconSource="{sr:FluentIconSource {sr:Fi GiftFilled}}">
-                            <fa:FASettingsExpander.Footer>
-                                <ToggleSwitch IsChecked="{Binding ViewModel.MoreSettings.LotteryEnabled}" />
-                            </fa:FASettingsExpander.Footer>
-                        </fa:FASettingsExpander>
-                        <fa:FASettingsExpander Header="{x:Static langs:Resources.C_PrizeList}"
-                                               Description="{x:Static langs:Resources.C_PrizeListDescription}"
-                                               IconSource="{sr:FluentIconSource {sr:Fi LotteryFilled}}"
-                                               IsExpanded="True"
-                                               IsVisible="{Binding ViewModel.MoreSettings.LotteryEnabled}">
-                            <fa:FASettingsExpander.Footer>
-                                <ComboBox MinWidth="220"
-                                          ItemsSource="{Binding ViewModel.PrizeListNames}"
-                                          SelectedItem="{Binding ViewModel.SelectedPrizeListName, Mode=TwoWay}" />
-                            </fa:FASettingsExpander.Footer>
-                            <fa:FASettingsExpanderItem>
-                                <fa:FASettingsExpanderItem.Footer>
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button Content="{x:Static langs:Resources.C_RefreshList}"
-                                                Click="RefreshPrizeLists_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_AddList}"
-                                                Click="AddPrizeList_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_RenameList}"
-                                                Click="RenamePrizeList_OnClick" />
-                                        <Button Content="{x:Static langs:Resources.C_DeleteList}"
-                                                Click="DeletePrizeList_OnClick" />
-                                        <Button Classes="accent" Content="{x:Static langs:Resources.C_PrizeImport}"
-                                                Click="ImportPrizePool_OnClick" />
-                                    </StackPanel>
-                                </fa:FASettingsExpanderItem.Footer>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Margin="0,0,6,6" Content="{x:Static langs:Resources.C_RefreshList}"
+                                            Click="RefreshLists_OnClick" />
+                                    <Button Margin="0,0,6,6" Content="{x:Static langs:Resources.C_AddList}"
+                                            Click="AddList_OnClick" />
+                                    <Button Margin="0,0,6,6" Content="{x:Static langs:Resources.C_RenameList}"
+                                            IsEnabled="{Binding ViewModel.HasSelectedRoster}" Click="RenameList_OnClick" />
+                                    <Button Margin="0,0,6,6" Content="{x:Static langs:Resources.C_DeleteList}"
+                                            IsEnabled="{Binding ViewModel.HasSelectedRoster}" Click="DeleteList_OnClick" />
+                                    <Button Margin="0,0,6,6" Classes="accent" Content="{x:Static langs:Resources.C_ImportRoster}"
+                                            IsEnabled="{Binding ViewModel.HasSelectedRoster}" Click="ImportRoster_OnClick" />
+                                </WrapPanel>
                             </fa:FASettingsExpanderItem>
                         </fa:FASettingsExpander>
                     </StackPanel>
                 </ScrollViewer>
 
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Margin="32" Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 2">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Classes="step-eyebrow" Text="{Binding ViewModel.StepHeroLabel}" />
+                    <StackPanel Classes="page-container settings">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,14">
+                            <Border Classes="step-emblem">
+                                <sr:FluentIcon Glyph="{sr:Fi DarkThemeFilled}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Classes="step-heading" Text="{x:Static langs:Resources.C_AppearanceTitle}" />
-                                <Border Classes="step-rule" Margin="0,6,0,0" />
+                                <TextBlock Classes="oobe-description" Text="{x:Static langs:Resources.C_AppearanceDescription}" />
                             </StackPanel>
-                            <sr:FluentIcon Grid.Column="1" Classes="step-emblem" Glyph="{sr:Fi DarkThemeFilled}" />
                         </Grid>
+
+                        <fa:FASettingsExpander Header="{x:Static basic:Resources.S_SimpleMode_Enabled}"
+                                               Description="{x:Static langs:Resources.C_ProfileRestart}"
+                                               IconSource="{sr:FluentIconSource {sr:Fi AppsFilled}}" IsExpanded="True">
+                            <fa:FASettingsExpander.Footer>
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <RadioButton GroupName="FeatureProfile" Content="{x:Static basic:Resources.O_FeatureProfile_Full}"
+                                                 IsChecked="{Binding ViewModel.IsFullProfile, Mode=TwoWay}" />
+                                    <RadioButton GroupName="FeatureProfile" Content="{x:Static basic:Resources.O_FeatureProfile_Simple}"
+                                                 IsChecked="{Binding ViewModel.IsSimpleProfile, Mode=TwoWay}" />
+                                </StackPanel>
+                            </fa:FASettingsExpander.Footer>
+                            <fa:FASettingsExpanderItem HorizontalContentAlignment="Stretch">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24" Margin="0,6">
+                                    <Grid x:Name="ProfilePreview" Width="144" Height="90" IsHitTestVisible="False">
+                                        <Border Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.08" CornerRadius="12" />
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Border Classes="tool" Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                                    <sr:FluentIcon Glyph="{sr:Fi PeopleFilled}" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                                </Border>
+                                                <Border Classes="tool"><sr:FluentIcon Glyph="{sr:Fi FlashFilled}" /></Border>
+                                                <Border Classes="tool"><sr:FluentIcon Glyph="{sr:Fi HistoryFilled}" /></Border>
+                                            </StackPanel>
+                                            <StackPanel x:Name="OptionalTools" Orientation="Horizontal" Spacing="6" ClipToBounds="True"
+                                                        Classes.animate="{Binding ViewModel.IsMotionEnabled}"
+                                                        Classes.simple="{Binding ViewModel.IsSimpleProfile}">
+                                                <Border Classes="tool" VerticalAlignment="Bottom"><sr:FluentIcon Glyph="{sr:Fi TimerFilled}" /></Border>
+                                                <Border Classes="tool" VerticalAlignment="Bottom"><sr:FluentIcon Glyph="{sr:Fi Speaker2Filled}" /></Border>
+                                                <Border Classes="tool" VerticalAlignment="Bottom"><sr:FluentIcon Glyph="{sr:Fi PuzzlePieceFilled}" /></Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                        <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ViewModel.ProfileTitle}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="oobe-description" Text="{Binding ViewModel.ProfileDescription}" />
+                                    </StackPanel>
+                                </Grid>
+                            </fa:FASettingsExpanderItem>
+                        </fa:FASettingsExpander>
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_Theme}"
                                                Description="{x:Static langs:Resources.C_ThemeDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi DarkThemeFilled}}">
@@ -428,10 +466,11 @@
                                                Description="{x:Static langs:Resources.C_ThemeColorDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi ColorFilled}}">
                             <fa:FASettingsExpander.Footer>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
                                     <ColorPicker Color="{Binding ViewModel.Appearance.ThemeColor}"
+                                                 VerticalAlignment="Center"
                                                  IsVisible="{Binding ViewModel.Appearance.ThemeColorMode, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static enums:ThemeColorMode.Custom}}" />
-                                    <ComboBox SelectedIndex="{Binding ViewModel.Appearance.ThemeColorMode}">
+                                    <ComboBox SelectedIndex="{Binding ViewModel.Appearance.ThemeColorMode}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="{x:Static langs:Resources.O_SystemColor}" />
                                         <ComboBoxItem Content="{x:Static langs:Resources.O_CustomColor}" />
                                     </ComboBox>
@@ -442,25 +481,29 @@
                                                Description="{x:Static langs:Resources.C_OpacityDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi WindowFilled}}">
                             <fa:FASettingsExpander.Footer>
-                                <NumericUpDown Value="{Binding ViewModel.FloatingWindow.FloatingWindowOpacity}"
-                                               Minimum="20" Maximum="100" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Slider Width="160" Minimum="20" Maximum="100" TickFrequency="10"
+                                            Value="{Binding ViewModel.FloatingWindow.FloatingWindowOpacity}" />
+                                    <TextBlock Text="{Binding ViewModel.FloatingWindow.FloatingWindowOpacity, StringFormat='{}{0}%'}"
+                                               MinWidth="40" TextAlignment="Right" VerticalAlignment="Center" />
+                                </StackPanel>
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
                     </StackPanel>
                 </ScrollViewer>
 
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Margin="32" Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 2">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Classes="step-eyebrow" Text="{Binding ViewModel.StepHeroLabel}" />
+                    <StackPanel Classes="page-container settings">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,14">
+                            <Border Classes="step-emblem">
+                                <sr:FluentIcon Glyph="{sr:Fi WindowFilled}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Classes="step-heading" Text="{x:Static langs:Resources.C_DesktopTitle}" />
-                                <Border Classes="step-rule" Margin="0,6,0,0" />
+                                <TextBlock Classes="oobe-description" Text="{x:Static langs:Resources.C_DesktopDescription}" />
                             </StackPanel>
-                            <sr:FluentIcon Grid.Column="1" Classes="step-emblem" Glyph="{sr:Fi WindowFilled}" />
                         </Grid>
-                        <TextBlock Text="{x:Static langs:Resources.C_DesktopDescription}"
-                                   TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_Autostart}"
                                                Description="{x:Static langs:Resources.C_AutostartDescription}"
                                                IconSource="{sr:FluentIconSource {sr:Fi PowerFilled}}">
@@ -491,19 +534,16 @@
                      v4.5 起接入改走「地点ID + 配对码」或「SECTL 账号」，直接复用集控设置页的
                      ControlSettingsPageViewModel；旧的节点 ID / 所属组 ID 已废弃，不再出现。 -->
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Margin="32" Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 2">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Classes="step-eyebrow" Text="{Binding ViewModel.StepHeroLabel}" />
+                    <StackPanel Classes="page-container settings">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,14">
+                            <Border Classes="step-emblem">
+                                <sr:FluentIcon Glyph="{sr:Fi PlugConnectedFilled}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Classes="step-heading" Text="{x:Static langs:Resources.C_ControlTitle}" />
-                                <Border Classes="step-rule" Margin="0,6,0,0" />
+                                <TextBlock Classes="oobe-description" Text="{x:Static langs:Resources.C_ControlDescription}" />
                             </StackPanel>
-                            <sr:FluentIcon Grid.Column="1" Classes="step-emblem" Glyph="{sr:Fi PlugConnectedFilled}" />
                         </Grid>
-                        <TextBlock Text="{x:Static langs:Resources.C_ControlDescription}"
-                                   Margin="0 0 0 8"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
                         <!-- 本机开关：集控开关与显示名称仍是本机设置，永远可见 -->
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_ControlRemoteEnabled}"
@@ -600,7 +640,7 @@
                                                  PlaceholderText="{x:Static lc:Resources.S_Enrollment_SiteId_Ph}"
                                                  ToolTip.Tip="{x:Static lc:Resources.S_Enrollment_SiteId_D}" />
                                         <TextBox Text="{Binding ViewModel.Control.PairingCodeInput}"
-                                                 Width="150"
+                                                 Width="130"
                                                  MaxLength="{Binding ViewModel.Control.PairingCodeMaxLength}"
                                                  PlaceholderText="{x:Static lc:Resources.S_Enrollment_PairingCode_Ph}"
                                                  ToolTip.Tip="{x:Static lc:Resources.S_Enrollment_PairingCode_D}" />
@@ -651,7 +691,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <ComboBox ItemsSource="{Binding ViewModel.Control.GradeOptions}"
                                                       SelectedItem="{Binding ViewModel.Control.SelectedGrade}"
-                                                      Width="150"
+                                                      Width="125"
                                                       PlaceholderText="{x:Static lc:Resources.S_Enrollment_Grade}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate x:DataType="cn:ControlGradeNode">
@@ -661,7 +701,7 @@
                                             </ComboBox>
                                             <ComboBox ItemsSource="{Binding ViewModel.Control.ClassOptions}"
                                                       SelectedItem="{Binding ViewModel.Control.SelectedClass}"
-                                                      Width="150"
+                                                      Width="125"
                                                       PlaceholderText="{x:Static lc:Resources.S_Enrollment_Class_Ph}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate x:DataType="cn:ControlClassNode">
@@ -692,48 +732,48 @@
                             </fa:FASettingsExpander.Footer>
                         </fa:FASettingsExpander>
 
-                        <!-- 接入 / 班级 / 账号操作的即时反馈：OOBE 没有 MainView Toast，这里内联显示 -->
+                        <!-- 接入 / 班级 / 账号操作的即时反馈：OOBE 没有 MainView Toast，这里内联显示。 -->
                         <TextBlock Text="{Binding ViewModel.Control.EnrollmentMessage}"
                                    IsVisible="{Binding ViewModel.Control.ShowEnrollmentMessage}"
                                    TextWrapping="Wrap"
+                                   Margin="0,10,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <TextBlock Text="{Binding ViewModel.Control.ClassSaveMessage}"
                                    IsVisible="{Binding ViewModel.Control.ClassSaveMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                    TextWrapping="Wrap"
+                                   Margin="0,10,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <TextBlock Text="{Binding ViewModel.Control.AccountMessage}"
                                    IsVisible="{Binding ViewModel.Control.ShowAccountMessage}"
                                    TextWrapping="Wrap"
+                                   Margin="0,10,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
                         <!-- 节点此时还没启连（HostedService 要等引导结束、Host 启动后才跑）：
                               这里必须说清"什么时候连、去哪里看状态"，否则开关像是没生效。 -->
                         <TextBlock Text="{x:Static langs:Resources.M_ControlConnectAfterSetup}"
                                    TextWrapping="Wrap"
+                                   Margin="0,14,0,0"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </ScrollViewer>
 
                 <ScrollViewer IsVisible="{Binding ViewModel.IsFullSetup}">
-                    <StackPanel Margin="32" Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0 0 0 2">
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Classes="step-eyebrow" Text="{Binding ViewModel.StepHeroLabel}" />
+                    <StackPanel Classes="page-container settings">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" Margin="0,0,0,14">
+                            <Border Classes="step-emblem">
+                                <sr:FluentIcon Glyph="{sr:Fi ShieldCheckmarkFilled}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Classes="step-heading" Text="{x:Static langs:Resources.C_PrivacyTitle}" />
-                                <Border Classes="step-rule" Margin="0,6,0,0" />
+                                <TextBlock Classes="oobe-description" Text="{x:Static langs:Resources.C_PrivacyDescription}" />
                             </StackPanel>
-                            <sr:FluentIcon Grid.Column="1" Classes="step-emblem" Glyph="{sr:Fi ShieldCheckmarkFilled}" />
                         </Grid>
-                        <TextBlock Text="{x:Static langs:Resources.C_PrivacyDescription}"
-                                   Margin="0 0 0 8"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Text="{x:Static langs:Resources.C_PrivacyEncouragement}"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
                         <fa:FASettingsExpander Header="{x:Static langs:Resources.C_OnlineStatus}"
                                                Description="{x:Static langs:Resources.C_OnlineStatusDescription}"
-                                               IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}">
+                                               IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}"
+                                               IsExpanded="True">
                             <fa:FASettingsExpander.Footer>
                                 <ComboBox SelectedIndex="{Binding ViewModel.PrivacySettings.OnlineStatusMode}">
                                     <ComboBoxItem Content="{x:Static langs:Resources.O_OnlineStatusMode_Full}" />
@@ -741,7 +781,15 @@
                                     <ComboBoxItem Content="{x:Static langs:Resources.O_OnlineStatusMode_Off}" />
                                 </ComboBox>
                             </fa:FASettingsExpander.Footer>
+                            <fa:FASettingsExpanderItem Content="{x:Static langs:Resources.O_OnlineStatusMode_Full}"
+                                                       Description="{x:Static langs:Resources.C_OnlineStatusModeFullDescription}" />
+                            <fa:FASettingsExpanderItem Content="{x:Static langs:Resources.O_OnlineStatusMode_Anonymous}"
+                                                       Description="{x:Static langs:Resources.C_OnlineStatusModeAnonymousDescription}" />
+                            <fa:FASettingsExpanderItem Content="{x:Static langs:Resources.O_OnlineStatusMode_Off}"
+                                                       Description="{x:Static langs:Resources.C_OnlineStatusModeOffDescription}" />
                         </fa:FASettingsExpander>
+                        <TextBlock Text="{x:Static langs:Resources.C_PrivacyEncouragement}"
+                                   Classes="oobe-description" Margin="0,10,0,0" />
                     </StackPanel>
                 </ScrollViewer>
 
@@ -975,6 +1023,8 @@
             <!--
                 主操作：欢迎页是「开始」/「完成」，流程页是「上一步 / 下一步 / 完成」。
                 两者互斥，共享同一个最右列，按钮尺寸一致（120×36 圆角 8），翻页时按钮不跳。
+                欢迎页在「开始」左侧多一个「跳过」：走完整流程不是强制的，
+                跳过同样会落盘条款版本，下次启动不会再弹回来。
             -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
                         VerticalAlignment="Center">
@@ -987,6 +1037,11 @@
                         Width="120" MinHeight="36" CornerRadius="8"
                         HorizontalContentAlignment="Center"
                         IsEnabled="{Binding ViewModel.CanContinue}" Click="Next_OnClick" />
+                <Button Content="{x:Static langs:Resources.C_Skip}"
+                        IsVisible="{Binding ViewModel.IsSkippable}"
+                        Width="88" MinHeight="36" CornerRadius="8"
+                        HorizontalContentAlignment="Center"
+                        Click="Skip_OnClick" />
                 <Button Classes="accent" Content="{Binding ViewModel.NextButtonText}"
                         IsVisible="{Binding ViewModel.IsWelcomeStep}"
                         Width="120" MinHeight="36" CornerRadius="8"

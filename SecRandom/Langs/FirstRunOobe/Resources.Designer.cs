@@ -123,15 +123,15 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_RollCallList {
+        public static string C_DrawList {
             get {
-                return ResourceManager.GetString("C_RollCallList", resourceCulture);
+                return ResourceManager.GetString("C_DrawList", resourceCulture);
             }
         }
         
-        public static string C_RollCallListDescription {
+        public static string C_DrawListDescription {
             get {
-                return ResourceManager.GetString("C_RollCallListDescription", resourceCulture);
+                return ResourceManager.GetString("C_DrawListDescription", resourceCulture);
             }
         }
         
@@ -165,18 +165,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_AddStudentListTitle {
-            get {
-                return ResourceManager.GetString("C_AddStudentListTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_AddPrizeListTitle {
-            get {
-                return ResourceManager.GetString("C_AddPrizeListTitle", resourceCulture);
-            }
-        }
-        
         public static string C_RenameListTitle {
             get {
                 return ResourceManager.GetString("C_RenameListTitle", resourceCulture);
@@ -201,57 +189,21 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_DefaultStudentListName {
+        public static string C_DefaultListName {
             get {
-                return ResourceManager.GetString("C_DefaultStudentListName", resourceCulture);
-            }
-        }
-        
-        public static string C_DefaultPrizeListName {
-            get {
-                return ResourceManager.GetString("C_DefaultPrizeListName", resourceCulture);
-            }
-        }
-        
-        public static string C_LotteryTitle {
-            get {
-                return ResourceManager.GetString("C_LotteryTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_LotteryDescription {
-            get {
-                return ResourceManager.GetString("C_LotteryDescription", resourceCulture);
-            }
-        }
-        
-        public static string C_LotteryEnabled {
-            get {
-                return ResourceManager.GetString("C_LotteryEnabled", resourceCulture);
-            }
-        }
-        
-        public static string C_PrizeImport {
-            get {
-                return ResourceManager.GetString("C_PrizeImport", resourceCulture);
-            }
-        }
-        
-        public static string C_PrizeList {
-            get {
-                return ResourceManager.GetString("C_PrizeList", resourceCulture);
-            }
-        }
-        
-        public static string C_PrizeListDescription {
-            get {
-                return ResourceManager.GetString("C_PrizeListDescription", resourceCulture);
+                return ResourceManager.GetString("C_DefaultListName", resourceCulture);
             }
         }
         
         public static string C_AppearanceTitle {
             get {
                 return ResourceManager.GetString("C_AppearanceTitle", resourceCulture);
+            }
+        }
+        
+        public static string C_AppearanceDescription {
+            get {
+                return ResourceManager.GetString("C_AppearanceDescription", resourceCulture);
             }
         }
         
@@ -484,6 +436,24 @@ namespace SecRandom.Langs.FirstRunOobe {
                 return ResourceManager.GetString("O_OnlineStatusMode_Off", resourceCulture);
             }
         }
+
+        public static string C_OnlineStatusModeFullDescription {
+            get {
+                return ResourceManager.GetString("C_OnlineStatusModeFullDescription", resourceCulture);
+            }
+        }
+
+        public static string C_OnlineStatusModeAnonymousDescription {
+            get {
+                return ResourceManager.GetString("C_OnlineStatusModeAnonymousDescription", resourceCulture);
+            }
+        }
+
+        public static string C_OnlineStatusModeOffDescription {
+            get {
+                return ResourceManager.GetString("C_OnlineStatusModeOffDescription", resourceCulture);
+            }
+        }
         
         public static string C_CompleteTitle {
             get {
@@ -602,6 +572,12 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string C_Start {
             get {
                 return ResourceManager.GetString("C_Start", resourceCulture);
+            }
+        }
+        
+        public static string C_Skip {
+            get {
+                return ResourceManager.GetString("C_Skip", resourceCulture);
             }
         }
         
@@ -737,15 +713,15 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string M_StudentsImported {
+        public static string M_RosterImported {
             get {
-                return ResourceManager.GetString("M_StudentsImported", resourceCulture);
+                return ResourceManager.GetString("M_RosterImported", resourceCulture);
             }
         }
         
-        public static string M_PrizesImported {
+        public static string M_ListUnavailable {
             get {
-                return ResourceManager.GetString("M_PrizesImported", resourceCulture);
+                return ResourceManager.GetString("M_ListUnavailable", resourceCulture);
             }
         }
         
@@ -790,5 +766,11 @@ namespace SecRandom.Langs.FirstRunOobe {
                 return ResourceManager.GetString("M_StepProgress", resourceCulture);
             }
         }
+
+        public static string C_FullProfileTitle => ResourceManager.GetString(nameof(C_FullProfileTitle), resourceCulture);
+        public static string C_FullProfileDescription => ResourceManager.GetString(nameof(C_FullProfileDescription), resourceCulture);
+        public static string C_SimpleProfileTitle => ResourceManager.GetString(nameof(C_SimpleProfileTitle), resourceCulture);
+        public static string C_SimpleProfileDescription => ResourceManager.GetString(nameof(C_SimpleProfileDescription), resourceCulture);
+        public static string C_ProfileRestart => ResourceManager.GetString(nameof(C_ProfileRestart), resourceCulture);
     }
 }

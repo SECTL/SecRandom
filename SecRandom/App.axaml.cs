@@ -768,21 +768,7 @@ public partial class App : Application
         await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Loaded);
 
         if (IAppHost.GetService<MainConfigHandler>().Data.Basic.ShowStartupWindow)
-        {
-            // 主界面走和托盘/协议入口同一条显示路径（含安全闸门与重复显示复用），
-            // 并且要 await 到窗口真的开出来：否则关掉启动画面那一刻窗口数为零，
-            // 生命周期会当成"最后一个窗口关闭"直接把应用退掉。
             await ShowMainWindowCoreAsync();
-            return;
-        }
-
-        if (_floatingWindow is { IsVisible: false } floating)
-        {
-            // 用户既不要主界面也不要悬浮窗：屏幕上什么都不该出现，
-            // 但生命周期需要一个仍然开着的窗口——显示一次立刻收回，窗口保持打开但不占屏幕。
-            floating.Show();
-            floating.Hide();
-        }
     }
 
     private static void CloseStartupSplash(Window splash)
@@ -1274,6 +1260,13 @@ public partial class App : Application
         oobe.Show();
     }
 
+    private static async Task ShowMainWindowAndPromptForProfileAsync()
+    {
+        await ShowMainWindowCoreAsync();
+        if (_mainWindow is { IsVisible: true } main)
+            await SettingsView.PromptForRestartAsync(main, Langs.FirstRunOobe.Resources.C_ProfileRestart);
+    }
+
     private FirstRunOobeWindow CreateFirstRunOobe(
         IClassicDesktopStyleApplicationLifetime desktop,
         string? startupProtocolUri)
@@ -1283,7 +1276,10 @@ public partial class App : Application
         {
             _isOobeActive = false;
             ContinueDesktopStartup(desktop, startupProtocolUri);
-            ShowMainWindow();
+            if (oobe.ViewModel.ProfileChanged)
+                ObserveTask(ShowMainWindowAndPromptForProfileAsync(), "Failed to show the profile restart prompt.");
+            else
+                ShowMainWindow();
         };
         oobe.LanguageChanged += (_, _) =>
         {

@@ -6,34 +6,26 @@
   <data name="C_WelcomeTitle" xml:space="preserve"><value>SecRandom へようこそ</value></data>
   <data name="C_WelcomeCaption" xml:space="preserve"><value>名簿から一人をランダムに選ぶ</value></data>
   <data name="C_Language" xml:space="preserve"><value>言語</value></data>
-  <data name="C_DataTitle" xml:space="preserve"><value>リストと抽選</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>既存の SecRandom v3 データを復元し、点呼リストを選択またはインポートし、抽選を有効にするかを決められます。スキップしても後の利用に影響しません</value></data>
+  <data name="C_DataTitle" xml:space="preserve"><value>リストとデータ</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>SecRandom v3 のデータを復元するか、リストを新規作成できます。この手順をスキップして後で設定することもできます</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>既存データを復元</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>v3 のエクスポートファイルのみ受け付けます</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>v3 設定をインポート</value></data>
   <data name="C_ImportAllData" xml:space="preserve"><value>v3 の全データをインポート</value></data>
-  <data name="C_RollCallList" xml:space="preserve"><value>点呼リスト</value></data>
-  <data name="C_RollCallListDescription" xml:space="preserve"><value>点呼に使用するリストを選択するか、メンバーリストファイルをインポートします</value></data>
-  <data name="C_ImportRoster" xml:space="preserve"><value>メンバーリストをインポート</value></data>
+  <data name="C_DrawList" xml:space="preserve"><value>抽選に使う既定のリスト</value></data>
+  <data name="C_DrawListDescription" xml:space="preserve"><value>既存のリストを選ぶか、抽選方法を指定して新しいリストを作成します。選択したリストにファイルから項目をインポートできます</value></data>
+  <data name="C_ImportRoster" xml:space="preserve"><value>リストをインポート</value></data>
   <data name="C_RefreshList" xml:space="preserve"><value>更新</value></data>
   <data name="C_AddList" xml:space="preserve"><value>追加</value></data>
   <data name="C_RenameList" xml:space="preserve"><value>名前を変更</value></data>
   <data name="C_DeleteList" xml:space="preserve"><value>削除</value></data>
-  <data name="C_AddStudentListTitle" xml:space="preserve"><value>新しいリスト</value></data>
-  <data name="C_AddPrizeListTitle" xml:space="preserve"><value>新しい賞品プール</value></data>
   <data name="C_RenameListTitle" xml:space="preserve"><value>リスト名を変更</value></data>
   <data name="C_DeleteListTitle" xml:space="preserve"><value>リストを削除</value></data>
   <data name="C_ListNameTitle" xml:space="preserve"><value>リスト名</value></data>
   <data name="C_ListNamePlaceholder" xml:space="preserve"><value>名前を入力</value></data>
-  <data name="C_DefaultStudentListName" xml:space="preserve"><value>新しいリスト</value></data>
-  <data name="C_DefaultPrizeListName" xml:space="preserve"><value>新しい賞品プール</value></data>
-  <data name="C_LotteryTitle" xml:space="preserve"><value>抽選機能</value></data>
-  <data name="C_LotteryDescription" xml:space="preserve"><value>無効にすると、抽選ナビゲーション、フローティング操作、ショートカット、外部コマンドを利用できません</value></data>
-  <data name="C_LotteryEnabled" xml:space="preserve"><value>抽選を有効にする</value></data>
-  <data name="C_PrizeImport" xml:space="preserve"><value>賞品プールをインポート</value></data>
-  <data name="C_PrizeList" xml:space="preserve"><value>抽選リスト</value></data>
-  <data name="C_PrizeListDescription" xml:space="preserve"><value>抽選に使用するリストを選択するか、賞品ファイルをインポートします</value></data>
+  <data name="C_DefaultListName" xml:space="preserve"><value>新しいリスト</value></data>
   <data name="C_AppearanceTitle" xml:space="preserve"><value>外観とフローティングウィンドウ</value></data>
+  <data name="C_AppearanceDescription" xml:space="preserve"><value>全機能とシンプルの表示をプレビューし、テーマ、アクセントカラー、フローティングウィンドウの透明度を選びます。</value></data>
   <data name="C_Theme" xml:space="preserve"><value>テーマ</value></data>
   <data name="C_ThemeDescription" xml:space="preserve"><value>ライト、ダーク、またはシステムの外観に合わせるかを選択します</value></data>
   <data name="O_ThemeLight" xml:space="preserve"><value>ライト</value></data>
@@ -65,19 +57,22 @@
   <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>サードパーティ運用の集控プラットフォームを開く</value></data>
   <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>この端末は設定完了と起動後に集控プラットフォームへ接続します。接続状態は「設定 > 一般 > 遠隔管理」で確認できます</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>プライバシー</value></data>
-  <data name="C_PrivacyDescription" xml:space="preserve"><value>起動後に送信できる診断情報とオンライン状態情報を選択します。後から設定で変更できます</value></data>
-  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>お願いです〜有効にしていただけると、これからのアップデートにとても役立ちます</value></data>
+  <data name="C_PrivacyDescription" xml:space="preserve"><value>オンライン状態、バージョン、集計利用統計の報告方法を選択します。設定から後で変更できます</value></data>
+  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>この設定は情報の報告方法のみに影響し、アプリの機能は引き続き利用できます</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>オンライン状態</value></data>
-   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>通常報告にはおおよその位置情報が含まれます。匿名報告はオンライン人数のみを集計し、停止すると送信しません</value></data>
+   <data name="C_OnlineStatusDescription" xml:space="preserve"><value>この設定ではオンライン状態、バージョン、集計利用統計の報告方法を選択できます</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>通常報告</value></data>
   <data name="O_OnlineStatusMode_Anonymous" xml:space="preserve"><value>匿名報告</value></data>
   <data name="O_OnlineStatusMode_Off" xml:space="preserve"><value>報告しない</value></data>
+  <data name="C_OnlineStatusModeFullDescription" xml:space="preserve"><value>オンライン状態を報告し、おおよその位置情報を含めます</value></data>
+  <data name="C_OnlineStatusModeAnonymousDescription" xml:space="preserve"><value>位置情報を送信せず、集計人数には含めます</value></data>
+  <data name="C_OnlineStatusModeOffDescription" xml:space="preserve"><value>オンライン状態、バージョン、集計利用統計の報告を停止します</value></data>
   <data name="C_CompleteTitle" xml:space="preserve"><value>設定を完了</value></data>
   <data name="C_CompleteGreeting" xml:space="preserve"><value>準備が整いました</value></data>
   <data name="C_CompleteDescription" xml:space="preserve"><value>「完了」を押すと SecRandom が開きます。設定はあとからいつでも変更できます</value></data>
   <data name="C_CompletedItems" xml:space="preserve"><value>設定済みの項目</value></data>
-  <data name="C_CompletedClass" xml:space="preserve"><value>メンバーリストと賞品プールはリスト管理から管理できます</value></data>
-  <data name="C_CompletedAppearance" xml:space="preserve"><value>抽選の入口、テーマ、フローティングウィンドウの外観は設定で変更できます</value></data>
+  <data name="C_CompletedClass" xml:space="preserve"><value>リスト管理で抽選に使うリストを編集できます</value></data>
+  <data name="C_CompletedAppearance" xml:space="preserve"><value>テーマとフローティングウィンドウの外観は設定で変更できます</value></data>
   <data name="C_CompletedIntegration" xml:space="preserve"><value>外部リンクの設定は、アプリ内部の単一インスタンス通信を無効にしません</value></data>
   <data name="C_CompletedControl" xml:space="preserve"><value>リモート制御のスイッチ、表示名、接続情報は遠隔管理の設定で変更できます</value></data>
   <data name="C_CompletedPrivacy" xml:space="preserve"><value>テレメトリとオンライン状態の報告はプライバシー設定で変更できます</value></data>
@@ -92,6 +87,7 @@
   <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ グループ：833875216。参加回答：思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>戻る</value></data>
   <data name="C_Start" xml:space="preserve"><value>開始</value></data>
+  <data name="C_Skip" xml:space="preserve"><value>スキップ</value></data>
   <data name="C_Next" xml:space="preserve"><value>次へ</value></data>
   <data name="C_Finish" xml:space="preserve"><value>完了</value></data>
   <data name="C_ImportSettingsTitle" xml:space="preserve"><value>v3 設定をインポート</value></data>
@@ -117,16 +113,21 @@
   <data name="M_ImportCompleted" xml:space="preserve"><value>インポートが完了しました。現在の規約バージョンを確認して続行してください</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>インポートに失敗しました</value></data>
   <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>一部のデスクトップ連携を有効にできなかったため、無効のままです。後から設定で再試行できます</value></data>
-  <data name="M_StudentsImported" xml:space="preserve"><value>{0} 人のメンバーをインポートし、既定のリストに設定しました</value></data>
-  <data name="M_PrizesImported" xml:space="preserve"><value>{0} 件の賞品をインポートし、既定の賞品プールに設定しました</value></data>
+  <data name="M_RosterImported" xml:space="preserve"><value>{0} 件をインポートし、このリストを抽選の既定リストに設定しました</value></data>
+  <data name="M_ListUnavailable" xml:space="preserve"><value>リストを読み込めませんでした。更新してからもう一度お試しください</value></data>
   <data name="M_OverwriteListContent" xml:space="preserve"><value>「{0}」には現在 {1} 件の記録があります。{2} 件をインポートすると既存の内容を置き換えます</value></data>
   <data name="M_ListNameEmpty" xml:space="preserve"><value>名前を入力してください</value></data>
-  <data name="M_ListNameInvalid" xml:space="preserve"><value>名前にファイル名として使えない文字が含まれています</value></data>
+  <data name="M_ListNameInvalid" xml:space="preserve"><value>無効なリスト名です。別の名前を入力してください</value></data>
   <data name="M_ListNameExists" xml:space="preserve"><value>同じ名前のリストが既に存在します</value></data>
   <data name="M_DeleteListContent" xml:space="preserve"><value>「{0}」を削除しますか？この操作は取り消せません</value></data>
   <data name="M_StepProgress" xml:space="preserve"><value>ステップ {0}/{1}</value></data>
     <data name="M_SelectListFirst" xml:space="preserve">
-        <value>先にリストを選択してください</value>
+        <value>リストを選択または新規作成</value>
     </data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。次のアドレスに手動でアクセスしてください</value></data>
+  <data name="C_FullProfileTitle" xml:space="preserve"><value>授業用のツールをすべて表示</value></data>
+  <data name="C_FullProfileDescription" xml:space="preserve"><value>抽選、クイック抽選、履歴に加え、タイマー、音声読み上げ、プラグインなども使えます</value></data>
+  <data name="C_SimpleProfileTitle" xml:space="preserve"><value>シンプルな画面</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>抽選、クイック抽選、履歴はそのままに、タイマー、音声読み上げ、プラグインなどを非表示にします。設定は保持されます</value></data>
+  <data name="C_ProfileRestart" xml:space="preserve"><value>プランの変更はアプリの再起動後に反映されます</value></data>
 </root>
