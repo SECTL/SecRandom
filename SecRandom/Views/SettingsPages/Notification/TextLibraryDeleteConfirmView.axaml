@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Notification"
+             xmlns:lists="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             mc:Ignorable="d"
+             d:DesignWidth="460"
+             x:Class="SecRandom.Views.SettingsPages.Notification.TextLibraryDeleteConfirmView"
+             x:DataType="local:TextLibraryDeleteConfirmView">
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="TextBlock.caption">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="460" Spacing="12">
+        <!-- 文案库身份卡：库名与条目规模 -->
+        <Border Classes="card" Padding="16,14">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="44" Height="44" CornerRadius="6" VerticalAlignment="Top"
+                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                    <sr:FluentIcon Glyph="{sr:Fi TextFontFilled}"
+                                   FontSize="22"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock Text="{Binding LibraryName}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+
+                    <WrapPanel>
+                        <Border Classes="chip">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <sr:FluentIcon Glyph="{sr:Fi DocumentTextFilled}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding EntryCountText}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 受影响名单：这些名单会退回默认文案库 -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasRosters}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <sr:FluentIcon Glyph="{sr:Fi PeopleListFilled}"
+                               FontSize="16"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                               VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ImpactHeader}"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border Classes="card" Padding="12,8">
+                <ItemsControl ItemsSource="{Binding Rosters}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="lists:RosterChoice">
+                            <TextBlock Margin="0,4" Text="{Binding Label}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <TextBlock Text="{Binding ImpactBody}" Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- 没有名单引用时不必吓人，一句话说明影响面 -->
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasNoRosters}">
+            <sr:FluentIcon Glyph="{sr:Fi CheckmarkCircleFilled}"
+                           FontSize="14"
+                           Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                           VerticalAlignment="Center" />
+            <TextBlock Text="{Binding NoImpactText}"
+                       Classes="caption"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- 不可撤销：删除后文案与统计一起消失，先导出的建议放到底部灰字 -->
+        <Border CornerRadius="4"
+                ClipToBounds="True"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource SystemFillColorCriticalBrush}">
+            <Grid>
+                <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.10" />
+
+                <Grid ColumnDefinitions="4,*">
+                    <Border Background="{DynamicResource SystemFillColorCriticalBrush}" Opacity="0.85" />
+
+                    <StackPanel Grid.Column="1" Margin="14,12" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi WarningFilled}"
+                                           FontSize="14"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding IrreversibleText}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <Border Height="1"
+                                Opacity="0.4"
+                                Background="{DynamicResource SystemFillColorCriticalBrush}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi ArrowExportFilled}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ExportHint}"
+                                       Classes="caption"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

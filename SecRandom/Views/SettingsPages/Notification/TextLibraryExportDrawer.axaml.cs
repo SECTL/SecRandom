@@ -42,6 +42,7 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
     private readonly DispatcherTimer _frameTimer;
 
     private TextLibraryExportModeOption _selectedExportMode;
+    private TextLibraryFileFormatOption _selectedFileFormat;
     private SettingsTransferQrExportSession? _exportSession;
     private RosterCloudTransferInfo? _cloudTransfer;
     private CancellationTokenSource? _exportCancellationTokenSource;
@@ -67,7 +68,13 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
             new TextLibraryExportModeOption(TextLibraryExportMode.OfflineQr, Text("M_ExportOfflineQr")),
             new TextLibraryExportModeOption(TextLibraryExportMode.SessionCode, Text("M_ExportSessionCode"))
         ];
+        FileFormats =
+        [
+            new TextLibraryFileFormatOption(TextLibraryFileFormat.Excel, Text("M_ExportFileTypeExcel")),
+            new TextLibraryFileFormatOption(TextLibraryFileFormat.Json, Text("M_ExportFileTypeJson"))
+        ];
         _selectedExportMode = ExportModes[0];
+        _selectedFileFormat = FileFormats[0];
         _statusText = Text("M_ExportHintIdle");
         try
         {
@@ -91,6 +98,22 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
     }
 
     public IReadOnlyList<TextLibraryExportModeOption> ExportModes { get; }
+
+    public IReadOnlyList<TextLibraryFileFormatOption> FileFormats { get; }
+
+    public string ExportFormatLabel => Text("C_ExportFormat");
+
+    public TextLibraryFileFormatOption SelectedFileFormat
+    {
+        get => _selectedFileFormat;
+        set
+        {
+            if (value is null || value.Value == _selectedFileFormat.Value)
+                return;
+            _selectedFileFormat = value;
+            OnPropertyChanged(nameof(SelectedFileFormat));
+        }
+    }
 
     public TextLibraryExportModeOption SelectedExportMode
     {
@@ -201,26 +224,28 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
             return;
         }
 
+        var extension = _selectedFileFormat.Value == TextLibraryFileFormat.Json ? "json" : "xlsx";
+        var fileType = _selectedFileFormat.Value == TextLibraryFileFormat.Json
+            ? Text("M_ExportFileTypeJson")
+            : Text("M_ExportFileTypeExcel");
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Text("M_ExportFile"),
-            SuggestedFileName = $"{Text("M_ExportFileName")}.xlsx",
-            DefaultExtension = "xlsx",
+            SuggestedFileName = $"{Text("M_ExportFileName")}.{extension}",
+            DefaultExtension = extension,
             FileTypeChoices =
             [
-                new FilePickerFileType(Text("M_ExportFileTypeExcel")) { Patterns = ["*.xlsx"] },
-                new FilePickerFileType(Text("M_ExportFileTypeJson")) { Patterns = ["*.json"] }
+                new FilePickerFileType(fileType) { Patterns = [$"*.{extension}"] }
             ]
         });
         if (file is null)
             return;
 
-        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
         var temporaryPath = file.TryGetLocalPath()
-                            ?? Path.Combine(Path.GetTempPath(), $"SecRandom-{Guid.NewGuid():N}{extension}");
+                            ?? Path.Combine(Path.GetTempPath(), $"SecRandom-{Guid.NewGuid():N}.{extension}");
         try
         {
-            if (extension == ".json")
+            if (_selectedFileFormat.Value == TextLibraryFileFormat.Json)
                 await File.WriteAllBytesAsync(temporaryPath, BuildPackage().Content);
             else
                 MiniExcel.SaveAs(temporaryPath, BuildFileRows(entries));
@@ -455,3 +480,11 @@ public enum TextLibraryExportMode
 }
 
 public sealed record TextLibraryExportModeOption(TextLibraryExportMode Value, string Label);
+
+public enum TextLibraryFileFormat
+{
+    Excel,
+    Json
+}
+
+public sealed record TextLibraryFileFormatOption(TextLibraryFileFormat Value, string Label);

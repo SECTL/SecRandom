@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
     <xsd:element name="root" msdata:IsDataSet="true" />
@@ -114,9 +114,6 @@
   <data name="M_DeleteTitle" xml:space="preserve">
     <value>删除文案</value>
   </data>
-  <data name="M_DeleteContent" xml:space="preserve">
-    <value>确定删除“{0}”吗</value>
-  </data>
   <data name="M_DeleteDone" xml:space="preserve">
     <value>文案已删除</value>
   </data>
@@ -151,10 +148,7 @@
     <value>表格文件</value>
   </data>
   <data name="M_SourceJson" xml:space="preserve">
-    <value>JSON 粘贴</value>
-  </data>
-  <data name="M_TableHint" xml:space="preserve">
-    <value>支持 xlsx、xls 与 csv，读取第一列；首列为表头时会自动跳过</value>
+    <value>JSON</value>
   </data>
   <data name="M_TableReading" xml:space="preserve">
     <value>正在读取表格…</value>
@@ -176,6 +170,24 @@
   </data>
   <data name="M_JsonHint" xml:space="preserve">
     <value>粘贴 JSON 字符串数组，或 {"texts":[...]} 形式的对象</value>
+  </data>
+  <data name="C_JsonInputSource" xml:space="preserve">
+    <value>JSON 来源</value>
+  </data>
+  <data name="M_JsonPaste" xml:space="preserve">
+    <value>粘贴 JSON</value>
+  </data>
+  <data name="M_JsonFile" xml:space="preserve">
+    <value>选择 JSON 文件</value>
+  </data>
+  <data name="M_SelectJsonFile" xml:space="preserve">
+    <value>选择 JSON 文件</value>
+  </data>
+  <data name="C_SelectJsonFile" xml:space="preserve">
+    <value>选择 JSON 文件</value>
+  </data>
+  <data name="M_JsonFileReadFailed" xml:space="preserve">
+    <value>无法读取 JSON 文件</value>
   </data>
   <data name="M_JsonTooLong" xml:space="preserve">
     <value>内容超过 {0} 个字符上限</value>
@@ -288,6 +300,9 @@
   <data name="M_ExportFileHint" xml:space="preserve">
     <value>支持 .xlsx 与 .json，xlsx 为单列文案表，json 可直接导入</value>
   </data>
+  <data name="C_ExportFormat" xml:space="preserve">
+    <value>导出格式</value>
+  </data>
   <data name="M_ExportFileTypeExcel" xml:space="preserve">
     <value>Excel 工作簿</value>
   </data>
@@ -360,13 +375,28 @@
   <data name="C_DeleteLibrary" xml:space="preserve"><value>删除文案库</value></data>
   <data name="C_DefaultLibrary" xml:space="preserve"><value>使用默认文案库</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>文案库名称</value></data>
-  <data name="M_DeleteLibrary" xml:space="preserve"><value>删除“{0}”？使用该文案库的名单将改用默认文案库，恢复该库后绑定会自动恢复</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>追加导入</value></data>
   <data name="M_ImportChoice" xml:space="preserve"><value>追加会保留现有文案及使用次数；替换会清空当前库的文案和使用记录</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>关联名单</value></data>
-  <data name="M_LinkRostersHint" xml:space="preserve"><value>为每个点名名单或奖品池选择使用的文案库，没有单独指定的名单使用默认文案库</value></data>
+  <data name="M_LinkRostersHint" xml:space="preserve"><value>为每份名单选择文案库，未单独指定的名单使用默认文案库</value></data>
   <data name="M_LinkRostersCount" xml:space="preserve"><value>共 {0} 个名单可关联</value></data>
-  <data name="C_StudentRoster" xml:space="preserve"><value>点名名单</value></data>
-  <data name="C_PrizeRoster" xml:space="preserve"><value>奖品池</value></data>
-  <data name="M_LibraryUnavailable" xml:space="preserve"><value>无法加载文案库，原文件已保留；请检查数据文件后重试。</value></data>
+  <data name="M_LibraryUnavailable" xml:space="preserve"><value>无法加载文案库，原文件已保留；请检查数据文件后重试</value></data>
+  <data name="C_CurrentLibrary" xml:space="preserve"><value>当前文案库</value></data>
+  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>在这里挑选当前要编辑的文案库，切换后表格只显示该库的文案；新建、复制、重命名和删除也在同一处</value></data>
+  <data name="C_SelectFileButton" xml:space="preserve"><value>选择 Excel/CSV 文件</value></data>
+  <data name="C_SupportedFormats" xml:space="preserve"><value>支持 .xlsx、.xls 与 .csv，导入区域可自选</value></data>
+  <data name="C_ColumnMapping" xml:space="preserve"><value>列映射</value></data>
+  <data name="C_ColumnMapping_D" xml:space="preserve"><value>表格里的文案不一定在第一列：先在「导入区域」里定好表头行和数据范围，再选哪一列是文案</value></data>
+  <data name="C_TextColumn" xml:space="preserve"><value>文案列</value></data>
+  <data name="C_NoFileSelected" xml:space="preserve"><value>尚未选择文件</value></data>
+  <data name="M_SelectFileFirst" xml:space="preserve"><value>请先选择要导入的表格文件</value></data>
+  <data name="M_RegionEmpty" xml:space="preserve"><value>所选区域里没有数据</value></data>
+  <data name="M_SelectTextColumn" xml:space="preserve"><value>请选择文案列</value></data>
+  <data name="M_LibraryEntryCount" xml:space="preserve"><value>共 {0} 条文案</value></data>
+  <data name="M_DeleteLibraryImpactHeader" xml:space="preserve"><value>将影响 {0} 个名单</value></data>
+  <data name="M_DeleteLibraryImpactBody" xml:space="preserve"><value>这些名单将改用默认文案库；之后恢复该文案库时，绑定会自动恢复</value></data>
+  <data name="M_DeleteLibraryNoImpact" xml:space="preserve"><value>没有名单使用这个文案库，删除不会影响任何名单</value></data>
+  <data name="M_DeleteLibraryIrreversible" xml:space="preserve"><value>删除后无法撤销，库中的文案与使用记录会一并移除</value></data>
+  <data name="M_DeleteLibraryExportHint" xml:space="preserve"><value>如需保留这些文案，请先导出该文案库</value></data>
+  <data name="M_DeleteEntryIrreversible" xml:space="preserve"><value>删除后无法撤销，这条文案的使用记录会一并移除</value></data>
 </root>

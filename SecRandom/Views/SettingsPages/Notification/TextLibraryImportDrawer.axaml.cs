@@ -20,6 +20,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Services.Notification;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.RosterTransfer;
 using SecRandom.Views;
 using LR = SecRandom.Langs.SettingsPages.Notification.Texts.Resources;
@@ -27,18 +28,29 @@ using LR = SecRandom.Langs.SettingsPages.Notification.Texts.Resources;
 namespace SecRandom.Views.SettingsPages.Notification;
 
 /// <summary>
-/// Imports fullscreen result templates from a spreadsheet column, pasted JSON, or another SecRandom device
+/// Imports fullscreen result templates from a spreadsheet column, pasted or file-based JSON, or another SecRandom device
 /// through the shared roster transfer channels (quick QR, offline QR, session code).
 /// </summary>
 /// <remarks>
-///     The three transfer channels are flat entries of the one source picker, exactly like the export drawer's
-///     modes, so choosing "扫码快速导入 / 无网扫码导入 / 会话码导入" takes one click instead of selecting a
-///     transfer category and then a second "传输方式" combo box inside it.
+///     <para>
+///         The three transfer channels are flat entries of the one source picker, exactly like the export
+///         drawer's modes, so choosing "扫码快速导入 / 无网扫码导入 / 会话码导入" takes one click instead of
+///         selecting a transfer category and then a second "传输方式" combo box inside it.
+///     </para>
+///     <para>
+///         The spreadsheet source mirrors the roster import drawer: pick a file, choose the worksheet / header
+///         row / data range through the shared <see cref="ListManagement.RosterImportRegionSelector" />, map the
+///         文案 column, then review the preview. Reading the whole grid (instead of assuming column A) is what
+///         lets a template table sit anywhere in the sheet, matching what users already learned in 名单管理.
+///     </para>
 /// </remarks>
 public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChanged, IDrawerCloseAware
 {
     private const string TableFileTypeName = "TextLibraryTable";
-    private static readonly string[] HeaderCells = ["文案", "文本", "text", "template"];
+    private const int PreviewRowLimit = 20;
+
+    /// <summary>表头行识别与文案列自动映射共用同一套关键字。</summary>
+    private static readonly string[] HeaderCells = ["文案", "文本", "内容", "text", "template"];
 
     private readonly TextLibraryService _textLibraryService;
     private readonly RosterTransferService _transferService = IAppHost.GetService<RosterTransferService>();
@@ -48,6 +60,7 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
     private readonly SettingsTransferQrService _settingsQrService = new();
 
     private TextLibraryImportModeOption _selectedImportModeOption;
+    private TextLibraryJsonInputOption _selectedJsonInputOption;
     private IReadOnlyList<string> _pendingTemplates = [];
     private SettingsTransferQrService.SettingsTransferQrImportAccumulator? _offlineQrImport;
     private IRosterQrCameraCapture? _qrCameraCapture;
@@ -56,12 +69,24 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
     private string? _temporaryFilePath;
     private string _statusText = string.Empty;
     private string _jsonText = string.Empty;
+    private string _jsonFileText = string.Empty;
+    private string _selectedJsonFileName = string.Empty;
     private string _jsonStatusText = string.Empty;
     private string _jsonErrorText = string.Empty;
     private bool _jsonStatusIsError;
     private bool _isScanning;
     private bool _isBusy;
     private bool _isDrawerClosed;
+
+    // Spreadsheet state: the raw grid is the only source of column names and rows, exactly like the roster import.
+    private IReadOnlyList<IReadOnlyList<string?>> _grid = [];
+    private RosterImportTable _table = new([], []);
+    private string[] _sheetNames = [];
+    private string? _filePath;
+    private string? _loadedSheetName;
+    private string? _textColumn;
+    private string _selectedFileName = LR.C_NoFileSelected;
+    private string _previewErrorsText = string.Empty;
 
     public TextLibraryImportDrawer() : this(IAppHost.GetService<TextLibraryService>())
     {
@@ -78,9 +103,18 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
             new TextLibraryImportModeOption(TextLibraryImportMode.OfflineQr, Text("M_TransferOfflineQr")),
             new TextLibraryImportModeOption(TextLibraryImportMode.SessionCode, Text("M_TransferSessionCode"))
         ];
+        JsonInputOptions =
+        [
+            new TextLibraryJsonInputOption(TextLibraryJsonInputMode.Paste, Text("M_JsonPaste")),
+            new TextLibraryJsonInputOption(TextLibraryJsonInputMode.File, Text("M_JsonFile"))
+        ];
         _selectedImportModeOption = ImportModes[0];
+        _selectedJsonInputOption = JsonInputOptions[0];
+        _selectedJsonFileName = Text("C_NoFileSelected");
         DataContext = this;
         InitializeComponent();
+        RegionSelector.RegionChanged += OnRegionChanged;
+        RegionSelector.SheetSelectionChanged += OnSheetSelectionChanged;
     }
 
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
@@ -92,6 +126,28 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
     }
 
     public IReadOnlyList<TextLibraryImportModeOption> ImportModes { get; }
+
+    public IReadOnlyList<TextLibraryJsonInputOption> JsonInputOptions { get; }
+
+    public string JsonInputSourceLabel => Text("C_JsonInputSource");
+
+    public string JsonFileSelectButtonText => Text("C_SelectJsonFile");
+
+    public TextLibraryJsonInputOption SelectedJsonInputOption
+    {
+        get => _selectedJsonInputOption;
+        set
+        {
+            if (value is null || value.Value == _selectedJsonInputOption.Value)
+                return;
+            _selectedJsonInputOption = value;
+            OnPropertyChanged(nameof(SelectedJsonInputOption));
+            OnPropertyChanged(nameof(IsJsonPasteSource));
+            OnPropertyChanged(nameof(IsJsonFileSource));
+            OnPropertyChanged(nameof(JsonCountText));
+            ValidateJson();
+        }
+    }
 
     public TextLibraryImportModeOption SelectedImportModeOption
     {
@@ -109,17 +165,24 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
             // on screen). Transfer modes also own scan/session-code work that has to stop on the way out, and a
             // half-received offline QR session must not leak into the next attempt.
             ClearPendingTemplates();
+            ResetTableState();
             CancelSessionCodeVerification();
             _offlineQrImport = null;
             NotifyOfflineQrStats();
             StatusText = string.Empty;
             _ = StopQrScannerAsync(keepStatus: true);
+            if (IsJsonMode)
+                ValidateJson();
         }
     }
 
     public bool IsTableMode => _selectedImportModeOption.Value == TextLibraryImportMode.Table;
 
     public bool IsJsonMode => _selectedImportModeOption.Value == TextLibraryImportMode.Json;
+
+    public bool IsJsonPasteSource => _selectedJsonInputOption.Value == TextLibraryJsonInputMode.Paste;
+
+    public bool IsJsonFileSource => _selectedJsonInputOption.Value == TextLibraryJsonInputMode.File;
 
     public bool IsQuickQrMode => _selectedImportModeOption.Value == TextLibraryImportMode.QuickQr;
 
@@ -159,6 +222,7 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
                 return;
             _isBusy = value;
             OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(CanImport));
         }
     }
 
@@ -174,6 +238,35 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
         }
     }
 
+    /// <summary>Columns of the current import region; the 文案 column combo binds to this.</summary>
+    public ObservableCollection<string> ColumnOptions { get; } = [];
+
+    public string SelectedFileName
+    {
+        get => _selectedFileName;
+        private set
+        {
+            if (_selectedFileName == value)
+                return;
+            _selectedFileName = value;
+            OnPropertyChanged(nameof(SelectedFileName));
+        }
+    }
+
+    public string? TextColumn
+    {
+        get => _textColumn;
+        set
+        {
+            if (_textColumn == value)
+                return;
+            _textColumn = value;
+            OnPropertyChanged(nameof(TextColumn));
+            if (IsTableMode)
+                RefreshTablePreview();
+        }
+    }
+
     public string JsonText
     {
         get => _jsonText;
@@ -184,12 +277,27 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
             _jsonText = value ?? string.Empty;
             OnPropertyChanged(nameof(JsonText));
             OnPropertyChanged(nameof(JsonCountText));
-            ValidateJson();
+            if (IsJsonPasteSource)
+                ValidateJson();
         }
     }
 
-    public string JsonCountText => string.Format(Text("C_JsonCountFormat"), _jsonText.Length,
+    public string SelectedJsonFileName
+    {
+        get => _selectedJsonFileName;
+        private set
+        {
+            if (_selectedJsonFileName == value)
+                return;
+            _selectedJsonFileName = value;
+            OnPropertyChanged(nameof(SelectedJsonFileName));
+        }
+    }
+
+    public string JsonCountText => string.Format(Text("C_JsonCountFormat"), ActiveJsonText.Length,
         TextLibraryImporter.MaxJsonImportChars);
+
+    private string ActiveJsonText => IsJsonFileSource ? _jsonFileText : _jsonText;
 
     public string AiPromptText => TextLibraryPrompt.Build(LR.Culture ?? CultureInfo.CurrentUICulture);
 
@@ -242,11 +350,27 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
 
     public string OfflineQrStatsText { get; private set; } = string.Empty;
 
-    public ObservableCollection<string> PreviewTexts { get; } = [];
+    public ObservableCollection<TextLibraryImportPreviewRow> PreviewRows { get; } = [];
 
-    public bool HasPreview => PreviewTexts.Count > 0;
+    public bool HasPreview => PreviewRows.Count > 0;
 
     public string PreviewSummary { get; private set; } = string.Empty;
+
+    /// <summary>Row-level rejection reasons from the spreadsheet parse, one per line.</summary>
+    public string PreviewErrorsText
+    {
+        get => _previewErrorsText;
+        private set
+        {
+            if (_previewErrorsText == value)
+                return;
+            _previewErrorsText = value;
+            OnPropertyChanged(nameof(PreviewErrorsText));
+            OnPropertyChanged(nameof(PreviewHasErrors));
+        }
+    }
+
+    public bool PreviewHasErrors => _previewErrorsText.Length > 0;
 
     public bool CanImport => _pendingTemplates.Count > 0 && !IsBusy;
 
@@ -259,6 +383,8 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
     {
         OnPropertyChanged(nameof(IsTableMode));
         OnPropertyChanged(nameof(IsJsonMode));
+        OnPropertyChanged(nameof(IsJsonPasteSource));
+        OnPropertyChanged(nameof(IsJsonFileSource));
         OnPropertyChanged(nameof(IsQuickQrMode));
         OnPropertyChanged(nameof(IsOfflineQrMode));
         OnPropertyChanged(nameof(IsSessionCodeMode));
@@ -276,24 +402,188 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
     private void SetPendingTemplates(IReadOnlyList<string> templates, string summary)
     {
         _pendingTemplates = templates;
-        PreviewTexts.Clear();
-        foreach (var template in templates.Take(20))
-            PreviewTexts.Add(template);
+        PreviewRows.Clear();
+        foreach (var template in templates.Take(PreviewRowLimit))
+            PreviewRows.Add(new TextLibraryImportPreviewRow(template));
         PreviewSummary = summary;
+        PreviewErrorsText = string.Empty;
         NotifyPreviewChanged();
     }
 
     private void ClearPendingTemplates()
     {
         _pendingTemplates = [];
-        PreviewTexts.Clear();
+        PreviewRows.Clear();
         PreviewSummary = string.Empty;
+        PreviewErrorsText = string.Empty;
         NotifyPreviewChanged();
     }
 
+    // ---- Spreadsheet source: file → sheet/region → column mapping → preview ----
+
+    private string[] ReadSheetNames(string path)
+    {
+        if (string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
+            return [];
+
+        try
+        {
+            return MiniExcel.GetSheetNames(path).ToArray();
+        }
+        catch (Exception)
+        {
+            // Old .xls files can fail to enumerate sheets; fall back to the default sheet.
+            return [];
+        }
+    }
+
+    private void LoadSheet(string? sheetName)
+    {
+        if (string.IsNullOrEmpty(_filePath))
+            return;
+
+        _grid = MiniExcel.Query(_filePath, useHeaderRow: false, sheetName: sheetName)
+            .Cast<IDictionary<string, object?>>()
+            .Select(ToCells)
+            .ToList();
+        _loadedSheetName = sheetName;
+        RegionSelector.Load(_sheetNames, sheetName, _grid, HeaderCells);
+        ApplyRegion();
+    }
+
+    /// <summary>The region ("导入区域") is the only source of column names and rows; any change rebuilds the mapping.</summary>
+    private void ApplyRegion()
+    {
+        _table = RosterImportRegionBuilder.Build(_grid, RegionSelector.CurrentRegion);
+        RebuildColumnOptions(_table.Columns);
+        AutoMapTextColumn();
+    }
+
+    private void OnRegionChanged(object? sender, EventArgs e) => ApplyRegion();
+
+    private void OnSheetSelectionChanged(object? sender, string sheetName)
+    {
+        if (_isDrawerClosed || string.IsNullOrEmpty(_filePath) || _loadedSheetName == sheetName)
+            return;
+
+        try
+        {
+            LoadSheet(sheetName);
+        }
+        catch (Exception exception)
+        {
+            StatusText = Text("M_TableReadFailed");
+            this.ShowErrorToast(Text("M_TableReadFailed"), exception);
+            // Reading failed: fall back to the previous sheet so the dropdown never disagrees with the grid.
+            if (_loadedSheetName is { } previous && previous != sheetName)
+            {
+                try
+                {
+                    LoadSheet(previous);
+                }
+                catch (Exception)
+                {
+                    // A sheet that failed once can fail again; the failed status is already on screen.
+                }
+            }
+        }
+    }
+
+    private void RebuildColumnOptions(IEnumerable<string> columns)
+    {
+        ColumnOptions.Clear();
+        foreach (var column in columns.Select(x => x.Trim()).Where(x => x.Length > 0).Distinct())
+            ColumnOptions.Add(column);
+
+        _textColumn = null;
+        OnPropertyChanged(nameof(TextColumn));
+    }
+
+    private void AutoMapTextColumn()
+    {
+        _textColumn = RosterImportParser.FindBestColumn(ColumnOptions, HeaderCells) ?? ColumnOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(TextColumn));
+        RefreshTablePreview();
+    }
+
+    private List<string> GetMappedValues()
+    {
+        if (string.IsNullOrWhiteSpace(_textColumn))
+            return [];
+
+        return _table.Rows
+            .Select(row => row.TryGetValue(_textColumn, out var value) ? value : string.Empty)
+            .ToList();
+    }
+
+    private void RefreshTablePreview()
+    {
+        if (!IsTableMode)
+            return;
+
+        var values = GetMappedValues();
+        var result = TextLibraryImporter.FromCells(values);
+        _pendingTemplates = result.Templates;
+
+        PreviewRows.Clear();
+        foreach (var value in values.Take(PreviewRowLimit))
+            PreviewRows.Add(new TextLibraryImportPreviewRow(value));
+        PreviewSummary = string.Format(Text("M_PreviewCount"), Math.Min(values.Count, PreviewRowLimit));
+        PreviewErrorsText = result.Errors.Count == 0
+            ? string.Empty
+            : string.Join(Environment.NewLine, result.Errors.Take(6));
+
+        StatusText = _grid.Count == 0
+            ? Text("M_SelectFileFirst")
+            : _table.Rows.Count == 0
+                ? Text("M_RegionEmpty")
+                : string.IsNullOrWhiteSpace(_textColumn)
+                    ? Text("M_SelectTextColumn")
+                    : string.Format(Text("M_TableLoaded"), SelectedFileName, result.Templates.Count);
+        NotifyPreviewChanged();
+    }
+
+    private void ResetTableState()
+    {
+        ReleaseTemporaryFile();
+        _grid = [];
+        _table = new RosterImportTable([], []);
+        _sheetNames = [];
+        _filePath = null;
+        _loadedSheetName = null;
+        _textColumn = null;
+        SelectedFileName = LR.C_NoFileSelected;
+        ColumnOptions.Clear();
+        OnPropertyChanged(nameof(TextColumn));
+        RegionSelector.Clear();
+    }
+
+    private static string?[] ToCells(IDictionary<string, object?> row)
+    {
+        var cells = new string?[row.Count];
+        foreach (var pair in row)
+        {
+            var index = RosterImportRegionBuilder.ColumnIndex(pair.Key);
+            if (index < 1 || index > cells.Length)
+                continue;
+
+            cells[index - 1] = ConvertCell(pair.Value);
+        }
+
+        return cells;
+    }
+
+    private static string ConvertCell(object? value) => value switch
+    {
+        null => string.Empty,
+        DateTime dateTime => dateTime.ToString(CultureInfo.CurrentCulture),
+        _ => Convert.ToString(value, CultureInfo.CurrentCulture) ?? string.Empty
+    };
+
     private void ValidateJson()
     {
-        if (string.IsNullOrWhiteSpace(_jsonText))
+        var jsonText = ActiveJsonText;
+        if (string.IsNullOrWhiteSpace(jsonText))
         {
             JsonStatusText = string.Empty;
             JsonStatusIsError = false;
@@ -302,7 +592,7 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
             return;
         }
 
-        if (_jsonText.Length > TextLibraryImporter.MaxJsonImportChars)
+        if (jsonText.Length > TextLibraryImporter.MaxJsonImportChars)
         {
             JsonStatusText = string.Format(Text("M_JsonTooLong"), TextLibraryImporter.MaxJsonImportChars);
             JsonStatusIsError = true;
@@ -311,7 +601,7 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
             return;
         }
 
-        var result = TextLibraryImporter.ParseJson(_jsonText);
+        var result = TextLibraryImporter.ParseJson(jsonText);
         if (!result.Success)
         {
             JsonStatusText = Text("M_JsonInvalid");
@@ -346,6 +636,75 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
         }
     }
 
+    private async void JsonFileImportButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (IsBusy || _isDrawerClosed)
+            return;
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Text("M_SelectJsonFile"),
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType(Text("M_JsonFile"))
+                    {
+                        Patterns = ["*.json"],
+                        MimeTypes = ["application/json", "text/json"]
+                    }
+                ]
+            });
+            if (files.Count == 0)
+                return;
+
+            var json = await ReadJsonFileAsync(files[0]);
+            _jsonFileText = json;
+            SelectedJsonFileName = files[0].Name;
+            OnPropertyChanged(nameof(JsonCountText));
+            ValidateJson();
+        }
+        catch (Exception exception)
+        {
+            _jsonFileText = string.Empty;
+            SelectedJsonFileName = Text("C_NoFileSelected");
+            OnPropertyChanged(nameof(JsonCountText));
+            JsonStatusText = Text("M_JsonFileReadFailed");
+            JsonStatusIsError = true;
+            JsonErrorText = exception.Message;
+            ClearPendingTemplates();
+            this.ShowErrorToast(Text("M_JsonFileReadFailed"), exception);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private static async Task<string> ReadJsonFileAsync(IStorageFile file)
+    {
+        await using var source = await file.OpenReadAsync();
+        using var reader = new StreamReader(source, Encoding.UTF8, detectEncodingFromByteOrderMarks: true,
+            bufferSize: 1024, leaveOpen: true);
+        var buffer = new char[TextLibraryImporter.MaxJsonImportChars + 1];
+        var length = 0;
+        while (length < buffer.Length)
+        {
+            var read = await reader.ReadAsync(buffer.AsMemory(length));
+            if (read == 0)
+                break;
+            length += read;
+        }
+
+        return new string(buffer, 0, length);
+    }
+
     private async void FileImportButton_OnClick(object? sender, RoutedEventArgs e)
     {
         var topLevel = TopLevel.GetTopLevel(this);
@@ -362,7 +721,13 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
                 [
                     new FilePickerFileType(TableFileTypeName)
                     {
-                        Patterns = ["*.xlsx", "*.xls", "*.csv"]
+                        Patterns = ["*.xlsx", "*.xls", "*.csv"],
+                        MimeTypes =
+                        [
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            "application/vnd.ms-excel",
+                            "text/csv"
+                        ]
                     }
                 ]
             });
@@ -389,48 +754,16 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
 
         try
         {
-            var cells = ReadFirstColumn(path);
-            if (cells.Count > 0 && HeaderCells.Contains(cells[0].Trim(), StringComparer.OrdinalIgnoreCase))
-                cells = cells.Skip(1).ToList();
-
-            var result = TextLibraryImporter.FromCells(cells);
-            if (!result.Success)
-            {
-                StatusText = Text("M_ImportEmptySelection");
-                ClearPendingTemplates();
-                return;
-            }
-
-            SetPendingTemplates(result.Templates,
-                string.Format(Text("M_TableLoaded"), file.Name, result.Templates.Count));
-            StatusText = string.Format(Text("M_TableLoaded"), file.Name, result.Templates.Count);
+            _filePath = path;
+            _sheetNames = ReadSheetNames(path);
+            LoadSheet(_sheetNames.FirstOrDefault());
+            SelectedFileName = file.Name;
         }
         catch (Exception exception)
         {
             StatusText = Text("M_TableReadFailed");
             this.ShowErrorToast(Text("M_TableReadFailed"), exception);
         }
-    }
-
-    private static List<string> ReadFirstColumn(string path)
-    {
-        var cells = new List<string>();
-        string? sheetName = null;
-        if (!string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
-        {
-            var sheets = MiniExcel.GetSheetNames(path).ToList();
-            sheetName = sheets.Count > 0 ? sheets[0] : null;
-        }
-
-        foreach (var row in MiniExcel.Query(path, useHeaderRow: false, sheetName: sheetName))
-        {
-            if (row is not IDictionary<string, object?> values)
-                continue;
-            values.TryGetValue("A", out var cell);
-            cells.Add(cell?.ToString() ?? string.Empty);
-        }
-
-        return cells;
     }
 
     private async Task<string?> CopyToTemporaryFileAsync(IStorageFile file)
@@ -441,6 +774,7 @@ public partial class TextLibraryImportDrawer : UserControl, INotifyPropertyChang
 
         try
         {
+            ReleaseTemporaryFile();
             var temporaryPath = Path.Combine(Path.GetTempPath(),
                 $"secrandom-text-library-{Guid.NewGuid():N}{Path.GetExtension(file.Name)}");
             await using var destination = File.Create(temporaryPath);
@@ -774,3 +1108,14 @@ public enum TextLibraryImportMode
 }
 
 public sealed record TextLibraryImportModeOption(TextLibraryImportMode Value, string Label);
+
+public enum TextLibraryJsonInputMode
+{
+    Paste,
+    File
+}
+
+public sealed record TextLibraryJsonInputOption(TextLibraryJsonInputMode Value, string Label);
+
+/// <summary>One preview line in the import drawer; a spreadsheet column, a JSON entry or a transferred template.</summary>
+public sealed record TextLibraryImportPreviewRow(string Text);

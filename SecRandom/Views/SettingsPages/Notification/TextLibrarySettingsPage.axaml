@@ -10,29 +10,84 @@
              x:Class="SecRandom.Views.SettingsPages.Notification.TextLibrarySettingsPage"
              x:DataType="notification:TextLibrarySettingsPage"
              x:Name="Root">
+    <UserControl.Resources>
+        <!-- 和名单管理一致：当前文案库在右侧抽屉里挑，库本身的增删改也放在这里 -->
+        <!-- ReSharper disable once Xaml.RedundantResource -->
+        <Grid x:Key="ChangeLibraryDrawer"
+              x:DataType="notification:TextLibrarySettingsPage"
+              Width="320"
+              RowDefinitions="Auto,*"
+              RowSpacing="8"
+              Margin="16">
+            <StackPanel Grid.Row="0" Spacing="4">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}"
+                           Text="{x:Static lm:Resources.C_CurrentLibrary}" />
+
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Text="{x:Static lm:Resources.M_CurrentLibrary_D}" />
+
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="4" RowSpacing="4">
+                    <Button Grid.Row="0" Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{Binding NewLibraryText}"
+                            Click="NewLibrary_OnClick" />
+                    <Button Grid.Row="0" Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{Binding CopyLibraryText}"
+                            Click="CopyLibrary_OnClick" />
+                    <Button Grid.Row="1" Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{Binding RenameLibraryText}"
+                            Click="RenameLibrary_OnClick" />
+                    <Button Grid.Row="1" Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            IsEnabled="{Binding CanDeleteLibrary}"
+                            Content="{Binding DeleteLibraryText}"
+                            Click="DeleteLibrary_OnClick" />
+                </Grid>
+            </StackPanel>
+
+            <ListBox Grid.Row="1"
+                     MinHeight="120"
+                     ItemsSource="{Binding Libraries}"
+                     SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="notification:TextLibraryOption">
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </UserControl.Resources>
+
     <Grid RowDefinitions="Auto *" RowSpacing="8" Classes="page-container animated-intro">
         <Border Grid.Row="0" IsEnabled="{Binding !IsUnavailable}"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <Grid x:Name="TutTextLibraryToolbar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                <ComboBox Grid.Column="0"
-                          MinWidth="200"
-                          MaxWidth="320"
-                          VerticalAlignment="Center"
-                          Margin="12,0,0,0"
-                          ItemsSource="{Binding Libraries}"
-                          SelectedItem="{Binding SelectedLibrary, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="notification:TextLibraryOption">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-
-                <fa:FACommandBar Grid.Column="1" DefaultLabelPosition="Right">
+            <Grid ColumnDefinitions="*,Auto">
+                <fa:FACommandBar Grid.Column="0" x:Name="TutTextLibraryToolbar" DefaultLabelPosition="Right">
                     <fa:FACommandBar.PrimaryCommands>
+                        <!-- 和名单页一样用命令栏按钮承载当前项，不再用下拉框 -->
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi TextFontFilled}}"
+                                               Label="{Binding CurrentLibraryLabel}"
+                                               Name="TutTextLibraryCurrentLibrary"
+                                               ToolTip.Tip="{x:Static lm:Resources.M_CurrentLibrary_D}"
+                                               Click="ChangeLibrary_OnClick" />
+
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
+                                               Label="{x:Static lm:Resources.C_Refresh}"
+                                               Click="Refresh_OnClick" />
+
+                        <fa:FACommandBarSeparator />
+
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowImportFilled}}"
                                                Label="{x:Static lm:Resources.C_Import}"
                                                Click="OpenImportDrawer_OnClick" />
@@ -43,29 +98,14 @@
 
                         <fa:FACommandBarSeparator />
 
-                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi AddFilled}}"
-                                               Label="{Binding NewLibraryText}"
-                                               Click="NewLibrary_OnClick" />
-
-                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi CopyFilled}}"
-                                               Label="{Binding CopyLibraryText}"
-                                               Click="CopyLibrary_OnClick" />
-
-                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi EditFilled}}"
-                                               Label="{Binding RenameLibraryText}"
-                                               Click="RenameLibrary_OnClick" />
-
-                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi DeleteFilled}}"
-                                               Label="{Binding DeleteLibraryText}"
-                                               IsEnabled="{Binding CanDeleteLibrary}"
-                                               Click="DeleteLibrary_OnClick" />
-
-                        <fa:FACommandBarSeparator />
-
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
                                                Label="{Binding LinkRostersText}"
+                                               Name="TutTextLibraryLinkRosters"
                                                Click="LinkRosters_OnClick" />
+                    </fa:FACommandBar.PrimaryCommands>
 
+                    <!-- 恢复默认和清空统计不常用，收进溢出菜单，保证关联名单始终可见 -->
+                    <fa:FACommandBar.SecondaryCommands>
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowCounterclockwiseFilled}}"
                                                Label="{x:Static lm:Resources.C_RestoreDefaults}"
                                                Click="RestoreDefaults_OnClick" />
@@ -73,14 +113,10 @@
                         <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowClockwiseFilled}}"
                                                Label="{x:Static lm:Resources.C_ResetCounts}"
                                                Click="ResetCounts_OnClick" />
-
-                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
-                                               Label="{x:Static lm:Resources.C_Refresh}"
-                                               Click="Refresh_OnClick" />
-                    </fa:FACommandBar.PrimaryCommands>
+                    </fa:FACommandBar.SecondaryCommands>
                 </fa:FACommandBar>
 
-                <TextBox Grid.Column="2"
+                <TextBox Grid.Column="1"
                          Width="200"
                          VerticalAlignment="Center"
                          Margin="0 0 12 0"
@@ -105,6 +141,20 @@
                       SelectionMode="Single"
                       ItemsSource="{Binding Rows}">
                 <DataGrid.Columns>
+                    <DataGridTemplateColumn MinWidth="64"
+                                            Header="{x:Static lm:Resources.C_Enabled}"
+                                            SortMemberPath="Enabled">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="notification:TextLibraryRow">
+                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          ToolTip.Tip="{x:Static lm:Resources.C_Enabled}"
+                                          AutomationProperties.Name="{x:Static lm:Resources.C_Enabled}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
                     <DataGridTemplateColumn Width="3*" MinWidth="180" Header="{x:Static lm:Resources.C_Text}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="notification:TextLibraryRow">
@@ -123,17 +173,6 @@
                     <DataGridTextColumn Width="96"
                                         Header="{x:Static lm:Resources.C_Share}"
                                         Binding="{Binding ShareText}" />
-
-                    <DataGridTemplateColumn Width="96" Header="{x:Static lm:Resources.C_Enabled}">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate x:DataType="notification:TextLibraryRow">
-                                <ToggleSwitch IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                              OnContent=""
-                                              OffContent=""
-                                              HorizontalAlignment="Center" />
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
 
                     <DataGridTemplateColumn Width="120" Header="{x:Static lm:Resources.C_Operations}">
                         <DataGridTemplateColumn.CellTemplate>

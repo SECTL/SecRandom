@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -17,7 +19,7 @@ using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Services.Notification;
-using SecRandom.Views;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.Notification.Texts.Resources;
 
 namespace SecRandom.Views.SettingsPages.Notification;
@@ -66,6 +68,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
     public string DeleteLibraryText => Text("C_DeleteLibrary");
     public string LinkRostersText => Text("C_LinkRosters");
     public bool CanDeleteLibrary => _selectedLibrary is { IsDefault: false };
+    public string CurrentLibraryLabel => _selectedLibrary?.Name ?? Text("C_CurrentLibrary");
     public TextLibraryOption? SelectedLibrary
     {
         get => _selectedLibrary;
@@ -76,6 +79,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
             _textLibraryService?.SelectLibrary(value.Id);
             OnPropertyChanged(nameof(SelectedLibrary));
             OnPropertyChanged(nameof(CanDeleteLibrary));
+            OnPropertyChanged(nameof(CurrentLibraryLabel));
             RebuildRows();
         }
     }
@@ -130,6 +134,7 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
                 _selectedLibrary = Libraries.FirstOrDefault(item => item.Id == selected);
                 OnPropertyChanged(nameof(SelectedLibrary));
                 OnPropertyChanged(nameof(CanDeleteLibrary));
+                OnPropertyChanged(nameof(CurrentLibraryLabel));
             }
             var entries = _textLibraryService?.Entries ?? [];
             TotalCount = entries.Count;
@@ -182,6 +187,14 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
         catch (Exception exception) { this.ShowErrorToast(Text("M_OperationFailed"), exception); }
     }
 
+    private void ChangeLibrary_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (Resources["ChangeLibraryDrawer"] is not Control drawer)
+            return;
+        drawer.DataContext = this;
+        SettingsView.Current?.OpenDrawer(drawer);
+    }
+
     private async void NewLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(false, false);
     private async void CopyLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(true, false);
     private async void RenameLibrary_OnClick(object? sender, RoutedEventArgs e) => await EditLibraryAsync(false, true);
@@ -195,16 +208,26 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
     private async void DeleteLibrary_OnClick(object? sender, RoutedEventArgs e)
     {
         if (_textLibraryService is null || _selectedLibrary is not { IsDefault: false } selected || TopLevel.GetTopLevel(this) is not { } top) return;
-        var affected = new System.Collections.Generic.List<string>();
         var catalog = IAppHost.TryGetService<IProfileCatalogManager>();
-        if (catalog is not null)
+        // Resolve duplicate labels before filtering: only one of two same-named lists may use this library.
+        var rosters = catalog is null ? [] : RosterChoice.Load(catalog, allowInventory: true)
+            .Where(choice => TextLibraryBinding.Get(TextLibraryLinkRostersDrawer.LoadRoster(catalog, choice)) == selected.Id)
+            .ToArray();
+
+        var request = new TextLibraryDeleteRequest(selected.Name, _textLibraryService.GetEntries(selected.Id).Count, rosters);
+        var result = await new FAContentDialog
         {
-            affected.AddRange(catalog.GetStudentListNames().Where(name => TextLibraryBinding.Get(catalog.LoadStudentList(name)) == selected.Id));
-            affected.AddRange(catalog.GetPrizeListNames().Where(name => TextLibraryBinding.Get(catalog.LoadPrizeList(name)) == selected.Id));
-        }
-        var content = string.Format(Text("M_DeleteLibrary"), selected.Name);
-        if (affected.Count > 0) content += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, affected);
-        var result = await new FAContentDialog { Title = DeleteLibraryText, Content = content, PrimaryButtonText = Text("C_Delete"), CloseButtonText = Text("C_Cancel"), DefaultButton = FAContentDialogButton.Close }.ShowAsync(top);
+            Title = DeleteLibraryText,
+            Content = new ScrollViewer
+            {
+                MaxHeight = 460,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = new TextLibraryDeleteConfirmView(request)
+            },
+            PrimaryButtonText = Text("C_Delete"),
+            CloseButtonText = Text("C_Cancel"),
+            DefaultButton = FAContentDialogButton.Close
+        }.ShowAsync(top);
         if (result == FAContentDialogResult.Primary) { _textLibraryService.DeleteLibrary(selected.Id); RebuildRows(); }
     }
 
@@ -384,10 +407,13 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
         if (topLevel is null)
             return;
 
+        var share = TotalUseCount == 0 ? 0 : row.UseCount * 100.0 / TotalUseCount;
+        var request = new TextLibraryEntryDeleteRequest(row.Text, row.UseCount,
+            string.Format(CultureInfo.CurrentCulture, "{0:0.0}%", share));
         var result = await new FAContentDialog
         {
             Title = Text("M_DeleteTitle"),
-            Content = string.Format(Text("M_DeleteContent"), Shorten(row.Text)),
+            Content = new TextLibraryEntryDeleteConfirmView(request),
             PrimaryButtonText = Text("C_Delete"),
             CloseButtonText = Text("C_Cancel"),
             DefaultButton = FAContentDialogButton.Close
@@ -405,9 +431,6 @@ public partial class TextLibrarySettingsPage : UserControl, INotifyPropertyChang
             this.ShowErrorToast(Text("M_OperationFailed"), exception);
         }
     }
-
-    private static string Shorten(string value) =>
-        value.Length <= 40 ? value : string.Concat(value.AsSpan(0, 40), "…");
 
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 

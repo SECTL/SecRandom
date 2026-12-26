@@ -31,6 +31,18 @@
                 </GroupBox>
 
                 <StackPanel Spacing="8" IsVisible="{Binding IsFileExportMode}">
+                    <GroupBox Header="{Binding ExportFormatLabel}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding FileFormats}"
+                                  SelectedItem="{Binding SelectedFileFormat, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:TextLibraryFileFormatOption">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </GroupBox>
+
                     <Button Classes="accent"
                             HorizontalAlignment="Left"
                             IsEnabled="{Binding CanExport}"

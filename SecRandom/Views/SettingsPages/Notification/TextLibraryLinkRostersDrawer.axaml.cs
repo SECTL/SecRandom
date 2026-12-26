@@ -6,21 +6,18 @@ using System.Globalization;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Services.Notification;
 using SecRandom.Shared.Interfaces;
 using SecRandom.Shared.Models.Profile;
-using SecRandom.Views;
+using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.Notification.Texts.Resources;
 
 namespace SecRandom.Views.SettingsPages.Notification;
 
 /// <summary>
-/// Binds fullscreen text libraries to roll-call lists and prize pools from a side drawer: every roster
-/// picks the library it uses instead of a modal checkbox list, and rosters left on the default library
-/// keep no binding at all.
+/// Each list chooses a fullscreen text library. Lists using the default keep no binding.
 /// </summary>
 public partial class TextLibraryLinkRostersDrawer : UserControl, INotifyPropertyChanged
 {
@@ -57,24 +54,19 @@ public partial class TextLibraryLinkRostersDrawer : UserControl, INotifyProperty
     {
         Rows.Clear();
         var options = BuildLibraryOptions();
-        foreach (var name in _catalog.GetStudentListNames())
+        foreach (var choice in RosterChoice.Load(_catalog, allowInventory: true))
         {
-            var roster = _catalog.LoadStudentList(name);
+            var roster = LoadRoster(_catalog, choice);
             if (roster is null)
                 continue;
-            Rows.Add(new TextLibraryRosterBindingRow(name, Text("C_StudentRoster"), true, options, TextLibraryBinding.Get(roster)));
-        }
-
-        foreach (var name in _catalog.GetPrizeListNames())
-        {
-            var roster = _catalog.LoadPrizeList(name);
-            if (roster is null)
-                continue;
-            Rows.Add(new TextLibraryRosterBindingRow(name, Text("C_PrizeRoster"), false, options, TextLibraryBinding.Get(roster)));
+            Rows.Add(new TextLibraryRosterBindingRow(choice, options, TextLibraryBinding.Get(roster)));
         }
 
         StatusText = string.Format(CultureInfo.CurrentCulture, Text("M_LinkRostersCount"), Rows.Count);
     }
+
+    internal static IAttachableSettingsObject? LoadRoster(IProfileCatalogManager catalog, RosterChoice choice) =>
+        choice.Key.IsPrize ? catalog.LoadPrizeList(choice.Key.Name) : catalog.LoadStudentList(choice.Key.Name);
 
     private List<TextLibraryLinkOption> BuildLibraryOptions()
     {
@@ -100,9 +92,7 @@ public partial class TextLibraryLinkRostersDrawer : UserControl, INotifyProperty
         {
             foreach (var row in Rows)
             {
-                IAttachableSettingsObject? roster = row.IsStudent
-                    ? _catalog.LoadStudentList(row.Name)
-                    : _catalog.LoadPrizeList(row.Name);
+                var roster = LoadRoster(_catalog, row.Roster);
                 if (roster is null)
                     continue;
 
@@ -111,11 +101,11 @@ public partial class TextLibraryLinkRostersDrawer : UserControl, INotifyProperty
                     continue;
 
                 TextLibraryBinding.Set(roster, target);
-                var saved = row.IsStudent
-                    ? _catalog.SaveStudentList((StudentList)roster)
-                    : _catalog.SavePrizeList((PrizeList)roster);
+                var saved = row.Roster.Key.IsPrize
+                    ? _catalog.SavePrizeList((PrizeList)roster)
+                    : _catalog.SaveStudentList((StudentList)roster);
                 if (!saved)
-                    throw new InvalidOperationException(row.Name);
+                    throw new InvalidOperationException(row.Roster.Label);
             }
 
             SettingsView.Current?.CloseDrawer();
@@ -149,26 +139,18 @@ public sealed class TextLibraryRosterBindingRow : INotifyPropertyChanged
     private TextLibraryLinkOption? _selectedLibraryOption;
 
     public TextLibraryRosterBindingRow(
-        string name,
-        string typeText,
-        bool isStudent,
+        RosterChoice roster,
         IReadOnlyList<TextLibraryLinkOption> libraryOptions,
         string? currentLibraryId)
     {
-        Name = name;
-        TypeText = typeText;
-        IsStudent = isStudent;
+        Roster = roster;
         LibraryOptions = new ObservableCollection<TextLibraryLinkOption>(libraryOptions);
         _selectedLibraryOption =
             LibraryOptions.FirstOrDefault(option => option.Id == currentLibraryId)
             ?? LibraryOptions.FirstOrDefault();
     }
 
-    public string Name { get; }
-
-    public string TypeText { get; }
-
-    public bool IsStudent { get; }
+    public RosterChoice Roster { get; }
 
     public ObservableCollection<TextLibraryLinkOption> LibraryOptions { get; }
 

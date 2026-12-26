@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
-using SecRandom.Core.Abstraction;
 using SecRandom.Core.Models.Notification;
 
 namespace SecRandom.Core.Services.Notification;
@@ -10,7 +9,7 @@ namespace SecRandom.Core.Services.Notification;
 public sealed record TextLibraryInfo(string Id, string Name, bool IsDefault);
 
 /// <summary>SQLite-backed fullscreen text libraries. The selected library is an editor context only.</summary>
-public sealed class TextLibraryService
+public sealed partial class TextLibraryService
 {
     private const int SchemaVersion = 1;
     private const int ApplicationId = 1397904460;
@@ -296,12 +295,12 @@ public sealed class TextLibraryService
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         if (File.Exists(FilePath)) return;
-        var legacy = Path.Combine(Path.GetDirectoryName(FilePath)!, "library.json");
-        TextLibraryDocument? document = null;
-        if (File.Exists(legacy))
-        {
-            document = ReadLegacyDocument(legacy);
-        }
+        if (!TryMigrateLegacyLibrary())
+            CreateDatabase(null);
+    }
+
+    private void CreateDatabase(TextLibraryDocument? document)
+    {
         var temporary = FilePath + "." + NewId() + ".tmp";
         try
         {
@@ -322,29 +321,11 @@ public sealed class TextLibraryService
                 tx.Commit();
             }
             File.Move(temporary, FilePath);
-            if (document is not null)
-            {
-                try { File.Move(legacy, legacy + ".migrated", overwrite: false); }
-                catch (IOException ex) { _logger.LogWarning(ex, "Could not move legacy text library after migration"); }
-            }
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
     private SqliteConnection Open() => OpenPath(FilePath, SqliteOpenMode.ReadWrite);
-    private static TextLibraryDocument ReadLegacyDocument(string path)
-    {
-        var json = File.ReadAllText(path);
-        using var parsed = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-        if (parsed.RootElement.ValueKind != JsonValueKind.Object ||
-            !parsed.RootElement.TryGetProperty("texts", out var texts) || texts.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("Invalid legacy text library entries.");
-        var options = new JsonSerializerOptions(ConfigServiceBase.JsonOptions) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-        var document = JsonSerializer.Deserialize<TextLibraryDocument>(json, options);
-        if (document is null || document.Texts is null || document.FormatVersion > 1)
-            throw new InvalidDataException("Invalid or unsupported legacy text library.");
-        return document;
-    }
     private SqliteConnection OpenWritable()
     {
         if (LoadError is not null) throw new InvalidDataException("Text library is unavailable: " + LoadError);

@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Notification"
+             xmlns:lists="clr-namespace:SecRandom.Views.SettingsPages.ListManagement"
              xmlns:controls="clr-namespace:SecRandom.Controls"
              xmlns:lm="clr-namespace:SecRandom.Langs.SettingsPages.Notification.Texts"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
@@ -25,6 +26,7 @@
                 <GroupBox Header="{x:Static lm:Resources.C_ImportSource}">
                     <ComboBox HorizontalAlignment="Stretch"
                               ItemsSource="{Binding ImportModes}"
+                              IsEnabled="{Binding !IsBusy}"
                               SelectedItem="{Binding SelectedImportModeOption, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="local:TextLibraryImportModeOption">
@@ -34,26 +36,82 @@
                     </ComboBox>
                 </GroupBox>
 
-                <StackPanel Spacing="8" IsVisible="{Binding IsTableMode}">
-                    <Button Classes="accent" HorizontalAlignment="Left" Click="FileImportButton_OnClick">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <sr:FluentIcon Glyph="{sr:Fi DocumentTableFilled}" />
-                            <TextBlock Text="{x:Static lm:Resources.C_SelectFile}" />
-                        </StackPanel>
-                    </Button>
-                    <TextBlock Text="{x:Static lm:Resources.M_TableHint}"
-                               TextWrapping="Wrap"
-                               Opacity="0.7" />
-                </StackPanel>
+                <!-- 表格来源照搬名单导入：选文件 → 选区域/表头 → 映射列 → 预览 -->
+                <GroupBox Header="{x:Static lm:Resources.C_SelectFile}"
+                          IsVisible="{Binding IsTableMode}">
+                    <StackPanel Spacing="4">
+                        <Button Classes="accent"
+                                Name="TutTextLibraryImportFileButton"
+                                Click="FileImportButton_OnClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <sr:FluentIcon Glyph="{sr:Fi FolderOpenFilled}" />
+                                <TextBlock Text="{x:Static lm:Resources.C_SelectFileButton}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding SelectedFileName}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="{x:Static lm:Resources.C_SupportedFormats}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </StackPanel>
+                </GroupBox>
+
+                <lists:RosterImportRegionSelector x:Name="RegionSelector"
+                                                  IsVisible="{Binding IsTableMode}" />
+
+                <GroupBox Header="{x:Static lm:Resources.C_ColumnMapping}"
+                          IsVisible="{Binding IsTableMode}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Static lm:Resources.C_ColumnMapping_D}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+                        <sr:Field Label="{x:Static lm:Resources.C_TextColumn}">
+                            <ComboBox ItemsSource="{Binding ColumnOptions}"
+                                      SelectedItem="{Binding TextColumn, Mode=TwoWay}" />
+                        </sr:Field>
+                    </StackPanel>
+                </GroupBox>
 
                 <StackPanel Spacing="8" IsVisible="{Binding IsJsonMode}">
-                    <TextBlock Text="{x:Static lm:Resources.M_JsonHint}" TextWrapping="Wrap" Opacity="0.7" />
+                    <GroupBox Header="{Binding JsonInputSourceLabel}">
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding JsonInputOptions}"
+                                  IsEnabled="{Binding !IsBusy}"
+                                  SelectedItem="{Binding SelectedJsonInputOption, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="local:TextLibraryJsonInputOption">
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </GroupBox>
+
+                    <TextBlock Text="{x:Static lm:Resources.M_JsonHint}"
+                               IsVisible="{Binding IsJsonPasteSource}"
+                               TextWrapping="Wrap" Opacity="0.7" />
                     <TextBox AcceptsReturn="True"
                              TextWrapping="Wrap"
                              MaxLength="14121"
                              Height="140"
                              VerticalContentAlignment="Top"
+                             IsVisible="{Binding IsJsonPasteSource}"
                              Text="{Binding JsonText, Mode=TwoWay}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding IsJsonFileSource}">
+                        <Button Classes="accent"
+                                HorizontalAlignment="Left"
+                                IsEnabled="{Binding !IsBusy}"
+                                Click="JsonFileImportButton_OnClick">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <sr:FluentIcon Glyph="{sr:Fi FolderOpenFilled}" />
+                                <TextBlock Text="{Binding JsonFileSelectButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding SelectedJsonFileName}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
                     <TextBlock Text="{Binding JsonCountText}" HorizontalAlignment="Right" Opacity="0.7" />
                     <TextBlock Text="{Binding JsonStatusText}"
                                IsVisible="{Binding JsonStatusIsError}"
@@ -70,6 +128,7 @@
 
                     <Border Margin="0,4,0,0"
                             Padding="10"
+                            IsVisible="{Binding IsJsonPasteSource}"
                             CornerRadius="4"
                             BorderThickness="1"
                             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
@@ -159,19 +218,29 @@
                         BorderThickness="1"
                         CornerRadius="4"
                         ClipToBounds="True">
-                    <StackPanel Spacing="4" Margin="8">
-                        <TextBlock Text="{Binding PreviewSummary}" FontWeight="SemiBold" />
-                        <ScrollViewer Height="150">
-                            <ItemsControl ItemsSource="{Binding PreviewTexts}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding PreviewSummary}"
+                                   Margin="8,8,8,0"
+                                   FontWeight="SemiBold" />
+                        <DataGrid Height="150"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserSortColumns="False"
+                                  GridLinesVisibility="Horizontal"
+                                  ItemsSource="{Binding PreviewRows}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="*" MinWidth="120"
+                                                    Header="{x:Static lm:Resources.C_Text}"
+                                                    Binding="{Binding Text}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
                     </StackPanel>
                 </Border>
+
+                <TextBlock Text="{Binding PreviewErrorsText}"
+                           IsVisible="{Binding PreviewHasErrors}"
+                           Foreground="Red"
+                           TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
 

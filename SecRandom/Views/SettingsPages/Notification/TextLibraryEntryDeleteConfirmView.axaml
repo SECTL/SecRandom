@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Notification"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             mc:Ignorable="d"
+             d:DesignWidth="440"
+             x:Class="SecRandom.Views.SettingsPages.Notification.TextLibraryEntryDeleteConfirmView"
+             x:DataType="local:TextLibraryEntryDeleteConfirmView">
+    <UserControl.Styles>
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="440" Spacing="12">
+        <!-- 被删文案原文：整句引用，左侧竖条标明这是引用块 -->
+        <Border Classes="card" ClipToBounds="True">
+            <Grid ColumnDefinitions="3,*">
+                <Border Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.85" />
+
+                <ScrollViewer Grid.Column="1"
+                              MaxHeight="180"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <TextBlock Text="{Binding EntryText}"
+                               Margin="14,12"
+                               TextWrapping="Wrap"
+                               FontSize="13" />
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- 这条文案在统计里的分量，删除前让用户看清代价 -->
+        <WrapPanel>
+            <Border Classes="chip">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding UsageLabel}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding UsageValue}" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+            <Border Classes="chip">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding ShareLabel}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding ShareValue}" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+        </WrapPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <sr:FluentIcon Glyph="{sr:Fi WarningFilled}"
+                           FontSize="13"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           VerticalAlignment="Center" />
+            <TextBlock Text="{Binding IrreversibleText}"
+                       FontSize="12"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
