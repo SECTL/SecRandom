@@ -61,4 +61,6 @@
   <data name="L_LotteryCount" xml:space="preserve"><value>抽選人数</value></data>
   <data name="L_LotteryGroup" xml:space="preserve"><value>抽選グループ</value></data>
   <data name="L_LotteryGender" xml:space="preserve"><value>抽選の性別フィルター</value></data>
+  <data name="M_ClassTime" xml:space="preserve"><value>授業時間の連携設定により、現在は抽出できません。時間割と連携設定を確認してください。</value></data>
+  <data name="M_QuickDisabled" xml:space="preserve"><value>クイック抽出が無効です。有効にしてからもう一度お試しください。</value></data>
 </root>

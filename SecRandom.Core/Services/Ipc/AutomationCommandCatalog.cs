@@ -25,7 +25,7 @@ public static class AutomationCommandCatalog
         new("system.ping", "2.0", [], "-", "{pong,serverTime}"),
         new("system.info", "2.0", [], "-", "{version,protocol,platform,product}"),
         new("system.capabilities", "2.0", [], "-", "{protocol,maxFrameBytes,eventPipe,methods}"),
-        new("system.integration.status", "2.0", [], "-", "{urlProtocolEnabled,automationIpcEnabled,singleInstancePipe,eventPipe}"),
+        new("system.integration.status", "2.0", [], "-", "{urlProtocolEnabled,automationIpcEnabled,singleInstancePipe,eventPipe,quickDraw:{enabled,cause?,message?}}"),
 
         new("state.windows", "2.0", [AutomationScopes.ReadState], "-", "{main,settings,floating,simpleMode}"),
         new("state.draw", "2.0", [AutomationScopes.ReadState], "-", "{rollCall,lottery,quickDraw}"),

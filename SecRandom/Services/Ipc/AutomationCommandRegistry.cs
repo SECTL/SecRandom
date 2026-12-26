@@ -11,11 +11,13 @@ using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Core.Services.SingleInstance;
 using SecRandom.Services.ControlNode;
+using SecRandom.Services.Linkage;
 using SecRandom.Services.Profiles;
 using SecRandom.Services.Security;
 using SecRandom.Shared.Models.Ipc;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.ViewModels.MainPages;
+using LR = SecRandom.Langs.Ipc.Resources;
 
 namespace SecRandom.Services.Ipc;
 
@@ -36,6 +38,7 @@ public sealed class AutomationCommandRegistry(
     ControlRosterPushHandler rosterPush,
     IControlSettingsReportSource settingsReport,
     AutomationEventBus events,
+    LinkageDrawCoordinator drawCoordinator,
     IpcAuditLogger audit,
     ILogger<AutomationCommandRegistry> logger)
 {
@@ -113,13 +116,15 @@ public sealed class AutomationCommandRegistry(
                 })
             }),
 
-            "system.integration.status" => Task.FromResult<object?>(new
+            "system.integration.status" => OnUiAsync(() => Task.FromResult<object?>(new
             {
                 urlProtocolEnabled = config.Data.General.Basic.UrlProtocol,
                 automationIpcEnabled = config.Data.General.Basic.AutomationIpcEnabled,
                 singleInstancePipe = SingleInstanceService.IpcPipeName,
-                eventPipe = SingleInstanceService.EventPipeName
-            }),
+                eventPipe = SingleInstanceService.EventPipeName,
+                quickDraw = QuickDrawStatus(IsQuickDrawEnabled, drawCoordinator.EvaluateGate(
+                    [SecurityOperation.QuickDrawStart, SecurityOperation.LinkageAction]))
+            }), cancellationToken),
 
             "state.windows" => Task.FromResult<object?>(new
             {
@@ -734,6 +739,24 @@ public sealed class AutomationCommandRegistry(
         }
 
         return request;
+    }
+
+    // Read-only. A local verification prompt can still be completed on a real IPC draw.
+    internal static object QuickDrawStatus(bool enabled, LinkageDrawGate gate)
+    {
+        var rejection = !enabled ? RemoteDrawOutcome.Invalid(AutomationErrorCodes.FeatureDisabled)
+            : gate == LinkageDrawGate.RequiresLocalVerification ? null
+            : ControlDrawGateRejections.From(gate);
+        var cause = rejection?.Cause ?? rejection?.Reason;
+        var message = cause switch
+        {
+            null => null,
+            AutomationErrorCodes.FeatureDisabled => LR.M_QuickDisabled,
+            "blocked_by_class_time" => LR.M_ClassTime,
+            "draw_locked" => Langs.MainPages.QuickDraw.Resources.M_DrawLocked,
+            _ => LR.M_AuthorizationDenied
+        };
+        return new { enabled = rejection is null, cause, message };
     }
 
     private static AutomationRpcException OutcomeError(RemoteDrawOutcome outcome) =>

@@ -61,4 +61,6 @@
   <data name="L_LotteryCount" xml:space="preserve"><value>lottery count</value></data>
   <data name="L_LotteryGroup" xml:space="preserve"><value>lottery group</value></data>
   <data name="L_LotteryGender" xml:space="preserve"><value>lottery gender filter</value></data>
+  <data name="M_ClassTime" xml:space="preserve"><value>Drawing is unavailable under the current class time rules. Check the timetable and course integration settings.</value></data>
+  <data name="M_QuickDisabled" xml:space="preserve"><value>Quick draw is disabled. Enable it before trying again.</value></data>
 </root>

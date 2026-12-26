@@ -1,12 +1,28 @@
 using System.Text.Json;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Services.Ipc;
+using SecRandom.Services.Linkage;
 using SecRandom.Shared.Models.Ipc;
 
 namespace SecRandom.Core.Tests;
 
 public class AutomationIpcTests
 {
+    [Theory]
+    [InlineData(true, LinkageDrawGate.Allowed, null)]
+    [InlineData(true, LinkageDrawGate.RequiresLocalVerification, null)]
+    [InlineData(true, LinkageDrawGate.BlockedByClassTime, "blocked_by_class_time")]
+    [InlineData(true, LinkageDrawGate.BlockedByRemoteLock, "draw_locked")]
+    [InlineData(false, LinkageDrawGate.Allowed, "feature_disabled")]
+    [InlineData(false, LinkageDrawGate.BlockedByClassTime, "feature_disabled")]
+    public void IntegrationStatusReportsOnlyHardRestrictions(bool enabled, LinkageDrawGate gate, string? cause)
+    {
+        var status = JsonSerializer.SerializeToElement(AutomationCommandRegistry.QuickDrawStatus(enabled, gate));
+        Assert.Equal(cause is null, status.GetProperty("enabled").GetBoolean());
+        Assert.Equal(cause, status.GetProperty("cause").GetString());
+        Assert.Equal(cause is null, string.IsNullOrWhiteSpace(status.GetProperty("message").GetString()));
+    }
+
     [Fact]
     public void V2Request_ParsesDocumentedEnvelope()
     {

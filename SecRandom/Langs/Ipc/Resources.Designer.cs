@@ -65,4 +65,6 @@ public static class Resources
     public static string L_LotteryCount => Text(nameof(L_LotteryCount));
     public static string L_LotteryGroup => Text(nameof(L_LotteryGroup));
     public static string L_LotteryGender => Text(nameof(L_LotteryGender));
+    public static string M_ClassTime => Text(nameof(M_ClassTime));
+    public static string M_QuickDisabled => Text(nameof(M_QuickDisabled));
 }
