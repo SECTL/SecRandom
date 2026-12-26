@@ -1,10 +1,17 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.Notification;
+using System.Text.Json.Serialization;
 
 namespace SecRandom.Core.Models.SubConfigs.Picking;
 
-public partial class QuickDrawSettingsConfig : OverridableDrawSettings, IOrchestratedDrawSettings
+public partial class QuickDrawSettingsConfig : OverridableDrawSettings, IOrchestratedDrawSettings, IJsonOnDeserializing
 {
+    [ObservableProperty] private ResultContentOverride? _contentOverride = new ResultContentOverride();
+
+    // 旧文件缺少内容覆盖字段，需要等默认抽取设置也读完后再合并旧的两项覆盖。
+    void IJsonOnDeserializing.OnDeserializing() => ContentOverride = null;
+
     [ObservableProperty] private DrawMode _drawMode = DrawMode.NoRepeat;
     [ObservableProperty] private int _halfRepeat = 1;
     [ObservableProperty] private DrawType _drawType = DrawType.Fair;

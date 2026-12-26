@@ -17,8 +17,6 @@ public sealed class RandomNumberSettingsConfigTests
 
         Assert.Equal(1, settings.RollCallRangeStart);
         Assert.Equal(50, settings.RollCallRangeEnd);
-        Assert.Equal(1, settings.LotteryRangeStart);
-        Assert.Equal(50, settings.LotteryRangeEnd);
         Assert.Equal(RandomNumberResetBehavior.TemporaryOnly, settings.ResetBehavior);
     }
 
@@ -41,14 +39,14 @@ public sealed class RandomNumberSettingsConfigTests
     {
         var settings = new RandomNumberSettingsConfig
         {
-            LotteryRangeStart = 10,
-            LotteryRangeEnd = 500
+            RollCallRangeStart = 10,
+            RollCallRangeEnd = 500
         };
 
         Assert.True(settings.Normalize());
 
         var expectedEnd = 10 + RosterSelection.MaxNumberRangeSpan - 1;
-        Assert.Equal(expectedEnd, settings.LotteryRangeEnd);
+        Assert.Equal(expectedEnd, settings.RollCallRangeEnd);
     }
 
     [Fact]
@@ -58,6 +56,6 @@ public sealed class RandomNumberSettingsConfigTests
 
         Assert.False(settings.Normalize());
         Assert.Equal(1, settings.RollCallRangeStart);
-        Assert.Equal(50, settings.LotteryRangeEnd);
+        Assert.Equal(50, settings.RollCallRangeEnd);
     }
 }

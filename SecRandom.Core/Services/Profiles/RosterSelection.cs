@@ -1,3 +1,5 @@
+using SecRandom.Core.Models;
+
 namespace SecRandom.Core.Services.Profiles;
 
 /// <summary>
@@ -14,6 +16,20 @@ public static class RosterSelection
     /// </summary>
     public const string None = "__no_list__";
 
+    /// <summary>主页面和设置页共用同一默认值。旧版同名名单必须按完整键匹配，不能仅按显示名还原。</summary>
+    public static DrawListKey ResolveDefault(MainConfigModel config, IEnumerable<DrawListKey> available)
+    {
+        var keys = available.Where(key => IsUsable(key.Name)).ToArray();
+        var numbers = new DrawListKey(None, false);
+        var configured = config.DefaultDrawList ?? new DrawListKey(config.RollCallSettings.DefaultClass, false);
+        if (IsNone(configured.Name)) return numbers;
+        if (keys.Contains(configured)) return configured;
+        var first = keys.FirstOrDefault(key => !key.IsPrize);
+        if (IsUsable(first.Name)) return first;
+        var legacy = new DrawListKey(config.LotterySettings.DefaultPool, true);
+        return keys.Contains(legacy) ? legacy : keys.FirstOrDefault(numbers);
+    }
+
     /// <summary>Largest inclusive number-range span the number draw accepts, mirroring the settings UI.</summary>
     public const int MaxNumberRangeSpan = 200;
 
@@ -23,7 +39,7 @@ public static class RosterSelection
     public static bool IsUsable(string? value) => !string.IsNullOrWhiteSpace(value) && !IsNone(value);
 
     public static bool IsValidRange(int rangeStart, int rangeEnd) =>
-        rangeStart >= 0 && rangeEnd >= rangeStart && rangeEnd - rangeStart + 1 <= MaxNumberRangeSpan;
+        rangeStart >= 0 && rangeEnd >= rangeStart && rangeEnd - rangeStart < MaxNumberRangeSpan;
 
     /// <summary>Clamps a user-entered end value so the inclusive span never exceeds the supported limit.</summary>
     public static int ClampEnd(int rangeStart, int rangeEnd)
@@ -32,7 +48,6 @@ public static class RosterSelection
             rangeStart = 0;
         if (rangeEnd < rangeStart)
             return rangeStart;
-        var maxEnd = checked(rangeStart + MaxNumberRangeSpan - 1);
-        return Math.Min(rangeEnd, maxEnd);
+        return (int)Math.Min(rangeEnd, (long)rangeStart + MaxNumberRangeSpan - 1);
     }
 }

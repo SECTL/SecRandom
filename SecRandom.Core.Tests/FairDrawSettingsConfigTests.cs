@@ -101,7 +101,7 @@ public class FairDrawSettingsConfigTests
     }
 
     [Fact]
-    public void UniformFirstKeepsEveryCandidateInThePoolDrawable()
+    public void UniformFirstKeepsEveryCandidateInThePoolDrawableAfterTheFirstPass()
     {
         var first = new Student { Name = "A" };
         var second = new Student { Name = "B" };
@@ -121,9 +121,9 @@ public class FairDrawSettingsConfigTests
             [first, second, third],
             new Dictionary<Student, History>
             {
-                [first] = new() { TotalCount = 0 },
-                [second] = new() { TotalCount = 0 },
-                [third] = new() { TotalCount = 1 }
+                [first] = new() { TotalCount = 1 },
+                [second] = new() { TotalCount = 1 },
+                [third] = new() { TotalCount = 2 }
             });
 
         Assert.All(weights, item => Assert.True(item.Weight > 0));

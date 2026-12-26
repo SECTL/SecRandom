@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers;
 using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Shared;
 using SecRandom.Shared.Abstraction;
@@ -31,8 +32,26 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
 
     // 个性化
     [ObservableProperty] private AppearanceSettingsConfig _appearance = new();
+    [ObservableProperty] private SoundEffectSettingsConfig _soundEffects = new();
 
     // 抽取设置
+    // null 保留旧版默认名单；随机数是明确选择，不能和未配置混为一谈。
+    [ObservableProperty] private DrawListKey? _defaultDrawList;
+    // 全部真实名单的显示顺序。勾选状态只属于当前抽取会话。
+    [ObservableProperty] private DrawListKey[] _drawListOrder = [];
+
+    // 在发布新目录前通知会话，改名或切换字段时才能准确迁移勾选项。
+    internal event Action<DrawListKey, DrawListKey?>? DrawListKeyChanging;
+
+    internal void ReplaceDrawListKey(DrawListKey oldKey, DrawListKey? replacement)
+    {
+        if (!DrawListOrder.Contains(oldKey)) return;
+        DrawListKeyChanging?.Invoke(oldKey, replacement);
+        DrawListOrder = DrawListOrder.Where(key => key != replacement)
+            .Select(key => key == oldKey ? replacement : key).OfType<DrawListKey>().ToArray();
+    }
+
+    [ObservableProperty] private RosterRules? _newListDefaults;
     [ObservableProperty] private FairDrawSettingsConfig _fairDrawSettings = new();
     [ObservableProperty] private DefaultDrawSettingsConfig _defaultDrawSettings = new();
     [ObservableProperty] private RollCallSettingsConfig _rollCallSettings = new();
@@ -59,12 +78,6 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
     [ObservableProperty] private TimerSettingsConfig _timerSettings = new();
     [ObservableProperty] private List<int> _recentTimerPresetSeconds = [];
 
-    [JsonPropertyName("moreSettings")]
-    public MoreSettingsConfig LegacyMoreSettingsOnLoad
-    {
-        set => MoreSettings = value;
-    }
-
     [JsonIgnore] public override string ConfigFilePath => Utils.GetFilePath("config", "settings.json");
 
     /// <summary>
@@ -82,25 +95,75 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
     public DefaultDrawSettingsConfig EffectiveDefaultDrawSettings =>
         SimpleModeEnabled ? SimpleModeDefaults.DefaultDrawSettings : DefaultDrawSettings;
 
-    [JsonIgnore]
-    public RollCallSettingsConfig EffectiveRollCallSettings =>
-        SimpleModeEnabled ? SimpleModeDefaults.RollCallSettings : RollCallSettings;
+    // 每个配置实例、每条异步执行链独立。多名单轮次可以同时持有人员和奖品规则，
+    // 不修改供 UI 绑定、配置保存和其他并发入口使用的原始对象。
+    private readonly AsyncLocal<MainConfigModel?> _drawConfig = new();
+
+    internal MainConfigModel EffectiveDrawConfig => _drawConfig.Value ?? BaseDrawConfig;
+    private MainConfigModel BaseDrawConfig => SimpleModeEnabled ? SimpleModeDefaults.Model : this;
+
+    internal IDisposable UseSampledFallback(bool isPrize)
+    {
+        var previous = _drawConfig.Value;
+        var scoped = (MainConfigModel)EffectiveDrawConfig.MemberwiseClone();
+#pragma warning disable MVVMTK0034
+        if (isPrize)
+            scoped._lotterySettings = scoped.LotterySettings.AsSampled();
+        else
+        {
+            scoped._rollCallSettings = scoped.RollCallSettings.AsSampled();
+            scoped._quickDrawSettings = scoped.QuickDrawSettings.AsSampled();
+        }
+#pragma warning restore MVVMTK0034
+        _drawConfig.Value = scoped;
+        return new DrawScope(_drawConfig, previous, scoped);
+    }
+
+    internal IDisposable UseDrawRules(bool isPrize, Services.Profiles.StoredRosterRules? rules)
+    {
+        var previous = _drawConfig.Value;
+        var scoped = (MainConfigModel)EffectiveDrawConfig.MemberwiseClone();
+        var source = BaseDrawConfig;
+        // 浅复制保留显示、历史组及插件配置。直接替换副本的字段，不能触发原对象的属性订阅。
+#pragma warning disable MVVMTK0034
+        if (isPrize)
+            scoped._lotterySettings = rules is null ? source.LotterySettings : source.LotterySettings.WithRules(rules);
+        else
+        {
+            scoped._rollCallSettings = rules is null ? source.RollCallSettings : source.RollCallSettings.WithRules(rules);
+            scoped._quickDrawSettings = rules is null || rules.KeepQuickDrawDefaults
+                ? source.QuickDrawSettings : source.QuickDrawSettings.WithRules(rules);
+            scoped._fairDrawSettings = rules is null ? source.FairDrawSettings : source.FairDrawSettings.WithMode(rules.Rules.FairMode);
+        }
+#pragma warning restore MVVMTK0034
+        _drawConfig.Value = scoped;
+        return new DrawScope(_drawConfig, previous, scoped);
+    }
+
+    private sealed class DrawScope(AsyncLocal<MainConfigModel?> slot, MainConfigModel? previous, MainConfigModel current) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (ReferenceEquals(slot.Value, current))
+                slot.Value = previous;
+        }
+    }
 
     [JsonIgnore]
-    public QuickDrawSettingsConfig EffectiveQuickDrawSettings =>
-        SimpleModeEnabled ? SimpleModeDefaults.QuickDrawSettings : QuickDrawSettings;
+    public RollCallSettingsConfig EffectiveRollCallSettings => EffectiveDrawConfig.RollCallSettings;
 
     [JsonIgnore]
-    public LotterySettingsConfig EffectiveLotterySettings =>
-        SimpleModeEnabled ? SimpleModeDefaults.LotterySettings : LotterySettings;
+    public QuickDrawSettingsConfig EffectiveQuickDrawSettings => EffectiveDrawConfig.QuickDrawSettings;
+
+    [JsonIgnore]
+    public LotterySettingsConfig EffectiveLotterySettings => EffectiveDrawConfig.LotterySettings;
 
     [JsonIgnore]
     public RandomNumberSettingsConfig EffectiveRandomNumberSettings =>
         SimpleModeEnabled ? SimpleModeDefaults.RandomNumberSettings : RandomNumberSettings;
 
     [JsonIgnore]
-    public FairDrawSettingsConfig EffectiveFairDrawSettings =>
-        SimpleModeEnabled ? SimpleModeDefaults.FairDrawSettings : FairDrawSettings;
+    public FairDrawSettingsConfig EffectiveFairDrawSettings => EffectiveDrawConfig.FairDrawSettings;
 
     [JsonIgnore]
     public FloatingWindowSettingsConfig EffectiveFloatingWindowSettings =>
@@ -140,44 +203,6 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
         set => General.Backup = value;
     }
 
-    [JsonPropertyName("basic")]
-    public BasicSettingsConfig LegacyBasicOnLoad
-    {
-        set => General.ApplyLegacyBasic(value);
-    }
-
-    [JsonPropertyName("backup")]
-    public BackupConfig LegacyBackupOnLoad
-    {
-        set => General.ApplyLegacyBackup(value);
-    }
-
-    /// <summary>
-    ///     旧版把安全设置明文放在 settings.json 里。它现在住在 <c>data/config/security/settings.json</c>
-    ///     的加密信封中，这里只把旧文件里的那一段原样收下来，供首次迁移取走一次；
-    ///     该属性只写不读，因此下一次保存 settings.json 时明文副本就会被去掉。
-    /// </summary>
-    [JsonPropertyName("security_settings")]
-    public SecuritySettingsConfig LegacySecuritySettingsOnLoad
-    {
-        set => PendingLegacySecuritySettings = value;
-    }
-
-    /// <summary>等待迁移的旧版安全设置；没有旧文件时为 null。</summary>
-    [JsonIgnore]
-    public SecuritySettingsConfig? PendingLegacySecuritySettings { get; private set; }
-
-    /// <summary>
-    ///     取走迁移用的旧版安全设置，只返回一次：迁移只允许发生在加密文件不存在时，
-    ///     取走后就不会再被后续的重新加载重新捡起来。
-    /// </summary>
-    public SecuritySettingsConfig? ConsumeLegacySecuritySettings()
-    {
-        var pending = PendingLegacySecuritySettings;
-        PendingLegacySecuritySettings = null;
-        return pending;
-    }
-
     public DrawSettingsConfigBase GetOverrideDrawSettings(
         DrawSettingsType drawSettingsType, OverridableDrawSettingsType settingsType)
     {
@@ -185,13 +210,12 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
         if (SimpleModeEnabled)
             return SimpleModeDefaults.GetOverrideDrawSettings(drawSettingsType, settingsType);
 
-        OverridableDrawSettings settings = drawSettingsType switch
-        {
-            DrawSettingsType.RollCall => RollCallSettings,
-            DrawSettingsType.QuickDraw => QuickDrawSettings,
-            DrawSettingsType.Lottery => LotterySettings,
-            _ => throw new ArgumentOutOfRangeException(nameof(drawSettingsType), drawSettingsType, null)
-        };
+        // Old channel overrides stay round-trippable, but must not shadow the visible draw controls.
+        if (drawSettingsType is DrawSettingsType.RollCall or DrawSettingsType.Lottery)
+            return DefaultDrawSettings;
+        if (drawSettingsType != DrawSettingsType.QuickDraw)
+            throw new ArgumentOutOfRangeException(nameof(drawSettingsType), drawSettingsType, null);
+        var settings = QuickDrawSettings;
 
         return settingsType switch
         {
@@ -230,9 +254,8 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
 
         return notificationSettingsType switch
         {
-            NotificationSettingsType.RollCall => NotificationSettings.RollCall,
+            NotificationSettingsType.RollCall or NotificationSettingsType.Lottery => NotificationSettings.RollCall,
             NotificationSettingsType.QuickDraw => NotificationSettings.QuickDraw,
-            NotificationSettingsType.Lottery => NotificationSettings.Lottery,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(notificationSettingsType), notificationSettingsType, null)
         };
@@ -257,29 +280,5 @@ public partial class MainConfigModel : ConfigBase, IJsonOnDeserialized
                 : NotificationSettings.Default,
             _ => throw new ArgumentOutOfRangeException(nameof(settingsType), settingsType, null)
         };
-    }
-
-    void IJsonOnDeserialized.OnDeserialized()
-    {
-        ApplyLegacyAnimationMusicLoop();
-        General.Basic.ApplyLegacyTerms();
-    }
-
-    private void ApplyLegacyAnimationMusicLoop()
-    {
-        var legacyMusicLoop = MoreSettings.ConsumeLegacyBackgroundMusicLoop();
-        if (legacyMusicLoop is not { } animationMusicLoop)
-            return;
-
-        ApplyLegacyAnimationMusicLoop(DefaultDrawSettings, animationMusicLoop);
-        ApplyLegacyAnimationMusicLoop(RollCallSettings, animationMusicLoop);
-        ApplyLegacyAnimationMusicLoop(QuickDrawSettings, animationMusicLoop);
-        ApplyLegacyAnimationMusicLoop(LotterySettings, animationMusicLoop);
-    }
-
-    private static void ApplyLegacyAnimationMusicLoop(DrawSettingsConfigBase settings, bool value)
-    {
-        if (!settings.HasAnimationMusicLoop)
-            settings.AnimationMusicLoop = value;
     }
 }

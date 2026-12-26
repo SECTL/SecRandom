@@ -7,6 +7,7 @@ namespace SecRandom.Core.Abstraction;
 
 public abstract class ConfigHandlerBase<T> where T : ConfigBase
 {
+    private int _autoSaveSuspensionDepth;
     protected ConfigHandlerBase(Func<T> fallbackFactory)
     {
         Logger = (ILogger)IAppHost.Host?.Services.GetService(typeof(ILogger<>).MakeGenericType(GetType()))!;
@@ -74,8 +75,29 @@ public abstract class ConfigHandlerBase<T> where T : ConfigBase
         DeleteData();
     }
 
+    /// <summary>Temporarily prevents property notifications from writing the same document repeatedly.</summary>
+    public IDisposable SuspendAutoSave()
+    {
+        _autoSaveSuspensionDepth++;
+        return new AutoSaveSuspension(this);
+    }
+
     protected virtual void Data_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (_autoSaveSuspensionDepth > 0)
+            return;
+
         Save();
+    }
+
+    private sealed class AutoSaveSuspension(ConfigHandlerBase<T> owner) : IDisposable
+    {
+        private ConfigHandlerBase<T>? _owner = owner;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _owner, null) is { } owner)
+                owner._autoSaveSuspensionDepth = Math.Max(0, owner._autoSaveSuspensionDepth - 1);
+        }
     }
 }

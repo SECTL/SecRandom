@@ -40,15 +40,35 @@ public class UpdateSettingsConfigTests
         Assert.Equal(time, restored.UpdateSettings.LastCheckTime);
     }
 
-    [Fact]
-    public void MainConfig_MigratesLegacyScheduledCheckToNotificationMode()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void MainConfig_PreservesVersionedUpdateModeAcrossReload(int mode)
     {
-        const string json = "{\"update_settings\":{\"auto_update_mode\":2}}";
+        MainConfigModel config = new();
+        config.UpdateSettings.AutoUpdateMode = mode;
+
+        var json = JsonSerializer.Serialize(config, ConfigServiceBase.JsonOptions);
+        var restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Equal(mode, restored.UpdateSettings.AutoUpdateMode);
+        Assert.Equal(1, restored.UpdateSettings.UpdateModeVersion);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(2, 1)]
+    public void MainConfig_MigratesLegacyUpdateMode(int legacyMode, int expectedMode)
+    {
+        var json = JsonSerializer.Serialize(new { update_settings = new { auto_update_mode = legacyMode } });
 
         MainConfigModel? config = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
 
         Assert.NotNull(config);
-        Assert.Equal(1, config.UpdateSettings.AutoUpdateMode);
+        Assert.Equal(expectedMode, config.UpdateSettings.AutoUpdateMode);
         Assert.Equal(1, config.UpdateSettings.UpdateModeVersion);
     }
 

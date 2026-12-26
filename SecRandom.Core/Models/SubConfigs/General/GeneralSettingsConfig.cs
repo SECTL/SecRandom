@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace SecRandom.Core.Models.SubConfigs.General;
@@ -13,21 +12,4 @@ public partial class GeneralSettingsConfig : ObservableObject
     [ObservableProperty] private VerificationSettingsConfig _verification = new();
     [ObservableProperty] private PerformanceSettingsConfig _performanceSettings = new();
     [ObservableProperty] private SimpleModeSettingsConfig _simpleMode = new();
-
-    public void ApplyLegacyBasic(BasicSettingsConfig? legacyBasic)
-    {
-        if (legacyBasic is null)
-            return;
-
-        Basic = legacyBasic;
-        PrivacySettings.ApplyLegacyTelemetry(legacyBasic.LegacyTelemetryEnabled, legacyBasic.LegacyTelemetryMode);
-    }
-
-    public void ApplyLegacyBackup(BackupConfig? legacyBackup)
-    {
-        if (legacyBackup is null)
-            return;
-
-        Backup = legacyBackup;
-    }
 }

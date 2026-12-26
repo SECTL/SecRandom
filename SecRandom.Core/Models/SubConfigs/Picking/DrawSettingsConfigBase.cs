@@ -13,7 +13,6 @@ public partial class DrawSettingsConfigBase : ObservableObject
     [ObservableProperty] private string _customFont = GlobalConstants.DefaultFontFamily;
     [ObservableProperty] private int _fontSize = 50;
     [ObservableProperty] private DisplayFormatMode _displayFormat = DisplayFormatMode.Both;
-    [ObservableProperty] private DisplayStyleMode _displayStyle = DisplayStyleMode.Default;
     [ObservableProperty] private bool _showTags = false;
     [ObservableProperty] private bool _showWeightTransparency = false;
     [ObservableProperty] private string _reminderText = "别紧张";
