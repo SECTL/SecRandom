@@ -43,6 +43,7 @@ public static class HostEvents
         int RequestedCount)
     {
         public DrawType? DrawType { get; init; }
+        internal bool IsNumberDraw { get; init; }
     }
 
     /// <summary>插件加载完成。</summary>

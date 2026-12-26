@@ -129,7 +129,11 @@ public sealed class MultiListDrawService(
             foreach (var column in selection)
             {
                 Prepare(column, courseName);
-                if (Remaining(column, courseName) < count)
+                // 预览可以暂时显示空列表，真正执行时必须把进度读取失败报告给调用方。
+                var available = column.List.IsPrize
+                    ? lottery.ReadSnapshot("", "", "", courseName, column.List.Name).RemainingCount
+                    : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name).RemainingCount;
+                if (available < count)
                     return [];
             }
             return await DrawBatchAsync(selection, count, courseName, cancellationToken).ConfigureAwait(false);

@@ -519,8 +519,7 @@ public sealed class IntegrationChannelService(
 
     private async Task ForwardDrawCompletedAsync(HostEvents.DrawCompleted completed)
     {
-        if (string.Equals(completed.ListName, RollCallDrawService.NumberListName, StringComparison.Ordinal)
-            || string.Equals(completed.PrizeListName, LotteryDrawService.NumberPrizePoolName, StringComparison.Ordinal))
+        if (completed.IsNumberDraw)
             return;
 
         var settingsType = ResolveNotificationSettingsType(completed);

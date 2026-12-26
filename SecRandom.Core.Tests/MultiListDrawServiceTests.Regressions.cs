@@ -78,6 +78,29 @@ public sealed partial class MultiListDrawServiceTests
     }
 
     [Fact]
+    public async Task NumberResetPreservesRealListProgress()
+    {
+        var list = AddStudents(RollCallDrawService.NumberListName);
+        Assert.Single(await _service.DrawAsync([list], 1, "", Token));
+        Assert.Equal(1, _service.Remaining(list));
+        Roll.ResetNumbers();
+        Assert.Equal(1, _service.Remaining(list));
+    }
+
+    [Fact]
+    public async Task LegacyNumberProgressSurvivesResetOfNamesakeList()
+    {
+        Assert.NotNull(await Roll.DrawNumbersAsync(new(1, 2, 1, ""), Token));
+        var legacy = DrawFileMigration.RecordPath(RollCallDrawService.NumberListName, false);
+        File.Move(Utils.GetPath("TEMP", "draw_record_numbers_members.json"), legacy);
+        Records.ResetStudentList(RollCallDrawService.NumberListName);
+        Assert.Equal(1, Roll.GetNumberSnapshot(1, 2).RemainingCount);
+        Assert.Empty(Records.GetStudentCounts(RollCallDrawService.NumberListName, "", ""));
+        Roll.ResetNumbers();
+        Assert.Equal(2, Roll.GetNumberSnapshot(1, 2).RemainingCount);
+    }
+
+    [Fact]
     public void DuplicatePeopleRetainTheirOwnIdsOnReimport()
     {
         var key = AddStudents("A");
@@ -107,6 +130,16 @@ public sealed partial class MultiListDrawServiceTests
         Assert.True(result.Ok);
         Assert.Empty(Records.GetGroupCounts(key.Name));
         Assert.Equal(1, result.Payload!.Value.GetProperty("cleared").GetInt32());
+    }
+
+    [Fact]
+    public async Task InvalidRangeCannotResetAnUnrelatedDraw()
+    {
+        Config.Data.RollCallSettings.DrawMode = DrawMode.NoRepeat;
+        Assert.NotNull(await Roll.DrawNumbersAsync(new(1, 2, 1, ""), Token));
+        var didReset = Roll.ResetNumbersIfExhausted(0, 200);
+        Assert.Equal(1, Roll.GetNumberSnapshot(1, 2).RemainingCount);
+        Assert.False(didReset);
     }
 
     private ControlRosterPushHandler Push => ActivatorUtilities.CreateInstance<ControlRosterPushHandler>(_provider);
@@ -166,6 +199,16 @@ public sealed partial class MultiListDrawServiceTests
         Assert.Equal("B", _provider.GetRequiredService<IProfileService>().StudentListConfig?.Name);
         Assert.Equal("B", Config.Data.RollCallSettings.DefaultClass);
         Assert.Equal("B", RosterSelection.ResolveDefault(Config.Data, [key, new("B", false)]).Name);
+    }
+
+    [Fact]
+    public async Task NumberResetPreservesRealInventory()
+    {
+        var key = AddPrizes(LotteryDrawService.NumberPrizePoolName);
+        Assert.Single(await _service.DrawAsync([key], 1, "", Token));
+        Assert.Equal(1, _service.Remaining(key));
+        Lottery.ResetNumbers("", "", "");
+        Assert.Equal(1, _service.Remaining(key));
     }
 
     [Fact]
@@ -281,4 +324,55 @@ public sealed partial class MultiListDrawServiceTests
         Assert.Equal(key, Config.Data.DefaultDrawList);
     }
 
+    [Fact]
+    public async Task UnreadableProgressDoesNotReadmitDrawnMember()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Requires Windows file sharing semantics");
+        var key = AddStudents("A");
+        var drawn = await Roll.DrawAsync(new("A", "", "", 1, ""), Token);
+        Assert.NotNull(drawn);
+        Assert.Equal(1, _service.Remaining(key));
+        var path = DrawFileMigration.RecordPath("A", false);
+        IReadOnlyList<Student> remaining;
+        using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            remaining = Roll.GetSnapshot("", "", listName: "A").Remaining;
+        Assert.Equal(1, _service.Remaining(key));
+        Assert.DoesNotContain(remaining, item => item.RecordId == drawn.Students.Single().RecordId);
+    }
+
+    [Fact]
+    public async Task FailureReplacingReadableStockFileRollsBackPreviousColumn()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Requires Windows file sharing semantics");
+        var first = AddStudents("first");
+        var stock = AddPrizes("stock");
+        Records.ResetPrizeList(stock.Name);
+        var path = DrawFileMigration.RecordPath(stock.Name, true);
+        using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Assert.Equal(2, _service.Remaining(stock));
+        var error = await Record.ExceptionAsync(() => _service.DrawAsync([first, stock], 1, "", Token));
+        Assert.True(error is IOException or UnauthorizedAccessException, error?.ToString());
+        Assert.Equal(2, _service.Remaining(first));
+        Assert.Equal(2, _service.Remaining(stock));
+        Profiles.LoadStudentProfile(first.Name);
+        Assert.Equal(0, HistoryRows);
+        Assert.Empty(_provider.GetRequiredService<DrawProofExportService>().EnumerateProofPaths());
+    }
+
+    [Theory]
+    [InlineData("{")]
+    [InlineData("""{"scopes":{"*":{"records":{"id":null}}}}""")]
+    [InlineData("""{"scopes":{"*":{"records":{"id":{"count":-1}}}}}""")]
+    [InlineData("""{"groupCounts":{"G":-1}}""")]
+    public async Task MalformedProgressBlocksDrawAndPreservesTheFile(string contents)
+    {
+        var key = AddStudents("A");
+        var path = DrawFileMigration.RecordPath("A", false);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, contents, Token);
+        Assert.Empty(Roll.GetSnapshot("", "", listName: key.Name).Remaining);
+        Assert.False(Roll.ResetIfExhausted("", "", listName: key.Name));
+        await Assert.ThrowsAnyAsync<IOException>(() => _service.DrawAsync([key], 1, "", Token));
+        Assert.Equal(contents, await File.ReadAllTextAsync(path, Token));
+    }
 }

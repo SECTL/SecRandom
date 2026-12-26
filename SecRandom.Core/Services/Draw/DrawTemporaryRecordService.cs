@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Helpers;
 using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
@@ -343,29 +344,33 @@ public static partial class CoreRuntimeServiceCollectionExtensions
 
     private TemporaryRecordState LoadStudentState(string listName)
     {
-        var state = LoadState(GetStudentPath(listName), listName, "读取临时抽取记录失败，将使用空记录：{Path}");
+        var state = LoadState(GetStudentPath(listName), listName);
         MergeStudentScopes(state);
         return state;
     }
 
-    private TemporaryRecordState LoadPrizeState(string listName) => LoadState(GetPrizePath(listName), listName, "读取临时抽奖记录失败，将使用空记录：{Path}");
-    private static void SaveStudentState(string listName, TemporaryRecordState state) => SaveState(GetStudentPath(listName), state);
-    private static void SavePrizeState(string listName, TemporaryRecordState state) => SaveState(GetPrizePath(listName), state);
+    private TemporaryRecordState LoadPrizeState(string listName) => LoadState(GetPrizePath(listName), listName);
+    private void SaveStudentState(string listName, TemporaryRecordState state) => SaveState(GetStudentPath(listName), state);
+    private void SavePrizeState(string listName, TemporaryRecordState state) => SaveState(GetPrizePath(listName), state);
 
-    private TemporaryRecordState LoadState(string path, string listName, string failureMessage)
+    private TemporaryRecordState LoadState(string path, string listName)
     {
-        if (!File.Exists(path))
-            return new TemporaryRecordState { ListName = listName };
-
         try
         {
-            return JsonSerializer.Deserialize<TemporaryRecordState>(File.ReadAllText(path), JsonOptions)
-                   ?? new TemporaryRecordState { ListName = listName };
+            var state = JsonSerializer.Deserialize<TemporaryRecordState>(SharedFileReader.ReadAllText(path), JsonOptions);
+            if (state?.Scopes is null || state.GroupCounts is null || state.GroupCounts.Values.Any(count => count < 0)
+                || state.Scopes.Values.Any(s => s?.Records is null || s.Records.Values.Any(r => r is null || r.Count < 0)))
+                throw new JsonException("临时抽取记录不完整");
+            return state;
         }
-        catch (Exception ex)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
-            logger.LogWarning(ex, failureMessage, path);
             return new TemporaryRecordState { ListName = listName };
+        }
+        catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(error, "读取临时抽取记录失败，暂停本次抽取：{Path}", path);
+            throw new DrawProgressReadException(path, error);
         }
     }
 
@@ -374,8 +379,12 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         // 写临时文件再原子替换，避免进程中途被杀留下截断 JSON。
         var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
-        File.Move(temporaryPath, path, overwrite: true);
+        try
+        {
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        finally { File.Delete(temporaryPath); }
     }
 
     public string? CaptureStudentScopeSnapshot(string listName, string gender, string group)
@@ -424,11 +433,29 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         }
     }
 
-    private static string GetStudentPath(string listName) =>
-        DrawFileMigration.RecordPath(listName, false);
+    private string GetStudentPath(string listName) => GetRecordPath(listName, false);
+    private string GetPrizePath(string listName) => GetRecordPath(listName, true);
 
-    private static string GetPrizePath(string listName) =>
-        DrawFileMigration.RecordPath(listName, true);
+    private string GetRecordPath(string name, bool stock)
+    {
+        var legacyName = stock ? "__number_prize_pool__" : "__number_list__";
+        var numbers = name == NumberTickets.RecordScope;
+        if (!numbers && !string.Equals(name, legacyName, StringComparison.OrdinalIgnoreCase))
+            return DrawFileMigration.RecordPath(name, stock);
+
+        // 旧版数字和同名真实名单可能共用文件。首次访问任一方时保留旧数据，之后独立读写。
+        // 数字票的 RecordId 由范围和数字确定，不会把原名单的成员当作数字票。
+        var path = Utils.GetPath("TEMP", DrawStorage.RecordPrefix + (stock ? "numbers_stock.json" : "numbers_members.json"));
+        var legacy = DrawFileMigration.RecordPath(legacyName, stock);
+        if (!File.Exists(path) && (!numbers || File.Exists(legacy)))
+        {
+            var state = LoadState(legacy, legacyName);
+            state.ListName = NumberTickets.RecordScope;
+            state.GroupCounts.Clear();
+            SaveState(path, state);
+        }
+        return numbers ? path : DrawFileMigration.RecordPath(name, stock);
+    }
 
     private sealed class TemporaryRecordState
     {

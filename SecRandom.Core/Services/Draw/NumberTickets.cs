@@ -14,6 +14,9 @@ namespace SecRandom.Core.Services.Draw;
 /// </summary>
 public static class NumberTickets
 {
+    // 内部进度键，冒号在所有平台都不能用于真实名单名。
+    internal const string RecordScope = ":numbers";
+
     /// <summary>Inclusive ranges are supported; the UI enforces this same span limit.</summary>
     public const int MaxSpan = RosterSelection.MaxNumberRangeSpan;
 

@@ -48,7 +48,15 @@ public sealed class RollCallDrawService(
         string courseName = "",
         string? listName = null)
     {
-        listName ??= GetListName();
+        try { return ReadSnapshot(group, gender, drawGroups, courseName, listName ?? GetListName()); }
+        catch (DrawProgressReadException)
+        {
+            return new(profileCatalogManager.GetStudentListNames(), [], [], [], []);
+        }
+    }
+
+    internal RollCallDrawSnapshot ReadSnapshot(string group, string gender, bool drawGroups, string courseName, string listName)
+    {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         var students = ResolveList(listName)?.Students ?? [];
         IReadOnlyList<string> Values(Func<Student, string> selector) => students.Where(s => s.IsCandidate)
@@ -495,7 +503,7 @@ public sealed class RollCallDrawService(
         IReadOnlyList<Student> Order,
         bool CanAdvanceWhenEmpty);
 
-    /// <summary>Temporary-record scope for number draws; deliberately not a real roster name.</summary>
+    /// <summary>Legacy display name for number draws. Storage uses a separate scope.</summary>
     public const string NumberListName = "__number_list__";
 
     public RollCallNumberSnapshot GetNumberSnapshot(int rangeStart, int rangeEnd)
@@ -504,7 +512,9 @@ public sealed class RollCallDrawService(
             return new RollCallNumberSnapshot(rangeStart, rangeEnd, []);
         var tickets = NumberTickets.CreateStudents(rangeStart, rangeEnd);
         var settings = configHandler.Data.EffectiveRollCallSettings;
-        var counts = temporaryRecords.GetStudentCounts(NumberListName, string.Empty, string.Empty);
+        IReadOnlyDictionary<string, int> counts;
+        try { counts = temporaryRecords.GetStudentCounts(NumberTickets.RecordScope, "", ""); }
+        catch (DrawProgressReadException) { return new(rangeStart, rangeEnd, []) { ProgressUnavailable = true }; }
         var remaining = DrawCandidateFilter.FilterEligibleStudents(
             tickets, string.Empty, string.Empty, counts,
             DrawRepeatPolicy.ResolveThreshold(DrawModeSelection.ResolveRepeatPolicy(settings), settings.HalfRepeat));
@@ -554,7 +564,7 @@ public sealed class RollCallDrawService(
                 ? edit.OverrideRoundId ?? string.Empty
                 : drawCommits.CommitNumberDraw(new NumberDrawCommit(
             outcome.Winners,
-            NumberListName,
+            NumberTickets.RecordScope,
             string.Empty,
             string.Empty,
             null,
@@ -589,6 +599,7 @@ public sealed class RollCallDrawService(
             DateTime.Now,
             count)
         {
+            IsNumberDraw = true,
             DrawType = configHandler.Data.EffectiveRollCallSettings.DrawType
         });
         DrawExecutionTrace.MarkMilestone("draw-service-result-ready");
@@ -600,7 +611,7 @@ public sealed class RollCallDrawService(
     public void ResetNumbers(
         RandomNumberResetBehavior behavior = RandomNumberResetBehavior.TemporaryOnly)
     {
-        temporaryRecords.ClearStudentScope(NumberListName, string.Empty, string.Empty);
+        temporaryRecords.ClearStudentScope(NumberTickets.RecordScope, string.Empty, string.Empty);
         if (behavior == RandomNumberResetBehavior.TemporaryAndStatistics)
             randomNumberStatistics?.Clear();
     }

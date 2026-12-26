@@ -78,7 +78,7 @@ public sealed class QuickDrawDrawService(
     {
         if (RosterSelection.IsNone(listName))
         {
-            temporaryRecords.ClearStudentScope(RollCallDrawService.NumberListName, string.Empty, string.Empty);
+            temporaryRecords.ClearStudentScope(NumberTickets.RecordScope, string.Empty, string.Empty);
             if (allowStatisticsReset && configHandler.Data.EffectiveRandomNumberSettings.ResetBehavior
                 == RandomNumberResetBehavior.TemporaryAndStatistics)
                 randomNumberStatistics?.Clear();
@@ -126,9 +126,9 @@ public sealed class QuickDrawDrawService(
 
     private IReadOnlyList<Student> FilterEligible(IReadOnlyList<Student> candidates, string listName)
     {
-        using var scope = listName == RollCallDrawService.NumberListName ? null : rules?.Use(new DrawListKey(listName, false));
+        using var scope = listName == NumberTickets.RecordScope ? null : rules?.Use(new DrawListKey(listName, false));
         var settings = configHandler.Data.EffectiveQuickDrawSettings;
-        var hasPlan = settings.DrawMode == DrawMode.Orchestrated && listName != RollCallDrawService.NumberListName
+        var hasPlan = settings.DrawMode == DrawMode.Orchestrated && listName != NumberTickets.RecordScope
             && orchestrationScheduler is not null && orchestrationStore?.FindActive(OrchestrationTarget.RollCall, listName).Any() == true;
         var mode = hasPlan ? DrawMode.Orchestrated : DrawModeSelection.ResolveRepeatPolicy(settings);
         var threshold = DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat);
@@ -144,7 +144,9 @@ public sealed class QuickDrawDrawService(
         var start = Math.Max(0, settings.RollCallRangeStart);
         var end = RosterSelection.ClampEnd(start, settings.RollCallRangeEnd);
         var tickets = NumberTickets.CreateStudents(start, end);
-        var remaining = FilterEligible(tickets, RollCallDrawService.NumberListName);
+        IReadOnlyList<Student> remaining;
+        try { remaining = FilterEligible(tickets, NumberTickets.RecordScope); }
+        catch (DrawProgressReadException) { return new(start, end, []) { ProgressUnavailable = true }; }
         if (remaining.Count == 0 && tickets.Count > 0)
         {
             Reset(RosterSelection.None);
@@ -245,7 +247,7 @@ public sealed class QuickDrawDrawService(
             else if (numbers is not null)
             {
                 drawRoundId = drawCommits.CommitNumberDraw(new NumberDrawCommit(
-                    outcome.Winners, request.ListName, string.Empty, string.Empty, null, null,
+                    outcome.Winners, NumberTickets.RecordScope, string.Empty, string.Empty, null, null,
                     drawTime, drawCount, numbers.RangeStart, numbers.RangeEnd, edit?.OverrideRoundId));
                 randomNumberStatistics?.Record("quick_draw", numbers.RangeStart, numbers.RangeEnd,
                     outcome.Winners.Select(ticket => int.Parse(ticket.Id, CultureInfo.InvariantCulture)).ToArray());
@@ -291,6 +293,7 @@ public sealed class QuickDrawDrawService(
                 drawTime,
                 drawCount)
             {
+                IsNumberDraw = numbers is not null,
                 DrawType = numbers is null ? configHandler.Data.EffectiveQuickDrawSettings.DrawType : DrawType.Random
             });
 

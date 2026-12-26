@@ -4,6 +4,9 @@ using SecRandom.Core.Services.Profiles;
 
 namespace SecRandom.Core.Services.Draw;
 
+internal sealed class DrawProgressReadException(string path, Exception inner)
+    : IOException($"无法读取临时抽取记录 {path}", inner);
+
 /// <summary>
 ///     Temporary-record scope compensation used by <see cref="DrawCommitCoordinator"/>. A null snapshot means
 ///     the scope did not exist before the commit and is removed on rollback.

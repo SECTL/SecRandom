@@ -79,7 +79,8 @@ public sealed record LotteryNumberDrawResult(
 
 public sealed record LotteryNumberSnapshot(int RangeStart, int RangeEnd, IReadOnlyList<Prize> Remaining)
 {
-    public int TotalCount => RangeEnd >= RangeStart ? RangeEnd - RangeStart + 1 : 0;
+    internal bool ProgressUnavailable { get; init; }
+    public int TotalCount => !ProgressUnavailable && RosterSelection.IsValidRange(RangeStart, RangeEnd) ? RangeEnd - RangeStart + 1 : 0;
     public int RemainingCount => Remaining.Count;
     public IReadOnlyList<LotteryPrizeProgress> Progress { get; init; } = [];
 }
@@ -113,7 +114,16 @@ public sealed class LotteryDrawService(
         string? prizePoolName = null)
     {
         // 刷新页面时不能抢占闪抽等会话的活动档案；名单和临时计数必须来自同一个选择。
-        prizePoolName ??= GetPrizePoolName();
+        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName ?? GetPrizePoolName()); }
+        catch (DrawProgressReadException)
+        {
+            return new(profileCatalogManager.GetPrizeListNames(), profileCatalogManager.GetStudentListNames(), [], [], [], [], []);
+        }
+    }
+
+    internal LotteryDrawSnapshot ReadSnapshot(string studentListName, string group, string gender, string courseName,
+        string prizePoolName)
+    {
         using var scope = rules?.Use(new DrawListKey(prizePoolName, true));
         using var recipients = UseStudentRules(studentListName);
         var prizes = GetPoolPrizes(prizePoolName);
@@ -459,7 +469,7 @@ public sealed class LotteryDrawService(
         var reset = false;
         if (remainingCount <= 0)
         {
-            temporaryRecords.ResetPrizeList(numberPrizeMode ? NumberPrizePoolName : prizePoolName);
+            temporaryRecords.ResetPrizeList(numberPrizeMode ? NumberTickets.RecordScope : prizePoolName);
             reset = true;
         }
 
@@ -555,7 +565,7 @@ public sealed class LotteryDrawService(
 
     private static readonly CryptoRandomSource FallbackRandom = new();
 
-    /// <summary>Temporary-record scope for number prize draws; deliberately not a real prize-pool name.</summary>
+    /// <summary>Legacy display name for number draws. Storage uses a separate scope.</summary>
     public const string NumberPrizePoolName = "__number_prize_pool__";
 
     public LotteryNumberSnapshot GetNumberSnapshot(int rangeStart, int rangeEnd)
@@ -564,7 +574,9 @@ public sealed class LotteryDrawService(
             return new LotteryNumberSnapshot(rangeStart, rangeEnd, []);
         var prizes = NumberTickets.CreatePrizes(rangeStart, rangeEnd);
         var settings = configHandler.Data.EffectiveLotterySettings;
-        var counts = temporaryRecords.GetPrizeCounts(NumberPrizePoolName);
+        IReadOnlyDictionary<string, int> counts;
+        try { counts = temporaryRecords.GetPrizeCounts(NumberTickets.RecordScope); }
+        catch (DrawProgressReadException) { return new(rangeStart, rangeEnd, []) { ProgressUnavailable = true }; }
         var mode = DrawModeSelection.ResolveRepeatPolicy(settings);
         var remaining = DrawCandidateFilter.FilterEligiblePrizes(
             prizes, counts, settings.DrawType,
@@ -680,7 +692,7 @@ public sealed class LotteryDrawService(
             request.Group,
             request.Gender,
             prizes.Winners,
-            NumberPrizePoolName,
+            NumberTickets.RecordScope,
             DateTime.Now,
             count,
             request.RangeStart,
@@ -707,7 +719,7 @@ public sealed class LotteryDrawService(
                 NumberPrizePoolName,
                 drawRoundId,
                 DateTime.Now,
-                count));
+                count) { IsNumberDraw = true });
         DrawExecutionTrace.MarkMilestone("draw-service-result-ready");
         return new(new LotteryNumberDrawResult(
             prizes.Winners, assigned, prizes.Proof.ProofId, drawRoundId,
@@ -717,7 +729,7 @@ public sealed class LotteryDrawService(
     public void ResetNumbers(string studentListName, string group, string gender,
         RandomNumberResetBehavior behavior = RandomNumberResetBehavior.TemporaryOnly)
     {
-        temporaryRecords.ClearPrizeList(NumberPrizePoolName);
+        temporaryRecords.ResetPrizeList(NumberTickets.RecordScope);
         ResetRecipients(studentListName, group, gender, drawGroups: false);
         if (behavior == RandomNumberResetBehavior.TemporaryAndStatistics)
             randomNumberStatistics?.Clear();

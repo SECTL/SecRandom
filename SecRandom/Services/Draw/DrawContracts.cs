@@ -98,7 +98,8 @@ public sealed record RollCallNumberDrawResult(
 
 public sealed record RollCallNumberSnapshot(int RangeStart, int RangeEnd, IReadOnlyList<Student> Remaining)
 {
-    public int TotalCount => RangeEnd >= RangeStart ? RangeEnd - RangeStart + 1 : 0;
+    internal bool ProgressUnavailable { get; init; }
+    public int TotalCount => !ProgressUnavailable && RosterSelection.IsValidRange(RangeStart, RangeEnd) ? RangeEnd - RangeStart + 1 : 0;
     public int RemainingCount => Remaining.Count;
 }
 
