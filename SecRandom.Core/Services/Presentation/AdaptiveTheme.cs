@@ -46,6 +46,9 @@ public sealed record AdaptiveTheme(
 
     /// <summary>计算中位数处可见文字亮度所需的桌面亮度。</summary>
     public double BackdropMedianLuminance { get; init; }
+
+    // 调整背景透明度时复用本次采样，应用主题回退没有桌面数据。
+    internal BackdropLuminance? SampledBackdrop { get; init; }
 }
 
 /// <summary>
@@ -89,7 +92,8 @@ public static class AdaptiveBackdropResolver
     {
         var surface = isDarkTheme ? DarkSurfaceColor : LightSurfaceColor;
         var luminance = RelativeLuminance(surface);
-        return Build(isDarkTheme, 1.0, BackdropLuminance.FromPercentiles(luminance, luminance, luminance));
+        return Build(isDarkTheme, 1.0, BackdropLuminance.FromPercentiles(luminance, luminance, luminance))
+            with { SampledBackdrop = null };
     }
 
     /// <summary>
@@ -197,14 +201,37 @@ public static class AdaptiveBackdropResolver
     public static double WorstContrastAcrossBackdrop(
         AdaptiveTheme theme,
         BackdropLuminance backdrop,
-        double surfaceOpacity)
+        double surfaceOpacity) =>
+        WorstContrast(theme.Surface, theme.SurfaceAlpha, theme.Foreground, backdrop, surfaceOpacity);
+
+    // 主题画刷还有单独的不透明度，纯色和渐变的色标也可以带 alpha。它们只淡化底色，
+    // 整个浮窗的不透明度则同时淡化底色和文字。
+    internal static Color SelectForeground(Color start, Color end, double brushOpacity,
+        double surfaceOpacity, BackdropLuminance? sampledBackdrop)
+    {
+        if (sampledBackdrop is not { } backdrop)
+        {
+            var first = RelativeLuminance(start);
+            var last = RelativeLuminance(end);
+            return SelectForeground(Math.Min(first, last), Math.Max(first, last));
+        }
+
+        double Worst(Color ink) => Math.Min(
+            WorstContrast(start, start.A / 255d * brushOpacity, ink, backdrop, surfaceOpacity),
+            WorstContrast(end, end.A / 255d * brushOpacity, ink, backdrop, surfaceOpacity));
+
+        return Worst(Colors.Black) >= Worst(Colors.White) ? Colors.Black : Colors.White;
+    }
+
+    private static double WorstContrast(Color surface, double alpha, Color foreground,
+        BackdropLuminance backdrop, double surfaceOpacity)
     {
         var opacity = NormalizeOpacity(surfaceOpacity);
-        var darkest = ComposeSurfaceLuminance(theme.Surface, theme.SurfaceAlpha, backdrop.P10, opacity);
-        var lightest = ComposeSurfaceLuminance(theme.Surface, theme.SurfaceAlpha, backdrop.P90, opacity);
+        var darkest = ComposeSurfaceLuminance(surface, alpha, backdrop.P10, opacity);
+        var lightest = ComposeSurfaceLuminance(surface, alpha, backdrop.P90, opacity);
         return Math.Min(
-            ContrastRatio(darkest, ComposeForegroundLuminance(theme.Foreground, backdrop.P10, opacity)),
-            ContrastRatio(lightest, ComposeForegroundLuminance(theme.Foreground, backdrop.P90, opacity)));
+            ContrastRatio(darkest, ComposeForegroundLuminance(foreground, backdrop.P10, opacity)),
+            ContrastRatio(lightest, ComposeForegroundLuminance(foreground, backdrop.P90, opacity)));
     }
 
     /// <summary>WCAG 相对亮度（输入已经是 0–1 线性亮度）。</summary>
@@ -250,7 +277,8 @@ public static class AdaptiveBackdropResolver
             SurfaceLuminance: composited)
         {
             SurfaceOpacity = NormalizeOpacity(surfaceOpacity),
-            BackdropMedianLuminance = NormalizeLuminance(backdrop.Median)
+            BackdropMedianLuminance = NormalizeLuminance(backdrop.Median),
+            SampledBackdrop = backdrop
         };
 
         // 整体透明度同时作用在字和底上。比较两种可见字色在两个端点的最差对比度。

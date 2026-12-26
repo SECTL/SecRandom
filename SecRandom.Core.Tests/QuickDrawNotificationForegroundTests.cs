@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Presentation;
 using SecRandom.Services.Draw;
@@ -20,6 +21,7 @@ public sealed class QuickDrawNotificationForegroundTests : IDisposable
 
     public QuickDrawNotificationForegroundTests()
     {
+        GetUtilsMethod("ResetDataRootForTests").Invoke(null, null);
         GetUtilsMethod("ConfigureDataRoot").Invoke(null, [_dataRoot]);
     }
 
@@ -96,27 +98,81 @@ public sealed class QuickDrawNotificationForegroundTests : IDisposable
     }
 
     [Fact]
-    public void QuickDrawResultsFollowTheDefaultStyleAndRefreshWhenItChanges()
+    public void DisplayOverridesKeepExistingResultCards()
     {
-        using var viewModel = CreateViewModel(darkAppTheme: true);
-        var config = viewModel.Config;
-        ReplaceStudentResults(viewModel, "学生");
+        using var vm = CreateViewModel(darkAppTheme: true);
+        ReplaceStudentResults(vm, "学生");
+        var card = Assert.Single(vm.ResultItems);
+        Assert.False(card.IsImageOnly);
+        vm.Config.QuickDrawSettings.OverrideDisplaySettings = true;
+        Assert.Same(card, Assert.Single(vm.ResultItems));
+    }
 
-        Assert.False(Assert.Single(viewModel.ResultItems).IsCardStyle);
+    [Fact]
+    public void FloatingContentOverridesQuickDrawForRollingAndFinalFrames()
+    {
+        using var vm = CreateViewModel(darkAppTheme: true);
+        vm.Config.DefaultDrawSettings.ResultContent = ResultContent.Name;
+        vm.Config.QuickDrawSettings.ContentOverride = new ResultContentOverride(true, ResultContent.Number);
+        ReplaceStudentResults(vm, "不应显示");
+        Assert.Equal("13", Assert.Single(vm.ResultItems).DisplayText);
 
-        config.DefaultDrawSettings.DisplayStyle = DisplayStyleMode.Card;
-        Assert.True(Assert.Single(viewModel.ResultItems).IsCardStyle);
+        vm.Config.NotificationSettings.Default.ContentOverride = new(true, ResultContent.Image);
+        vm.Config.DefaultDrawSettings.ShowWeightTransparency = true;
+        ReplaceStudentResults(vm, "不应显示");
+        Assert.True(vm.IsImageOnly);
+        AssertImagePlaceholder(Assert.Single(vm.ResultItems));
+        vm.ShowNotificationResult(["不应显示"], 2, false, true, content: ResultContent.Image);
+        AssertImagePlaceholder(Assert.Single(vm.ResultItems));
+    }
 
-        config.QuickDrawSettings.OverrideDisplaySettings = true;
-        Assert.False(Assert.Single(viewModel.ResultItems).IsCardStyle);
-        config.QuickDrawSettings.DisplayStyle = DisplayStyleMode.Card;
-        Assert.True(Assert.Single(viewModel.ResultItems).IsCardStyle);
+    [Fact]
+    public void StructuredNotificationDoesNotFallBackToLegacyTextOrLoseGroupBoundaries()
+    {
+        using var vm = CreateViewModel(darkAppTheme: false);
+        vm.ShowNotificationResult(["上一次抽取"], 2, false, false);
+        FullscreenResultItem[] presentation = [
+            new("") { Name = "甲", Tags = "标签", ColumnCount = 2 },
+            new("") { Name = "乙", ColumnCount = 2 }
+        ];
+        vm.ShowNotificationPreview(["旧文本"], false, presentation, ResultContent.Image);
+        Assert.Equal(2, vm.ResultGroupSize);
+        Assert.Equal(2, vm.ResultItems.Count);
+        Assert.All(vm.ResultItems, AssertImagePlaceholder);
+        vm.ShowNotificationResult(["旧文本"], 2, false, false, presentation: presentation, content: ResultContent.Image);
+        Assert.All(vm.ResultItems, AssertImagePlaceholder);
+        vm.ShowNotificationResult(["集控消息"], 2, false, false);
+        Assert.Equal("集控消息", Assert.Single(vm.ResultItems).DisplayText);
+        Assert.False(vm.IsImageOnly);
+        Assert.Equal(1, vm.ResultGroupSize);
+    }
 
-        config.QuickDrawSettings.OverrideDisplaySettings = false;
-        Assert.True(Assert.Single(viewModel.ResultItems).IsCardStyle);
+    [Fact]
+    public void TagsAreNotRepeatedAndImageSettingsAreKeptForMixedResults()
+    {
+        using var vm = CreateViewModel(darkAppTheme: true);
+        vm.Config.DefaultDrawSettings.StudentImageSize = 112;
+        vm.Config.DefaultDrawSettings.StudentImagePosition = StudentImagePositionMode.Right;
+        vm.ShowNotificationPreview([], false, [new("标签") { Tags = "标签" }], ResultContent.Tags);
+        Assert.False(Assert.Single(vm.ResultItems).IsTagsVisible);
+        vm.ShowNotificationPreview([], false, [new("7") { Tags = "标签", Name = "不应显示" }],
+            ResultContent.Number | ResultContent.Tags | ResultContent.Image);
+        var item = Assert.Single(vm.ResultItems);
+        Assert.Equal("7", item.Initial);
+        Assert.True(item.IsTagsVisible);
+        Assert.True(item.IsImageAfterText);
+        Assert.Equal(112, item.ImageSize);
+    }
 
-        config.DefaultDrawSettings.DisplayStyle = DisplayStyleMode.Default;
-        Assert.False(Assert.Single(viewModel.ResultItems).IsCardStyle);
+    private static void AssertImagePlaceholder(QuickDrawResultItem item)
+    {
+        Assert.Empty(item.DisplayText);
+        Assert.Empty(item.Initial);
+        Assert.True(item.IsMissingImage);
+        Assert.False(item.IsPlaceholderVisible);
+        Assert.False(item.IsWeightVisible);
+        Assert.False(item.IsTagsVisible);
+        Assert.True(item.IsImageOnly);
     }
 
     private QuickDrawPageViewModel CreateViewModel(bool darkAppTheme, bool useAccent = true)
@@ -128,9 +184,9 @@ public sealed class QuickDrawNotificationForegroundTests : IDisposable
         config.DefaultDrawSettings.AnimationColorTheme = useAccent ? AnimationColorThemeMode.Fixed : AnimationColorThemeMode.None;
         config.DefaultDrawSettings.AnimationFixedColor = Colors.Yellow;
         var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
-        // Sampling/commit services are unused by presentation; disposal only stops the idle audio service.
-        return new QuickDrawPageViewModel(handler, null!, null!, null!, null!, _audio,
-            NullLogger<QuickDrawPageViewModel>.Instance, null!, null!, null!, null!, null!);
+        // The draw service is unused by presentation; disposal only stops the idle audio service.
+        return new QuickDrawPageViewModel(handler, null!, null!, _audio,
+            NullLogger<QuickDrawPageViewModel>.Instance, null!, null!, null!);
     }
 
     private static void ReplaceStudentResults(QuickDrawPageViewModel viewModel, string name)

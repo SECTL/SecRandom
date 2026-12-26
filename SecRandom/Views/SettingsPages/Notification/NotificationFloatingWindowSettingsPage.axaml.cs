@@ -24,6 +24,7 @@ using SecRandom.Core.Services.Presentation;
 using SecRandom.Helpers;
 using SecRandom.Services.Notification;
 using SecRandom.Shared;
+using SecRandom.Views.SettingsPages.Picking;
 using LR = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Views.SettingsPages.Notification;
@@ -50,6 +51,8 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
     {
         InitializeComponent();
         Settings = ConfigHandler.Data.NotificationSettings.Default;
+        Presentation = new(ConfigHandler.Data, () => ConfigHandler.Save(), floating: true);
+        Settings.PropertyChanged += SettingsOnPropertyChanged;
         CountdownStyleOptions =
         [
             new CountdownStyleOption((int)NotificationCountdownStyle.Text, Text("Text hint", "O_CountdownStyle_Text")),
@@ -91,6 +94,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
     private MainConfigHandler ConfigHandler { get; } = IAppHost.GetService<MainConfigHandler>();
 
     public NotificationChannelSettings Settings { get; }
+    public ResultContentSelection Presentation { get; }
 
     public string PreviewTitle => Text("Floating notification preview", "S_FloatingWindow_Preview");
     public string PreviewDescription => Text(
@@ -257,6 +261,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
     {
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
         Settings.PropertyChanged += SettingsOnPropertyChanged;
+        Presentation.Refresh();
 
         RefreshMonitorOptions();
 
@@ -280,6 +285,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         CommitSettings();
 
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
+        Presentation.Detach();
         _saveTimer?.Stop();
         _saveTimer = null;
         var preview = BackgroundImagePreview;
@@ -324,6 +330,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (Presentation.IsWriting) return;
 
         if (e.PropertyName == nameof(NotificationChannelSettings.EnabledMonitor))
             Notify(nameof(SelectedMonitor));

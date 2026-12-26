@@ -8,9 +8,30 @@
              x:DataType="notification:NotificationFloatingWindowSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
+            <sr:IconText x:Name="S_FloatingWindow_DisplayContent" Text="{x:Static lsp:Resources.S_FloatingWindow_DisplayContent}"
+                         Glyph="{sr:Fi CardUiFilled}" Margin="0 0 0 4" />
+            <fa:FASettingsExpander x:Name="S_FloatingWindow_DisplayContent_Follow"
+                                   Header="{x:Static lsp:Resources.S_FloatingWindow_DisplayContent_Follow}"
+                                   Description="{x:Static lsp:Resources.S_FloatingWindow_DisplayContent_Follow_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi SettingsFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Presentation.Following, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_FloatingWindow_DisplayContent_Elements"
+                                   Header="{x:Static lsp:Resources.S_FloatingWindow_DisplayContent_Elements}"
+                                   Description="{x:Static lsp:Resources.S_FloatingWindow_DisplayContent_Elements_D}"
+                                   IsVisible="{Binding !Presentation.Following}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi TextBulletListSquareFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <sr:MultiComboBox MinWidth="180" ItemsSource="{Binding Presentation.Options}"
+                                      SelectedItems="{Binding Presentation.Selected}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <sr:IconText x:Name="S_FloatingWindow_Appearance"
                          Text="{x:Static lsp:Resources.S_FloatingWindow_Appearance}"
-                         Glyph="{sr:Fi PaintBrushFilled}" Margin="0 0 0 4" />
+                         Glyph="{sr:Fi PaintBrushFilled}" Margin="0 12 0 4" />
 
             <fa:FASettingsExpander x:Name="S_FloatingWindow_WindowPosition"
                                    Header="{x:Static lsp:Resources.S_FloatingWindow_WindowPosition}"
@@ -292,7 +313,7 @@
                                    Description="{Binding PreviewDescription}"
                                    IconSource="{sr:FluentIconSource {sr:Fi ZoomFitFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <Button Classes="accent" Click="TestNotification_OnClick">
+                    <Button x:Name="TutFloatingPreview" Classes="accent" Click="TestNotification_OnClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <sr:FluentIcon Glyph="{sr:Fi PlayFilled}" />
                             <TextBlock Text="{Binding PreviewButtonText}" />
