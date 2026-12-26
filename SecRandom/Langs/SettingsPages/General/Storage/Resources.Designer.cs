@@ -318,5 +318,51 @@ namespace SecRandom.Langs.SettingsPages.General.Storage {
                 return ResourceManager.GetString("S_Migrate_D", resourceCulture);
             }
         }
+        public static string S_Usage => ResourceManager.GetString("S_Usage", resourceCulture);
+        public static string S_Usage_D => ResourceManager.GetString("S_Usage_D", resourceCulture);
+        public static string M_Total => ResourceManager.GetString("M_Total", resourceCulture);
+        public static string M_Unreadable => ResourceManager.GetString("M_Unreadable", resourceCulture);
+        public static string S_Database => ResourceManager.GetString("S_Database", resourceCulture);
+        public static string S_Resources => ResourceManager.GetString("S_Resources", resourceCulture);
+        public static string S_Plugins => ResourceManager.GetString("S_Plugins", resourceCulture);
+        public static string S_Backups => ResourceManager.GetString("S_Backups", resourceCulture);
+        public static string S_Runtime => ResourceManager.GetString("S_Runtime", resourceCulture);
+        public static string S_Other => ResourceManager.GetString("S_Other", resourceCulture);
+        public static string C_Refresh => ResourceManager.GetString("C_Refresh", resourceCulture);
+        public static string C_Open => ResourceManager.GetString("C_Open", resourceCulture);
+        public static string S_Maintain => ResourceManager.GetString("S_Maintain", resourceCulture);
+        public static string S_Maintain_D => ResourceManager.GetString("S_Maintain_D", resourceCulture);
+        public static string S_Check => ResourceManager.GetString("S_Check", resourceCulture);
+        public static string S_Check_D => ResourceManager.GetString("S_Check_D", resourceCulture);
+        public static string S_Compact => ResourceManager.GetString("S_Compact", resourceCulture);
+        public static string S_Compact_D => ResourceManager.GetString("S_Compact_D", resourceCulture);
+        public static string S_Voice => ResourceManager.GetString("S_Voice", resourceCulture);
+        public static string M_Voice => ResourceManager.GetString("M_Voice", resourceCulture);
+        public static string M_ConfirmVoice => ResourceManager.GetString("M_ConfirmVoice", resourceCulture);
+        public static string S_Images => ResourceManager.GetString("S_Images", resourceCulture);
+        public static string S_Images_D => ResourceManager.GetString("S_Images_D", resourceCulture);
+        public static string M_ConfirmImages => ResourceManager.GetString("M_ConfirmImages", resourceCulture);
+        public static string C_Move => ResourceManager.GetString("C_Move", resourceCulture);
+        public static string M_Moved => ResourceManager.GetString("M_Moved", resourceCulture);
+        public static string M_NoImages => ResourceManager.GetString("M_NoImages", resourceCulture);
+        public static string M_Done => ResourceManager.GetString("M_Done", resourceCulture);
+        public static string M_Issues => ResourceManager.GetString("M_Issues", resourceCulture);
+        public static string M_Cleared => ResourceManager.GetString("M_Cleared", resourceCulture);
+        public static string M_Working => ResourceManager.GetString("M_Working", resourceCulture);
+        public static string M_Failed => ResourceManager.GetString("M_Failed", resourceCulture);
+        public static string S_Transfer => ResourceManager.GetString("S_Transfer", resourceCulture);
+        public static string S_Transfer_D => ResourceManager.GetString("S_Transfer_D", resourceCulture);
+        public static string S_Export => ResourceManager.GetString("S_Export", resourceCulture);
+        public static string S_Import => ResourceManager.GetString("S_Import", resourceCulture);
+        public static string S_Manage => ResourceManager.GetString("S_Manage", resourceCulture);
+        public static string S_Transfer_StartDate => ResourceManager.GetString("S_Transfer_StartDate", resourceCulture);
+        public static string S_Transfer_EndDate => ResourceManager.GetString("S_Transfer_EndDate", resourceCulture);
+        public static string S_Transfer_Archive => ResourceManager.GetString("S_Transfer_Archive", resourceCulture);
+        public static string S_Transfer_Archive_D => ResourceManager.GetString("S_Transfer_Archive_D", resourceCulture);
+        public static string C_Archive => ResourceManager.GetString("C_Archive", resourceCulture);
+        public static string M_SelectDates => ResourceManager.GetString("M_SelectDates", resourceCulture);
+        public static string M_InvalidRange => ResourceManager.GetString("M_InvalidRange", resourceCulture);
+        public static string M_Archived => ResourceManager.GetString("M_Archived", resourceCulture);
+        public static string M_Empty => ResourceManager.GetString("M_Empty", resourceCulture);
     }
 }

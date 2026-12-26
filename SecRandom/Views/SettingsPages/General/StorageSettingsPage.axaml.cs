@@ -2,20 +2,27 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
+using SecRandom.Core.Models.UI;
 using SecRandom.Core.Services.DataRoot;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.Security;
 using SecRandom.Shared;
 using SecRandom.Shared.DataRoot;
+using SecRandom.Views.SettingsPages.History;
 using LR = SecRandom.Langs.SettingsPages.General.Storage.Resources;
 
 namespace SecRandom.Views.SettingsPages.General;
@@ -40,6 +47,7 @@ public partial class StorageSettingsPage : UserControl, INotifyPropertyChanged
         DataContext = this;
         InitializeComponent();
         LoadState();
+        Loaded += Refresh_OnClick;
     }
 
     public new event PropertyChangedEventHandler? PropertyChanged;
@@ -127,6 +135,180 @@ public partial class StorageSettingsPage : UserControl, INotifyPropertyChanged
     }
 
     public bool HasStatus => !string.IsNullOrEmpty(_statusText);
+
+    private readonly StorageMaintenanceService _maintenance = IAppHost.GetService<StorageMaintenanceService>();
+    private StorageUsage? _usage;
+    public bool IsIdle => !_isBusy;
+    public string TotalText => _usage is null ? LR.S_Usage_D :
+        string.Format(LR.M_Total, Size(_usage.Total), Size(_usage.Reclaimable)) +
+        (_usage.Unreadable == 0 ? "" : " · " + string.Format(LR.M_Unreadable, _usage.Unreadable));
+    public string DatabaseSize => Size(_usage?.Database);
+    public string ResourcesSize => Size(_usage?.Resources);
+    public string PluginsSize => Size(_usage?.Plugins);
+    public string BackupsSize => Size(_usage?.Backups);
+    public string RuntimeSize => Size(_usage?.Runtime);
+    public string OtherSize => Size(_usage?.Other);
+    public string VoiceDescription => string.Format(LR.M_Voice, Size(_usage?.Voice));
+
+    private static string Size(long? bytes) => bytes switch
+    {
+        null => "—",
+        < 1024 => $"{bytes} B",
+        < 1048576 => $"{bytes / 1024d:0.#} KiB",
+        < 1073741824 => $"{bytes / 1048576d:0.##} MiB",
+        _ => $"{bytes / 1073741824d:0.##} GiB"
+    };
+
+    private async Task RunAsync(Func<Task>? work = null)
+    {
+        if (_isBusy) return;
+        _isBusy = true;
+        NotifyInteractive();
+        try
+        {
+            if (work is not null) await work();
+            _usage = await Task.Run(_maintenance.Measure);
+            foreach (var name in new[] { nameof(TotalText), nameof(DatabaseSize), nameof(ResourcesSize),
+                         nameof(PluginsSize), nameof(BackupsSize), nameof(RuntimeSize), nameof(OtherSize), nameof(VoiceDescription) })
+                OnPropertyChanged(name);
+        }
+        catch (Exception error)
+        {
+            this.ShowErrorToast(LR.M_Failed, error);
+        }
+        finally
+        {
+            _isBusy = false;
+            NotifyInteractive();
+        }
+    }
+
+    private async void Refresh_OnClick(object? sender, RoutedEventArgs e) => await RunAsync();
+    private void Open_OnClick(object? sender, RoutedEventArgs e) => SettingsView.Current?.OpenDirectory(CurrentRoot);
+    private void Manage_OnClick(object? sender, RoutedEventArgs e) => SettingsView.Current?.SelectNavigationItemById("settings.general.backup");
+    private async void Export_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    {
+        if (SettingsView.Current is { } settings) await settings.ExportAllDataAsync();
+    });
+    private async void Import_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    {
+        if (SettingsView.Current is { } settings) await settings.ImportAllDataAsync();
+    });
+
+    private async void Check_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(() => InspectAsync(false));
+    private async void Compact_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(() => InspectAsync(true));
+
+    private async Task InspectAsync(bool compact)
+    {
+        var report = await Task.Run(() => _maintenance.MaintainDatabases(compact));
+        var text = string.Format(LR.M_Done, report.Checked, report.Compacted, Size(report.Reclaimed));
+        if (report.Issues.Count == 0)
+        {
+            this.ShowSuccessToast(text);
+            return;
+        }
+
+        this.ShowToast(new ToastMessage(text, $"{LR.M_Issues}\n{string.Join("\n", report.Issues)}")
+        {
+            Severity = FAInfoBarSeverity.Warning,
+            AutoClose = false
+        });
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string content, string action) =>
+        await new FAContentDialog
+        {
+            Title = title, Content = content, PrimaryButtonText = action,
+            CloseButtonText = LR.C_Cancel, DefaultButton = FAContentDialogButton.Close
+        }.ShowAsync(TopLevel.GetTopLevel(this)) == FAContentDialogResult.Primary;
+
+    private async void Voice_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    {
+        if (!await ConfirmAsync(LR.S_Voice, LR.M_ConfirmVoice, LR.S_Voice)) return;
+        var cleared = await Task.Run(() => _maintenance.CleanVoiceCache(true));
+        this.ShowSuccessToast(string.Format(LR.M_Cleared, Size(cleared)));
+    });
+
+    private async void Images_OnClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    {
+        var unused = await Task.Run(_maintenance.FindUnusedImages);
+        if (unused.Count == 0)
+        {
+            this.ShowToast(LR.M_NoImages);
+            return;
+        }
+        if (!await ConfirmAsync(LR.S_Images, string.Format(LR.M_ConfirmImages, unused.Count), LR.C_Move)) return;
+        var moved = await Task.Run(() => _maintenance.MoveUnusedImages(unused));
+        this.ShowSuccessToast(string.Format(LR.M_Moved, moved));
+    });
+
+    private async void Archive_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ArchiveStart.SelectedDate?.Date is not { } start || ArchiveEnd.SelectedDate?.Date is not { } end)
+        {
+            this.ShowWarningToast(LR.M_SelectDates);
+            return;
+        }
+        if (start > end)
+        {
+            this.ShowWarningToast(LR.M_InvalidRange);
+            return;
+        }
+
+        await RunAsync(() => ExportHistoryAsync(start, end));
+    }
+
+    internal static HistoryListExportRequest BuildArchiveRequest(IHistoryExportService history, DateTime start, DateTime end)
+    {
+        var lists = Enum.GetValues<HistoryExportKind>()
+            .SelectMany(kind => history.GetProfileNames(kind).Select(name =>
+                new HistoryExportList(new DrawListKey(name, kind == HistoryExportKind.Lottery), name))).ToArray();
+        var filter = new HistoryExportFilter(FromInclusive: start.Date, ToInclusive: end.Date.AddTicks(TimeSpan.TicksPerDay - 1));
+        return new HistoryListExportRequest(lists, filter, HistoryExportFormat.Xlsx);
+    }
+
+    private async Task ExportHistoryAsync(DateTime start, DateTime end)
+    {
+        if (TopLevel.GetTopLevel(this) is not { } window) return;
+        var history = IAppHost.GetService<IHistoryExportService>();
+        var request = await Task.Run(() => BuildArchiveRequest(history, start, end));
+        if (request.Lists.Count == 0)
+        {
+            this.ShowToast(LR.M_Empty);
+            return;
+        }
+        var extension = request.Lists.Count == 1 ? "xlsx" : "zip";
+        var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = LR.C_Archive,
+            SuggestedFileName = FormattableString.Invariant($"SecRandom_{start:yyyyMMdd}-{end:yyyyMMdd}.{extension}"),
+            DefaultExtension = extension,
+            FileTypeChoices = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = [$"*.{extension}"] }]
+        });
+        if (file is null) return;
+        var local = file.TryGetLocalPath();
+        var temporary = Path.Combine(local is null ? Path.GetTempPath() : Path.GetDirectoryName(local)!, $"{Guid.NewGuid():N}.tmp");
+        try
+        {
+            HistoryExportResult result;
+            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+                result = await history.ExportAsync(output, request, HistoryManagementSettingsPage.BuildExportLabels());
+            if (result.FileCount == 0 || result.RecordCount == 0)
+            {
+                this.ShowToast(LR.M_Empty);
+                return;
+            }
+            if (local is not null) File.Move(temporary, local, true);
+            else
+            {
+                await using var input = File.OpenRead(temporary);
+                await using var stream = await file.OpenWriteAsync();
+                await input.CopyToAsync(stream);
+            }
+            this.ShowSuccessToast(string.Format(LR.M_Archived, result.RecordCount));
+        }
+        finally { File.Delete(temporary); }
+    }
 
     private void LoadState()
     {
@@ -267,6 +449,7 @@ public partial class StorageSettingsPage : UserControl, INotifyPropertyChanged
 
     private void NotifyInteractive()
     {
+        OnPropertyChanged(nameof(IsIdle));
         OnPropertyChanged(nameof(CanBrowse));
         OnPropertyChanged(nameof(IsReadyToMigrate));
     }

@@ -17,6 +17,90 @@
                        IsVisible="{Binding NeedsMigrationNotice}"
                        Margin="0 8 0 0" />
 
+            <fa:FASettingsExpander x:Name="S_Usage" Header="{x:Static lsp:Resources.S_Usage}"
+                                   Description="{Binding TotalText}" IsExpanded="True"
+                                   IconSource="{sr:FluentIconSource {sr:Fi HardDriveFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Grid>
+                        <Button Content="{x:Static lsp:Resources.C_Refresh}" Click="Refresh_OnClick" IsEnabled="{Binding IsIdle}" />
+                        <ProgressBar VerticalAlignment="Bottom" Height="2" IsIndeterminate="True"
+                                     AutomationProperties.Name="{x:Static lsp:Resources.M_Working}" IsVisible="{Binding !IsIdle}" />
+                    </Grid>
+                </fa:FASettingsExpander.Footer>
+                <StackPanel Spacing="6" Margin="16 8">
+                    <TextBlock Text="{Binding CurrentRoot}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Database}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding DatabaseSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Resources}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding ResourcesSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Plugins}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding PluginsSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Backups}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding BackupsSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Runtime}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding RuntimeSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{x:Static lsp:Resources.S_Other}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding OtherSize}" Margin="12 0 0 0" />
+                    </Grid>
+                    <Button Content="{x:Static lsp:Resources.C_Open}" Click="Open_OnClick" />
+                </StackPanel>
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_Maintain" Header="{x:Static lsp:Resources.S_Maintain}"
+                                   Description="{x:Static lsp:Resources.S_Maintain_D}" IsEnabled="{Binding IsIdle}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}">
+                <fa:FASettingsExpanderItem x:Name="S_Check" Content="{x:Static lsp:Resources.S_Check}"
+                                           Description="{x:Static lsp:Resources.S_Check_D}"
+                                           IsClickEnabled="True" Click="Check_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Compact" Content="{x:Static lsp:Resources.S_Compact}"
+                                           Description="{x:Static lsp:Resources.S_Compact_D}"
+                                           IsClickEnabled="True" Click="Compact_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Voice" Content="{x:Static lsp:Resources.S_Voice}"
+                                           Description="{Binding VoiceDescription}"
+                                           IsClickEnabled="True" Click="Voice_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Images" Content="{x:Static lsp:Resources.S_Images}"
+                                           Description="{x:Static lsp:Resources.S_Images_D}"
+                                           IsClickEnabled="True" Click="Images_OnClick" />
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_Transfer" Header="{x:Static lsp:Resources.S_Transfer}"
+                                   Description="{x:Static lsp:Resources.S_Transfer_D}" IsEnabled="{Binding IsIdle}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ArchiveFilled}}">
+                <fa:FASettingsExpanderItem x:Name="S_Manage" Content="{x:Static lsp:Resources.S_Manage}"
+                                           IsClickEnabled="True" Click="Manage_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Export" Content="{x:Static lsp:Resources.S_Export}"
+                                           IsClickEnabled="True" Click="Export_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Import" Content="{x:Static lsp:Resources.S_Import}"
+                                           IsClickEnabled="True" Click="Import_OnClick" />
+                <fa:FASettingsExpanderItem x:Name="S_Transfer_StartDate" Content="{x:Static lsp:Resources.S_Transfer_StartDate}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <DatePicker x:Name="ArchiveStart" AutomationProperties.Name="{x:Static lsp:Resources.S_Transfer_StartDate}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_Transfer_EndDate" Content="{x:Static lsp:Resources.S_Transfer_EndDate}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <DatePicker x:Name="ArchiveEnd" AutomationProperties.Name="{x:Static lsp:Resources.S_Transfer_EndDate}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_Transfer_Archive" Content="{x:Static lsp:Resources.S_Transfer_Archive}"
+                                           Description="{x:Static lsp:Resources.S_Transfer_Archive_D}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <Button x:Name="ArchiveButton" Content="{x:Static lsp:Resources.C_Archive}" Click="Archive_OnClick" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
+
             <sr:IconText x:Name="S_Change"
                          Text="{x:Static lsp:Resources.S_Change}"
                          Glyph="{sr:Fi FolderOpenFilled}"

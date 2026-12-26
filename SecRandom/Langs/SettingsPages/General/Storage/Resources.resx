@@ -156,4 +156,142 @@
     <data name="S_Migrate_D" xml:space="preserve">
         <value>把当前数据复制到新的数据目录，校验通过后切换目录并重启应用</value>
     </data>
+    <data name="S_Usage" xml:space="preserve">
+        <value>空间占用</value>
+    </data>
+    <data name="S_Usage_D" xml:space="preserve">
+        <value>统计当前数据目录，不跟随链接</value>
+    </data>
+    <data name="M_Total" xml:space="preserve">
+        <value>共 {0}，数据库预计可回收 {1}</value>
+    </data>
+    <data name="M_Unreadable" xml:space="preserve">
+        <value>有 {0} 个数据库无法读取</value>
+    </data>
+    <data name="S_Database" xml:space="preserve">
+        <value>名单、记录、设置和证明</value>
+    </data>
+    <data name="S_Resources" xml:space="preserve">
+        <value>图片、音频、动画和课表</value>
+    </data>
+    <data name="S_Plugins" xml:space="preserve">
+        <value>插件及插件设置</value>
+    </data>
+    <data name="S_Backups" xml:space="preserve">
+        <value>备份和恢复文件</value>
+    </data>
+    <data name="S_Runtime" xml:space="preserve">
+        <value>缓存、日志和运行文件</value>
+    </data>
+    <data name="S_Other" xml:space="preserve">
+        <value>其他文件</value>
+    </data>
+    <data name="C_Refresh" xml:space="preserve">
+        <value>刷新</value>
+    </data>
+    <data name="C_Open" xml:space="preserve">
+        <value>打开数据目录</value>
+    </data>
+    <data name="S_Maintain" xml:space="preserve">
+        <value>数据维护</value>
+    </data>
+    <data name="S_Maintain_D" xml:space="preserve">
+        <value>自动整理至少空闲 8 MiB 且空闲比例达到 25% 的闲置数据库</value>
+    </data>
+    <data name="S_Check" xml:space="preserve">
+        <value>检查数据库</value>
+    </data>
+    <data name="S_Check_D" xml:space="preserve">
+        <value>检查名单、抽取历史、编排和文案库的完整性</value>
+    </data>
+    <data name="S_Compact" xml:space="preserve">
+        <value>整理数据库</value>
+    </data>
+    <data name="S_Compact_D" xml:space="preserve">
+        <value>先检查再回收空闲页，保留全部记录，整理期间请暂停抽取</value>
+    </data>
+    <data name="S_Voice" xml:space="preserve">
+        <value>清理语音缓存</value>
+    </data>
+    <data name="M_Voice" xml:space="preserve">
+        <value>已用 {0}，自动保留最近 90 天、最多 256 MiB 的合成语音</value>
+    </data>
+    <data name="M_ConfirmVoice" xml:space="preserve">
+        <value>清除已生成的语音后，离线播报可能需要重新生成语音，音乐和音效会保留</value>
+    </data>
+    <data name="S_Images" xml:space="preserve">
+        <value>检查未使用的头像</value>
+    </data>
+    <data name="S_Images_D" xml:space="preserve">
+        <value>检查当前名单和历史版本，仅转存一天前导入的未引用头像</value>
+    </data>
+    <data name="M_ConfirmImages" xml:space="preserve">
+        <value>找到 {0} 张未引用头像，移入 backup/recovery/images 后可手动找回</value>
+    </data>
+    <data name="C_Move" xml:space="preserve">
+        <value>移入恢复目录</value>
+    </data>
+    <data name="M_Moved" xml:space="preserve">
+        <value>已移入恢复目录 {0} 张头像</value>
+    </data>
+    <data name="M_NoImages" xml:space="preserve">
+        <value>没有找到可转存的头像</value>
+    </data>
+    <data name="M_Done" xml:space="preserve">
+        <value>检查了 {0} 个数据库，整理了 {1} 个，回收了 {2}</value>
+    </data>
+    <data name="M_Issues" xml:space="preserve">
+        <value>以下数据库未能通过检查或整理，请先备份并检查占用情况</value>
+    </data>
+    <data name="M_Cleared" xml:space="preserve">
+        <value>已清理 {0} 语音缓存</value>
+    </data>
+    <data name="M_Working" xml:space="preserve">
+        <value>正在处理，请稍候</value>
+    </data>
+    <data name="M_Failed" xml:space="preserve">
+        <value>数据维护未完成</value>
+    </data>
+    <data name="S_Transfer" xml:space="preserve">
+        <value>备份与归档</value>
+    </data>
+    <data name="S_Transfer_D" xml:space="preserve">
+        <value>备份可用于恢复数据，归档会导出历史记录并保留原始记录</value>
+    </data>
+    <data name="S_Export" xml:space="preserve">
+        <value>导出全部数据</value>
+    </data>
+    <data name="S_Import" xml:space="preserve">
+        <value>从本地归档恢复</value>
+    </data>
+    <data name="S_Manage" xml:space="preserve">
+        <value>管理备份和自动备份策略</value>
+    </data>
+    <data name="S_Transfer_StartDate" xml:space="preserve">
+        <value>归档起始日期</value>
+    </data>
+    <data name="S_Transfer_EndDate" xml:space="preserve">
+        <value>归档终止日期</value>
+    </data>
+    <data name="S_Transfer_Archive" xml:space="preserve">
+        <value>按日期归档历史记录</value>
+    </data>
+    <data name="S_Transfer_Archive_D" xml:space="preserve">
+        <value>包含起止两天，单个名单导出为 Excel 文件，多个名单的 Excel 文件打包为 ZIP</value>
+    </data>
+    <data name="C_Archive" xml:space="preserve">
+        <value>导出历史记录</value>
+    </data>
+    <data name="M_SelectDates" xml:space="preserve">
+        <value>请选择起始日期和终止日期</value>
+    </data>
+    <data name="M_InvalidRange" xml:space="preserve">
+        <value>终止日期不能早于起始日期</value>
+    </data>
+    <data name="M_Archived" xml:space="preserve">
+        <value>已导出 {0} 条抽取记录，原始记录已保留</value>
+    </data>
+    <data name="M_Empty" xml:space="preserve">
+        <value>所选日期范围内没有抽取记录</value>
+    </data>
 </root>

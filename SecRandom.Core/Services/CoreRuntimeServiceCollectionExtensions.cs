@@ -57,6 +57,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         services.AddSingleton<IArchivePostImportHooks, NullArchivePostImportHooks>();
         services.AddSingleton<IArchivePreImportGuard, NullArchivePreImportGuard>();
         services.AddSingleton<DataArchiveService>();
+        services.AddSingleton<DataRoot.StorageMaintenanceService>();
+        services.AddHostedService(provider => provider.GetRequiredService<DataRoot.StorageMaintenanceService>());
         return services;
     }
 }
