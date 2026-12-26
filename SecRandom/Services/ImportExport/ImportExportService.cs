@@ -11,6 +11,8 @@ using SecRandom.Core;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Helpers;
+using SecRandom.Core.Enums;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Services.Archive;
 using SecRandom.Core.Services.Config;
 using SecRandom.Shared;
@@ -29,7 +31,6 @@ public sealed class ImportExportService(
     ILogger<ImportExportService> logger,
     IProfileCatalogManager? profileCatalogManager = null) : IImportExportService
 {
-    private readonly string _dataDirectory = Utils.DataRoot;
 
     public Task<string> ExportSettingsAsync(string destinationPath, CancellationToken cancellationToken = default)
     {
@@ -106,7 +107,7 @@ public sealed class ImportExportService(
 
     private void AddDiagnosticLogs(ZipArchive archive, List<ArchiveFileEntry> entries, CancellationToken cancellationToken)
     {
-        var logsDirectory = Path.Combine(_dataDirectory, "logs");
+        var logsDirectory = Utils.GetPath("logs");
         if (!Directory.Exists(logsDirectory))
             return;
 
@@ -145,14 +146,14 @@ public sealed class ImportExportService(
 
         ArchiveZipWriter.WriteTextEntry(archive, "diagnostic/summary.json", JsonSerializer.Serialize(new
         {
-            roll_call_lists = profileCatalogManager?.GetStudentListNames().Count ?? CountFiles("list", "roll_call_list"),
-            lottery_pools = profileCatalogManager?.GetPrizeListNames().Count ?? CountFiles("list", "lottery_list"),
+            member_lists = profileCatalogManager?.GetStudentListNames().Count ?? ProfileRosterPaths.EnumerateProfileNames(ProfileRosterKind.RollCall).Count,
+            inventory_lists = profileCatalogManager?.GetPrizeListNames().Count ?? ProfileRosterPaths.EnumerateProfileNames(ProfileRosterKind.Lottery).Count,
             // 历史记录已迁到每个档案自己的 .srhdb 数据库，数文件个数要问历史查询服务而不是数 *.json。
-            roll_call_histories = historyQuery.GetStudentHistoryNames().Count,
-            lottery_histories = historyQuery.GetPrizeHistoryNames().Count
+            member_histories = historyQuery.GetStudentHistoryNames().Count,
+            inventory_histories = historyQuery.GetPrizeHistoryNames().Count
         }, ConfigServiceBase.JsonOptions), entries);
 
-        var crashesDirectory = Path.Combine(_dataDirectory, "crashes");
+        var crashesDirectory = Utils.GetPath("crashes");
         if (!Directory.Exists(crashesDirectory))
             return;
         foreach (var path in Directory.EnumerateFiles(crashesDirectory, "*", SearchOption.TopDirectoryOnly))
@@ -162,18 +163,6 @@ public sealed class ImportExportService(
             if (text is not null)
                 ArchiveZipWriter.WriteTextEntry(archive, $"crashes/{Path.GetFileName(path)}", RedactDiagnosticText(text), entries);
         }
-    }
-
-    private int CountFiles(params string[] path)
-    {
-        var directory = Path.Combine([_dataDirectory, .. path]);
-        if (path.Length == 2 && path[0] == "list")
-        {
-            var central = path[1] == "roll_call_list" ? "roll_call.srl" : "lottery.srl";
-            return File.Exists(Utils.GetFilePath("list", central)) ? 1 : 0;
-        }
-
-        return Directory.Exists(directory) ? Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly).Count() : 0;
     }
 
     private static string? ReadLogText(string path, out string? error)

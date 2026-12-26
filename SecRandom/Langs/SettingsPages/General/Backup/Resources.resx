@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <root>
     <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata"
@@ -43,10 +43,10 @@
         <value>备份内容</value>
     </data>
     <data name="S_Includes_Config" xml:space="preserve">
-        <value>配置文件</value>
+        <value>设置、概览、编排和文案库</value>
     </data>
     <data name="S_Includes_List" xml:space="preserve">
-        <value>名单数据</value>
+        <value>名单和本轮进度</value>
     </data>
     <data name="S_Includes_History" xml:space="preserve">
         <value>历史记录</value>
@@ -55,7 +55,7 @@
         <value>抽取证明文件</value>
     </data>
     <data name="S_Includes_Audio" xml:space="preserve">
-        <value>音频资源</value>
+        <value>音乐和音效</value>
     </data>
     <data name="S_Includes_Cses" xml:space="preserve">
         <value>CSES 联动</value>
@@ -88,7 +88,7 @@
         <value>立即备份</value>
     </data>
     <data name="S_AutoBackup_ManualBackup_D" xml:space="preserve">
-        <value>立即创建一份全量备份</value>
+        <value>按下方所选内容立即创建一份备份，手动备份不会自动清理</value>
     </data>
     <data name="S_AutoBackup_Usage_R" xml:space="preserve">
         <value>占用大小</value>
@@ -233,4 +233,16 @@
     
     
     
+<data name="S_RosterHistory" xml:space="preserve"><value>名单修改记录</value></data>
+<data name="S_RosterHistory_D" xml:space="preserve"><value>保留名单的修改版本，方便查看和恢复</value></data>
+<data name="S_RosterHistory_MaxCount" xml:space="preserve"><value>保留版本数</value></data>
+<data name="S_RosterHistory_MaxCount_D" xml:space="preserve"><value>最多保留多少个名单修改版本</value></data><data name="S_RosterHistory_Clear" xml:space="preserve"><value>清空修改记录</value></data><data name="S_RosterHistory_Clear_D" xml:space="preserve"><value>只删除名单版本记录，不影响当前名单和抽取历史</value></data><data name="S_RosterHistory_Clear_Confirm" xml:space="preserve"><value>将删除所有名单的修改记录，当前名单与抽取历史不会改变</value></data><data name="S_RosterHistory_Clear_Done" xml:space="preserve"><value>已清空名单修改记录</value></data>    <data name="S_AutoBackup_MaxMiB" xml:space="preserve">
+        <value>自动备份容量上限（MiB）</value>
+    </data>
+    <data name="S_AutoBackup_MaxMiB_D" xml:space="preserve">
+        <value>0 表示不限容量，超限时从最旧的自动备份开始清理，始终保留最新一份</value>
+    </data>
+    <data name="S_Includes_Animations" xml:space="preserve">
+        <value>全屏动画</value>
+    </data>
 </root>

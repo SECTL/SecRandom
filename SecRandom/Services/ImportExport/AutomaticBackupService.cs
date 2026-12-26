@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.Config;
 using SecRandom.Shared;
+using SecRandom.Core.Services.Archive;
 
 namespace SecRandom.Services.ImportExport;
 
@@ -15,6 +16,7 @@ public sealed class AutomaticBackupService(
     IImportExportService importExportService,
     ILogger<AutomaticBackupService> logger) : BackgroundService
 {
+    public static string? LastError { get; private set; }
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
     private readonly string _backupDirectory = Path.Combine(Utils.DataRoot, "backup");
 
@@ -34,6 +36,7 @@ public sealed class AutomaticBackupService(
             }
             catch (Exception ex)
             {
+                LastError = ex.Message;
                 logger.LogError(ex, "自动备份失败。");
             }
 
@@ -52,20 +55,14 @@ public sealed class AutomaticBackupService(
     {
         var settings = configHandler.Data.General.Backup;
         var intervalDays = Math.Max(1, settings.AutoBackupIntervalDays);
-        if (!settings.AutoBackupEnabled || !HasBackupContent() || !IsDue(intervalDays))
+        if (!settings.AutoBackupEnabled || DataArchiveService.GetBackupRoots(settings).Count == 0 || !IsDue(intervalDays))
             return;
 
         var path = await Task.Run(
             () => importExportService.CreateAutomaticBackup(cancellationToken),
             cancellationToken).ConfigureAwait(false);
+        LastError = null;
         logger.LogInformation("已创建自动备份：文件={FileName}。", Path.GetFileName(path));
-    }
-
-    private bool HasBackupContent()
-    {
-        var settings = configHandler.Data.General.Backup;
-        return settings.IncludeConfig || settings.IncludeList || settings.IncludeHistory || settings.IncludeProofs ||
-               settings.IncludeAudio || settings.IncludeCses || settings.IncludeImages || settings.IncludeLogs;
     }
 
     private bool IsDue(int intervalDays)
@@ -73,10 +70,9 @@ public sealed class AutomaticBackupService(
         if (!Directory.Exists(_backupDirectory))
             return true;
 
-        var latest = new DirectoryInfo(_backupDirectory)
-            .EnumerateFiles("SecRandom_auto_*.zip")
-            .OrderByDescending(file => file.CreationTimeUtc)
+        var latest = DataArchiveService.EnumerateBackups(_backupDirectory, true)
+            .OrderByDescending(file => file.LastWriteTimeUtc)
             .FirstOrDefault();
-        return latest is null || DateTime.UtcNow - latest.CreationTimeUtc >= TimeSpan.FromDays(intervalDays);
+        return latest is null || DateTime.UtcNow - latest.LastWriteTimeUtc >= TimeSpan.FromDays(intervalDays);
     }
 }

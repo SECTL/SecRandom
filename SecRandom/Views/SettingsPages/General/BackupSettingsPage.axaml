@@ -42,6 +42,16 @@
                     </fa:FASettingsExpanderItem.Footer>
                 </fa:FASettingsExpanderItem>
 
+                <fa:FASettingsExpanderItem x:Name="S_AutoBackup_MaxMiB"
+                                           IsVisible="{Binding IsAutomaticBackupAvailable}"
+                                           Content="{x:Static lsb:Resources.S_AutoBackup_MaxMiB}"
+                                           Description="{x:Static lsb:Resources.S_AutoBackup_MaxMiB_D}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <NumericUpDown Value="{Binding Settings.AutoBackupMaxMiB}"
+                                       Increment="128" Maximum="1048576" Minimum="0" FormatString="0" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+
                 <fa:FASettingsExpanderItem x:Name="S_AutoBackup_ViewFolder"
                                            Content="{x:Static lsb:Resources.S_AutoBackup_ViewFolder}"
                                            Description="{x:Static lsb:Resources.S_AutoBackup_ViewFolder_D}"
@@ -51,7 +61,7 @@
 
                 <fa:FASettingsExpanderItem x:Name="S_AutoBackup_Usage"
                                            Content="{x:Static lsb:Resources.S_AutoBackup_Usage_R}"
-                                           Description="{x:Static lsb:Resources.S_AutoBackup_Usage_D}">
+                                           Description="{Binding AutomaticStatus}">
                     <fa:FASettingsExpanderItem.Footer>
                         <TextBlock Text="{Binding BackupUsageText}"
                                    VerticalAlignment="Center" />
@@ -76,12 +86,33 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
+            <fa:FASettingsExpander x:Name="S_RosterHistory"
+                                   Header="{Binding RosterHistoryHeader}"
+                                   Description="{Binding RosterHistoryDescription}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi HistoryFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Settings.RosterHistoryEnabled}" />
+                </fa:FASettingsExpander.Footer>
+                <fa:FASettingsExpanderItem x:Name="S_RosterHistory_MaxCount"
+                                           Content="{Binding RosterHistoryMaxCountHeader}"
+                                           Description="{Binding RosterHistoryMaxCountDescription}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <NumericUpDown Value="{Binding Settings.RosterHistoryMaxCount}" Minimum="1" Maximum="500" Increment="10" FormatString="0" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_RosterHistory_Clear"
+                                           Content="{Binding RosterHistoryClearHeader}"
+                                           Description="{Binding RosterHistoryClearDescription}"
+                                           IsClickEnabled="True"
+                                           Click="ClearRosterHistory_OnClick" />
+            </fa:FASettingsExpander>
+
             <Separator Margin="0 12 0 4" />
             <sr:IconText x:Name="S_RestoreBackup"
                          Text="{x:Static lsb:Resources.S_RestoreBackup}"
                          Glyph="{sr:Fi DatabaseArrowDownFilled}" Margin="0 0 0 4" />
 
-            <Button Content="{x:Static lsb:Resources.C_RefreshBackups}"
+            <Button x:Name="TutRefreshBackups" Content="{x:Static lsb:Resources.C_RefreshBackups}"
                     Click="RefreshBackups_OnClick" />
 
             <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}"

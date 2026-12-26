@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -14,15 +15,16 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers;
+using SecRandom.Core.Migrations;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.HistoryStore;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Notification;
-using SecRandom.Core.Services.Orchestration;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
 using SecRandom.Shared.Abstraction;
+using SecRandom.Shared.DataRoot;
 
 namespace SecRandom.Core.Services.Archive;
 
@@ -40,15 +42,14 @@ public sealed class DataArchiveService(
     ILogger<DataArchiveService> logger)
 {
     /// <summary>
-    /// Maximum size of a settings or data archive that can cross a device boundary.
-    /// The desktop shell and SecRandom Sync use the same 16 MiB limit.
+    /// Size limit for settings JSON and small archive metadata. Local ZIP archives have separate limits.
     /// </summary>
     public const long MaxTransferBytes = 16L * 1024 * 1024;
 
     private const string ArchiveFormatName = "secrandom-archive";
     private const int MaxEntries = 20_000;
-    private const long MaxEntryBytes = MaxTransferBytes;
-    private const long MaxTotalBytes = MaxTransferBytes;
+    private const long MaxEntryBytes = 512L * 1024 * 1024;
+    public const long MaxTotalBytes = 2L * 1024 * 1024 * 1024;
 
     /// <summary>
     ///     Every data root an archive may carry. Theme resources are absent on purpose: the theme
@@ -66,8 +67,8 @@ public sealed class DataArchiveService(
 
     private static readonly string[] AllDataRoots =
     [
-        "config/settings.json", "config/device-uuid.json", OverviewPath, OrchestrationDatabasePath, OrchestrationRoot, "list", "history", "TEMP", "proofs",
-        "audio", "CSES", "images", "Language", "logs", "texts"
+        "config/settings.json", OverviewPath, OrchestrationDatabasePath, OrchestrationRoot, "list", "history", "TEMP", "proofs",
+        "audio", "CSES", "images", "Language", "logs", "texts", "animations"
     ];
 
     /// <summary>Device-identity path that no restore may commit even if an archive carries it.</summary>
@@ -75,7 +76,7 @@ public sealed class DataArchiveService(
 
     private readonly string _dataDirectory = Utils.DataRoot;
     private readonly string _backupDirectory = Path.Combine(Utils.DataRoot, "backup");
-    private readonly object _archiveOperationLock = new();
+    internal static readonly object OperationLock = new();
 
     public Task<string> ExportSettingsAsync(string destinationPath, CancellationToken cancellationToken = default)
     {
@@ -115,7 +116,7 @@ public sealed class DataArchiveService(
     {
         return Task.Run(() =>
         {
-            lock (_archiveOperationLock)
+            lock (OperationLock)
             {
                 var sourceCopy = CreateImportSourceCopy(sourcePath, cancellationToken);
                 try
@@ -132,7 +133,7 @@ public sealed class DataArchiveService(
 
                     SaveCurrentState();
                     var snapshot = CreateArchive(CreateBackupPath("pre_import_settings"), ArchiveKind.PreImportSettings,
-                        ["config/settings.json", "config/device-uuid.json"], cancellationToken);
+                        ["config/settings.json"], cancellationToken);
 
                     AtomicWriteSettings(candidate);
                     ReloadCoreRuntimeState();
@@ -156,22 +157,25 @@ public sealed class DataArchiveService(
     {
         if (roots.Count == 0)
             throw new InvalidOperationException("请至少选择一项备份内容。");
-        return CreateArchive(CreateBackupPath("manual"), ArchiveKind.ManualBackup, roots, CancellationToken.None);
+        lock (OperationLock)
+            return CreateArchive(CreateBackupPath("manual"), ArchiveKind.ManualBackup, roots, CancellationToken.None);
     }
 
     public string CreateAutomaticBackup(CancellationToken cancellationToken = default)
     {
-        var backup = configHandler.Data.General.Backup;
+        var roots = GetBackupRoots(configHandler.Data.General.Backup);
+        if (roots.Count == 0) throw new InvalidOperationException("请至少选择一项备份内容。");
+        lock (OperationLock)
+            return CreateArchive(CreateBackupPath("auto"), ArchiveKind.AutomaticBackup, roots, cancellationToken);
+    }
+
+    public static IReadOnlyList<string> GetBackupRoots(BackupConfig backup)
+    {
         var roots = new List<string>();
         if (backup.IncludeConfig)
-        {
-            roots.Add("config/settings.json");
-            roots.Add("config/device-uuid.json");
-            roots.Add(OverviewPath);
-            // 全屏渠道的文案库跟「配置」一起备份：数据量很小，且用户把它当成通知配置的一部分。
-            roots.Add("texts");
-        }
-        if (backup.IncludeList) roots.Add("list");
+            roots.AddRange(["config/settings.json", OverviewPath, OrchestrationDatabasePath, OrchestrationRoot, "texts"]);
+        if (backup.IncludeList) roots.AddRange(["list", "TEMP"]);
+        if (backup.IncludeAnimations) roots.Add("animations");
         if (backup.IncludeHistory) roots.Add("history");
         if (backup.IncludeProofs) roots.Add("proofs");
         if (backup.IncludeAudio) roots.Add("audio");
@@ -179,10 +183,7 @@ public sealed class DataArchiveService(
         if (backup.IncludeImages) roots.Add("images");
         if (backup.IncludeLogs) roots.Add("logs");
 
-        if (roots.Count == 0)
-            throw new InvalidOperationException("请至少选择一项备份内容。");
-
-        return CreateArchive(CreateBackupPath("auto"), ArchiveKind.AutomaticBackup, roots, cancellationToken);
+        return roots;
     }
 
     public Task<ImportResult> RestoreBackupAsync(string sourcePath, CancellationToken cancellationToken = default)
@@ -192,9 +193,9 @@ public sealed class DataArchiveService(
 
     private ImportResult ImportArchive(string sourcePath, bool createSnapshot, CancellationToken cancellationToken)
     {
-        lock (_archiveOperationLock)
+        lock (OperationLock)
         {
-            var sourceCopy = CreateImportSourceCopy(sourcePath, cancellationToken);
+            var sourceCopy = CreateImportSourceCopy(sourcePath, cancellationToken, MaxTotalBytes);
             try
             {
                 var inspection = InspectArchive(sourceCopy, cancellationToken);
@@ -205,7 +206,7 @@ public sealed class DataArchiveService(
                 if (!inspection.IsSupportedV3)
                     throw CreateUnsupportedVersionException(inspection);
 
-                var staging = Path.Combine(_dataDirectory, ".import-staging", Guid.NewGuid().ToString("N"));
+                var staging = DataStorageLayout.Resolve(_dataDirectory, ".import-staging", Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(staging);
                 try
                 {
@@ -213,6 +214,7 @@ public sealed class DataArchiveService(
                     var importedFiles = ExtractCurrentArchive(sourceCopy, staging, cancellationToken);
 
                     ValidateCandidate(staging);
+                    ProfileMigrations.PrepareArchive(staging);
 
                     SaveCurrentState();
                     var snapshot = string.Empty;
@@ -224,8 +226,8 @@ public sealed class DataArchiveService(
                         ? AllDataRoots
                         : inspection.Roots;
                     CommitCandidate(staging, rootsToCommit, inspection.Kind == ArchiveKind.AllData, warnings);
-                    MigrateLegacyProfiles();
-                    ReloadCoreRuntimeState();
+                    ProfileMigrations.AfterArchiveCommit(logger);
+                    ReloadCoreRuntimeState(rootsToCommit.Contains("list", StringComparer.OrdinalIgnoreCase));
                     warnings.AddRange(postImportHooks.OnAllDataImported());
                     return new ImportResult(snapshot, importedFiles, warnings, []);
                 }
@@ -270,7 +272,7 @@ public sealed class DataArchiveService(
 
     private ImportInspection InspectArchive(string sourcePath, CancellationToken cancellationToken)
     {
-        EnsureTransferFileSize(sourcePath, "archive import");
+        EnsureTransferFileSize(sourcePath, "archive import", MaxTotalBytes);
         using var archive = ZipFile.OpenRead(sourcePath);
         ValidateArchiveEntries(archive, cancellationToken);
         var manifestEntry = archive.GetEntry("manifest.json");
@@ -280,7 +282,7 @@ public sealed class DataArchiveService(
             if (manifest is null || manifest.Format != ArchiveFormatName || manifest.SchemaVersion != 1 ||
                 !Enum.TryParse<ArchiveKind>(manifest.Kind, out var kind))
                 throw new InvalidDataException("备份清单无效。");
-            ValidateManifest(archive, manifest);
+            ValidateManifest(archive, manifest, cancellationToken);
             return IsSupportedV3ProducerVersion(manifest.ProducerVersion)
                 ? new ImportInspection(ArchiveFormat.Current, kind, manifest.ProducerVersion, manifest.Files.Count,
                     manifest.Files.Sum(item => item.Length), GetRoots(manifest.Files.Select(item => item.Path)), [])
@@ -316,7 +318,7 @@ public sealed class DataArchiveService(
 
     private string CreateArchive(string destinationPath, ArchiveKind kind, IEnumerable<string> roots, CancellationToken cancellationToken)
     {
-        lock (_archiveOperationLock)
+        lock (OperationLock)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var temporaryPath = destinationPath + $".{Guid.NewGuid():N}.tmp";
@@ -336,12 +338,11 @@ public sealed class DataArchiveService(
                     ArchiveZipWriter.WriteManifest(archive, kind, files);
                 }
 
-                EnsureTransferFileSize(temporaryPath, "archive export");
+                RepackOvercompressedEntries(temporaryPath, cancellationToken);
+                EnsureTransferFileSize(temporaryPath, "archive export", MaxTotalBytes);
                 InspectArchive(temporaryPath, cancellationToken);
                 File.Move(temporaryPath, destinationPath);
-                if (Path.GetDirectoryName(Path.GetFullPath(destinationPath))?.Equals(
-                        Path.GetFullPath(_backupDirectory), StringComparison.OrdinalIgnoreCase) == true)
-                    TrimBackups();
+                if (kind == ArchiveKind.AutomaticBackup) TrimBackups(destinationPath);
                 logger.LogInformation("已创建数据归档：类型={Kind}，文件={FileName}，文件数={Count}", kind, Path.GetFileName(destinationPath), files.Count);
                 return destinationPath;
             }
@@ -360,7 +361,7 @@ public sealed class DataArchiveService(
         if (!IsManagedPath(normalized))
             return;
 
-        var source = Path.Combine(_dataDirectory, normalized.Replace('/', Path.DirectorySeparatorChar));
+        var source = DataStorageLayout.Resolve(_dataDirectory, normalized.Replace('/', Path.DirectorySeparatorChar));
         if (File.Exists(source))
         {
             AddFileToArchive(archive, source, normalized, files, ref sourceBytes, cancellationToken);
@@ -369,24 +370,28 @@ public sealed class DataArchiveService(
         if (!Directory.Exists(source))
             return;
 
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        var entries = Directory.EnumerateFiles(source, "*", new EnumerationOptions
+            { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false });
+        if (normalized == "TEMP") entries = entries.OrderBy(file => Path.GetFileName(file).Contains(' '));
+        var recordPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var relative = NormalizePath(Path.Combine(normalized, Path.GetRelativePath(source, file)));
-            if (relative.Equals("texts/library" + SecRandom.Shared.Utils.TextLibraryDatabaseExtension + "-wal", StringComparison.OrdinalIgnoreCase) ||
-                relative.Equals("texts/library" + SecRandom.Shared.Utils.TextLibraryDatabaseExtension + "-shm", StringComparison.OrdinalIgnoreCase))
+            if ((relative.EndsWith("-wal", StringComparison.OrdinalIgnoreCase) ||
+                 relative.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)) && IsLiveDatabase(file[..^4]))
                 continue;
-            if (IsManagedPath(relative))
-                AddFileToArchive(archive, file, relative, files, ref sourceBytes, cancellationToken);
+            if (IsManagedPath(relative) && !relative.StartsWith("audio/voice/", StringComparison.OrdinalIgnoreCase))
+                AddFileToArchive(archive, file, DrawFileMigration.ArchivePath(relative, recordPaths), files, ref sourceBytes, cancellationToken);
         }
     }
 
     private static void AddFileToArchive(ZipArchive archive, string source, string entryPath, List<ArchiveFileEntry> files,
         ref long sourceBytes, CancellationToken cancellationToken)
     {
-        if (entryPath.Equals("texts/library" + SecRandom.Shared.Utils.TextLibraryDatabaseExtension, StringComparison.OrdinalIgnoreCase))
+        if (IsLiveDatabase(source))
         {
-            var snapshot = Path.Combine(Path.GetTempPath(), $"secrandom-texts-{Guid.NewGuid():N}" + SecRandom.Shared.Utils.TextLibraryDatabaseExtension);
+            var snapshot = Path.Combine(Path.GetTempPath(), $"secrandom-{Guid.NewGuid():N}.sqlite");
             try
             {
                 using (var input = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
@@ -396,7 +401,22 @@ public sealed class DataArchiveService(
                     output.Open();
                     input.BackupDatabase(output);
                 }
-                AddFileToArchiveCore(archive, snapshot, entryPath, files, ref sourceBytes, cancellationToken);
+                if (entryPath == "list/" + DrawStorage.Database)
+                {
+                    // 从同一份 SQLite 在线快照生成 v3 的两个兼容条目，避免导出期间两次读取不同步。
+                    foreach (var kind in new[] { ProfileRosterKind.RollCall, ProfileRosterKind.Lottery })
+                    {
+                        var split = snapshot + "." + kind;
+                        try
+                        {
+                            if (ProfileRosterDatabase.ExportArchiveList(snapshot, split, kind))
+                                AddFileToArchiveCore(archive, split, "list/" + ProfileRosterDatabase.SplitName(kind),
+                                    files, ref sourceBytes, cancellationToken);
+                        }
+                        finally { TryDeletePath(split); }
+                    }
+                }
+                else AddFileToArchiveCore(archive, snapshot, entryPath, files, ref sourceBytes, cancellationToken);
             }
             finally { TryDeletePath(snapshot); }
             return;
@@ -409,14 +429,51 @@ public sealed class DataArchiveService(
     {
         var fileLength = new FileInfo(source).Length;
         sourceBytes = checked(sourceBytes + fileLength);
-        EnsureTransferSize(sourceBytes, "archive export");
-        var compression = IsSqlitePayload(entryPath) ? CompressionLevel.NoCompression : CompressionLevel.SmallestSize;
-        var entry = archive.CreateEntry(entryPath, compression);
+        EnsureTransferSize(sourceBytes, "archive export", MaxTotalBytes);
+        EnsureTransferSize(fileLength, "archive entry", MaxEntryBytes);
+        var entry = archive.CreateEntry(entryPath, CompressionLevel.Fastest);
         // 日志等应用自己仍在写入的文件必须用宽松共享读取，否则导出的整个归档会因共享冲突失败
         using var input = SharedFileReader.OpenRead(source);
         using var output = entry.Open();
-        var hash = CopyAndHash(input, output, cancellationToken, out var length, MaxTransferBytes);
+        var hash = CopyAndHash(input, output, cancellationToken, out var length, MaxEntryBytes);
         files.Add(new ArchiveFileEntry { Path = entryPath, Length = length, Sha256 = hash });
+    }
+
+    private static bool ExceedsCompressionRatio(ZipArchiveEntry entry) =>
+        entry.Length > 0 && (entry.CompressedLength == 0 || entry.Length / entry.CompressedLength > 200);
+
+    // Only our own fresh output can reach this step. Reuse the original snapshot and keep the
+    // import limit intact even for exceptionally repetitive data, such as empty SQLite pages.
+    private static void RepackOvercompressedEntries(string path, CancellationToken cancellationToken)
+    {
+        var replacement = path + ".repack";
+        try
+        {
+            using (var source = ZipFile.OpenRead(path))
+            {
+                if (!source.Entries.Any(ExceedsCompressionRatio)) return;
+                using var target = ZipFile.Open(replacement, ZipArchiveMode.Create);
+                foreach (var entry in source.Entries)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var compression = ExceedsCompressionRatio(entry) ? CompressionLevel.NoCompression : CompressionLevel.Fastest;
+                    using var input = entry.Open();
+                    using var output = target.CreateEntry(entry.FullName, compression).Open();
+                    CopyAndHash(input, output, cancellationToken, out _, entry.Length);
+                }
+            }
+            File.Move(replacement, path, true);
+        }
+        finally { TryDeletePath(replacement); }
+    }
+
+    // Old archives can also contain opaque legacy files with a database suffix.
+    private static bool IsLiveDatabase(string path)
+    {
+        if (!IsSqlitePayload(path) || !File.Exists(path)) return false;
+        using var stream = SharedFileReader.OpenRead(path);
+        Span<byte> header = stackalloc byte[16];
+        return stream.ReadAtLeast(header, 16, throwOnEndOfStream: false) == 16 && header.SequenceEqual("SQLite format 3\0"u8);
     }
 
     private static bool IsSqlitePayload(string path) =>
@@ -436,7 +493,7 @@ public sealed class DataArchiveService(
             if (entry.FullName == "manifest.json")
                 continue;
             var path = NormalizePath(entry.FullName);
-            if (!IsManagedPath(path))
+            if (!IsManagedPath(path) || path.StartsWith("audio/voice/", StringComparison.OrdinalIgnoreCase))
                 continue;
             ExtractEntry(entry, Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)), cancellationToken);
             count++;
@@ -468,14 +525,16 @@ public sealed class DataArchiveService(
         {
             foreach (var root in roots.Select(NormalizePath).Distinct(StringComparer.OrdinalIgnoreCase))
             {
+                if (IsFixedFileRoot(root) && Directory.Exists(Path.Combine(staging, root)))
+                    throw new InvalidDataException(root);
                 if (!IsManagedPath(root) || root.StartsWith("logs", StringComparison.OrdinalIgnoreCase))
                     continue;
                 var candidate = Path.Combine(staging, root.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(candidate) && !Directory.Exists(candidate))
                 {
-                    if (!replaceMissingRoots || root.StartsWith("config/", StringComparison.OrdinalIgnoreCase))
+                    if (!replaceMissingRoots || root == "animations" || root.StartsWith("config/", StringComparison.OrdinalIgnoreCase))
                         continue;
-                    var emptyTarget = Path.Combine(_dataDirectory, root.Replace('/', Path.DirectorySeparatorChar));
+                    var emptyTarget = DataStorageLayout.Resolve(_dataDirectory, root.Replace('/', Path.DirectorySeparatorChar));
                     var emptyOld = Path.Combine(previous, root.Replace('/', Path.DirectorySeparatorChar));
                     if (File.Exists(emptyTarget))
                     {
@@ -491,7 +550,12 @@ public sealed class DataArchiveService(
                     }
                     continue;
                 }
-                var target = Path.Combine(_dataDirectory, root.Replace('/', Path.DirectorySeparatorChar));
+                var target = DataStorageLayout.Resolve(_dataDirectory, root.Replace('/', Path.DirectorySeparatorChar));
+                // The standalone orchestration database is replaced without its parent directory.
+                // A live WAL or journal must never be replayed against the restored file.
+                if (root.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) &&
+                    (File.Exists(target + "-wal") || File.Exists(target + "-shm") || File.Exists(target + "-journal")))
+                    throw new IOException("编排名单数据库正在使用或需要恢复，请关闭其他实例后重试。");
                 var old = Path.Combine(previous, root.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(old)!);
                 var targetMovedToPrevious = false;
@@ -520,7 +584,7 @@ public sealed class DataArchiveService(
             var logs = Path.Combine(staging, "logs");
             if (Directory.Exists(logs))
             {
-                var importedLogs = Path.Combine(_dataDirectory, "logs", $"imported-{DateTime.UtcNow:yyyyMMddHHmmss}");
+                var importedLogs = DataStorageLayout.Resolve(_dataDirectory, "logs", $"imported-{DateTime.UtcNow:yyyyMMddHHmmss}");
                 Directory.CreateDirectory(Path.GetDirectoryName(importedLogs)!);
                 Directory.Move(logs, importedLogs);
                 warnings.Add("导入日志已保存在独立的 imported 目录，未覆盖正在写入的日志。");
@@ -538,90 +602,33 @@ public sealed class DataArchiveService(
         }
     }
 
-    private void MigrateLegacyProfiles()
-    {
-        MigrateLegacyProfiles(ProfileRosterKind.RollCall,
-            ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.RollCall, logger),
-            (name, logger) => ProfileRosterDatabase.MigrateLegacyJsonIfPresent(name, ProfileRosterKind.RollCall, logger));
-        MigrateLegacyProfiles(ProfileRosterKind.Lottery,
-            ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.Lottery, logger),
-            (name, logger) => ProfileRosterDatabase.MigrateLegacyJsonIfPresent(name, ProfileRosterKind.Lottery, logger));
-        MigrateLegacyHistories(HistoryGroupKind.RollCall,
-            ProfileHistoryPaths.EnumerateProfileNames(HistoryGroupKind.RollCall),
-            (name, logger) => ProfileHistoryDatabase.MigrateLegacyJsonIfPresent(name, HistoryGroupKind.RollCall, logger));
-        MigrateLegacyHistories(HistoryGroupKind.Lottery,
-            ProfileHistoryPaths.EnumerateProfileNames(HistoryGroupKind.Lottery),
-            (name, logger) => ProfileHistoryDatabase.MigrateLegacyJsonIfPresent(name, HistoryGroupKind.Lottery, logger));
-        try
-        {
-            OrchestrationStore.MigrateLegacyProfiles();
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(exception, "导入后迁移编排名单失败。");
-        }
-    }
-
-    private void MigrateLegacyProfiles<TKind>(
-        TKind kind,
-        IReadOnlyList<string> names,
-        Action<string, ILogger> migrate)
-        where TKind : struct, Enum
-    {
-        foreach (var name in names)
-        {
-            try
-            {
-                migrate(name, logger);
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "导入后迁移名单失败：{ProfileName} ({Kind})", name, kind);
-            }
-        }
-    }
-
-    private void MigrateLegacyHistories(
-        HistoryGroupKind kind,
-        IReadOnlyList<string> names,
-        Action<string, ILogger> migrate) =>
-        MigrateLegacyProfiles(kind, names, migrate);
-
-    private void ReloadConfiguredProfiles()
-    {
-        var defaultClass = configHandler.Data.RollCallSettings.DefaultClass;
-        var defaultPool = configHandler.Data.LotterySettings.DefaultPool;
-        if (!RosterSelection.IsNone(defaultClass))
-            profileService.LoadStudentProfile(defaultClass, saveCurrent: false);
-        if (!RosterSelection.IsNone(defaultPool))
-            profileService.LoadPrizeProfile(defaultPool, saveCurrent: false);
-    }
-
-    /// <summary>
-    ///     Core-side runtime refresh shared by every host: reload the persisted main configuration
-    ///     and the configured student/prize profiles. Platform services refresh afterwards via
-    ///     <see cref="IArchivePostImportHooks" />.
-    /// </summary>
-    private void ReloadCoreRuntimeState()
+    /// <summary>按启动时的规则重新选择现有名单，避免旧设置在下次保存时创建空名单。</summary>
+    private void ReloadCoreRuntimeState(bool restoredLists = false)
     {
         configHandler.Reload();
-        ReloadConfiguredProfiles();
+        var model = configHandler.Data;
+        if (restoredLists)
+            ProfileMigrations.MigrateRosterRules(model, logger);
+        var students = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.RollCall, model, logger);
+        var prizes = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.Lottery, model, logger);
+        profileService.LoadStudentProfile(students ?? string.Empty, saveCurrent: false);
+        profileService.LoadPrizeProfile(prizes ?? string.Empty, saveCurrent: false);
     }
 
-    private string CreateImportSourceCopy(string sourcePath, CancellationToken cancellationToken)
+    private string CreateImportSourceCopy(string sourcePath, CancellationToken cancellationToken, long limit = MaxTransferBytes)
     {
         if (!File.Exists(sourcePath))
             throw new FileNotFoundException("找不到导入文件。", sourcePath);
 
-        EnsureTransferFileSize(sourcePath, "import source");
+        EnsureTransferFileSize(sourcePath, "import source", limit);
 
-        var sourceCopy = Path.Combine(_dataDirectory, ".import-staging", $"{Guid.NewGuid():N}.source");
+        var sourceCopy = DataStorageLayout.Resolve(_dataDirectory, ".import-staging", $"{Guid.NewGuid():N}.source");
         EnsureParents(sourceCopy);
         try
         {
             using var input = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             using var output = new FileStream(sourceCopy, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            CopyAndHash(input, output, cancellationToken, out _, MaxTransferBytes);
+            CopyAndHash(input, output, cancellationToken, out _, limit);
             return sourceCopy;
         }
         catch
@@ -646,6 +653,12 @@ public sealed class DataArchiveService(
         profileService.SaveProfile();
     }
 
+    private static void ValidateJsonFile(string path)
+    {
+        using var input = File.OpenRead(path);
+        using var document = JsonDocument.Parse(input);
+    }
+
     private void ValidateCandidate(string staging)
     {
         TextLibraryService.ValidateArchiveCandidate(Path.Combine(staging, "texts"));
@@ -661,15 +674,15 @@ public sealed class DataArchiveService(
         // opaque archive payloads. In particular, *.json.migrated is a rollback copy, not a JSON
         // profile, so do not parse it during staging validation.
         foreach (var path in EnumerateJsonFiles(Path.Combine(staging, "list")))
-            using (JsonDocument.Parse(File.ReadAllText(path))) { }
+            ValidateJsonFile(path);
         foreach (var path in EnumerateJsonFiles(Path.Combine(staging, "history")))
-            using (JsonDocument.Parse(File.ReadAllText(path))) { }
+            ValidateJsonFile(path);
 
         // 编排名单整段是这台机器上的数据：坏 JSON 在导入后只会静默变成"没有名单"，所以提交前先解析一次。
         var orchestrationDirectory = Path.Combine(staging, OrchestrationRoot.Replace('/', Path.DirectorySeparatorChar));
         if (Directory.Exists(orchestrationDirectory))
             foreach (var path in Directory.EnumerateFiles(orchestrationDirectory, "*.json", SearchOption.AllDirectories))
-                using (JsonDocument.Parse(File.ReadAllText(path))) { }
+                ValidateJsonFile(path);
     }
 
     /// <summary>
@@ -708,6 +721,7 @@ public sealed class DataArchiveService(
     {
         foreach (var name in new[]
                  {
+                     candidate.DefaultDrawList?.Name ?? string.Empty,
                      candidate.RollCallSettings.DefaultClass,
                      candidate.QuickDrawSettings.DefaultClass,
                      candidate.LotterySettings.DefaultPool
@@ -738,15 +752,17 @@ public sealed class DataArchiveService(
                 throw new InvalidDataException("归档包含非法、过大或重复的文件路径。");
             if (string.IsNullOrEmpty(entry.Name))
                 continue;
-            if (path.Length == 0 || entry.Length > MaxEntryBytes || !paths.Add(path))
+            if (path.Length == 0 || entry.Length > MaxEntryBytes || !paths.Add(path) ||
+                ((path.Equals("manifest.json", StringComparison.OrdinalIgnoreCase) || IsFixedFileRoot(path)) &&
+                 !path.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) && entry.Length > MaxTransferBytes))
                 throw new InvalidDataException("归档包含非法、过大或重复的文件路径。");
             total = checked(total + entry.Length);
-            if (total > MaxTotalBytes || (entry.CompressedLength > 0 && entry.Length / entry.CompressedLength > 200))
+            if (total > MaxTotalBytes || ExceedsCompressionRatio(entry))
                 throw new InvalidDataException("归档解压大小或压缩比超过限制。");
         }
     }
 
-    private static void ValidateManifest(ZipArchive archive, ArchiveManifest manifest)
+    private static void ValidateManifest(ZipArchive archive, ArchiveManifest manifest, CancellationToken cancellationToken)
     {
         var listed = manifest.Files.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
         foreach (var entry in archive.Entries.Where(entry => !string.IsNullOrEmpty(entry.Name) && entry.FullName != "manifest.json"))
@@ -755,7 +771,8 @@ public sealed class DataArchiveService(
             if (!listed.TryGetValue(path, out var expected) || expected.Length != entry.Length)
                 throw new InvalidDataException("备份清单与归档内容不一致。");
             using var input = entry.Open();
-            var hash = Hash(input);
+            var hash = CopyAndHash(input, Stream.Null, cancellationToken, out var length, entry.Length);
+            if (length != entry.Length) throw new InvalidDataException(path);
             if (!hash.Equals(expected.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("备份文件校验失败。");
         }
@@ -768,28 +785,59 @@ public sealed class DataArchiveService(
         EnsureParents(destination);
         using var input = entry.Open();
         using var output = File.Create(destination);
-        CopyAndHash(input, output, cancellationToken, out _, MaxEntryBytes);
+        CopyAndHash(input, output, cancellationToken, out _, entry.Length);
     }
 
     private string CreateBackupPath(string kind)
     {
-        Directory.CreateDirectory(_backupDirectory);
+        var folder = kind switch { "auto" => "automatic", "manual" => "manual", _ => "recovery" };
+        var directory = Path.Combine(_backupDirectory, folder);
+        foreach (var path in new[] { _backupDirectory, directory })
+            if (Path.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) throw new IOException(path);
+        Directory.CreateDirectory(directory);
         var stem = $"SecRandom_{kind}_{DateTime.UtcNow:yyyyMMdd_HHmmss}";
         for (var index = 1; ; index++)
         {
             var suffix = index == 1 ? string.Empty : $"_{index}";
-            var path = Path.Combine(_backupDirectory, $"{stem}{suffix}.zip");
+            var path = Path.Combine(directory, $"{stem}{suffix}.zip");
             if (!File.Exists(path)) return path;
         }
     }
 
-    private void TrimBackups()
+    private static readonly Regex AutomaticName = new(@"^SecRandom_auto_[0-9]{8}_[0-9]{6}(?:_[0-9]+)?\.zip\z",
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    public static IEnumerable<FileInfo> EnumerateBackups(string directory, bool automaticOnly = false)
     {
-        var maximum = configHandler.Data.General.Backup.AutoBackupMaxCount;
-        if (maximum <= 0 || !Directory.Exists(_backupDirectory)) return;
-        foreach (var file in new DirectoryInfo(_backupDirectory).EnumerateFiles("SecRandom_auto_*.zip")
-                     .OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name).Skip(maximum))
-            file.Delete();
+        if (!Directory.Exists(directory) || File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint)) yield break;
+        string[] folders = automaticOnly ? ["", "automatic"] : ["", "automatic", "manual", "recovery"];
+        foreach (var folder in folders)
+        {
+            var info = new DirectoryInfo(Path.Combine(directory, folder));
+            if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+            foreach (var file in info.EnumerateFiles(automaticOnly ? "SecRandom_auto_*.zip" : "*.zip"))
+                if (!file.Attributes.HasFlag(FileAttributes.ReparsePoint) && (!automaticOnly || AutomaticName.IsMatch(file.Name)))
+                    yield return file;
+        }
+    }
+
+    private void TrimBackups(string latest)
+    {
+        var settings = configHandler.Data.General.Backup;
+        var maximum = settings.AutoBackupMaxCount;
+        var capacity = settings.AutoBackupMaxMiB * 1048576L;
+        if (maximum <= 0 && capacity <= 0) return;
+        long size = 0;
+        var count = 0;
+        foreach (var file in EnumerateBackups(_backupDirectory, true)
+                     .OrderByDescending(file => DataRootPaths.PathEquals(file.FullName, latest))
+                     .ThenByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name))
+        {
+            size += file.Length;
+            count++;
+            if (count > 1 && ((maximum > 0 && count > maximum) || (capacity > 0 && size > capacity)))
+                file.Delete();
+        }
     }
 
     private static bool IsFixedFileRoot(string path)
@@ -820,12 +868,10 @@ public sealed class DataArchiveService(
 
     private static IReadOnlyList<string> GetRoots(IEnumerable<string> paths)
     {
-        return paths.Select(NormalizePath).Select(path =>
+        return paths.Select(NormalizePath).Where(IsManagedPath).Select(path =>
             {
                 if (!path.StartsWith("config/", StringComparison.OrdinalIgnoreCase))
                     return path.Split('/')[0];
-                if (path.Equals(DeviceUuidPath, StringComparison.OrdinalIgnoreCase))
-                    return DeviceUuidPath;
                 if (path.Equals(OverviewPath, StringComparison.OrdinalIgnoreCase))
                     return OverviewPath;
                 if (path.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase))
@@ -884,7 +930,7 @@ public sealed class DataArchiveService(
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (length > maximumLength - read)
-                throw new InvalidDataException("Import or export content exceeds the 16 MiB transfer limit.");
+                throw new InvalidDataException($"Import or export content exceeds the {maximumLength / 1048576} MiB limit.");
             output.Write(buffer, 0, read);
             hash.AppendData(buffer, 0, read);
             length += read;
@@ -892,23 +938,17 @@ public sealed class DataArchiveService(
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    private static void EnsureTransferFileSize(string path, string operation)
+    private static void EnsureTransferFileSize(string path, string operation, long limit = MaxTransferBytes)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException("File not found.", path);
-        EnsureTransferSize(new FileInfo(path).Length, operation);
+        EnsureTransferSize(new FileInfo(path).Length, operation, limit);
     }
 
-    private static void EnsureTransferSize(long length, string operation)
+    private static void EnsureTransferSize(long length, string operation, long limit = MaxTransferBytes)
     {
-        if (length < 0 || length > MaxTransferBytes)
-            throw new InvalidDataException($"{operation} exceeds the 16 MiB transfer limit.");
-    }
-
-    private static string Hash(Stream input)
-    {
-        using var hash = SHA256.Create();
-        return Convert.ToHexString(hash.ComputeHash(input));
+        if (length < 0 || length > limit)
+            throw new InvalidDataException($"{operation} exceeds the {limit / 1048576} MiB limit.");
     }
 
     private static T? ReadJsonEntry<T>(ZipArchiveEntry entry)
@@ -918,7 +958,11 @@ public sealed class DataArchiveService(
 
     private static string ReadEntryText(ZipArchiveEntry entry)
     {
-        using var reader = new StreamReader(entry.Open(), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        using var input = entry.Open();
+        using var buffer = new MemoryStream();
+        CopyAndHash(input, buffer, CancellationToken.None, out _, MaxTransferBytes);
+        buffer.Position = 0;
+        using var reader = new StreamReader(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return reader.ReadToEnd();
     }
 

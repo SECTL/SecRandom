@@ -8,9 +8,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Archive;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.DataRoot;
+using SecRandom.Shared.DataRoot;
+using Microsoft.Data.Sqlite;
 using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Core.Services.Orchestration;
 using SecRandom.Core.Services.Notification;
@@ -35,6 +39,260 @@ public sealed class DataArchiveServiceTests : IDisposable
         ResetDataRootForTests();
         ConfigureDataRootForTests(_dataRoot);
         Directory.CreateDirectory(_exportDirectory);
+    }
+
+    [Fact]
+    public void LayoutUpgrade_RetainsUnknownDataAndResolvesOldReferencesOnRepeatBoot()
+    {
+        string[] entries = ["config/settings.json", "config/plugins/test/state.json", "list/roll_call.srl",
+            "TEMP/state.json", "proofs/file.json", "images/avatar.jpg", "audio/voice/voice.wav", "audio/music/song.wav",
+            "CSES/cses_schedule.yml", "plugins/example/manifest.yml", "plugins-off/example/manifest.yml", "mine/file.txt"];
+        foreach (var name in entries) File.WriteAllText(Utils.GetFilePath(name), name);
+        var old = Utils.GetPath("images", "avatar.jpg");
+        DataStorageLayout.Prepare(_dataRoot);
+        DataStorageLayout.Prepare(_dataRoot);
+        Assert.Equal(Path.Combine(_dataRoot, "database", "state", "state.json"), Utils.GetPath("TEMP", "state.json"));
+        Assert.Equal(Path.Combine(_dataRoot, "runtime", "voice", "voice.wav"), Utils.GetPath("audio", "voice", "voice.wav"));
+        Assert.Equal(Utils.GetPath("images", "avatar.jpg"), DataPathReference.Resolve(old, _dataRoot));
+        Assert.Equal(Utils.GetPath("images", "avatar.jpg"), DataPathReference.Resolve("images/avatar.jpg", _dataRoot));
+        foreach (var name in entries) Assert.Equal(name, File.ReadAllText(Utils.GetPath(name)));
+        Assert.False(Directory.Exists(Path.Combine(_dataRoot, "images")));
+        Assert.Equal(Path.Combine(_dataRoot, "plugins", "installed"), Utils.GetPath("plugins"));
+        Assert.Equal(Path.Combine(_dataRoot, "plugins", "configs"), Utils.GetPath("config", "plugins"));
+    }
+
+    [Fact]
+    public void LayoutUpgrade_ConflictRollsBackAndInterruptedMoveCanRetry()
+    {
+        string[] names = ["plugins/one/item", "config/plugins/one/setting", "audio/voice/item", "list/item", "images/photo"];
+        foreach (var name in names) File.WriteAllText(Utils.GetFilePath(name), name);
+        var existing = Utils.GetFilePath("resources", "images", "another");
+        File.WriteAllText(existing, "unchanged");
+        Assert.Throws<IOException>(() => DataStorageLayout.Prepare(_dataRoot));
+        Assert.False(DataStorageLayout.IsCurrent(_dataRoot));
+        foreach (var name in names) Assert.Equal(name, File.ReadAllText(Utils.GetPath(name)));
+        Assert.Equal("unchanged", File.ReadAllText(existing));
+        Directory.Move(Path.GetDirectoryName(existing)!, Path.Combine(_dataRoot, "other"));
+        Directory.Move(Utils.GetPath("plugins"), Utils.GetPath(".secrandom-plugins-v1"));
+        File.WriteAllBytes(Utils.GetPath(".secrandom-layout-v1.pending"), [0]);
+        DataStorageLayout.Prepare(_dataRoot);
+        foreach (var name in names) Assert.Equal(name, File.ReadAllText(Utils.GetPath(name)));
+        Assert.False(File.Exists(Utils.GetPath(".secrandom-layout-v1.pending")));
+    }
+
+    [Fact]
+    public void LayoutUpgrade_RecoversAfterInterruptedNestedMovesAndMissingMarker()
+    {
+        string[] entries = ["plugins/test/manifest.yml", "config/plugins/test/state.json", "config/settings.json",
+            "audio/voice/sample.wav", "audio/music/song.wav", "list/example.json"];
+        foreach (var name in entries) File.WriteAllText(Utils.GetFilePath(name), name);
+        DataStorageLayout.Prepare(_dataRoot);
+        var marker = Path.Combine(_dataRoot, "database", "layout-v1");
+        var journal = Path.Combine(_dataRoot, ".secrandom-layout-v1.pending");
+        File.Delete(marker);
+        File.WriteAllBytes(journal, [0, 1, 2, 4, 5, 6, 7]);
+        DataStorageLayout.Prepare(_dataRoot);
+        Assert.False(File.Exists(journal));
+        foreach (var name in entries) Assert.Equal(name, File.ReadAllText(Utils.GetPath(name)));
+        File.Delete(marker);
+        DataStorageLayout.Prepare(_dataRoot);
+        foreach (var name in entries) Assert.Equal(name, File.ReadAllText(Utils.GetPath(name)));
+    }
+
+    [Fact]
+    public async Task ManualBackups_DistinguishConcurrentRequestsAndRestoreHighlyRepetitiveEntries()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var service = provider.GetRequiredService<DataArchiveService>();
+        var original = new byte[1024 * 1024];
+        var file = Utils.GetFilePath("images", "test.bmp");
+        File.WriteAllBytes(file, original);
+        var token = TestContext.Current.CancellationToken;
+        var backups = await Task.WhenAll(Enumerable.Range(0, 3)
+            .Select(_ => Task.Run(() => service.CreateManualBackup(["images"]), token)));
+        Assert.Equal(3, backups.Distinct().Count());
+        Assert.All(backups, path => Assert.True(File.Exists(path)));
+        File.Delete(file);
+        StampProducerVersion(backups[0], TestV3ProducerVersion);
+        await service.RestoreBackupAsync(backups[0], token);
+        Assert.Equal(original, File.ReadAllBytes(file));
+        // The import guard still rejects an external ZIP that exceeds the expansion limit.
+        RewriteArchive(backups[0], (_, bytes) => bytes);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.RestoreBackupAsync(backups[0], token));
+        Assert.Equal(original, File.ReadAllBytes(file));
+    }
+
+    [Fact]
+    public async Task LocalArchive_RoundTripsLargeFilesAndProgressWithoutDeviceIdentityOrGeneratedVoice()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var file = Utils.GetFilePath("images", "large.png");
+        var bytes = new byte[DataArchiveService.MaxTransferBytes + 4096];
+        new Random(42).NextBytes(bytes);
+        File.WriteAllBytes(file, bytes);
+        var progress = Utils.GetFilePath("TEMP", "round.json");
+        File.WriteAllText(progress, "{}");
+        var identity = Utils.GetFilePath("config", "device-uuid.json");
+        File.WriteAllText(identity, "local");
+        var voice = Utils.GetFilePath("audio", "voice", "generated.wav");
+        File.WriteAllText(voice, "cache");
+        var path = await archive.ExportAllDataAsync(Path.Combine(_exportDirectory, "large.zip"), TestContext.Current.CancellationToken);
+        Assert.True(new FileInfo(path).Length > DataArchiveService.MaxTransferBytes);
+        using (var zip = ZipFile.OpenRead(path))
+        {
+            Assert.Null(zip.GetEntry("config/device-uuid.json"));
+            Assert.Null(zip.GetEntry("audio/voice/generated.wav"));
+            Assert.NotNull(zip.GetEntry("TEMP/round.json"));
+        }
+        StampProducerVersion(path, TestV3ProducerVersion);
+        AddArchiveEntry(path, "config/device-uuid.json", "other"u8.ToArray());
+        File.Delete(progress);
+        var result = await archive.RestoreBackupAsync(path, TestContext.Current.CancellationToken);
+        Assert.True(new FileInfo(result.SnapshotPath).Length > DataArchiveService.MaxTransferBytes);
+        Assert.Equal("local", File.ReadAllText(identity));
+        Assert.Equal("cache", File.ReadAllText(voice));
+        Assert.Equal("{}", File.ReadAllText(progress));
+        Assert.Equal(SHA256.HashData(bytes), SHA256.HashData(File.ReadAllBytes(file)));
+    }
+
+    [Fact]
+    public async Task RestoreLegacyBackup_MapsLogicalPathsAndPreservesLocalVoiceAndDeviceIdentity()
+    {
+        var zip = Utils.GetFilePath("backup", "SecRandom_manual_20251010_100000.zip");
+        using (var legacyProvider = CreateProvider())
+        {
+            File.WriteAllText(Utils.GetFilePath("images", "avatar.png"), "avatar");
+            File.WriteAllText(Utils.GetFilePath("proofs", "proof.json"), "{}");
+            File.WriteAllText(Utils.GetFilePath("audio", "music", "song.mp3"), "song");
+            await legacyProvider.GetRequiredService<DataArchiveService>().ExportAllDataAsync(zip, TestContext.Current.CancellationToken);
+        }
+        StampProducerVersion(zip, TestV3ProducerVersion);
+        StampManifestKind(zip, ArchiveKind.ManualBackup);
+        AddArchiveEntry(zip, "config/device-uuid.json", "legacy"u8.ToArray());
+        AddArchiveEntry(zip, "audio/voice/cached.wav", "old cache"u8.ToArray());
+        var oldProofPath = Utils.GetPath("proofs", "proof.json");
+        DataStorageLayout.Prepare(_dataRoot);
+        File.Delete(Utils.GetPath("images", "avatar.png"));
+        File.Delete(Utils.GetPath("proofs", "proof.json"));
+        File.WriteAllText(Utils.GetFilePath("audio", "voice", "cached.wav"), "current");
+        File.WriteAllText(Utils.GetFilePath("config", "device-uuid.json"), "local");
+        using var provider = CreateProvider();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var source = Assert.Single(DataArchiveService.EnumerateBackups(Utils.GetPath("backup")));
+        await archive.RestoreBackupAsync(source.FullName, TestContext.Current.CancellationToken);
+        Assert.Equal("avatar", File.ReadAllText(DataPathReference.Resolve("images/avatar.png", _dataRoot)));
+        Assert.Equal("{}", File.ReadAllText(DataPathReference.Resolve(oldProofPath, _dataRoot)));
+        Assert.Equal("song", File.ReadAllText(Utils.GetPath("audio", "music", "song.mp3")));
+        Assert.Equal("current", File.ReadAllText(Utils.GetPath("audio", "voice", "cached.wav")));
+        Assert.Equal("local", File.ReadAllText(Utils.GetPath("config", "device-uuid.json")));
+        Assert.False(Directory.Exists(Path.Combine(_dataRoot, "audio")));
+    }
+
+    [Fact]
+    public void BackupSelectionAndCapacity_KeepManualRecoveryAndNewestEvenIfOversized()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var settings = provider.GetRequiredService<MainConfigHandler>().Data.General.Backup;
+        settings.AutoBackupMaxMiB = 1;
+        settings.AutoBackupMaxCount = 0;
+        var roots = DataArchiveService.GetBackupRoots(settings);
+        Assert.Contains("config/orchestration.sro", roots);
+        Assert.Contains("TEMP", roots);
+        Assert.Contains("texts", roots);
+        var bytes = new byte[1100000];
+        new Random(1).NextBytes(bytes);
+        File.WriteAllBytes(Utils.GetFilePath("images", "sample.png"), bytes);
+        var manual = archive.CreateManualBackup(roots);
+        var recovery = Utils.GetFilePath("backup", "recovery", "snapshot.zip");
+        File.WriteAllBytes(recovery, []);
+        var legacy = Utils.GetFilePath("backup", "SecRandom_auto_20201010_100000.zip");
+        File.WriteAllBytes(legacy, []);
+        var userArchive = Utils.GetFilePath("backup", "SecRandom_auto_keep_this.zip");
+        File.WriteAllBytes(userArchive, []);
+        var first = archive.CreateAutomaticBackup(TestContext.Current.CancellationToken);
+        var latest = archive.CreateAutomaticBackup(TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(legacy));
+        Assert.True(File.Exists(userArchive));
+        Assert.False(File.Exists(first));
+        Assert.True(File.Exists(latest));
+        Assert.True(File.Exists(manual));
+        Assert.True(File.Exists(recovery));
+        using var manualZip = ZipFile.OpenRead(manual);
+        using var autoZip = ZipFile.OpenRead(latest);
+        Assert.Equal(manualZip.Entries.Select(entry => entry.FullName), autoZip.Entries.Select(entry => entry.FullName));
+    }
+
+    [Fact]
+    public void Maintenance_ProtectsPriorVersionsRecentImagesMusicAndPendingPlugins()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var service = provider.GetRequiredService<StorageMaintenanceService>();
+        var old = DateTime.UtcNow.AddDays(-100);
+        string Add(string name)
+        {
+            var path = Utils.GetFilePath(name);
+            File.WriteAllText(path, "ok");
+            File.SetLastWriteTimeUtc(path, old);
+            return path;
+        }
+        var voice = Add($"audio/voice/tts_name_{Guid.NewGuid():N}_123456789abc.mp3");
+        var music = Add("audio/music/song.mp3");
+        var custom = Add("audio/voice/recording.wav");
+        var pending = Add("cache/plugin-packages/plugin.srpx");
+        var unused = Add($"images/{Guid.NewGuid():N}.png");
+        var retained = Add($"images/{Guid.NewGuid():N}.jpg");
+        var recent = Add($"images/{Guid.NewGuid():N}.png");
+        File.SetLastWriteTimeUtc(recent, DateTime.UtcNow);
+        using (var db = new SqliteConnection($"Data Source={Utils.GetFilePath("list", "draw.srl")};Pooling=False"))
+        {
+            db.Open();
+            using var sql = db.CreateCommand();
+            sql.CommandText = "CREATE TABLE members(payload TEXT); CREATE TABLE attached_objects(payload TEXT); " +
+                "CREATE TABLE roster_versions(snapshot_json TEXT, changes_json TEXT); INSERT INTO roster_versions VALUES($path,'[]')";
+            sql.Parameters.AddWithValue("$path", retained);
+            sql.ExecuteNonQuery();
+        }
+        Assert.Equal(2, service.CleanVoiceCache(false));
+        Assert.False(File.Exists(voice));
+        var files = service.FindUnusedImages();
+        Assert.Equal(Path.GetFileName(unused), Assert.Single(files));
+        Assert.Equal(1, service.MoveUnusedImages(files));
+        Assert.False(File.Exists(unused));
+        Assert.Single(Directory.GetFiles(Utils.GetPath("backup", "recovery"), "*.png", SearchOption.AllDirectories));
+        foreach (var item in new[] { music, custom, pending, retained, recent }) Assert.True(File.Exists(item));
+    }
+
+    [Fact]
+    public void Maintenance_ReclaimsFreePagesAndReportsInvalidDatabasesWithoutReplacingThem()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var service = provider.GetRequiredService<StorageMaintenanceService>();
+        var file = Utils.GetFilePath("list", "draw.srl");
+        using (var db = new SqliteConnection($"Data Source={file};Pooling=False"))
+        {
+            db.Open();
+            using var sql = db.CreateCommand();
+            sql.CommandText = "CREATE TABLE sample(value BLOB); INSERT INTO sample VALUES(zeroblob(10000000)); DELETE FROM sample";
+            sql.ExecuteNonQuery();
+        }
+        Assert.True(service.Measure().Reclaimable > 8000000);
+        Assert.Equal(0, service.MaintainDatabases(true, true, TestContext.Current.CancellationToken).Compacted);
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-10));
+        Assert.Equal(1, service.MaintainDatabases(true, true, TestContext.Current.CancellationToken).Compacted);
+        Assert.True(new FileInfo(file).Length < 1000000);
+        var invalid = Utils.GetFilePath("list", "lottery.srl");
+        File.WriteAllText(invalid, "invalid database");
+        var report = service.MaintainDatabases(false, token: TestContext.Current.CancellationToken);
+        Assert.Equal(1, report.Checked);
+        Assert.Single(report.Issues);
+        Assert.Equal("invalid database", File.ReadAllText(invalid));
     }
 
     [Fact]
@@ -171,6 +429,28 @@ public sealed class DataArchiveServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RestoreBackup_PreservesActiveOrchestrationDatabaseAndItsWal()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        var service = provider.GetRequiredService<DataArchiveService>();
+        var store = new OrchestrationStore();
+        var profile = new OrchestrationProfile { Id = Guid.NewGuid().ToString("N"), Name = "原始", SourceListName = "class-a" };
+        store.Save(profile);
+        var backup = service.CreateManualBackup(["config/orchestration.sro"]);
+        StampProducerVersion(backup, TestV3ProducerVersion);
+        using var db = new SqliteConnection($"Data Source={OrchestrationStore.DatabasePath()};Pooling=False");
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode=WAL; CREATE TABLE active_changes(id INTEGER)";
+        command.ExecuteNonQuery();
+        await Assert.ThrowsAsync<IOException>(() => service.RestoreBackupAsync(backup, TestContext.Current.CancellationToken));
+        command.CommandText = "SELECT COUNT(*) FROM active_changes";
+        Assert.Equal(0L, command.ExecuteScalar());
+        Assert.Equal(profile.Name, store.Load(profile.Id)?.Name);
+    }
+
+    [Fact]
     public async Task ImportAllData_RejectsACorruptOrchestrationFileBeforeTouchingData()
     {
         using var provider = CreateProvider();
@@ -189,6 +469,7 @@ public sealed class DataArchiveServiceTests : IDisposable
     [Fact]
     public async Task ExportAndImportAllData_CarriesCentralRosterDatabases()
     {
+        DataStorageLayout.Prepare(_dataRoot);
         using var provider = CreateProvider();
         provider.GetRequiredService<MainConfigHandler>().Save();
         var manager = provider.GetRequiredService<SecRandom.Core.Abstraction.Services.IProfileCatalogManager>();
@@ -196,6 +477,17 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.True(manager.ReplaceStudents("class-a", [new SecRandom.Shared.Models.Profile.Student { Name = "甲" }]));
         Assert.True(manager.CreatePrizeList("pool-a"));
         Assert.True(manager.ReplacePrizes("pool-a", [new SecRandom.Shared.Models.Profile.Prize { Name = "书" }]));
+        // 未配置默认名单的旧备份也应在恢复后立即加载两种布局的档案。
+        var profile = provider.GetRequiredService<IProfileService>();
+        profile.LoadStudentProfile("class-a");
+        profile.LoadPrizeProfile("pool-a");
+        var student = Assert.Single(profile.CurrentStudentList!.Students);
+        var prize = Assert.Single(profile.CurrentPrizeList!.Prizes);
+        profile.RecordStudentHistory([student], DateTime.Now, 1);
+        profile.RecordPrizeHistory([prize], DateTime.Now, 1);
+        var progress = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        progress.RecordStudents("class-a", "", "", [student]);
+        progress.RecordPrizes("pool-a", [prize]);
 
         var archive = provider.GetRequiredService<DataArchiveService>();
         var destination = Path.Combine(_exportDirectory, "central-rosters.zip");
@@ -205,15 +497,101 @@ public sealed class DataArchiveServiceTests : IDisposable
         var paths = ReadManifestPaths(destination);
         Assert.Contains("list/roll_call.srl", paths);
         Assert.Contains("list/lottery.srl", paths);
-        File.Delete(ProfileRosterPaths.DatabasePath(ProfileRosterKind.RollCall));
-        File.Delete(ProfileRosterPaths.DatabasePath(ProfileRosterKind.Lottery));
+        Assert.DoesNotContain("list/draw.srl", paths);
+        Assert.Contains("history/roll_call_history/class-a.srhdb", paths);
+        Assert.Contains("history/lottery_history/pool-a.srhdb", paths);
+        Assert.Contains("TEMP/roll_call_record_class-a.json", paths);
+        Assert.Contains("TEMP/lottery_record_pool-a.json", paths);
+        Assert.True(manager.DeleteStudentList("class-a", deleteHistory: true));
+        Assert.True(manager.DeletePrizeList("pool-a", deleteHistory: true));
 
         await archive.ImportAllDataAsync(destination, TestContext.Current.CancellationToken);
 
         Assert.Equal(["class-a"], manager.GetStudentListNames());
         Assert.Equal(["pool-a"], manager.GetPrizeListNames());
+        Assert.Equal("class-a", profile.CurrentStudentList!.Name);
+        Assert.Equal("pool-a", profile.CurrentPrizeList!.Name);
         Assert.Equal("甲", Assert.Single(manager.LoadStudentList("class-a")!.Students).Name);
         Assert.Equal("书", Assert.Single(manager.LoadPrizeList("pool-a")!.Prizes).Name);
+        Assert.Equal("draw.srl", Path.GetFileName(Assert.Single(Directory.GetFiles(Utils.GetPath("list")))));
+        Assert.Equal("draw_history", Path.GetFileName(Assert.Single(Directory.GetDirectories(Utils.GetPath("history")))));
+        Assert.Equal("甲", Assert.Single(Assert.Single(profile.CurrentStudentHistory!.Students).Value.Histories).RecordName);
+        Assert.Equal("书", Assert.Single(Assert.Single(profile.CurrentPrizeHistory!.Prizes).Value.Histories).RecordName);
+        Assert.Equal(1, progress.GetStudentCounts("class-a", "", "")[student.RecordId.ToString("D")]);
+        Assert.Equal(1, progress.GetPrizeCounts("pool-a")[prize.RecordId.ToString("D")]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Import_UsesUnifiedDefaultWithoutCreatingMissingLegacyLists(bool allData)
+    {
+        using var provider = CreateProvider();
+        var config = provider.GetRequiredService<MainConfigHandler>();
+        var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+        var profile = provider.GetRequiredService<IProfileService>();
+        Assert.True(catalog.CreateStudentList("A"));
+        Assert.True(catalog.CreateStudentList("B"));
+        Assert.True(catalog.CreatePrizeList("A"));
+        Assert.True(catalog.CreatePrizeList("B"));
+        config.Data.DefaultDrawList = new DrawListKey("B", true);
+        config.Data.RollCallSettings.DefaultClass = "deleted";
+        config.Data.LotterySettings.DefaultPool = "A";
+        config.Save();
+
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var token = TestContext.Current.CancellationToken;
+        var destination = Path.Combine(_exportDirectory, allData ? "default.zip" : "default.json");
+        if (allData) await archive.ExportAllDataAsync(destination, token);
+        else await archive.ExportSettingsAsync(destination, token);
+        StampProducerVersion(destination, TestV3ProducerVersion);
+        config.Data.DefaultDrawList = null;
+        config.Save();
+        if (allData) await archive.ImportAllDataAsync(destination, token);
+        else await archive.ImportSettingsAsync(destination, token);
+
+        Assert.Equal("B", profile.CurrentPrizeList!.Name);
+        Assert.Equal("A", profile.CurrentStudentList!.Name);
+        profile.SaveProfile();
+        using var restart = CreateProvider();
+        var restored = restart.GetRequiredService<IProfileService>();
+        Assert.Equal("B", restored.CurrentPrizeList!.Name);
+        Assert.Equal("A", restored.CurrentStudentList!.Name);
+        Assert.Equal(["A", "B"], restart.GetRequiredService<IProfileCatalogManager>().GetStudentListNames());
+    }
+
+    [Fact]
+    public async Task Archive_PreservesSeparateProgressWhenSpaceAndUnderscoreNamesOverlap()
+    {
+        using var provider = CreateProvider();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var progress = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        var names = new[] { "a b_c", "a_b c", "a_b_c", "a b c", "一 班" };
+        for (var i = 0; i < names.Length; i++)
+            progress.RecordGroups(names[i], Enumerable.Repeat("组", i + 1));
+        var destination = Path.Combine(_exportDirectory, "progress.zip");
+        await archive.ExportAllDataAsync(destination, TestContext.Current.CancellationToken);
+        StampProducerVersion(destination, TestV3ProducerVersion);
+        Assert.Contains("TEMP/roll_call_record_一_班.json", ReadManifestPaths(destination));
+        progress.ClearAll();
+        await archive.ImportAllDataAsync(destination, TestContext.Current.CancellationToken);
+        for (var i = 0; i < names.Length; i++)
+            Assert.Equal(i + 1, progress.GetGroupCounts(names[i])["组"]);
+    }
+
+    [Fact]
+    public async Task ImportAllData_RejectsInvalidSplitDatabaseBeforeReplacingExistingLists()
+    {
+        using var provider = CreateProvider();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var destination = Path.Combine(_exportDirectory, "invalid-list.zip");
+        await archive.ExportAllDataAsync(destination, TestContext.Current.CancellationToken);
+        StampProducerVersion(destination, TestV3ProducerVersion);
+        AddArchiveEntry(destination, "list/roll_call.srl", [0, 1, 2]);
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        Assert.True(manager.CreatePrizeList("保留"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => archive.ImportAllDataAsync(destination, TestContext.Current.CancellationToken));
+        Assert.Equal(["保留"], manager.GetPrizeListNames());
     }
 
     [Fact]
@@ -283,10 +661,10 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.Equal(new byte[] { 0x04, 0x05 }, File.ReadAllBytes(rosterShm));
         Assert.False(File.Exists(legacyRoster));
         Assert.True(File.Exists(ProfileRosterPaths.DatabasePath("legacy", ProfileRosterKind.RollCall)));
-        Assert.Equal(new byte[] { 0xFF, 0x00, 0xFF }, File.ReadAllBytes(legacyRosterBackup));
+        Assert.Equal(new byte[] { 0xFF, 0x00, 0xFF }, File.ReadAllBytes(ProfileRosterPaths.LegacyBackupPath("legacy", ProfileRosterKind.RollCall)));
         Assert.False(File.Exists(legacyHistory));
         Assert.True(File.Exists(ProfileHistoryPaths.DatabasePath("legacy", HistoryGroupKind.RollCall)));
-        Assert.Equal(new byte[] { 0xFF, 0x00, 0xFF }, File.ReadAllBytes(legacyHistoryBackup));
+        Assert.Equal(new byte[] { 0xFF, 0x00, 0xFF }, File.ReadAllBytes(ProfileHistoryPaths.LegacyBackupPath("legacy", HistoryGroupKind.RollCall)));
     }
 
     [Fact]
@@ -309,7 +687,7 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.Equal(new byte[] { 0x00, 0xFF, 0x01 },
             File.ReadAllBytes(Utils.GetFilePath("list", "roll_call_list", "opaque.srl")));
         Assert.Equal(new byte[] { 0xFF, 0x00, 0xFF },
-            File.ReadAllBytes(Utils.GetFilePath("list", "roll_call_list", "opaque.json.migrated")));
+            File.ReadAllBytes(ProfileRosterPaths.LegacyBackupPath("opaque", ProfileRosterKind.RollCall)));
     }
 
     [Fact]
@@ -324,7 +702,7 @@ public sealed class DataArchiveServiceTests : IDisposable
         var destination = Path.Combine(_exportDirectory, "malformed-legacy-roster.zip");
         await archive.ExportAllDataAsync(destination, TestContext.Current.CancellationToken);
         StampProducerVersion(destination, TestV3ProducerVersion);
-        var migratedBackup = existing + ".migrated";
+        var migratedBackup = ProfileRosterPaths.LegacyBackupPath("keep", ProfileRosterKind.RollCall);
         var databasePath = ProfileRosterPaths.DatabasePath(ProfileRosterKind.RollCall);
         var databaseBefore = File.ReadAllBytes(databasePath);
         AddArchiveEntry(destination, "list/roll_call_list/broken.json", Encoding.UTF8.GetBytes("{ broken"));
@@ -511,8 +889,8 @@ public sealed class DataArchiveServiceTests : IDisposable
         await archive.ExportAllDataAsync(destination, TestContext.Current.CancellationToken);
         StampProducerVersion(destination, TestV3ProducerVersion);
         var listPath = ProfileRosterPaths.DatabasePath(ProfileRosterKind.RollCall);
-        // 导出即归档内容的真实来源（导出前服务会先落盘当前状态），以其为恢复基准。
-        var exportedListContent = File.ReadAllBytes(listPath);
+        // ZIP 保留 v3 名单库结构。验证还原的版本和成员，不比较不同格式的 SQLite 文件字节。
+        var versions = catalog.GetStudentListVersions("class").Select(v => (v.VersionId, v.ContentHash)).ToArray();
 
         Assert.True(catalog.ReplaceStudents("class", [new SecRandom.Shared.Models.Profile.Student { Name = "改动后" }]));
         config.Data.General.Backup.AutoBackupIntervalDays = exportedInterval + 3;
@@ -520,7 +898,8 @@ public sealed class DataArchiveServiceTests : IDisposable
 
         var result = await archive.ImportAllDataAsync(destination, TestContext.Current.CancellationToken);
 
-        Assert.Equal(exportedListContent, File.ReadAllBytes(listPath));
+        Assert.Equal(Utils.GetPath("list", "draw.srl"), listPath);
+        Assert.Equal(versions, catalog.GetStudentListVersions("class").Select(v => (v.VersionId, v.ContentHash)));
         Assert.Equal("原名单", Assert.Single(catalog.LoadStudentList("class")!.Students).Name);
         Assert.Equal(exportedInterval, config.Data.General.Backup.AutoBackupIntervalDays);
         Assert.True(result.ImportedFiles > 0);
@@ -626,7 +1005,7 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.Equal(0, hooks.SettingsCalls);
         Assert.Equal(0, hooks.AllDataCalls);
         var backup = Path.Combine(_dataRoot, "backup");
-        Assert.False(Directory.Exists(backup) && Directory.EnumerateFiles(backup, "*pre_import*.zip").Any());
+        Assert.False(Directory.Exists(backup) && Directory.EnumerateFiles(backup, "*pre_import*.zip", SearchOption.AllDirectories).Any());
     }
 
     [Fact]
@@ -677,7 +1056,7 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.Equal(settingsBefore, File.ReadAllBytes(config.Data.ConfigFilePath));
         Assert.Equal("local-device", File.ReadAllText(identityPath));
         var backup = Path.Combine(_dataRoot, "backup");
-        Assert.False(Directory.Exists(backup) && Directory.EnumerateFiles(backup, "*pre_import*.zip").Any());
+        Assert.False(Directory.Exists(backup) && Directory.EnumerateFiles(backup, "*pre_import*.zip", SearchOption.AllDirectories).Any());
     }
 
     [Theory]
@@ -936,14 +1315,14 @@ public sealed class DataArchiveServiceTests : IDisposable
     {
         if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            RewriteArchive(path, (name, bytes) =>
-            {
-                if (name != "manifest.json")
-                    return bytes;
-                var node = JsonNode.Parse(Encoding.UTF8.GetString(bytes).TrimStart('﻿'))!;
-                node["producer_version"] = producerVersion;
-                return Encoding.UTF8.GetBytes(node.ToJsonString());
-            });
+            // Do not recompress payloads. Their original compression level is part of the import checks.
+            using var zip = ZipFile.Open(path, ZipArchiveMode.Update);
+            var entry = zip.GetEntry("manifest.json")!;
+            var node = JsonNode.Parse(ReadEntryText(entry))!;
+            node["producer_version"] = producerVersion;
+            entry.Delete();
+            using var output = zip.CreateEntry("manifest.json").Open();
+            output.Write(Encoding.UTF8.GetBytes(node.ToJsonString()));
             return;
         }
 

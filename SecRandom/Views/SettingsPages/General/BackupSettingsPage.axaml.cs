@@ -15,10 +15,12 @@ using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Services.FeatureConfiguration;
+using SecRandom.Core.Services.Archive;
 using SecRandom.Models;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.ImportExport;
@@ -40,6 +42,7 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     private readonly ILogger<BackupSettingsPage> _logger =
         IAppHost.GetService<ILogger<BackupSettingsPage>>();
     private readonly IImportExportService _importExportService = IAppHost.GetService<IImportExportService>();
+    private readonly IProfileCatalogManager _profileCatalog = IAppHost.GetService<IProfileCatalogManager>();
     private IExternalLauncher ExternalLauncher { get; } = IAppHost.GetService<IExternalLauncher>();
 
     public BackupSettingsPage()
@@ -61,6 +64,8 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
                 value => Settings.IncludeCses = value),
             new(LR.S_Includes_Images, () => Settings.IncludeImages,
                 value => Settings.IncludeImages = value),
+            new(LR.S_Includes_Animations, () => Settings.IncludeAnimations,
+                value => Settings.IncludeAnimations = value),
             new(LR.S_Includes_Logs, () => Settings.IncludeLogs,
                 value => Settings.IncludeLogs = value)
         ];
@@ -73,6 +78,12 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
 
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
     public BackupConfig Settings { get; }
+    public string RosterHistoryHeader => LR.S_RosterHistory;
+    public string RosterHistoryDescription => LR.S_RosterHistory_D;
+    public string RosterHistoryMaxCountHeader => LR.S_RosterHistory_MaxCount;
+    public string RosterHistoryMaxCountDescription => LR.S_RosterHistory_MaxCount_D;
+    public string RosterHistoryClearHeader => LR.S_RosterHistory_Clear;
+    public string RosterHistoryClearDescription => LR.S_RosterHistory_Clear_D;
     public bool IsAutomaticBackupAvailable => IAppHost.TryGetService<FeatureRuntimeSnapshot>()
         ?.IsEnabled(StartupFeatureCatalog.AutomaticBackup) != false;
     public string BackupCardHeader => IsAutomaticBackupAvailable ? LR.S_AutoBackup : SecRandom.Langs.Common.Resources.Settings_Backup;
@@ -81,6 +92,9 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     public ObservableCollection<BackupMetadata> Backups { get; } = [];
     public AvaloniaList<MultiSelectSettingOption> IncludeOptions { get; }
     public AvaloniaList<MultiSelectSettingOption> SelectedIncludeOptions { get; }
+
+    public string AutomaticStatus => AutomaticBackupService.LastError is { } error
+        ? $"{LR.M_BackupFailed} {error}" : LR.S_AutoBackup_Usage_D;
 
     public string BackupUsageText
     {
@@ -119,6 +133,23 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         ConfigHandler.Save();
+    }
+
+    private async void ClearRosterHistory_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var result = await new FAContentDialog
+        {
+            Title = LR.S_RosterHistory_Clear,
+            Content = LR.S_RosterHistory_Clear_Confirm,
+            PrimaryButtonText = LR.S_RosterHistory_Clear,
+            CloseButtonText = LR.C_Cancel,
+            DefaultButton = FAContentDialogButton.Close
+        }.ShowAsync(TopLevel.GetTopLevel(this));
+        if (result == FAContentDialogResult.Primary)
+        {
+            _profileCatalog.ClearAllRosterVersions();
+            this.ShowSuccessToast(LR.S_RosterHistory_Clear_Done);
+        }
     }
 
     private void SubscribeSettings()
@@ -163,11 +194,11 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     {
         Backups.Clear();
 
-        var backupDirectory = GetBackupDirectory();
-        var directoryInfo = new DirectoryInfo(backupDirectory);
+        var backupDirectory = Utils.GetPath(BackupDirectoryName);
+        OnPropertyChanged(nameof(AutomaticStatus));
         var totalBytes = 0L;
 
-        foreach (var file in directoryInfo.EnumerateFiles("*.zip").OrderByDescending(file => file.CreationTimeUtc))
+        foreach (var file in DataArchiveService.EnumerateBackups(backupDirectory).OrderByDescending(file => file.CreationTimeUtc))
         {
             totalBytes += file.Length;
             Backups.Add(new BackupMetadata
@@ -211,7 +242,8 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     {
         try
         {
-            var path = _importExportService.CreateManualBackup(GetSelectedDataRoots().ToList());
+            var roots = DataArchiveService.GetBackupRoots(Settings);
+            var path = await Task.Run(() => _importExportService.CreateManualBackup(roots));
             RefreshBackups();
             _logger.LogInformation("已创建手动备份：文件={FileName}。", Path.GetFileName(path));
             this.ShowSuccessToast(string.Format(LR.M_BackupCreated, Path.GetFileName(path)));
@@ -339,25 +371,6 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
             CloseButtonText = LR.C_Close,
             DefaultButton = FAContentDialogButton.Close
         }.ShowAsync(TopLevel.GetTopLevel(this));
-    }
-
-    private IEnumerable<string> GetSelectedDataRoots()
-    {
-        if (Settings.IncludeConfig)
-        {
-            yield return "config/settings.json";
-            yield return "config/device-uuid.json";
-            yield return "config/overview.json";
-            yield return "config/orchestration";
-        }
-        if (Settings.IncludeList) yield return "list";
-        if (Settings.IncludeHistory) yield return "history";
-        if (Settings.IncludeProofs) yield return "proofs";
-
-        if (Settings.IncludeAudio) yield return "audio";
-        if (Settings.IncludeCses) yield return "CSES";
-        if (Settings.IncludeImages) yield return "images";
-        if (Settings.IncludeLogs) yield return "logs";
     }
 
     private static string GetBackupDirectory()
