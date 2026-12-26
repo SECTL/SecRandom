@@ -13,6 +13,8 @@ using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Shared.Models.Ipc;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.Services.Security;
+using SecRandom.Services.ControlNode;
+using SecRandom.Services.Draw;
 using SecRandom.Services.Profiles;
 using SecRandom.Services;
 using SecRandom.ViewModels.MainPages;
@@ -69,12 +71,12 @@ public sealed class ProtocolCommandRouter(
         if (isUrlActivation && !configHandler.Data.General.Basic.UrlProtocol)
             return Failure("url", "protocol_disabled", LR.M_Disabled);
         if (!isUrlActivation && !configHandler.Data.General.Basic.AutomationIpcEnabled)
-            return Failure("url", "ipc_disabled", "自动化 IPC 已在设置中关闭。");
+            return Failure("url", "ipc_disabled", LR.M_AutomationDisabled);
         if (!ProtocolRequestParser.TryParse(value, isUrlActivation, out var request, out var failure))
-            return Failure("url", failure!.Code, failure.Message);
+            return Failure("url", failure!.Code, failure.Code == "invalid_command" ? LR.M_UnsupportedCommand : LR.M_InvalidRequest);
 
         if (isUrlActivation && IsActivationForbidden(request!.Route))
-            return Failure("url", "url_activation_forbidden", "该命令不允许通过 URL 激活执行，请使用 IPC。");
+            return Failure("url", "url_activation_forbidden", LR.M_UrlForbidden);
 
         if (request!.Route.StartsWith("data/", StringComparison.Ordinal))
         {
@@ -216,7 +218,8 @@ public sealed class ProtocolCommandRouter(
         switch (route)
         {
             case "roll_call/start": return await StartLinkageAsync(
-                () => !rollCall.IsDrawing && rollCall.CanStartDraw,
+                () => !rollCall.CanEditDrawSettings ? LR.M_DrawBusy : rollCall.CanStartDraw ? null : rollCall.DrawUnavailableMessage,
+                () => DrawFailureMessages.Describe(rollCall.ProtocolStartRejection()),
                 () => rollCall.StartProtocolDrawAsync(protectLinkage: true),
                 LR.M_RollCallStarted,
                 token);
@@ -225,7 +228,8 @@ public sealed class ProtocolCommandRouter(
                 rollCall.StopProtocolDraw();
                 return Task.CompletedTask;
             }, LR.M_RollCallStopped, token);
-            case "roll_call/reset": return await RunLinkageAsync(() => rollCall.ResetProtocolDrawAsync(protectLinkage: true), LR.M_RollCallReset, token);
+            case "roll_call/reset": return await ResetLinkageAsync(() => rollCall.ResetProtocolDrawAsync(protectLinkage: true),
+                rollCall.EvaluateRemoteReset, LR.M_RollCallReset);
             case "roll_call/quick_draw": return await HandleQuickDrawAsync(token);
             case "roll_call/set_count": return await RunAuthorizedAsync(SecurityOperation.LinkageAction, () => SetCount(
                 query, LR.L_RollCallCount, rollCall.TotalCount, rollCall.RemainingCount, rollCall.MaximumDrawCount, value => rollCall.DrawCount = value), LR.M_RollCallCountSet, token);
@@ -242,15 +246,16 @@ public sealed class ProtocolCommandRouter(
     private async Task<IpcResponseEnvelope> HandleLotteryAsync(string route, IReadOnlyList<ProtocolQueryItem> query, CancellationToken token)
     {
         if (featureAvailability.IsSimpleModeEnabled)
-            return Failure("url", "feature_disabled", "简洁模式下仅支持点名功能。", true);
+            return Failure("url", "feature_disabled", LR.M_LotteryDisabled, true);
 
         if (!featureAvailability.IsLotteryEnabled)
-            return Failure("url", "feature_disabled", "抽奖功能已关闭。", true);
+            return Failure("url", "feature_disabled", LR.M_LotteryOff, true);
 
         switch (route)
         {
             case "lottery/start": return await StartLinkageAsync(
-                () => featureAvailability.IsLotteryEnabled && !lottery.IsDrawing && lottery.CanStartDraw,
+                () => !lottery.CanEditDrawSettings ? LR.M_DrawBusy : lottery.CanStartDraw ? null : lottery.DrawUnavailableMessage,
+                () => DrawFailureMessages.Describe(lottery.ProtocolStartRejection()),
                 () => lottery.StartProtocolDrawAsync(protectLinkage: true),
                 LR.M_LotteryStarted,
                 token);
@@ -259,7 +264,10 @@ public sealed class ProtocolCommandRouter(
                 lottery.StopProtocolDraw();
                 return Task.CompletedTask;
             }, LR.M_LotteryStopped, token);
-            case "lottery/reset": return await RunLotteryLinkageAsync(() => lottery.ResetProtocolDrawAsync(protectLinkage: true), LR.M_LotteryReset, token);
+            case "lottery/reset":
+                if (!featureAvailability.IsLotteryEnabled)
+                    return Failure("url", "feature_disabled", LR.M_LotteryOff, true);
+                return await ResetLinkageAsync(() => lottery.ResetProtocolDrawAsync(protectLinkage: true), lottery.EvaluateRemoteReset, LR.M_LotteryReset);
             case "lottery/set_count": return await RunLotteryAuthorizedAsync(() => SetCount(
                 query, LR.L_LotteryCount, lottery.TotalCount, lottery.RemainingCount, lottery.MaximumDrawCount, value => lottery.DrawCount = value), LR.M_LotteryCountSet, token);
             case "lottery/set_pool": return await RunLotteryAuthorizedAsync(() => SetPrizePool(query), LR.M_PoolSet, token);
@@ -437,17 +445,18 @@ public sealed class ProtocolCommandRouter(
     }
 
     private async Task<IpcResponseEnvelope> StartLinkageAsync(
-        Func<bool> canStart,
+        Func<string?> unavailable,
+        Func<string> denialMessage,
         Func<Task<bool>> start,
         string message,
         CancellationToken token)
     {
-        if (!canStart())
-            return Failure("url", "invalid_state", LR.M_InvalidStartState, true);
+        if (unavailable() is { } reason)
+            return Failure("url", "invalid_state", reason, true);
 
         var allowed = await start().ConfigureAwait(true);
         if (!allowed)
-            return Failure("url", "authorization_denied", LR.M_AuthorizationDenied, true);
+            return Failure("url", "authorization_denied", denialMessage(), true);
 
         return Success(message, new { state = "running" });
     }
@@ -457,44 +466,39 @@ public sealed class ProtocolCommandRouter(
         return RunAuthorizedAsync(SecurityOperation.LinkageAction, () =>
         {
             if (!featureAvailability.IsLotteryEnabled)
-                throw new ProtocolCommandException("feature_disabled", "抽奖功能已关闭。");
+                throw new ProtocolCommandException("feature_disabled", LR.M_LotteryOff);
             return action();
-        }, message, token);
-    }
-
-    private async Task<IpcResponseEnvelope> RunLotteryLinkageAsync(Func<Task<bool>> action, string message, CancellationToken token)
-    {
-        if (!featureAvailability.IsLotteryEnabled)
-            return Failure("url", "feature_disabled", "抽奖功能已关闭。", true);
-        return await RunLinkageAsync(async () =>
-        {
-            if (!featureAvailability.IsLotteryEnabled)
-                return false;
-            return await action().ConfigureAwait(true);
         }, message, token);
     }
 
     private async Task<IpcResponseEnvelope> HandleQuickDrawAsync(CancellationToken token)
     {
         if (features?.IsEnabled(StartupFeatureCatalog.QuickDraw) == false || !quickDraw.IsQuickDrawAvailable)
-            return Failure("url", "feature_disabled", "闪抽功能已关闭。", true);
+            return Failure("url", "feature_disabled", LR.M_QuickDisabled, true);
+        if (quickDraw.IsDrawing)
+            return Failure("url", "invalid_state", LR.M_DrawBusy, true);
+        if (quickDraw.IsCoolingDown)
+            return Failure("url", "invalid_state", Langs.MainPages.QuickDraw.Resources.M_Cooldown, true);
         var allowed = await quickDraw.StartProtocolDrawAsync(protectLinkage: true).ConfigureAwait(true);
         if (!allowed)
-            return Failure("url", "authorization_denied", LR.M_AuthorizationDenied, true);
+            return Failure("url", "authorization_denied", DrawFailureMessages.Describe(quickDraw.ProtocolStartRejection()), true);
 
         var student = quickDraw.LastDrawnStudent;
         return student is null
-            ? Failure("url", "invalid_state", LR.M_NoQuickDrawResult, true)
+            ? Failure("url", "invalid_state", string.IsNullOrWhiteSpace(quickDraw.SelectedStudentListName)
+                ? Langs.MainPages.QuickDraw.Resources.M_DefaultListRequired : LR.M_NoCandidate, true)
             : Success(LR.M_QuickDrawSucceeded, new IpcRecordDto(student.Id, student.Name, student.Gender));
     }
 
-    private async Task<IpcResponseEnvelope> RunLinkageAsync(
-        Func<Task<bool>> action,
-        string message,
-        CancellationToken token)
+    private static async Task<IpcResponseEnvelope> ResetLinkageAsync(
+        Func<Task<bool>> reset,
+        Func<RemoteDrawOutcome?> evaluateRejection,
+        string message)
     {
-        var allowed = await action().ConfigureAwait(true);
-        return allowed ? Success(message) : Failure("url", "authorization_denied", LR.M_AuthorizationDenied, true);
+        if (await reset().ConfigureAwait(true)) return Success(message);
+        var reason = evaluateRejection();
+        return Failure("url", "authorization_denied",
+            reason is null ? LR.M_AuthorizationDenied : DrawFailureMessages.Describe(reason), true);
     }
 
     private static string? ParseAction(IReadOnlyList<ProtocolQueryItem> query, string defaultAction)

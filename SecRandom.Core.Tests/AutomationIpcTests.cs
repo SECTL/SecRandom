@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using SecRandom.Services.ControlNode;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Services.Ipc;
 using SecRandom.Services.Linkage;
@@ -21,6 +23,83 @@ public class AutomationIpcTests
         Assert.Equal(cause is null, status.GetProperty("enabled").GetBoolean());
         Assert.Equal(cause, status.GetProperty("cause").GetString());
         Assert.Equal(cause is null, string.IsNullOrWhiteSpace(status.GetProperty("message").GetString()));
+    }
+
+    [Theory]
+    [InlineData("zh-CN", "本次抽取数量", "正在抽取")]
+    [InlineData("en-US", "whole number", "in progress")]
+    [InlineData("ja-JP", "抽出数", "抽出中")]
+    public void DrawFailuresUseUiLanguageAndKeepProtocolDetails(string culture, string countText, string busyText)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var parameters = JsonSerializer.SerializeToElement(new { count = 0, list = "secret-list" });
+            var exception = Assert.Throws<AutomationRpcException>(() =>
+                AutomationCommandRegistry.ParseDrawRequest("roll_call", parameters));
+            Assert.Equal(AutomationErrorCodes.InvalidParameter, exception.Code);
+            Assert.Contains(countText, exception.Message);
+            Assert.DoesNotContain("secret-list", exception.Message);
+            Assert.Contains("invalid_value:count:out_of_range", JsonSerializer.Serialize(exception.Details));
+            var range = AutomationCommandRegistry.OutcomeError(RemoteDrawOutcome.Invalid("invalid_value:count:out_of_range:1..7"));
+            Assert.Contains(countText, range.Message);
+            Assert.Contains("7", range.Message);
+            var busy = AutomationCommandRegistry.OutcomeError(RemoteDrawOutcome.Busy());
+            Assert.Equal(AutomationErrorCodes.Busy, busy.Code);
+            Assert.Contains(busyText, busy.Message);
+            Assert.True(busy.Retryable);
+            var denied = AutomationCommandRegistry.OutcomeError(RemoteDrawOutcome.Denied("blocked_by_class_time"));
+            var verification = AutomationCommandRegistry.OutcomeError(RemoteDrawOutcome.Denied("local_verification_required"));
+            Assert.NotEqual(denied.Message, verification.Message);
+            Assert.Equal(AutomationErrorCodes.FeatureDisabled, denied.Code);
+            Assert.Equal(AutomationErrorCodes.LocalVerificationRequired, verification.Code);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("cooldown", AutomationErrorCodes.InvalidState, true)]
+    [InlineData("no_candidate", AutomationErrorCodes.InvalidState, false)]
+    [InlineData("default_list_required", AutomationErrorCodes.InvalidState, false)]
+    [InlineData("lottery_disabled", AutomationErrorCodes.FeatureDisabled, false)]
+    [InlineData("blocked_by_class_time", AutomationErrorCodes.FeatureDisabled, true)]
+    [InlineData("local_verification_required", AutomationErrorCodes.LocalVerificationRequired, true)]
+    public void DeniedDrawPreservesCauseAndUsesMatchingCode(string cause, string code, bool retryable)
+    {
+        var error = AutomationCommandRegistry.OutcomeError(RemoteDrawOutcome.Denied(cause));
+        Assert.Equal(code, error.Code);
+        Assert.Equal(retryable, error.Retryable);
+        Assert.Equal(cause, JsonSerializer.SerializeToElement(error.Details).GetProperty("cause").GetString());
+        Assert.DoesNotContain(cause, error.Message);
+        Assert.False(string.IsNullOrWhiteSpace(error.Message));
+    }
+
+    [Theory]
+    [InlineData("zh-CN", "必须是 JSON 对象")]
+    [InlineData("en-US", "must be a JSON object")]
+    [InlineData("ja-JP", "JSON オブジェクト")]
+    public async Task MalformedDrawParametersUseUiLanguage(string culture, string expected)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var server = new AutomationIpcServer(null!, null!, null!, null!);
+            var frame = await server.HandleFrameAsync(
+                """{"version":2,"type":"rpc","method":"draw.rollCall.trigger","params":[]}""", TestContext.Current.CancellationToken);
+            using var response = JsonDocument.Parse(frame!);
+            var error = response.RootElement.GetProperty("error");
+            Assert.Equal(IpcV2ErrorCodes.InvalidParameter, error.GetProperty("code").GetString());
+            Assert.Contains(expected, error.GetProperty("message").GetString());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

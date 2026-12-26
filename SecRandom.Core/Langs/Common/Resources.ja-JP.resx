@@ -44,4 +44,25 @@
     <data name="M_ImportSecurityDenied" xml:space="preserve">
         <value>このバックアップはセキュリティ保護を緩めるため、認証が成功するまでインポートを中止しました</value>
     </data>
+    <data name="M_IpcInvalidResponse" xml:space="preserve">
+        <value>IPC 応答の形式が正しくありません。</value>
+    </data>
+    <data name="M_IpcTimeout" xml:space="preserve">
+        <value>IPC 要求がタイムアウトしました。しばらくしてから再試行してください。</value>
+    </data>
+    <data name="M_IpcUnavailable" xml:space="preserve">
+        <value>SecRandom に接続できません。アプリが起動しているか確認してください。</value>
+    </data>
+    <data name="M_IpcTooLong" xml:space="preserve">
+        <value>IPC 要求が長すぎます。送信するデータを減らしてください。</value>
+    </data>
+    <data name="M_IpcInvalidRequest" xml:space="preserve">
+        <value>IPC 要求の形式が正しくありません。JSON とプロトコルのバージョンを確認してください。</value>
+    </data>
+    <data name="M_IpcNotReady" xml:space="preserve">
+        <value>SecRandom は IPC 要求を受け付ける準備中です。しばらくしてから再試行してください。</value>
+    </data>
+    <data name="M_IpcFailed" xml:space="preserve">
+        <value>IPC 要求の処理に失敗しました。SecRandom のログを確認してください。</value>
+    </data>
 </root>

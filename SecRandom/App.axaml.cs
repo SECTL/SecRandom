@@ -1502,7 +1502,7 @@ public partial class App : Application
     {
         if (_isOobeActive)
             return Task.FromResult(new IpcResponseEnvelope(true, "url",
-                new IpcBusinessResult("error", "初始设置尚未完成。", "oobe_required")));
+                new IpcBusinessResult("error", Langs.Ipc.Resources.M_OobeRequired, "oobe_required")));
 
         return IAppHost.GetService<ProtocolCommandRouter>().HandleIpcAsync(request, cancellationToken);
     }

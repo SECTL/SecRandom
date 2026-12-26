@@ -45,4 +45,25 @@
     <data name="M_ImportSecurityDenied" xml:space="preserve">
         <value>这份备份会放宽安全保护，未通过安全验证，已取消导入</value>
     </data>
+    <data name="M_IpcInvalidResponse" xml:space="preserve">
+        <value>IPC 响应格式无效</value>
+    </data>
+    <data name="M_IpcTimeout" xml:space="preserve">
+        <value>IPC 请求超时，请稍后重试</value>
+    </data>
+    <data name="M_IpcUnavailable" xml:space="preserve">
+        <value>无法连接到 SecRandom，请确认应用已启动</value>
+    </data>
+    <data name="M_IpcTooLong" xml:space="preserve">
+        <value>IPC 请求过长，请减少发送的内容</value>
+    </data>
+    <data name="M_IpcInvalidRequest" xml:space="preserve">
+        <value>IPC 请求格式无效，请检查 JSON 和协议版本</value>
+    </data>
+    <data name="M_IpcNotReady" xml:space="preserve">
+        <value>SecRandom 尚未准备好处理 IPC 请求，请稍后重试</value>
+    </data>
+    <data name="M_IpcFailed" xml:space="preserve">
+        <value>IPC 请求处理失败，请查看 SecRandom 日志</value>
+    </data>
 </root>

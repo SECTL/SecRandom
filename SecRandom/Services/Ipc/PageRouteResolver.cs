@@ -4,6 +4,7 @@ using SecRandom.Core.Services;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Shared.Models;
+using LR = SecRandom.Langs.Ipc.Resources;
 
 namespace SecRandom.Services.Ipc;
 
@@ -27,8 +28,8 @@ public sealed record PageRouteResult(
 
 /// <summary>
 /// Resolves a page id against the real page registry instead of a hard-coded alias table.
-/// Legacy aliases stay accepted; hidden pages stay unreachable; simple mode and the lottery
-/// switch are applied after registry resolution so a plugin page follows the same rules.
+/// Legacy aliases stay accepted, and the former lottery page resolves to the unified draw page.
+/// Other hidden pages stay unreachable.
 /// </summary>
 public sealed class PageRouteResolver(IFeatureAvailabilityService featureAvailability)
 {
@@ -39,8 +40,8 @@ public sealed class PageRouteResolver(IFeatureAvailabilityService featureAvailab
     {
         ["roll_call_page"] = "main.rollCall",
         ["roll"] = "main.rollCall",
-        ["lottery_page"] = "main.lottery",
-        ["lottery"] = "main.lottery",
+        ["lottery_page"] = DefaultMainPage,
+        ["lottery"] = DefaultMainPage,
         ["history_page"] = "main.history",
         ["history"] = "main.history"
     };
@@ -70,25 +71,22 @@ public sealed class PageRouteResolver(IFeatureAvailabilityService featureAvailab
                 requested = DefaultMainPage;
             else if (MainAliases.TryGetValue(requested, out var alias))
                 requested = alias;
+            else if (string.Equals(requested, "main.lottery", StringComparison.OrdinalIgnoreCase))
+                requested = DefaultMainPage;
 
             var pageInfo = FindMainPage(requested);
             if (pageInfo is null)
                 return PageRouteResult.Fail(AutomationErrorCodes.PageNotFound,
-                    $"主页未注册: {requested}");
+                    string.Format(LR.M_PageNotFound, requested));
 
             if (pageInfo.IsHide)
                 return PageRouteResult.Fail(AutomationErrorCodes.PageNotAvailable,
-                    $"主页不可访问: {requested}");
+                    LR.M_PageUnavailable);
 
             if (featureAvailability.IsSimpleModeEnabled &&
                 !SimpleModePolicy.IsMainPageAllowed(pageInfo.Id))
                 return PageRouteResult.Fail(AutomationErrorCodes.PageNotAvailable,
-                    "简洁模式下该主页不可访问。");
-
-            if (string.Equals(pageInfo.Id, "main.lottery", StringComparison.OrdinalIgnoreCase) &&
-                !featureAvailability.IsLotteryEnabled)
-                return PageRouteResult.Fail(AutomationErrorCodes.FeatureDisabled,
-                    "抽奖功能已关闭。");
+                    LR.M_SimplePageUnavailable);
 
             return PageRouteResult.Ok(pageInfo.Id);
         }
@@ -101,16 +99,16 @@ public sealed class PageRouteResolver(IFeatureAvailabilityService featureAvailab
         var settingsPage = FindSettingsPage(requested);
         if (settingsPage is null)
             return PageRouteResult.Fail(AutomationErrorCodes.PageNotFound,
-                $"设置页未注册: {requested}");
+                string.Format(LR.M_PageNotFound, requested));
 
         if (settingsPage.IsHide)
             return PageRouteResult.Fail(AutomationErrorCodes.PageNotAvailable,
-                $"设置页不可访问: {requested}");
+                LR.M_PageUnavailable);
 
         if (featureAvailability.IsSimpleModeEnabled &&
             !SimpleModePolicy.IsSettingsPageAllowed(settingsPage.Id))
             return PageRouteResult.Fail(AutomationErrorCodes.PageNotAvailable,
-                "简洁模式下该设置页不可访问。");
+                LR.M_SimplePageUnavailable);
 
         return PageRouteResult.Ok(settingsPage.Id);
     }

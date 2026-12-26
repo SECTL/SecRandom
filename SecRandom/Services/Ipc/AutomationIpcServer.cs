@@ -9,6 +9,7 @@ using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Core.Services.SingleInstance;
 using SecRandom.Shared.Models.Ipc;
+using LR = SecRandom.Langs.Ipc.Resources;
 
 namespace SecRandom.Services.Ipc;
 
@@ -57,7 +58,14 @@ public sealed class AutomationIpcServer(
     {
         if (!IpcV2RequestEnvelope.TryRead(frame, out var request, out var parseError))
         {
-            return Serialize(IpcV2ResponseEnvelope.Failure(null, parseError!));
+            var message = parseError!.Code switch
+            {
+                IpcV2ErrorCodes.UnsupportedVersion => LR.M_UnsupportedVersion,
+                IpcV2ErrorCodes.MissingParameter => string.Format(LR.M_MissingField, "method"),
+                IpcV2ErrorCodes.InvalidParameter => LR.M_ParamsObject,
+                _ => LR.M_InvalidRpcRequest
+            };
+            return Serialize(IpcV2ResponseEnvelope.Failure(null, parseError with { Message = message }));
         }
 
         var id = request!.Id;
@@ -75,14 +83,14 @@ public sealed class AutomationIpcServer(
         {
             return Serialize(IpcV2ResponseEnvelope.Failure(id, IpcV2ErrorEnvelope.Create(
                 AutomationErrorCodes.IpcDisabled,
-                "自动化 IPC 已在设置中关闭。")));
+                LR.M_AutomationDisabled)));
         }
 
         if (Application.Current is App { IsOobeActive: true })
         {
             return Serialize(IpcV2ResponseEnvelope.Failure(id, IpcV2ErrorEnvelope.Create(
                 AutomationErrorCodes.OobeRequired,
-                "初始设置尚未完成。",
+                LR.M_OobeRequired,
                 retryable: true)));
         }
 
@@ -106,7 +114,7 @@ public sealed class AutomationIpcServer(
         {
             return Serialize(IpcV2ResponseEnvelope.Failure(id, IpcV2ErrorEnvelope.Create(
                 AutomationErrorCodes.Timeout,
-                "请求已取消或超时。",
+                LR.M_Timeout,
                 retryable: true)));
         }
         catch (Exception exception)
@@ -114,7 +122,7 @@ public sealed class AutomationIpcServer(
             logger.LogWarning(exception, "IPC v2 请求 {Method} 处理失败。", request.Method);
             return Serialize(IpcV2ResponseEnvelope.Failure(id, IpcV2ErrorEnvelope.Create(
                 AutomationErrorCodes.InternalError,
-                "命令执行失败，详情见应用日志。")));
+                LR.M_CommandFailed)));
         }
     }
 

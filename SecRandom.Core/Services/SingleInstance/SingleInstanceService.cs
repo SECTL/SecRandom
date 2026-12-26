@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
@@ -7,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Shared.Models.Ipc;
+using LR = SecRandom.Core.Langs.Common.Resources;
 
 namespace SecRandom.Core.Services.SingleInstance;
 
@@ -152,15 +154,15 @@ public sealed class SingleInstanceService : IDisposable
             var response = string.IsNullOrWhiteSpace(responseLine)
                 ? null
                 : JsonSerializer.Deserialize<IpcResponseEnvelope>(responseLine, IpcJsonOptions);
-            return response ?? IpcResponseEnvelope.TransportFailure(request.Type, "invalid_response", "IPC 响应无效。");
+            return response ?? IpcResponseEnvelope.TransportFailure(request.Type, "invalid_response", LR.M_IpcInvalidResponse);
         }
         catch (OperationCanceledException)
         {
-            return IpcResponseEnvelope.TransportFailure(request.Type, "timeout", "IPC 请求超时。");
+            return IpcResponseEnvelope.TransportFailure(request.Type, "timeout", LR.M_IpcTimeout);
         }
         catch
         {
-            return IpcResponseEnvelope.TransportFailure(request.Type, "pipe_unavailable", "无法连接到 SecRandom。");
+            return IpcResponseEnvelope.TransportFailure(request.Type, "pipe_unavailable", LR.M_IpcUnavailable);
         }
     }
 
@@ -253,6 +255,9 @@ public sealed class SingleInstanceService : IDisposable
 
     private async Task HandleConnectionAsync(NamedPipeServerStream server, CancellationToken cancellationToken)
     {
+        // 监听循环继承启动时的语言。首次引导切换语言后，新连接应使用应用当前的界面语言。
+        if (CultureInfo.DefaultThreadCurrentUICulture is { } language)
+            CultureInfo.CurrentUICulture = language;
         using var reader = new StreamReader(server, StrictUtf8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
         await using var writer = new StreamWriter(server, StrictUtf8, leaveOpen: true);
         using var frameCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -265,21 +270,21 @@ public sealed class SingleInstanceService : IDisposable
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure("unknown", "timeout", "IPC 请求超时。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure("unknown", "timeout", LR.M_IpcTimeout)).ConfigureAwait(false);
             return;
         }
 
         if (frame is null)
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", "IPC 请求超出长度限制。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", LR.M_IpcTooLong)).ConfigureAwait(false);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(frame))
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", "IPC 请求格式无效。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", LR.M_IpcInvalidRequest)).ConfigureAwait(false);
             return;
         }
 
@@ -302,7 +307,7 @@ public sealed class SingleInstanceService : IDisposable
                         null,
                         IpcV2ErrorEnvelope.Create(
                             AutomationErrorCodes.PipeUnavailable,
-                            "SecRandom 尚未准备好处理 IPC 请求。",
+                            LR.M_IpcNotReady,
                             retryable: true))).ConfigureAwait(false);
                     return;
                 }
@@ -323,7 +328,7 @@ public sealed class SingleInstanceService : IDisposable
                         null,
                         IpcV2ErrorEnvelope.Create(
                             AutomationErrorCodes.InternalError,
-                            "IPC 请求处理失败。",
+                            LR.M_IpcFailed,
                             retryable: true))).ConfigureAwait(false);
                     return;
                 }
@@ -337,7 +342,7 @@ public sealed class SingleInstanceService : IDisposable
         if (frame.Length > ProtocolRequestParser.MaxRequestLength)
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", "IPC 请求超出长度限制。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", LR.M_IpcTooLong)).ConfigureAwait(false);
             return;
         }
 
@@ -349,7 +354,7 @@ public sealed class SingleInstanceService : IDisposable
         catch (JsonException)
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", "IPC 请求格式无效。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure("unknown", "invalid_request", LR.M_IpcInvalidRequest)).ConfigureAwait(false);
             return;
         }
 
@@ -357,7 +362,7 @@ public sealed class SingleInstanceService : IDisposable
             || string.IsNullOrWhiteSpace(request.Payload?.Url))
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure(request?.Type ?? "unknown", "invalid_request", "IPC 请求格式无效。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure(request?.Type ?? "unknown", "invalid_request", LR.M_IpcInvalidRequest)).ConfigureAwait(false);
             return;
         }
 
@@ -365,7 +370,7 @@ public sealed class SingleInstanceService : IDisposable
         if (handlers is null)
         {
             await WriteResponseAsync(writer,
-                IpcResponseEnvelope.TransportFailure(request.Type, "pipe_unavailable", "SecRandom 尚未准备好处理 IPC 请求。")).ConfigureAwait(false);
+                IpcResponseEnvelope.TransportFailure(request.Type, "pipe_unavailable", LR.M_IpcNotReady)).ConfigureAwait(false);
             return;
         }
 
@@ -376,7 +381,7 @@ public sealed class SingleInstanceService : IDisposable
         }
         catch
         {
-            response = IpcResponseEnvelope.TransportFailure(request.Type, "internal_error", "IPC 请求处理失败。");
+            response = IpcResponseEnvelope.TransportFailure(request.Type, "internal_error", LR.M_IpcFailed);
         }
 
         await WriteResponseAsync(writer, response).ConfigureAwait(false);
@@ -392,7 +397,8 @@ public sealed class SingleInstanceService : IDisposable
             if (document.RootElement.ValueKind != JsonValueKind.Object)
                 return false;
 
-            if (document.RootElement.TryGetProperty("version", out var versionElement))
+            if (document.RootElement.TryGetProperty("version", out var versionElement) &&
+                versionElement.ValueKind == JsonValueKind.Number)
                 versionElement.TryGetInt32(out version);
             if (document.RootElement.TryGetProperty("type", out var typeElement) &&
                 typeElement.ValueKind == JsonValueKind.String)

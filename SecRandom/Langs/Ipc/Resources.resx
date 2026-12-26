@@ -20,47 +20,83 @@
   <data name="M_FloatingToggled" xml:space="preserve"><value>浮窗显示状态已切换</value></data>
   <data name="M_Restarting" xml:space="preserve"><value>程序正在重启</value></data>
   <data name="M_Exiting" xml:space="preserve"><value>程序正在退出</value></data>
-  <data name="M_RollCallStarted" xml:space="preserve"><value>点名已开始</value></data>
-  <data name="M_RollCallStopped" xml:space="preserve"><value>点名已停止</value></data>
-  <data name="M_RollCallReset" xml:space="preserve"><value>点名已重置</value></data>
+  <data name="M_RollCallStarted" xml:space="preserve"><value>抽取已开始</value></data>
+  <data name="M_RollCallStopped" xml:space="preserve"><value>抽取已停止</value></data>
+  <data name="M_RollCallReset" xml:space="preserve"><value>已重置本轮抽取</value></data>
   <data name="M_QuickDrawSucceeded" xml:space="preserve"><value>闪抽成功</value></data>
-  <data name="M_LotteryStarted" xml:space="preserve"><value>抽奖已开始</value></data>
-  <data name="M_LotteryStopped" xml:space="preserve"><value>抽奖已停止</value></data>
-  <data name="M_LotteryReset" xml:space="preserve"><value>抽奖已重置</value></data>
-  <data name="M_RollCallCountSet" xml:space="preserve"><value>点名人数已设置</value></data>
-  <data name="M_RollCallGroupSet" xml:space="preserve"><value>点名分组已设置</value></data>
-  <data name="M_RollCallGenderSet" xml:space="preserve"><value>点名性别筛选已设置</value></data>
-  <data name="M_StudentListSet" xml:space="preserve"><value>成员名单已设置</value></data>
-  <data name="M_LotteryCountSet" xml:space="preserve"><value>抽奖人数已设置</value></data>
-  <data name="M_PoolSet" xml:space="preserve"><value>奖池已设置</value></data>
-  <data name="M_LotteryGroupSet" xml:space="preserve"><value>抽奖分组已设置</value></data>
-  <data name="M_LotteryGenderSet" xml:space="preserve"><value>抽奖性别筛选已设置</value></data>
-  <data name="M_UnsupportedRollCall" xml:space="preserve"><value>不支持的点名命令</value></data>
-  <data name="M_UnsupportedLottery" xml:space="preserve"><value>不支持的抽奖命令</value></data>
-  <data name="M_MissingProfileName" xml:space="preserve"><value>缺少名单或奖池名称</value></data>
+  <data name="M_LotteryStarted" xml:space="preserve"><value>抽取已开始</value></data>
+  <data name="M_LotteryStopped" xml:space="preserve"><value>抽取已停止</value></data>
+  <data name="M_LotteryReset" xml:space="preserve"><value>已重置本轮抽取</value></data>
+  <data name="M_RollCallCountSet" xml:space="preserve"><value>已设置抽取数量</value></data>
+  <data name="M_RollCallGroupSet" xml:space="preserve"><value>已设置分组筛选条件</value></data>
+  <data name="M_RollCallGenderSet" xml:space="preserve"><value>已设置性别筛选条件</value></data>
+  <data name="M_StudentListSet" xml:space="preserve"><value>已设置抽取名单</value></data>
+  <data name="M_LotteryCountSet" xml:space="preserve"><value>已设置抽取数量</value></data>
+  <data name="M_PoolSet" xml:space="preserve"><value>已设置抽取名单</value></data>
+  <data name="M_LotteryGroupSet" xml:space="preserve"><value>已设置分组筛选条件</value></data>
+  <data name="M_LotteryGenderSet" xml:space="preserve"><value>已设置性别筛选条件</value></data>
+  <data name="M_UnsupportedRollCall" xml:space="preserve"><value>不支持的抽取命令</value></data>
+  <data name="M_UnsupportedLottery" xml:space="preserve"><value>不支持的抽取命令</value></data>
+  <data name="M_MissingProfileName" xml:space="preserve"><value>缺少名单名称</value></data>
   <data name="M_UnsupportedData" xml:space="preserve"><value>不支持的数据查询命令</value></data>
-  <data name="M_RollCallListNotFound" xml:space="preserve"><value>未找到点名名单</value></data>
-  <data name="M_PrizePoolNotFound" xml:space="preserve"><value>未找到抽奖奖池</value></data>
-  <data name="M_RollCallHistoryNotFound" xml:space="preserve"><value>未找到点名历史</value></data>
-  <data name="M_PrizeHistoryNotFound" xml:space="preserve"><value>未找到抽奖历史</value></data>
-  <data name="M_RollCallListLoaded" xml:space="preserve"><value>点名名单获取成功</value></data>
-  <data name="M_PrizePoolLoaded" xml:space="preserve"><value>抽奖名单获取成功</value></data>
-  <data name="M_RollCallHistoryLoaded" xml:space="preserve"><value>点名历史获取成功</value></data>
-  <data name="M_PrizeHistoryLoaded" xml:space="preserve"><value>抽奖历史获取成功</value></data>
+  <data name="M_RollCallListNotFound" xml:space="preserve"><value>未找到指定名单</value></data>
+  <data name="M_PrizePoolNotFound" xml:space="preserve"><value>未找到指定名单</value></data>
+  <data name="M_RollCallHistoryNotFound" xml:space="preserve"><value>未找到抽取历史</value></data>
+  <data name="M_PrizeHistoryNotFound" xml:space="preserve"><value>未找到抽取历史</value></data>
+  <data name="M_RollCallListLoaded" xml:space="preserve"><value>已获取名单</value></data>
+  <data name="M_PrizePoolLoaded" xml:space="preserve"><value>已获取名单</value></data>
+  <data name="M_RollCallHistoryLoaded" xml:space="preserve"><value>已获取抽取历史</value></data>
+  <data name="M_PrizeHistoryLoaded" xml:space="preserve"><value>已获取抽取历史</value></data>
   <data name="M_AuthorizationDenied" xml:space="preserve"><value>操作未获授权</value></data>
   <data name="M_InvalidStartState" xml:space="preserve"><value>当前状态无法开始抽取</value></data>
   <data name="M_NoQuickDrawResult" xml:space="preserve"><value>未产生闪抽结果</value></data>
-  <data name="M_NoEligibleRecordsFormat" xml:space="preserve"><value>{0}没有可抽取的记录</value></data>
+  <data name="M_NoEligibleRecordsFormat" xml:space="preserve"><value>{0}没有可抽取的条目</value></data>
   <data name="M_InvalidParameterFormat" xml:space="preserve"><value>{0}参数无效</value></data>
-  <data name="M_InvalidStudentList" xml:space="preserve"><value>成员名单参数无效</value></data>
-  <data name="M_InvalidPool" xml:space="preserve"><value>奖池参数无效</value></data>
-  <data name="M_AssignmentUnavailable" xml:space="preserve"><value>抽奖未启用成员分配名单</value></data>
-  <data name="L_RollCallCount" xml:space="preserve"><value>点名人数</value></data>
-  <data name="L_RollCallGroup" xml:space="preserve"><value>点名分组</value></data>
-  <data name="L_RollCallGender" xml:space="preserve"><value>点名性别筛选</value></data>
-  <data name="L_LotteryCount" xml:space="preserve"><value>抽奖人数</value></data>
-  <data name="L_LotteryGroup" xml:space="preserve"><value>抽奖分组</value></data>
-  <data name="L_LotteryGender" xml:space="preserve"><value>抽奖性别筛选</value></data>
+  <data name="M_InvalidStudentList" xml:space="preserve"><value>名单参数无效</value></data>
+  <data name="M_InvalidPool" xml:space="preserve"><value>名单参数无效</value></data>
+  <data name="M_AssignmentUnavailable" xml:space="preserve"><value>未启用成员分配名单</value></data>
+  <data name="L_RollCallCount" xml:space="preserve"><value>抽取数量</value></data>
+  <data name="L_RollCallGroup" xml:space="preserve"><value>分组筛选</value></data>
+  <data name="L_RollCallGender" xml:space="preserve"><value>性别筛选</value></data>
+  <data name="L_LotteryCount" xml:space="preserve"><value>抽取数量</value></data>
+  <data name="L_LotteryGroup" xml:space="preserve"><value>分组筛选</value></data>
+  <data name="L_LotteryGender" xml:space="preserve"><value>性别筛选</value></data>
+  <data name="M_DrawBusy" xml:space="preserve"><value>正在抽取，请等本次抽取结束后再试</value></data>
   <data name="M_ClassTime" xml:space="preserve"><value>课程联动限制了当前时段的抽取，请检查课表和联动设置</value></data>
+  <data name="M_LocalVerification" xml:space="preserve"><value>此操作需要安全验证，请在 SecRandom 中完成验证后重试</value></data>
+  <data name="M_LotteryDisabled" xml:space="preserve"><value>当前功能方案未启用抽奖通道，请在基本设置中选择全功能并重启</value></data>
   <data name="M_QuickDisabled" xml:space="preserve"><value>闪抽已关闭，请先启用闪抽</value></data>
+  <data name="M_NoCandidate" xml:space="preserve"><value>没有可抽取的条目，请检查名单、筛选条件或本轮剩余数量</value></data>
+  <data name="M_CountRange" xml:space="preserve"><value>本次抽取数量须为 1 到 {0} 之间的整数</value></data>
+  <data name="M_InvalidCount" xml:space="preserve"><value>抽取数量必须是正整数</value></data>
+  <data name="M_GenderMissing" xml:space="preserve"><value>名单中没有指定的性别，请更换或清除性别筛选</value></data>
+  <data name="M_GroupMissing" xml:space="preserve"><value>名单中没有指定的分组，请更换或清除分组筛选</value></data>
+  <data name="M_TagMissing" xml:space="preserve"><value>名单中没有指定的标签，请检查标签名称</value></data>
+  <data name="M_FilterEmpty" xml:space="preserve"><value>没有同时符合这些条件的条目，请减少筛选条件</value></data>
+  <data name="M_RecipientListRequired" xml:space="preserve"><value>按性别或分组分配时，请先指定成员名单</value></data>
+  <data name="M_FilterUnsupported" xml:space="preserve"><value>当前抽取方式不支持这些筛选条件，请更改或移除条件</value></data>
+  <data name="M_UnsupportedTarget" xml:space="preserve"><value>不支持指定的抽取通道，请检查 target 参数</value></data>
+  <data name="M_DrawParameters" xml:space="preserve"><value>抽取参数必须是对象，请检查请求格式</value></data>
+  <data name="M_DrawTimeout" xml:space="preserve"><value>等待抽取结果超时，请在 SecRandom 中查看本次抽取状态</value></data>
+  <data name="M_AutomationDisabled" xml:space="preserve"><value>自动化 IPC 已在设置中关闭</value></data>
+  <data name="M_OobeRequired" xml:space="preserve"><value>请先完成 SecRandom 的初始设置</value></data>
+  <data name="M_Timeout" xml:space="preserve"><value>请求已取消或超时，请稍后重试</value></data>
+  <data name="M_CommandFailed" xml:space="preserve"><value>操作未完成，请查看 SecRandom 日志</value></data>
+  <data name="M_MissingField" xml:space="preserve"><value>缺少参数 {0}</value></data>
+  <data name="M_UrlForbidden" xml:space="preserve"><value>此命令仅支持通过 IPC 执行</value></data>
+  <data name="M_MethodUnknown" xml:space="preserve"><value>不支持的方法 {0}</value></data>
+  <data name="M_WindowTarget" xml:space="preserve"><value>target 必须是 main、settings 或 float</value></data>
+  <data name="M_NavigationTarget" xml:space="preserve"><value>window.navigate 的 target 只能是 main 或 settings</value></data>
+  <data name="M_SettingsDenied" xml:space="preserve"><value>设置写入被拒绝</value></data>
+  <data name="M_RosterReadFailed" xml:space="preserve"><value>名单读取失败</value></data>
+  <data name="M_RosterWriteDenied" xml:space="preserve"><value>名单写入被拒绝</value></data>
+  <data name="M_PageUnavailable" xml:space="preserve"><value>页面不可用</value></data>
+  <data name="M_InvalidEvent" xml:space="preserve"><value>事件订阅请求格式无效</value></data>
+  <data name="M_LotteryOff" xml:space="preserve"><value>抽奖通道已关闭，请检查功能方案和抽取设置</value></data>
+  <data name="M_PageNotFound" xml:space="preserve"><value>找不到页面 {0}</value></data>
+  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>简洁模式已隐藏此页，请在基本设置中切换到全功能并重启</value></data>
+  <data name="M_InvalidRequest" xml:space="preserve"><value>请求格式或参数无效，请检查命令和参数</value></data>
+  <data name="M_InvalidRpcRequest" xml:space="preserve"><value>请求必须是 JSON 对象，type 应为 rpc 或 hello</value></data>
+  <data name="M_UnsupportedVersion" xml:space="preserve"><value>不支持此协议版本，请使用 IPC v2</value></data>
+  <data name="M_ParamsObject" xml:space="preserve"><value>params 必须是 JSON 对象</value></data>
 </root>

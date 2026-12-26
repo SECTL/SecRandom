@@ -45,4 +45,25 @@
     <data name="M_ImportSecurityDenied" xml:space="preserve">
         <value>This backup loosens security protection, so the import was cancelled until the security verification succeeds</value>
     </data>
+    <data name="M_IpcInvalidResponse" xml:space="preserve">
+        <value>The IPC response is invalid.</value>
+    </data>
+    <data name="M_IpcTimeout" xml:space="preserve">
+        <value>The IPC request timed out. Try again shortly.</value>
+    </data>
+    <data name="M_IpcUnavailable" xml:space="preserve">
+        <value>Could not connect to SecRandom. Check that the app is running.</value>
+    </data>
+    <data name="M_IpcTooLong" xml:space="preserve">
+        <value>The IPC request is too large. Send less data.</value>
+    </data>
+    <data name="M_IpcInvalidRequest" xml:space="preserve">
+        <value>Invalid IPC request. Check the JSON and protocol version.</value>
+    </data>
+    <data name="M_IpcNotReady" xml:space="preserve">
+        <value>SecRandom is not ready to handle IPC requests. Try again shortly.</value>
+    </data>
+    <data name="M_IpcFailed" xml:space="preserve">
+        <value>The IPC request failed. Check the SecRandom log.</value>
+    </data>
 </root>

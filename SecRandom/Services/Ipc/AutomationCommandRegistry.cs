@@ -11,6 +11,7 @@ using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.Ipc;
 using SecRandom.Core.Services.SingleInstance;
 using SecRandom.Services.ControlNode;
+using SecRandom.Services.Draw;
 using SecRandom.Services.Linkage;
 using SecRandom.Services.Profiles;
 using SecRandom.Services.Security;
@@ -51,7 +52,7 @@ public sealed class AutomationCommandRegistry(
         {
             throw new AutomationRpcException(
                 AutomationErrorCodes.UnsupportedMethod,
-                $"未知方法：{method}。");
+                string.Format(LR.M_MethodUnknown, method));
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -79,7 +80,7 @@ public sealed class AutomationCommandRegistry(
             audit.Write(method, scope, false, stopwatch.ElapsedMilliseconds, AutomationErrorCodes.InternalError);
             throw new AutomationRpcException(
                 AutomationErrorCodes.InternalError,
-                "命令执行失败，详情见应用日志。");
+                LR.M_CommandFailed);
         }
     }
 
@@ -224,7 +225,7 @@ public sealed class AutomationCommandRegistry(
 
             _ => throw new AutomationRpcException(
                 AutomationErrorCodes.UnsupportedMethod,
-                $"方法 {method} 尚未实现。")
+                string.Format(LR.M_MethodUnknown, method))
         };
 
     private Task<object?> WindowAsync(JsonElement? parameters, string? action, CancellationToken cancellationToken)
@@ -241,7 +242,7 @@ public sealed class AutomationCommandRegistry(
             "float" or "floating" => FloatingWindowAsync(action, cancellationToken),
             _ => throw new AutomationRpcException(
                 AutomationErrorCodes.InvalidParameter,
-                "target 必须是 main、settings 或 float。",
+                LR.M_WindowTarget,
                 details: new { field = "target", allowed = new[] { "main", "settings", "float" } })
         };
     }
@@ -303,11 +304,8 @@ public sealed class AutomationCommandRegistry(
     {
         var authorized = await security.AuthorizeAsync(
             SecurityOperation.ToggleFloatingWindow,
-            () =>
-            {
-                App.SetFloatingWindowVisibility(action);
-                return Task.CompletedTask;
-            },
+            () => Dispatcher.UIThread.InvokeAsync(
+                () => App.SetFloatingWindowVisibility(action), DispatcherPriority.Normal, cancellationToken).GetTask(),
             cancellationToken).ConfigureAwait(false);
 
         if (!authorized)
@@ -329,7 +327,7 @@ public sealed class AutomationCommandRegistry(
             "settings" => await SettingsWindowAsync("show", page, false, cancellationToken).ConfigureAwait(false),
             _ => throw new AutomationRpcException(
                 AutomationErrorCodes.InvalidParameter,
-                "window.navigate 的 target 只能是 main 或 settings。",
+                LR.M_NavigationTarget,
                 details: new { field = "target" })
         };
     }
@@ -344,7 +342,7 @@ public sealed class AutomationCommandRegistry(
                     outcome.Reason is "unknown_setting" or "not_writable"
                         ? AutomationErrorCodes.InvalidParameter
                         : AutomationErrorCodes.InvalidParameter,
-                    "设置写入被拒绝。",
+                    LR.M_SettingsDenied,
                     details: outcome.Detail);
             }
 
@@ -370,7 +368,7 @@ public sealed class AutomationCommandRegistry(
                 outcome.Reason is "list_not_found" or "not_found"
                     ? AutomationErrorCodes.NotFound
                     : AutomationErrorCodes.InvalidParameter,
-                "名单读取失败。",
+                LR.M_RosterReadFailed,
                 details: outcome.Detail);
         }
 
@@ -387,7 +385,7 @@ public sealed class AutomationCommandRegistry(
                     outcome.Reason is "list_not_found" or "not_found"
                         ? AutomationErrorCodes.NotFound
                         : AutomationErrorCodes.InvalidParameter,
-                    "名单写入被拒绝。",
+                    LR.M_RosterWriteDenied,
                     details: outcome.Detail);
             }
 
@@ -409,13 +407,13 @@ public sealed class AutomationCommandRegistry(
                 if (string.Equals(kind, "prizes", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!catalog.PrizeListExists(name))
-                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, "奖池不存在。");
+                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_PrizePoolNotFound);
                     catalog.SetDefaultPrizePool(name);
                 }
                 else
                 {
                     if (!catalog.StudentListExists(name))
-                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, "名单不存在。");
+                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_RollCallListNotFound);
                     catalog.SetDefaultStudentList(name);
                 }
             });
@@ -432,6 +430,15 @@ public sealed class AutomationCommandRegistry(
     {
         EnsureDrawFeatureEnabled(target);
         var request = ParseDrawRequest(target, parameters);
+        if (target == "quick"
+            && request.Count is > SecRandom.Core.Services.FloatingWindow.QuickDrawLongPressGesture.MaxCount)
+        {
+            throw new AutomationRpcException(
+                AutomationErrorCodes.InvalidParameter,
+                string.Format(LR.M_CountRange, SecRandom.Core.Services.FloatingWindow.QuickDrawLongPressGesture.MaxCount),
+                details: new { field = "count", maximum = SecRandom.Core.Services.FloatingWindow.QuickDrawLongPressGesture.MaxCount });
+        }
+
         var drawTask = target switch
         {
             "roll_call" => OnUiAsync(() => RollCall.StartRemoteDrawAsync(
@@ -439,7 +446,9 @@ public sealed class AutomationCommandRegistry(
             "lottery" => OnUiAsync(() => Lottery.StartRemoteDrawAsync(
                 request, cancellationToken, allowInteractiveVerification: true)),
             _ => OnUiAsync(() => QuickDraw.StartRemoteDrawAsync(
-                cancellationToken, allowInteractiveVerification: true))
+                cancellationToken,
+                allowInteractiveVerification: true,
+                requestedCount: request.Count ?? SecRandom.Core.Services.FloatingWindow.QuickDrawLongPressGesture.DefaultCount))
         };
         var outcome = await drawTask.ConfigureAwait(false);
 
@@ -471,13 +480,12 @@ public sealed class AutomationCommandRegistry(
 
             if (target == "lottery")
             {
-                if (!features.IsLotteryEnabled)
-                    throw new AutomationRpcException(AutomationErrorCodes.FeatureDisabled, "抽奖功能已关闭。");
+                EnsureDrawFeatureEnabled(target);
 
                 if (!string.IsNullOrWhiteSpace(listName))
                 {
                     if (!catalog.PrizeListExists(listName))
-                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, "奖池不存在。");
+                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_PrizePoolNotFound);
                     Lottery.SelectedPrizeListName = listName;
                 }
 
@@ -493,7 +501,7 @@ public sealed class AutomationCommandRegistry(
                 if (!string.IsNullOrWhiteSpace(listName))
                 {
                     if (!catalog.StudentListExists(listName))
-                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, "名单不存在。");
+                        throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_RollCallListNotFound);
                     RollCall.SelectedStudentListName = listName;
                 }
 
@@ -515,6 +523,13 @@ public sealed class AutomationCommandRegistry(
             });
         }, cancellationToken);
 
+    private static void EnsureCanStart(bool idle, bool canStart, string unavailable)
+    {
+        if (!idle) throw OutcomeError(RemoteDrawOutcome.Busy());
+        if (!canStart) throw new AutomationRpcException(AutomationErrorCodes.InvalidState,
+            string.IsNullOrWhiteSpace(unavailable) ? LR.M_InvalidStartState : unavailable);
+    }
+
     private Task<object?> DrawStartAsync(
         string target,
         JsonElement? parameters,
@@ -524,15 +539,17 @@ public sealed class AutomationCommandRegistry(
             EnsureDrawFeatureEnabled(target);
             if (target == "lottery")
             {
-                var started = await Lottery.StartProtocolDrawAsync(protectLinkage: true).ConfigureAwait(false);
-                if (!started)
-                    throw new AutomationRpcException(AutomationErrorCodes.InvalidState, "抽奖未能开始。");
+                var page = Lottery;
+                EnsureCanStart(page.CanEditDrawSettings, page.CanStartDraw, page.DrawUnavailableMessage);
+                if (!await page.StartProtocolDrawAsync(protectLinkage: true))
+                    throw OutcomeError(page.ProtocolStartRejection());
             }
             else
             {
-                var started = await RollCall.StartProtocolDrawAsync(protectLinkage: true).ConfigureAwait(false);
-                if (!started)
-                    throw new AutomationRpcException(AutomationErrorCodes.InvalidState, "点名未能开始。");
+                var page = RollCall;
+                EnsureCanStart(page.CanEditDrawSettings, page.CanStartDraw, page.DrawUnavailableMessage);
+                if (!await page.StartProtocolDrawAsync(protectLinkage: true))
+                    throw OutcomeError(page.ProtocolStartRejection());
             }
 
             events.Publish("draw.started", new { target });
@@ -556,10 +573,15 @@ public sealed class AutomationCommandRegistry(
         OnUiAsync(async () =>
         {
             EnsureDrawFeatureEnabled(target);
-            if (target == "lottery")
-                await Lottery.ResetProtocolDrawAsync().ConfigureAwait(false);
-            else
-                await RollCall.ResetProtocolDrawAsync().ConfigureAwait(false);
+            var reset = target == "lottery"
+                ? await Lottery.ResetProtocolDrawAsync()
+                : await RollCall.ResetProtocolDrawAsync();
+            if (!reset)
+            {
+                var rejection = target == "lottery" ? Lottery.EvaluateRemoteReset() : RollCall.EvaluateRemoteReset();
+                if (rejection is not null) throw OutcomeError(rejection);
+                throw new AutomationRpcException(AutomationErrorCodes.InvalidState, LR.M_AuthorizationDenied);
+            }
 
             events.Publish("draw.state.changed", new { target, state = "reset" });
             return (object?)new { target, state = "reset" };
@@ -613,7 +635,7 @@ public sealed class AutomationCommandRegistry(
             await Task.Delay(150, cancellationToken).ConfigureAwait(false);
         }
 
-        throw new AutomationRpcException(AutomationErrorCodes.Timeout, "等待抽取结果超时。", retryable: true);
+        throw new AutomationRpcException(AutomationErrorCodes.Timeout, LR.M_DrawTimeout, retryable: true);
     }
 
     private async Task<object?> HistoryQueryAsync(JsonElement? parameters)
@@ -641,7 +663,7 @@ public sealed class AutomationCommandRegistry(
         if (string.Equals(kind, "prizes", StringComparison.OrdinalIgnoreCase))
         {
             var history = profiles.LoadPrizeHistory(name)
-                          ?? throw new AutomationRpcException(AutomationErrorCodes.NotFound, "奖品历史不存在。");
+                          ?? throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_PrizeHistoryNotFound);
             var records = history.Prizes.Values.SelectMany(entry => entry.Histories).ToList();
             return summary
                 ? new { kind, name, rounds = records.Select(r => r.DrawRoundId).Distinct().Count(), count = records.Count }
@@ -649,7 +671,7 @@ public sealed class AutomationCommandRegistry(
         }
 
         var studentHistory = profiles.LoadStudentHistory(name)
-                             ?? throw new AutomationRpcException(AutomationErrorCodes.NotFound, "点名历史不存在。");
+                             ?? throw new AutomationRpcException(AutomationErrorCodes.NotFound, LR.M_RollCallHistoryNotFound);
         var items = studentHistory.Students.Values.SelectMany(entry => entry.Histories).ToList();
         return summary
             ? new { kind, name, rounds = items.Select(r => r.DrawRoundId).Distinct().Count(), count = items.Count }
@@ -718,7 +740,7 @@ public sealed class AutomationCommandRegistry(
 
         var element = parameters.Value;
         if (element.ValueKind != JsonValueKind.Object)
-            throw new AutomationRpcException(AutomationErrorCodes.InvalidParameter, "抽取参数必须是对象。");
+            throw new AutomationRpcException(AutomationErrorCodes.InvalidParameter, LR.M_DrawParameters);
 
         var fields = new Dictionary<string, JsonElement> { ["target"] = JsonSerializer.SerializeToElement(target) };
         if (element.TryGetProperty("list", out var list) || element.TryGetProperty("list_name", out list))
@@ -734,8 +756,8 @@ public sealed class AutomationCommandRegistry(
         {
             throw new AutomationRpcException(
                 AutomationErrorCodes.InvalidParameter,
-                reason,
-                details: new { field = "draw" });
+                DrawFailureMessages.Describe(reason),
+                details: new { field = "draw", reason });
         }
 
         return request;
@@ -759,45 +781,53 @@ public sealed class AutomationCommandRegistry(
         return new { enabled = rejection is null, cause, message };
     }
 
-    private static AutomationRpcException OutcomeError(RemoteDrawOutcome outcome) =>
+    internal static AutomationRpcException OutcomeError(RemoteDrawOutcome outcome) =>
         outcome.Reason switch
         {
             "busy" => new AutomationRpcException(
                 AutomationErrorCodes.Busy,
-                "正在抽取中。",
+                LR.M_DrawBusy,
                 retryable: true,
                 details: new { drawing = true }),
             "draw_denied" => new AutomationRpcException(
-                outcome.Cause is "blocked_by_class_time" or "draw_locked"
-                    ? AutomationErrorCodes.FeatureDisabled
-                    : AutomationErrorCodes.LocalVerificationRequired,
-                "本次抽取被本机拒绝。",
-                retryable: true,
+                outcome.Cause switch
+                {
+                    "blocked_by_class_time" or "draw_locked" or "lottery_disabled" => AutomationErrorCodes.FeatureDisabled,
+                    "local_verification_required" => AutomationErrorCodes.LocalVerificationRequired,
+                    "cooldown" or "no_candidate" or "default_list_required" => AutomationErrorCodes.InvalidState,
+                    _ => AutomationErrorCodes.AuthorizationDenied
+                },
+                DrawFailureMessages.Describe(outcome),
+                retryable: outcome.Cause is not ("no_candidate" or "default_list_required" or "lottery_disabled"),
                 details: new { cause = outcome.Cause }),
+            "feature_disabled" => new AutomationRpcException(
+                AutomationErrorCodes.FeatureDisabled,
+                DrawFailureMessages.Describe(outcome),
+                details: new { reason = outcome.Reason }),
             "draw_locked" => new AutomationRpcException(
                 AutomationErrorCodes.FeatureDisabled,
-                "设备处于集控锁定状态。",
+                DrawFailureMessages.Describe(outcome),
                 retryable: true,
                 details: new { draw_locked = true }),
             _ => new AutomationRpcException(
                 AutomationErrorCodes.InvalidState,
-                outcome.Reason ?? "抽取未完成。",
+                DrawFailureMessages.Describe(outcome),
                 details: new { reason = outcome.Reason })
         };
 
     private static AutomationRpcException RouteError(PageRouteResult route) => new(
         route.ErrorCode ?? AutomationErrorCodes.PageNotFound,
-        route.Message ?? "页面不可用。",
+        route.Message ?? LR.M_PageUnavailable,
         details: new { page = route.PageId });
 
     private static AutomationRpcException Denied() => new(
         AutomationErrorCodes.AuthorizationDenied,
-        "本机安全验证未通过。",
+        LR.M_AuthorizationDenied,
         retryable: true);
 
     private static AutomationRpcException Missing(string field) => new(
         AutomationErrorCodes.MissingParameter,
-        $"缺少参数 {field}。",
+        string.Format(LR.M_MissingField, field),
         details: new { field });
 
     private static int ClampCount(int value, int maximum) =>
@@ -853,7 +883,8 @@ public sealed class AutomationCommandRegistry(
     private void EnsureDrawFeatureEnabled(string target)
     {
         if ((target == "lottery" && !features.IsLotteryEnabled) || (target == "quick" && !IsQuickDrawEnabled))
-            throw new AutomationRpcException(AutomationErrorCodes.FeatureDisabled, "抽取功能已关闭。");
+            throw new AutomationRpcException(AutomationErrorCodes.FeatureDisabled, target == "quick" ? LR.M_QuickDisabled
+                : features.IsSimpleModeEnabled ? LR.M_LotteryDisabled : LR.M_LotteryOff);
     }
 
     private LotteryPageViewModel Lottery => IAppHost.GetService<LotteryPageViewModel>();

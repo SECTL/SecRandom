@@ -118,5 +118,13 @@ namespace SecRandom.Core.Langs.Common {
                 return ResourceManager.GetString("M_Nothing", resourceCulture);
             }
         }
+
+        public static string M_IpcInvalidResponse => ResourceManager.GetString(nameof(M_IpcInvalidResponse), resourceCulture);
+        public static string M_IpcTimeout => ResourceManager.GetString(nameof(M_IpcTimeout), resourceCulture);
+        public static string M_IpcUnavailable => ResourceManager.GetString(nameof(M_IpcUnavailable), resourceCulture);
+        public static string M_IpcTooLong => ResourceManager.GetString(nameof(M_IpcTooLong), resourceCulture);
+        public static string M_IpcInvalidRequest => ResourceManager.GetString(nameof(M_IpcInvalidRequest), resourceCulture);
+        public static string M_IpcNotReady => ResourceManager.GetString(nameof(M_IpcNotReady), resourceCulture);
+        public static string M_IpcFailed => ResourceManager.GetString(nameof(M_IpcFailed), resourceCulture);
     }
 }

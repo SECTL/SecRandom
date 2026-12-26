@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -12,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.SingleInstance;
 using SecRandom.Shared.Models.Ipc;
+using LR = SecRandom.Langs.Ipc.Resources;
 
 namespace SecRandom.Services.Ipc;
 
@@ -118,6 +120,8 @@ public sealed class AutomationEventServer(
 
     private async Task HandleSubscriberAsync(NamedPipeServerStream server, CancellationToken cancellationToken)
     {
+        if (CultureInfo.DefaultThreadCurrentUICulture is { } language)
+            CultureInfo.CurrentUICulture = language;
         await using var connection = server;
         try
         {
@@ -139,7 +143,7 @@ public sealed class AutomationEventServer(
                     version = 2,
                     type = "error",
                     ok = false,
-                    error = new { code = "invalid_request", message = "事件订阅帧无效。" }
+                    error = new { code = "invalid_request", message = LR.M_InvalidEvent }
                 }, JsonOptions)).ConfigureAwait(false);
                 return;
             }
@@ -247,7 +251,7 @@ public sealed class AutomationEventServer(
         version = 2,
         type = "error",
         ok = false,
-        error = new { code = "ipc_disabled", message = "自动化 IPC 已在设置中关闭。" }
+        error = new { code = "ipc_disabled", message = LR.M_AutomationDisabled }
     }, JsonOptions));
 
     private static bool TryReadSubscription(string frame, out string[] requestedTypes)
