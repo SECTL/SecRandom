@@ -191,7 +191,7 @@
   <data name="M_IntegrationRenamePlaceholder"><value>Leave blank to restore the original name</value></data>
   <data name="M_IntegrationRenamed"><value>App renamed</value></data>
   <data name="M_IntegrationRemoveTitle"><value>Unpair app</value></data>
-  <data name="M_IntegrationRemoveContent"><value>Unpair “{0}”? Its notifications and floating buttons will stop working.</value></data>
+  <data name="M_IntegrationRemoveContent"><value>Unpair “{0}”? Its notifications and floating buttons will stop working</value></data>
   <data name="M_IntegrationRemoved"><value>App unpaired</value></data>
   <data name="S_IntegrationPending"><value>Find apps</value></data>
   <data name="S_IntegrationPending_D"><value>Only pair apps you trust</value></data>

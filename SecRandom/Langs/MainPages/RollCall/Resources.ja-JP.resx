@@ -50,6 +50,6 @@
   <data name="M_LimitedList" xml:space="preserve"><value>「{0}」の残りは {1} 件で、{2} 組に足りません</value></data>
   <data name="M_ResetLists" xml:space="preserve"><value>以下のリストの進捗をリセットしますか？在庫を使用するリストは初期在庫に戻り、抽選履歴は保持されます&#10;&#10;{0}</value></data>
   <data name="M_SameName" xml:space="preserve"><value>{0}（{1}）</value></data>
-  <data name="M_EmptyList" xml:space="preserve"><value>抽出できる項目がありません。項目を追加するか別のリストを選択してください。</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>抽出できる項目がありません。項目を追加するか別のリストを選択してください</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>抽出中…</value></data>
 </root>

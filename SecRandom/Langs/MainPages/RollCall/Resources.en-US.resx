@@ -128,6 +128,6 @@
   <data name="M_LimitedList" xml:space="preserve"><value>Only {1} left in “{0}”, not enough for {2} sets</value></data>
   <data name="M_ResetLists" xml:space="preserve"><value>Reset this round for the following lists? Stock will be restored where applicable. Draw history will be kept&#10;&#10;{0}</value></data>
   <data name="M_SameName" xml:space="preserve"><value>{0} ({1})</value></data>
-  <data name="M_EmptyList" xml:space="preserve"><value>This list has no available entries. Add entries or choose another list.</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>This list has no available entries. Add entries or choose another list</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>Drawing…</value></data>
 </root>

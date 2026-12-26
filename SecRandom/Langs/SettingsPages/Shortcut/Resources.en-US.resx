@@ -75,6 +75,6 @@
     <value>System shortcut is {0}</value>
   </data>
   <data name="C_Invalid" xml:space="preserve">
-    <value>Unrecognized shortcut. Record it again.</value>
+    <value>Unrecognized shortcut. Record it again</value>
   </data>
 </root>

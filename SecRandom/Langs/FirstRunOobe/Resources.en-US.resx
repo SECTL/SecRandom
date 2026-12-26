@@ -25,7 +25,7 @@
   <data name="C_ListNamePlaceholder" xml:space="preserve"><value>Enter a name</value></data>
   <data name="C_DefaultListName" xml:space="preserve"><value>New list</value></data>
   <data name="C_AppearanceTitle" xml:space="preserve"><value>Appearance and floating window</value></data>
-  <data name="C_AppearanceDescription" xml:space="preserve"><value>Preview the Full and Simple profiles, then choose a theme, accent colour and floating window opacity.</value></data>
+  <data name="C_AppearanceDescription" xml:space="preserve"><value>Preview the Full and Simple profiles, then choose a theme, accent colour and floating window opacity</value></data>
   <data name="C_Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="C_ThemeDescription" xml:space="preserve"><value>Choose light, dark, or follow the system appearance</value></data>
   <data name="O_ThemeLight" xml:space="preserve"><value>Light</value></data>
@@ -126,8 +126,8 @@ No data was changed</value></data>
     </data>
   <data name="M_OpenPolicyFailed" xml:space="preserve"><value>Could not open a browser. Please visit this address manually</value></data>
   <data name="C_FullProfileTitle" xml:space="preserve"><value>All classroom tools</value></data>
-  <data name="C_FullProfileDescription" xml:space="preserve"><value>Use Draw, Quick Draw and History alongside the timer, voice announcements and plugins.</value></data>
+  <data name="C_FullProfileDescription" xml:space="preserve"><value>Use Draw, Quick Draw and History alongside the timer, voice announcements and plugins</value></data>
   <data name="C_SimpleProfileTitle" xml:space="preserve"><value>A simpler layout</value></data>
-  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>Keep Draw, Quick Draw and History. Extras such as the timer, voice announcements and plugins are hidden. Your settings are saved.</value></data>
-  <data name="C_ProfileRestart" xml:space="preserve"><value>Restart the app to apply a different profile.</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>Keep Draw, Quick Draw and History. Extras such as the timer, voice announcements and plugins are hidden. Your settings are saved</value></data>
+  <data name="C_ProfileRestart" xml:space="preserve"><value>Restart the app to apply a different profile</value></data>
 </root>

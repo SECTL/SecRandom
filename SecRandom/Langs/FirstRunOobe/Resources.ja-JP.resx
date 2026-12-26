@@ -25,7 +25,7 @@
   <data name="C_ListNamePlaceholder" xml:space="preserve"><value>名前を入力</value></data>
   <data name="C_DefaultListName" xml:space="preserve"><value>新しいリスト</value></data>
   <data name="C_AppearanceTitle" xml:space="preserve"><value>外観とフローティングウィンドウ</value></data>
-  <data name="C_AppearanceDescription" xml:space="preserve"><value>全機能とシンプルの表示をプレビューし、テーマ、アクセントカラー、フローティングウィンドウの透明度を選びます。</value></data>
+  <data name="C_AppearanceDescription" xml:space="preserve"><value>全機能とシンプルの表示をプレビューし、テーマ、アクセントカラー、フローティングウィンドウの透明度を選びます</value></data>
   <data name="C_Theme" xml:space="preserve"><value>テーマ</value></data>
   <data name="C_ThemeDescription" xml:space="preserve"><value>ライト、ダーク、またはシステムの外観に合わせるかを選択します</value></data>
   <data name="O_ThemeLight" xml:space="preserve"><value>ライト</value></data>

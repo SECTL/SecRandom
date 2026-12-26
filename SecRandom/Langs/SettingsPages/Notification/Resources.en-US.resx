@@ -146,19 +146,19 @@
   <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>Choose a theme for the reveal</value></data>
   <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>Animation packs</value></data>
   <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>Import .sranim or .zip files, removal deletes all themes in a pack</value></data>
-  <data name="M_ThemeEmpty" xml:space="preserve"><value>No packs installed. Get one online or import a local file.</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>No packs installed. Get one online or import a local file</value></data>
   <data name="M_ThemeSelect" xml:space="preserve"><value>Select a theme</value></data>
-  <data name="M_ThemeMissing" xml:space="preserve"><value>Select an installed theme. Otherwise, results appear directly.</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>Select an installed theme. Otherwise, results appear directly</value></data>
   <data name="C_ThemeImport" xml:space="preserve"><value>Import pack</value></data>
   <data name="C_ThemeRemove" xml:space="preserve"><value>Remove pack</value></data>
   <data name="C_ThemeReplace" xml:space="preserve"><value>Replace pack</value></data>
-  <data name="M_ThemeTrust" xml:space="preserve"><value>Pack {0} contains {1} theme(s)&#10;{2}&#10;&#10;Scripts run locally, read candidate and result text, and draw the final screen. Only install packs you trust.</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>Pack {0} contains {1} theme(s)&#10;{2}&#10;&#10;Scripts run locally, read candidate and result text, and draw the final screen. Only install packs you trust</value></data>
   <data name="M_ThemeReplace" xml:space="preserve"><value>All themes in the existing pack with this ID will be replaced</value></data>
-  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>Remove pack {0} and all its themes? Results will appear directly until you select another theme.</value></data>
+  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>Remove pack {0} and all its themes? Results will appear directly until you select another theme</value></data>
   <data name="M_ThemeImported" xml:space="preserve"><value>Pack imported and theme selected</value></data>
   <data name="M_ThemeRemoved" xml:space="preserve"><value>Pack removed</value></data>
-  <data name="M_ThemeImportFailed" xml:space="preserve"><value>Could not import pack. Check the format, size and write permissions.</value></data>
-  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>Could not remove the pack. Check file permissions.</value></data>
+  <data name="M_ThemeImportFailed" xml:space="preserve"><value>Could not import pack. Check the format, size and write permissions</value></data>
+  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>Could not remove the pack. Check file permissions</value></data>
   <data name="S_Fullscreen_AnimationMarket" xml:space="preserve"><value>Animation market</value></data>
   <data name="S_Fullscreen_AnimationMarket_D" xml:space="preserve"><value>Get official animation packs online</value></data>
   <data name="C_ThemeMarket" xml:space="preserve"><value>Browse online packs</value></data>
@@ -168,6 +168,6 @@
   <data name="M_ThemeLoading" xml:space="preserve"><value>Loading…</value></data>
   <data name="M_ThemeNoCover" xml:space="preserve"><value>Preview image unavailable</value></data>
   <data name="M_ThemeInstalled" xml:space="preserve"><value>Installed</value></data>
-  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>Could not reach the animation market. Check your connection and try again.</value></data>
-  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>Market access or verification failed. Update SecRandom and try again.</value></data>
+  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>Could not reach the animation market. Check your connection and try again</value></data>
+  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>Market access or verification failed. Update SecRandom and try again</value></data>
 </root>

@@ -231,7 +231,7 @@ Move the entire portable package to a writable location, or adjust the directory
     <data name="C_MarketStats" xml:space="preserve"><value>{0}  ·  {1} downloads  ·  Requires {2}+</value></data>
     <data name="C_MarketUpgrade" xml:space="preserve"><value>Update SecRandom</value></data>
     <data name="C_MarketGetting" xml:space="preserve"><value>Downloading {0}</value></data>
-    <data name="C_MarketAccess" xml:space="preserve"><value>Market unavailable. Check your connection or use an official build with access keys.</value></data>
+    <data name="C_MarketAccess" xml:space="preserve"><value>Market unavailable. Check your connection or use an official build with access keys</value></data>
     <data name="C_MarketSearchPacks" xml:space="preserve"><value>Search names or descriptions</value></data>
     <data name="C_MarketInstalled" xml:space="preserve"><value>Installed</value></data>
     <data name="C_MarketAvailable" xml:space="preserve"><value>Not installed</value></data>

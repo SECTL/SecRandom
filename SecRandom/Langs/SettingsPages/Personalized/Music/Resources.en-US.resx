@@ -43,12 +43,12 @@
   <data name="C_Tick" xml:space="preserve"><value>Tick</value></data>
   <data name="C_Chime" xml:space="preserve"><value>Chime</value></data>
   <data name="C_Bell" xml:space="preserve"><value>Bell</value></data>
-  <data name="M_EffectFailed" xml:space="preserve"><value>Couldn’t play the sound. Check the file and audio device.</value></data>
+  <data name="M_EffectFailed" xml:space="preserve"><value>Couldn’t play the sound. Check the file and audio device</value></data>
   <data name="M_EffectImported" xml:space="preserve"><value>Imported {0} sound effects</value></data>
-  <data name="M_EffectSkipped" xml:space="preserve"><value>Imported {0}, skipped {1}. Check the file format and duration (up to 10 seconds).</value></data>
+  <data name="M_EffectSkipped" xml:space="preserve"><value>Imported {0}, skipped {1}. Check the file format and duration (up to 10 seconds)</value></data>
   <data name="M_DeleteEffect" xml:space="preserve"><value>Delete sound effect</value></data>
-  <data name="M_DeleteEffectContent" xml:space="preserve"><value>Deleting “{0}” silences actions that use it and disables the corresponding floating window buttons.</value></data>
-  <data name="M_DeleteEffectFailed" xml:space="preserve"><value>Couldn’t delete the sound effect.</value></data>
-  <data name="M_SaveFailed" xml:space="preserve"><value>Couldn’t save sound settings.</value></data>
-  <data name="M_EffectImportFailed" xml:space="preserve"><value>Couldn’t import sound effects.</value></data>
+  <data name="M_DeleteEffectContent" xml:space="preserve"><value>Deleting “{0}” silences actions that use it and disables the corresponding floating window buttons</value></data>
+  <data name="M_DeleteEffectFailed" xml:space="preserve"><value>Couldn’t delete the sound effect</value></data>
+  <data name="M_SaveFailed" xml:space="preserve"><value>Couldn’t save sound settings</value></data>
+  <data name="M_EffectImportFailed" xml:space="preserve"><value>Couldn’t import sound effects</value></data>
 </root>

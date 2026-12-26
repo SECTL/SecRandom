@@ -146,19 +146,19 @@
   <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>結果発表のテーマを選択</value></data>
   <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>アニメーションパック</value></data>
   <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>.sranim または .zip を読み込み、削除時はパック内の全テーマを削除</value></data>
-  <data name="M_ThemeEmpty" xml:space="preserve"><value>パックがありません。オンラインで入手するかローカルから読み込んでください。</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>パックがありません。オンラインで入手するかローカルから読み込んでください</value></data>
   <data name="M_ThemeSelect" xml:space="preserve"><value>テーマを選択</value></data>
-  <data name="M_ThemeMissing" xml:space="preserve"><value>インストール済みのテーマを選択してください。未選択の場合は結果を直接表示します。</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>インストール済みのテーマを選択してください。未選択の場合は結果を直接表示します</value></data>
   <data name="C_ThemeImport" xml:space="preserve"><value>パックを読み込む</value></data>
   <data name="C_ThemeRemove" xml:space="preserve"><value>パックを削除</value></data>
   <data name="C_ThemeReplace" xml:space="preserve"><value>パックを置き換える</value></data>
-  <data name="M_ThemeTrust" xml:space="preserve"><value>パック {0} には {1} 件のテーマが含まれています&#10;{2}&#10;&#10;スクリプトは端末上で候補と結果の表示テキストを受け取り、最終画面を描画します。信頼できるパックだけを読み込んでください。</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>パック {0} には {1} 件のテーマが含まれています&#10;{2}&#10;&#10;スクリプトは端末上で候補と結果の表示テキストを受け取り、最終画面を描画します。信頼できるパックだけを読み込んでください</value></data>
   <data name="M_ThemeReplace" xml:space="preserve"><value>同じ ID の既存パックに含まれるすべてのテーマが置き換えられます</value></data>
-  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>パック {0} とすべてのテーマを削除しますか？次のテーマを選ぶまでは結果を直接表示します。</value></data>
+  <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>パック {0} とすべてのテーマを削除しますか？次のテーマを選ぶまでは結果を直接表示します</value></data>
   <data name="M_ThemeImported" xml:space="preserve"><value>パックを読み込み、テーマを選択しました</value></data>
   <data name="M_ThemeRemoved" xml:space="preserve"><value>パックを削除しました</value></data>
-  <data name="M_ThemeImportFailed" xml:space="preserve"><value>読み込めませんでした。形式、サイズと書き込み権限を確認してください。</value></data>
-  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>削除できませんでした。ファイルの権限を確認してください。</value></data>
+  <data name="M_ThemeImportFailed" xml:space="preserve"><value>読み込めませんでした。形式、サイズと書き込み権限を確認してください</value></data>
+  <data name="M_ThemeRemoveFailed" xml:space="preserve"><value>削除できませんでした。ファイルの権限を確認してください</value></data>
   <data name="S_Fullscreen_AnimationMarket" xml:space="preserve"><value>アニメーションマーケット</value></data>
   <data name="S_Fullscreen_AnimationMarket_D" xml:space="preserve"><value>公式パックをオンラインで入手</value></data>
   <data name="C_ThemeMarket" xml:space="preserve"><value>オンラインのパックを見る</value></data>
@@ -168,6 +168,6 @@
   <data name="M_ThemeLoading" xml:space="preserve"><value>読み込み中…</value></data>
   <data name="M_ThemeNoCover" xml:space="preserve"><value>プレビュー画像がありません</value></data>
   <data name="M_ThemeInstalled" xml:space="preserve"><value>インストール済み</value></data>
-  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>マーケットに接続できません。ネットワークを確認してください。</value></data>
-  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>マーケットへのアクセスまたは検証に失敗しました。アプリを更新してください。</value></data>
+  <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>マーケットに接続できません。ネットワークを確認してください</value></data>
+  <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>マーケットへのアクセスまたは検証に失敗しました。アプリを更新してください</value></data>
 </root>
