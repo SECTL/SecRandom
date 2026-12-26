@@ -37,7 +37,8 @@ public static class FloatingWindowButtonCatalog
                 continue;
             if (!HasIcon(button))
                 continue;
-            if (button.ActionKind == FloatingWindowButtonActionKind.MainPage &&
+            if ((button.ActionKind is FloatingWindowButtonActionKind.MainPage or FloatingWindowButtonActionKind.Integration
+                    or FloatingWindowButtonActionKind.SoundEffect) &&
                 string.IsNullOrWhiteSpace(button.ActionTarget))
                 continue;
 
@@ -89,6 +90,8 @@ public static class FloatingWindowButtonCatalog
             FloatingWindowButtonActionKind.SettingsPage => ValidateTarget(button.ActionTarget),
             FloatingWindowButtonActionKind.Uri => ValidateUri(button.ActionTarget),
             FloatingWindowButtonActionKind.Path => ValidatePath(button.ActionTarget),
+            FloatingWindowButtonActionKind.Integration or FloatingWindowButtonActionKind.SoundEffect =>
+                ValidateTarget(button.ActionTarget),
             _ => FloatingWindowButtonValidationError.UnsupportedAction
         };
     }
@@ -113,6 +116,8 @@ public static class FloatingWindowButtonCatalog
             FloatingWindowButtonActionKind.SettingsPage => FluentIcons.SettingsFilled,
             FloatingWindowButtonActionKind.Uri => FluentIcons.LinkFilled,
             FloatingWindowButtonActionKind.Path => FluentIcons.FolderFilled,
+            FloatingWindowButtonActionKind.Integration => FluentIcons.PlugConnectedFilled,
+            FloatingWindowButtonActionKind.SoundEffect => FluentIcons.Speaker2Filled,
             _ => FluentIcons.StarFilled
         };
     }

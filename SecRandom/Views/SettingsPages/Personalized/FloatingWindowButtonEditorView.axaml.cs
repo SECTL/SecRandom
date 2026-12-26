@@ -5,12 +5,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.FloatingWindow;
 using SecRandom.Services.FloatingWindow;
+using SecRandom.Services.Integration;
 using SecRandom.Views;
 using LSP = SecRandom.Langs.SettingsPages.Personalized.FloatingWindowButtons.Resources;
 
@@ -49,16 +51,42 @@ public partial class FloatingWindowButtonEditorView : UserControl, IDrawerCloseA
         EnabledCheck.IsChecked = config.Enabled;
         LabelBox.Text = config.Label;
 
-        var actionOptions = FloatingWindowButtonUi.BuildActionOptions();
-        ActionBox.ItemsSource = actionOptions;
-        ActionBox.SelectedItem = actionOptions.FirstOrDefault(option => option.Kind == config.ActionKind)
-                                 ?? actionOptions[0];
-        ActionBox.SelectionChanged += ActionBox_OnSelectionChanged;
+        RefreshActionOptions();
+        if (IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
+        {
+            Loaded += (_, _) =>
+            {
+                integration.Changed += OnIntegrationsChanged;
+                RefreshActionOptions();
+            };
+            Unloaded += (_, _) => integration.Changed -= OnIntegrationsChanged;
+        }
 
         TargetBox.SelectionChanged += TargetBox_OnSelectionChanged;
 
         RefreshIconPreview();
         RefreshTargetEditor();
+    }
+
+    private void OnIntegrationsChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        if (IsLoaded)
+            RefreshActionOptions();
+    });
+
+    private void RefreshActionOptions()
+    {
+        var appId = _config.ActionKind == FloatingWindowButtonActionKind.Integration ? _config.ActionTarget : null;
+        var options = FloatingWindowButtonUi.BuildActionOptions(appId);
+        if (ActionBox.ItemsSource is IEnumerable<ButtonActionOption> current && current.SequenceEqual(options))
+            return;
+
+        // A rename must keep the selected app id and any unsaved edits to other action types.
+        ActionBox.SelectionChanged -= ActionBox_OnSelectionChanged;
+        ActionBox.ItemsSource = options;
+        ActionBox.SelectedItem = options.FirstOrDefault(option => option.Kind == _config.ActionKind
+            && option.Target == appId) ?? options[0];
+        ActionBox.SelectionChanged += ActionBox_OnSelectionChanged;
     }
 
     private FloatingWindowButtonActionKind SelectedKind =>
@@ -80,11 +108,12 @@ public partial class FloatingWindowButtonEditorView : UserControl, IDrawerCloseA
         if (ActionBox.SelectedItem is not ButtonActionOption option)
             return;
 
-        if (option.Kind == _config.ActionKind)
+        if (option.Kind == _config.ActionKind
+            && (option.Kind != FloatingWindowButtonActionKind.Integration || option.Target == _config.ActionTarget))
             return;
 
         _config.ActionKind = option.Kind;
-        _config.ActionTarget = FloatingWindowButtonCatalog.GetDefaultTarget(option.Kind);
+        _config.ActionTarget = option.Target ?? FloatingWindowButtonCatalog.GetDefaultTarget(option.Kind);
         RefreshTargetEditor();
     }
 
@@ -98,18 +127,19 @@ public partial class FloatingWindowButtonEditorView : UserControl, IDrawerCloseA
     {
         var kind = SelectedKind;
         TargetSection.IsVisible = kind is FloatingWindowButtonActionKind.MainPage
+            or FloatingWindowButtonActionKind.SoundEffect
             or FloatingWindowButtonActionKind.SettingsPage
             or FloatingWindowButtonActionKind.Uri
             or FloatingWindowButtonActionKind.Path;
 
-        var isPageTarget = kind is FloatingWindowButtonActionKind.MainPage
+        var usesTargetList = kind is FloatingWindowButtonActionKind.MainPage
+            or FloatingWindowButtonActionKind.SoundEffect
             or FloatingWindowButtonActionKind.SettingsPage;
-
-        TargetBox.IsVisible = isPageTarget;
-        TargetTextBox.IsVisible = !isPageTarget && TargetSection.IsVisible;
+        TargetBox.IsVisible = usesTargetList;
+        TargetTextBox.IsVisible = !usesTargetList && TargetSection.IsVisible;
         PathBrowsePanel.IsVisible = kind == FloatingWindowButtonActionKind.Path;
 
-        if (isPageTarget)
+        if (usesTargetList)
         {
             var options = FloatingWindowButtonUi.BuildTargetOptions(kind, _config.ActionTarget);
             TargetBox.ItemsSource = options;
@@ -288,8 +318,11 @@ public partial class FloatingWindowButtonEditorView : UserControl, IDrawerCloseA
         _config.Label = (LabelBox.Text ?? string.Empty).Trim();
         _config.ActionKind = kind;
 
-        if (kind is FloatingWindowButtonActionKind.MainPage or FloatingWindowButtonActionKind.SettingsPage)
+        if (kind is FloatingWindowButtonActionKind.MainPage or FloatingWindowButtonActionKind.SettingsPage
+            or FloatingWindowButtonActionKind.SoundEffect)
             _config.ActionTarget = (TargetBox.SelectedItem as ButtonTargetOption)?.Value ?? string.Empty;
+        else if (kind == FloatingWindowButtonActionKind.Integration)
+            _config.ActionTarget = (ActionBox.SelectedItem as ButtonActionOption)?.Target ?? string.Empty;
         else if (kind is FloatingWindowButtonActionKind.Uri or FloatingWindowButtonActionKind.Path)
             _config.ActionTarget = (TargetTextBox.Text ?? string.Empty).Trim();
         else

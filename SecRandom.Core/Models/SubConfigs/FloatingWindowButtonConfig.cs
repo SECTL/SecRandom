@@ -32,7 +32,7 @@ public sealed class FloatingWindowButtonConfig
 
     public FloatingWindowButtonActionKind ActionKind { get; set; }
 
-    /// <summary>动作参数：主页面 ID / 设置页 ID / URL / 本地路径；无参动作留空。</summary>
+    /// <summary>动作参数：主页面 ID / 设置页 ID / URL / 本地路径 / SDK 应用 ID / 音效 ID；无参动作留空。</summary>
     public string ActionTarget { get; set; } = string.Empty;
 
     /// <summary>

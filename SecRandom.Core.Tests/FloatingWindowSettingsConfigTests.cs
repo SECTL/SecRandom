@@ -12,7 +12,6 @@ public class FloatingWindowSettingsConfigTests
         MainConfigModel config = new();
         config.FloatingWindowSettings.ShowRollCallButton = false;
         config.FloatingWindowSettings.ShowQuickDrawButton = false;
-        config.FloatingWindowSettings.ShowLotteryButton = true;
 
         string json = JsonSerializer.Serialize(config, ConfigServiceBase.JsonOptions);
         MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
@@ -20,7 +19,6 @@ public class FloatingWindowSettingsConfigTests
         Assert.NotNull(restored);
         Assert.False(restored.FloatingWindowSettings.ShowRollCallButton);
         Assert.False(restored.FloatingWindowSettings.ShowQuickDrawButton);
-        Assert.True(restored.FloatingWindowSettings.ShowLotteryButton);
     }
 
     [Fact]

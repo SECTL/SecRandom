@@ -176,9 +176,6 @@ public partial class FloatingWindowSettingsPage : UserControl, INotifyPropertyCh
         if (IsQuickDrawAvailable)
             options.Add(new(LR.S_Buttons_QuickDraw, () => Settings.ShowQuickDrawButton,
                 value => Settings.ShowQuickDrawButton = value));
-        if (features?.IsEnabled(StartupFeatureCatalog.Lottery) != false)
-            options.Add(new(LR.S_Buttons_Lottery, () => Settings.ShowLotteryButton,
-                value => Settings.ShowLotteryButton = value));
         if (features?.IsEnabled(StartupFeatureCatalog.Timer) != false)
             options.Add(new(LR.S_Buttons_Timer, () => Settings.ShowTimerButton,
                 value => Settings.ShowTimerButton = value));

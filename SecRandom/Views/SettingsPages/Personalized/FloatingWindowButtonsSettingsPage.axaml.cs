@@ -11,6 +11,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
@@ -21,6 +22,7 @@ using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FloatingWindow;
 using SecRandom.Services.FloatingWindow;
+using SecRandom.Services.Integration;
 using SecRandom.ViewModels;
 using SecRandom.Views;
 using LSP = SecRandom.Langs.SettingsPages.Personalized.FloatingWindowButtons.Resources;
@@ -49,7 +51,7 @@ public partial class FloatingWindowButtonsSettingsPage : UserControl, INotifyPro
 
         DataContext = this;
         InitializeComponent();
-        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
@@ -89,9 +91,26 @@ public partial class FloatingWindowButtonsSettingsPage : UserControl, INotifyPro
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {
+        if (IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
+            integration.Changed += OnIntegrationsChanged;
+        RefreshIntegrationLabels();
         // 收纳手柄的图标图片不属于自定义按钮，但同样存在这个目录里，清理时必须一并保留
         _iconService?.Prune(Rows.Select(row => row.Config.IconImage)
             .Append(Settings.StickToEdgeDisplayIconImage));
+    }
+
+    private void OnUnloaded(object? sender, RoutedEventArgs e)
+    {
+        if (IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
+            integration.Changed -= OnIntegrationsChanged;
+    }
+
+    private void OnIntegrationsChanged() => Dispatcher.UIThread.Post(RefreshIntegrationLabels);
+
+    private void RefreshIntegrationLabels()
+    {
+        foreach (var row in Rows.Where(row => row.Config.ActionKind == FloatingWindowButtonActionKind.Integration))
+            row.RefreshTargetLabel();
     }
 
     private void AddRow(FloatingWindowButtonConfig config)
@@ -367,6 +386,8 @@ public sealed class FloatingWindowButtonRow : INotifyPropertyChanged
     public string ActionLabel => FloatingWindowButtonUi.ActionLabel(Config.ActionKind);
 
     public string TargetLabel => FloatingWindowButtonUi.TargetLabel(Config.ActionKind, Config.ActionTarget);
+
+    internal void RefreshTargetLabel() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TargetLabel)));
 
     public event PropertyChangedEventHandler? PropertyChanged;
 }

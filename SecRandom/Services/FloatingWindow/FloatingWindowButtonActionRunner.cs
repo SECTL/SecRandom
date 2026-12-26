@@ -5,6 +5,7 @@ using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Services.Desktop;
+using SecRandom.Services.Integration;
 using SecRandom.Services.ViewEngine;
 
 namespace SecRandom.Services.FloatingWindow;
@@ -18,7 +19,7 @@ public enum FloatingWindowButtonExecutionError
 }
 
 /// <summary>
-///     执行自定义按钮的动作。所有入口都复用应用既有的授权/导航实现，
+///     执行内置自定义按钮的动作。所有入口都复用应用既有的授权/导航实现，
 ///     这里只负责把配置翻译成对应的既有调用。
 /// </summary>
 public static class FloatingWindowButtonActionRunner
@@ -28,8 +29,11 @@ public static class FloatingWindowButtonActionRunner
         var features = IAppHost.TryGetService<FeatureRuntimeSnapshot>();
         return button.ActionKind switch
         {
+            FloatingWindowButtonActionKind.Integration => !string.IsNullOrWhiteSpace(button.ActionTarget)
+                && IAppHost.TryGetService<IntegrationChannelService>()?.SupportsFloatingWindowButton(button.ActionTarget) == true,
             FloatingWindowButtonActionKind.QuickDraw => features?.IsEnabled(StartupFeatureCatalog.QuickDraw) != false,
             FloatingWindowButtonActionKind.Timer => features?.IsEnabled(StartupFeatureCatalog.Timer) != false,
+            FloatingWindowButtonActionKind.SoundEffect => features?.IsEnabled(StartupFeatureCatalog.Music) != false,
             FloatingWindowButtonActionKind.MainPage when button.ActionTarget == "main.lottery" =>
                 features?.IsEnabled(StartupFeatureCatalog.Lottery) != false,
             _ => true

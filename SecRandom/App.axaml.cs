@@ -1125,6 +1125,11 @@ public partial class App : Application
         if (_floatingWindow is not { } primary)
             return;
 
+        // 首次定位可能要等一帧完成收纳恢复；在主、副窗都用真实尺寸恢复前，
+        // 按预恢复坐标对齐会让窗口启动时先跳到错误高度。各窗完成恢复后会再次请求对齐。
+        if (FloatingWindows().Any(window => !window.HasCompletedStartupPositioning))
+            return;
+
         var settings = IAppHost.GetService<MainConfigHandler>().Data.EffectiveFloatingWindowSettings;
         if (!settings.ShowOnBothSides || !settings.SyncBothSidesAnchor)
             return;

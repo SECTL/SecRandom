@@ -25,5 +25,11 @@ public enum FloatingWindowButtonActionKind
     Uri = 4,
 
     /// <summary>用系统默认程序打开本地文件或文件夹。</summary>
-    Path = 5
+    Path = 5,
+
+    /// <summary>调用已匹配 SDK 应用提供的浮窗按钮动作。</summary>
+    Integration = 6,
+
+    /// <summary>播放内置或本地音效。</summary>
+    SoundEffect = 7
 }

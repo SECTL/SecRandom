@@ -68,13 +68,13 @@
     <value>悬浮窗控件</value>
   </data>
   <data name="S_Buttons_RollCall" xml:space="preserve">
-    <value>点名</value>
+    <value>抽取</value>
   </data>
   <data name="S_Buttons_QuickDraw" xml:space="preserve">
     <value>闪抽</value>
   </data>
   <data name="S_Buttons_Lottery" xml:space="preserve">
-    <value>抽奖</value>
+    <value>抽取</value>
   </data>
   <data name="S_Buttons_Timer" xml:space="preserve">
     <value>计时器</value>

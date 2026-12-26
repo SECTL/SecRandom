@@ -253,6 +253,8 @@ namespace SecRandom.Langs.SettingsPages.Personalized.FloatingWindowButtons {
             }
         }
         
+        public static string A_SoundEffect => ResourceManager.GetString("A_SoundEffect", resourceCulture);
+
         /// <summary>
         ///   Looks up a localized string similar to A_Timer.
         /// </summary>

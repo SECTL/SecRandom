@@ -81,6 +81,9 @@
   <data name="A_QuickDraw" xml:space="preserve">
     <value>打开闪抽</value>
   </data>
+  <data name="A_SoundEffect" xml:space="preserve">
+    <value>播放音效</value>
+  </data>
   <data name="A_Timer" xml:space="preserve">
     <value>打开计时器</value>
   </data>
@@ -239,5 +242,14 @@
   </data>
   <data name="M_EditorHint" xml:space="preserve">
     <value>选择图标并填写名称，再指定点击后要打开的页面或文件；保存后立即生效</value>
+  </data>
+  <data name="A_Integration" xml:space="preserve">
+    <value>调用 SDK 应用：{0}</value>
+  </data>
+  <data name="A_IntegrationGeneric" xml:space="preserve">
+    <value>调用 SDK 应用</value>
+  </data>
+  <data name="A_IntegrationUnavailable" xml:space="preserve">
+    <value>不可用的 SDK 应用：{0}</value>
   </data>
 </root>

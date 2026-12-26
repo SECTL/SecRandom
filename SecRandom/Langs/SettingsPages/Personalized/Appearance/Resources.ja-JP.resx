@@ -70,7 +70,7 @@
     <value>フォントプレビュー</value>
   </data>
   <data name="C_Font_Preview_Text">
-    <value>木の枝 木の幹 木の根 親山親水有親人 / 分組1 太郎 分組2 次郎 分組3 三郎 分組4 四郎 / the quick brown fox jumps over a lazy dog / THE QUICK BROWN FOX JUMPS OVER A LAZY DOG / 点呼 クイック抽選 抽選 顔認識 1234567890 +-*/</value>
+    <value>木の枝 木の幹 木の根 親山親水有親人 / 分組1 太郎 分組2 次郎 分組3 三郎 分組4 四郎 / the quick brown fox jumps over a lazy dog / THE QUICK BROWN FOX JUMPS OVER A LAZY DOG / 抽選 クイック抽選 リスト 乱数 1234567890 +-*/</value>
   </data>
   <data name="O_ThemeColorMode_System">
     <value>システムに従う</value>

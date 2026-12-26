@@ -3,19 +3,23 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.FloatingWindow;
+using SecRandom.Services.Integration;
 using SecRandom.Services.FloatingWindow;
+using SecRandom.Services.Draw;
+using SecRandom.Services.Music;
 using LR = SecRandom.Langs.SettingsPages.Personalized.FloatingWindowButtons.Resources;
 
 namespace SecRandom.Views.SettingsPages.Personalized;
 
 /// <summary>动作下拉框的一项。</summary>
-public sealed record ButtonActionOption(FloatingWindowButtonActionKind Kind, string Label)
+public sealed record ButtonActionOption(FloatingWindowButtonActionKind Kind, string Label, string? Target = null)
 {
     public override string ToString() => Label;
 }
@@ -117,9 +121,9 @@ public static class FloatingWindowButtonUi
     public static string Format(string key, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, Text(key), args);
 
-    public static IReadOnlyList<ButtonActionOption> BuildActionOptions()
+    public static IReadOnlyList<ButtonActionOption> BuildActionOptions(string? currentIntegrationAppId = null)
     {
-        return
+        List<ButtonActionOption> options =
         [
             new ButtonActionOption(FloatingWindowButtonActionKind.MainPage, Text("A_MainPage")),
             new ButtonActionOption(FloatingWindowButtonActionKind.QuickDraw, Text("A_QuickDraw")),
@@ -128,6 +132,28 @@ public static class FloatingWindowButtonUi
             new ButtonActionOption(FloatingWindowButtonActionKind.Uri, Text("A_Uri")),
             new ButtonActionOption(FloatingWindowButtonActionKind.Path, Text("A_Path"))
         ];
+
+        if (IAppHost.TryGetService<DrawAudioService>()?.SupportsEffects == true)
+            options.Add(new ButtonActionOption(FloatingWindowButtonActionKind.SoundEffect, LR.A_SoundEffect));
+
+        var integration = IAppHost.TryGetService<IntegrationChannelService>();
+        if (integration is not null)
+        {
+            options.AddRange(integration.Channels
+                .Where(channel => channel.SupportsFloatingWindowButton)
+                .Select(channel => new ButtonActionOption(
+                    FloatingWindowButtonActionKind.Integration,
+                    Format("A_Integration", channel.EffectiveName),
+                    channel.AppId)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(currentIntegrationAppId)
+            && options.All(option => option.Kind != FloatingWindowButtonActionKind.Integration
+                                     || option.Target != currentIntegrationAppId))
+            options.Add(new ButtonActionOption(FloatingWindowButtonActionKind.Integration,
+                Format("A_IntegrationUnavailable", currentIntegrationAppId), currentIntegrationAppId));
+
+        return options;
     }
 
     public static IReadOnlyList<ButtonTargetOption> BuildTargetOptions(FloatingWindowButtonActionKind kind,
@@ -148,6 +174,11 @@ public static class FloatingWindowButtonUi
             .Select(item => new ButtonTargetOption(item.Id, item.Name!))
             .ToList();
 
+        if (kind == FloatingWindowButtonActionKind.SoundEffect &&
+            IAppHost.TryGetService<MusicLibraryService>() is { } library)
+            options.AddRange(library.GetEffects().Select(effect =>
+                new ButtonTargetOption(effect.Id, effect.DisplayName)));
+
         if (!string.IsNullOrWhiteSpace(current) && options.All(option => option.Value != current))
             options.Insert(0, new ButtonTargetOption(current, Text("M_InvalidTargetOption")));
 
@@ -159,9 +190,11 @@ public static class FloatingWindowButtonUi
         FloatingWindowButtonActionKind.MainPage => Text("A_MainPage"),
         FloatingWindowButtonActionKind.QuickDraw => Text("A_QuickDraw"),
         FloatingWindowButtonActionKind.Timer => Text("A_Timer"),
+        FloatingWindowButtonActionKind.SoundEffect => LR.A_SoundEffect,
         FloatingWindowButtonActionKind.SettingsPage => Text("A_SettingsPage"),
         FloatingWindowButtonActionKind.Uri => Text("A_Uri"),
         FloatingWindowButtonActionKind.Path => Text("A_Path"),
+        FloatingWindowButtonActionKind.Integration => Text("A_IntegrationGeneric"),
         _ => Text("V_UnsupportedAction")
     };
 
@@ -169,6 +202,18 @@ public static class FloatingWindowButtonUi
     {
         if (string.IsNullOrWhiteSpace(target))
             return "—";
+
+        if (kind == FloatingWindowButtonActionKind.SoundEffect)
+            return MusicLibraryService.EffectName(target);
+
+        if (kind == FloatingWindowButtonActionKind.Integration)
+        {
+            var channel = IAppHost.TryGetService<IntegrationChannelService>()?.Channels
+                .FirstOrDefault(item => string.Equals(item.AppId, target, StringComparison.Ordinal));
+            return channel?.SupportsFloatingWindowButton == true
+                ? channel.EffectiveName
+                : Format("A_IntegrationUnavailable", target);
+        }
 
         if (kind is FloatingWindowButtonActionKind.MainPage or FloatingWindowButtonActionKind.SettingsPage)
         {

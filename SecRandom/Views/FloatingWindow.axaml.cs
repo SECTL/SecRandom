@@ -22,12 +22,14 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Services.Draw;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.FloatingWindow;
 using SecRandom.Core.Services.SimpleMode;
 using SecRandom.Helpers;
 using SecRandom.Services.FloatingWindow;
+using SecRandom.Services.Integration;
 using SecRandom.Services.Guide;
 using SecRandom.Services.Linkage;
 using SecRandom.Services;
@@ -102,6 +104,7 @@ public partial class FloatingWindow : Window
 
     /// <summary>首次呈现时的定位只判断一次：之后窗口再显示不应该重新被当成"上次是收纳态"。</summary>
     private bool _startupPositionRestored;
+    private bool _startupPositionRestorationStarted;
     private bool _tutorialTriggered;
     private bool _guideKeepsExpanded;
 
@@ -150,6 +153,9 @@ public partial class FloatingWindow : Window
         var buttonRegistry = IAppHost.TryGetService<IFloatingWindowButtonRegistry>();
         if (buttonRegistry is not null)
             buttonRegistry.Changed += FloatingWindowButtonRegistry_OnChanged;
+        var integration = IAppHost.TryGetService<IntegrationChannelService>();
+        if (integration is not null)
+            integration.Changed += IntegrationChannels_OnChanged;
         Opened += OnOpened;
         PropertyChanged += OnWindowPropertyChanged;
         SizeChanged += OnWindowSizeChanged;
@@ -165,10 +171,13 @@ public partial class FloatingWindow : Window
             if (_isGuideCompletionSubscribed && _guideService is not null)
             {
                 _guideService.GuideStepCompleted -= GuideStepCompleted;
+                _guideService.ProgressReset -= OnGuideProgressReset;
                 _isGuideCompletionSubscribed = false;
             }
             if (buttonRegistry is not null)
                 buttonRegistry.Changed -= FloatingWindowButtonRegistry_OnChanged;
+            if (integration is not null)
+                integration.Changed -= IntegrationChannels_OnChanged;
             if (Application.Current is { } closedApplication)
                 closedApplication.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         };
@@ -182,6 +191,13 @@ public partial class FloatingWindow : Window
     {
         Dispatcher.UIThread.Post(RefreshItems);
     }
+
+    private void IntegrationChannels_OnChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        if (!_isClosed && !IsSimpleMode && EffectiveFloatingWindowSettings.CustomButtons?.Any(button =>
+                button is { Enabled: true, ActionKind: FloatingWindowButtonActionKind.Integration }) == true)
+            RefreshItems();
+    });
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
@@ -439,19 +455,18 @@ public partial class FloatingWindow : Window
 
     public void RefreshItems()
     {
-        if (App.Current.IsStopping)
+        if (_isClosed || App.Current?.IsStopping == true)
             return;
         
         var settings = EffectiveFloatingWindowSettings;
         ApplyWindowSettings(settings);
         ButtonsPanel.Children.Clear();
-        foreach (var controlName in GetVisibleButtonNames(settings, _featureAvailability.IsLotteryEnabled))
+        foreach (var controlName in GetVisibleButtonNames(settings))
         {
             var control = controlName switch
             {
                 "roll_call" => GetRollCallButton(settings),
                 "quick_draw" => GetQuickDrawButton(settings),
-                "lottery" => GetLotteryButton(settings),
                 "timer" => GetTimerButton(settings),
                 _ => null
             };
@@ -479,6 +494,8 @@ public partial class FloatingWindow : Window
             Dispatcher.UIThread.Post(BeginFloatingGuideIfReady, DispatcherPriority.Background);
     }
 
+    private void OnGuideProgressReset() => _tutorialTriggered = false;
+
     private void BeginFloatingGuideIfReady()
     {
         if (_tutorialTriggered || !IsVisible ||
@@ -486,14 +503,14 @@ public partial class FloatingWindow : Window
             return;
 
         var guide = ResolveGuideService();
-        if (guide is null || guide.IsGuideRunning ||
+        if (guide is null || guide.IsGuideRunning || guide.IsAutoPlayDisabled ||
             !(guide.GetIsGuideCompleted("rollCall/basics") || guide.GetIsGuideCompleted("lottery/basics")))
             return;
 
-        _tutorialTriggered = true;
         try
         {
             guide.BeginNotCompletedGuides("floating/intro");
+            _tutorialTriggered = guide.IsGuideRunning;
         }
         catch (Exception ex)
         {
@@ -507,6 +524,7 @@ public partial class FloatingWindow : Window
         if (_guideService is not null && !_isGuideCompletionSubscribed)
         {
             _guideService.GuideStepCompleted += GuideStepCompleted;
+            _guideService.ProgressReset += OnGuideProgressReset;
             _isGuideCompletionSubscribed = true;
         }
 
@@ -526,14 +544,35 @@ public partial class FloatingWindow : Window
                 : config.Label;
             var bitmap = iconService?.TryLoadBitmap(config.IconImage);
             var button = CreateButton(config.IconGlyph, label, settings, bitmap);
+            if (config.ActionKind == FloatingWindowButtonActionKind.SoundEffect)
+                button.Classes.Add("silentClick");
             var captured = config;
             button.Click += (_, _) => ExecuteCustomButton(captured);
             ButtonsPanel.Children.Add(button);
         }
     }
 
-    private void ExecuteCustomButton(FloatingWindowButtonConfig config)
+    private async void ExecuteCustomButton(FloatingWindowButtonConfig config)
     {
+        if (config.ActionKind == FloatingWindowButtonActionKind.SoundEffect)
+        {
+            if (IAppHost.TryGetService<DrawAudioService>() is { } audio && await audio.PlayEffectAsync(config.ActionTarget))
+                return;
+
+            this.ShowErrorToast(Langs.SettingsPages.Personalized.Music.Resources.M_EffectFailed);
+            return;
+        }
+
+        if (config.ActionKind == FloatingWindowButtonActionKind.Integration)
+        {
+            var integration = IAppHost.TryGetService<IntegrationChannelService>();
+            if (integration is not null && await integration.InvokeFloatingWindowButtonAsync(config.ActionTarget))
+                return;
+
+            this.ShowErrorToast(Langs.SettingsPages.Personalized.FloatingWindowButtons.Resources.M_OpenFailed);
+            return;
+        }
+
         if (FloatingWindowButtonActionRunner.TryExecute(config, out var error))
             return;
 
@@ -680,9 +719,9 @@ public partial class FloatingWindow : Window
         return GetButtonSize(settings.FloatingWindowSize);
     }
 
-    private IEnumerable<string> GetVisibleButtonNames(FloatingWindowSettingsConfig settings, bool isLotteryEnabled)
+    private IEnumerable<string> GetVisibleButtonNames(FloatingWindowSettingsConfig settings)
     {
-        // 简洁模式回归抽取本身：保留点名与闪抽，抽奖与计时器按钮不显示
+        // 简洁模式只显示抽取与闪抽。
         if (IsSimpleMode)
         {
             yield return "roll_call";
@@ -696,7 +735,6 @@ public partial class FloatingWindow : Window
         if (settings.ShowQuickDrawButton && IAppHost.TryGetService<SecRandom.Core.Services.FeatureConfiguration.FeatureRuntimeSnapshot>()
                 ?.IsEnabled(SecRandom.Core.Services.FeatureConfiguration.StartupFeatureCatalog.QuickDraw) != false)
             yield return "quick_draw";
-        if (settings.ShowLotteryButton && isLotteryEnabled) yield return "lottery";
         if (settings.ShowTimerButton && IAppHost.TryGetService<SecRandom.Core.Services.FeatureConfiguration.FeatureRuntimeSnapshot>()
                 ?.IsEnabled(SecRandom.Core.Services.FeatureConfiguration.StartupFeatureCatalog.Timer) != false)
             yield return "timer";
@@ -793,18 +831,6 @@ public partial class FloatingWindow : Window
         b.Click += (sender, args) =>
         {
             App.ShowQuickDrawWindow(noticeAnchor: this);
-        };
-
-        return b;
-    }
-
-    private static Button GetLotteryButton(FloatingWindowSettingsConfig settings)
-    {
-        var b = CreateButton(FluentIcons.GiftFilled, Langs.Common.Resources.Feat_Lottery, settings);
-
-        b.Click += (sender, args) =>
-        {
-            App.ToggleMainWindow("main.lottery");
         };
 
         return b;
@@ -978,54 +1004,61 @@ public partial class FloatingWindow : Window
 
     private async void RestoreStartupPositionAndScheduleDock()
     {
-        if (_startupPositionRestored)
+        if (_startupPositionRestorationStarted)
             return;
 
-        _startupPositionRestored = true;
-
-        var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
-        var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
-
-        // 上次退出时浮窗已经是收纳球（保存位置贴着屏幕边缘、且开启了自动收纳）：这次直接以球出现，
-        // 不再先摊开展开态、等 StickToEdgeRecoverSeconds 秒后才收回去。
-        if (_startupDockPending)
+        _startupPositionRestorationStarted = true;
+        try
         {
-            _startupDockPending = false;
-            if (TryResolveStartupDock(width, height, out var dockedOnLeft))
+            var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
+            var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
+
+            // 上次退出时浮窗已经是收纳球（保存位置贴着屏幕边缘、且开启了自动收纳）：这次直接以球出现，
+            // 不再先摊开展开态、等 StickToEdgeRecoverSeconds 秒后才收回去。
+            if (_startupDockPending)
             {
-                _isDockedOnLeft = dockedOnLeft;
-                await RestoreStartupDockedWindowAsync();
+                _startupDockPending = false;
+                if (TryResolveStartupDock(width, height, out var dockedOnLeft))
+                {
+                    _isDockedOnLeft = dockedOnLeft;
+                    await RestoreStartupDockedWindowAsync();
+                    return;
+                }
+
+                // 保存位置并不贴边：窗口本来就不该收成球，把首帧前藏起来的展开态亮回来。
+                Opacity = 1;
+            }
+
+            if (_edgePinned)
+            {
+                RestorePinnedStartupPosition(width, height);
                 return;
             }
 
-            // 保存位置并不贴边：窗口本来就不该收成球，把首帧前藏起来的展开态亮回来。
-            Opacity = 1;
-        }
+            if (IsFullyVisibleOnAnyScreen(Position, width, height))
+            {
+                ScheduleDockIfAtEdge();
+                return;
+            }
 
-        if (_edgePinned)
+            var workingArea = GetScreenForWindow(Position, width, height)?.WorkingArea;
+            if (workingArea is null)
+                return;
+
+            CaptureExpandedWindowSize();
+            _isDockedOnLeft = Position.X + width / 2 <= workingArea.Value.Center.X;
+            _dockWorkingArea = workingArea.Value;
+            _dockAnchorCenterY = Math.Clamp(
+                Position.Y + height / 2,
+                workingArea.Value.Y + height / 2,
+                Math.Max(workingArea.Value.Y + height / 2, workingArea.Value.Bottom - height / 2));
+            await ShowStartupDockedWindowAsync();
+        }
+        finally
         {
-            RestorePinnedStartupPosition(width, height);
-            return;
+            _startupPositionRestored = true;
+            App.RequestFloatingWindowAnchorAlignment();
         }
-
-        if (IsFullyVisibleOnAnyScreen(Position, width, height))
-        {
-            ScheduleDockIfAtEdge();
-            return;
-        }
-
-        var workingArea = GetScreenForWindow(Position, width, height)?.WorkingArea;
-        if (workingArea is null)
-            return;
-
-        CaptureExpandedWindowSize();
-        _isDockedOnLeft = Position.X + width / 2 <= workingArea.Value.Center.X;
-        _dockWorkingArea = workingArea.Value;
-        _dockAnchorCenterY = Math.Clamp(
-            Position.Y + height / 2,
-            workingArea.Value.Y + height / 2,
-            Math.Max(workingArea.Value.Y + height / 2, workingArea.Value.Bottom - height / 2));
-        await ShowStartupDockedWindowAsync();
     }
 
     /// <summary>

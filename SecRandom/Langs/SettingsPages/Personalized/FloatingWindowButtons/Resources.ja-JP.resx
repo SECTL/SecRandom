@@ -81,6 +81,9 @@
   <data name="A_QuickDraw" xml:space="preserve">
     <value>クイック抽選を開く</value>
   </data>
+  <data name="A_SoundEffect" xml:space="preserve">
+    <value>効果音を再生</value>
+  </data>
   <data name="A_Timer" xml:space="preserve">
     <value>タイマーを開く</value>
   </data>
@@ -240,4 +243,5 @@
   <data name="M_EditorHint" xml:space="preserve">
     <value>アイコンと名前を設定し、クリック時に開くページまたはファイルを指定します。保存するとすぐに反映されます</value>
   </data>
+<data name="A_Integration"><value>SDK アプリを呼び出す：{0}</value></data><data name="A_IntegrationGeneric"><value>SDK アプリを呼び出す</value></data><data name="A_IntegrationUnavailable"><value>利用できない SDK アプリ：{0}</value></data>
 </root>

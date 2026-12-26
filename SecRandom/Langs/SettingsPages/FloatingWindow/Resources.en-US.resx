@@ -16,9 +16,9 @@
   <data name="O_TopmostMode_Topmost"><value>Topmost</value></data>
   <data name="O_TopmostMode_UIAccess"><value>UIAccess topmost</value></data>
   <data name="S_Buttons"><value>Floating Window Controls</value></data>
-  <data name="S_Buttons_RollCall"><value>Roll Call</value></data>
+  <data name="S_Buttons_RollCall"><value>Draw</value></data>
   <data name="S_Buttons_QuickDraw"><value>Quick Draw</value></data>
-  <data name="S_Buttons_Lottery"><value>Lottery</value></data>
+  <data name="S_Buttons_Lottery"><value>Draw</value></data>
    <data name="S_Buttons_Timer"><value>Timer</value></data>
   <data name="S_Interaction"><value>Movement and Docking</value></data>
   <data name="S_Interaction_StickToEdge"><value>Edge docking</value></data>

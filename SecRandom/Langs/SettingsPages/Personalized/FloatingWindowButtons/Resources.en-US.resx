@@ -81,6 +81,9 @@
   <data name="A_QuickDraw" xml:space="preserve">
     <value>Open quick draw</value>
   </data>
+  <data name="A_SoundEffect" xml:space="preserve">
+    <value>Play sound effect</value>
+  </data>
   <data name="A_Timer" xml:space="preserve">
     <value>Open timer</value>
   </data>
@@ -240,4 +243,5 @@
   <data name="M_EditorHint" xml:space="preserve">
     <value>Pick an icon and a name, then choose the page or file to open; changes apply right after saving</value>
   </data>
+<data name="A_Integration"><value>Call SDK app: {0}</value></data><data name="A_IntegrationGeneric"><value>Call SDK app</value></data><data name="A_IntegrationUnavailable"><value>Unavailable SDK app: {0}</value></data>
 </root>
