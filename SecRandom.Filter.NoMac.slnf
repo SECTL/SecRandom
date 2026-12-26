@@ -2,6 +2,7 @@
   "solution": {
     "path": "SecRandom.sln",
     "projects": [
+      "..\\SECTL-SDK\\src\\SECTL.Sdk\\SECTL.Sdk.csproj",
       "roslyn\\IconsMappingGenerator\\IconsMappingGenerator.csproj",
       "SecRandom.Android\\SecRandom.Android.csproj",
       "SecRandom.Core.Tests\\SecRandom.Core.Tests.csproj",

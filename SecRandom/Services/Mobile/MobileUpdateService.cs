@@ -187,8 +187,9 @@ public sealed class MobileUpdateService(HttpClient httpClient, IMobileUpdateInst
     {
         if (source == UpdateSource.Sectl)
         {
-            var json = await BoundedContentReader.GetAsync(httpClient, SectlSoftwareApi.LatestTag(UpdateChannel.Release), MaxMetadataBytes, cancellationToken);
-            return SectlSoftwareApi.ReadTag(json);
+            var release = await new SECTL.Sdk.SoftwareClient(httpClient).GetLatestAsync(
+                SectlSoftwareApi.ProjectSlug, SectlSoftwareApi.ToApiChannel(UpdateChannel.Release), cancellationToken);
+            return release.Tag;
         }
 
         var metadata = Encoding.UTF8.GetString(await BoundedContentReader.GetAsync(httpClient, GetMetadataUri(source), MaxMetadataBytes, cancellationToken));
@@ -204,7 +205,8 @@ public sealed class MobileUpdateService(HttpClient httpClient, IMobileUpdateInst
     private Task<byte[]> DownloadAsync(UpdateSource source, string tag, string assetName, int maxBytes, CancellationToken cancellationToken)
     {
         if (source == UpdateSource.Sectl)
-            return BoundedContentReader.GetAsync(httpClient, SectlSoftwareApi.UpdateFile(tag, assetName), maxBytes, cancellationToken,
+            return new SECTL.Sdk.SoftwareClient(httpClient).GetUpdateFileAsync(
+                SectlSoftwareApi.ProjectSlug, tag, assetName, maxBytes, cancellationToken,
                 maxBytes == MaxArtifactBytes ? TimeSpan.FromMinutes(30) : null);
 
         var direct = $"https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(assetName)}";

@@ -39,6 +39,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\SECTL-SDK\src\SECTL.Sdk\SECTL.Sdk.csproj" />
         <ProjectReference Include="..\SecRandom.Shared\SecRandom.Shared.csproj"/>
         <ProjectReference Include="..\roslyn\IconsMappingGenerator\IconsMappingGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     </ItemGroup>

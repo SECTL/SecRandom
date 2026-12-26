@@ -53,7 +53,8 @@ public partial class UpdateSettingsPage : UserControl
     private MainConfigHandler ConfigHandler { get; } = IAppHost.GetService<MainConfigHandler>();
 
 #if DEBUG
-    private const string DebugReleaseNotesSample = """
+    // 行首的 # 即使在未启用的 #if 分支里也会被识别为预处理指令。
+    private const string DebugReleaseNotesSample = $"""
         <img width="1800" height="766" alt="新版本" src="https://appwrite.sectl.cn/v1/storage/buckets/6aa6310b0002788356a3/files/6abfd32700194d38efb2/view?project=69bd6e700005458848db" />
 
         > [!note]
@@ -67,13 +68,13 @@ public partial class UpdateSettingsPage : UserControl
         > 感谢您陪伴 SecRandom 一路走到这里！
 
 
-        # v3.3.0 - Nonomi (十六夜野宫)
+        {"#"} v3.3.0 - Nonomi (十六夜野宫)
 
-        ## 🚀 主要更新
+        {"##"} 🚀 主要更新
 
 
 
-        ## 💡 功能优化
+        {"##"} 💡 功能优化
 
         - 优化 **无网传输功能**，增加验证标签，密钥来自仓库环境变量，不支持从第三方非思拓创联项目导入
         - 优化 **全屏通知-文案库**，迁移到 SQLite
@@ -82,14 +83,14 @@ public partial class UpdateSettingsPage : UserControl
         - 优化 **语音播报**，优先播放本地音频缓存，语音源连接不上时也能离线播报
         - 优化 **算法引擎**，所有抽取模式统一使用同一引擎代际，关于页设置卡改为「算法引擎版本」并只显示版本号
 
-        ## 🐛 修复问题
+        {"##"} 🐛 修复问题
 
         - 修复 **浮窗/闪抽**，提高触摸拖动死区，贴边把手防抖，区分点击与拖动，处理缩放与中断的拖动，闪抽长按左右键统一时长
         - 修复 **管道**，将 macOS 集成宿主管道名截短到 16 位十六进制
         - 修复 **本地证明回放**，将学号位显示为名称的问题
         - 修复 **任务栏图标**，win 10 下会在任务栏创建浮窗窗口的问题
 
-        ## 🙏 贡献者
+        {"##"} 🙏 贡献者
 
         - @SECTL
 

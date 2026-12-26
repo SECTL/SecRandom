@@ -17,9 +17,9 @@ namespace SecRandom.Core.Services.Stats;
 /// </summary>
 public static class PlatformStatsApi
 {
-    public const string BaseUrl = "https://appwrite.sectl.cn";
+    public const string BaseUrl = SECTL.Sdk.SectlClient.ApiOrigin;
     public const string PlatformId = "69c8cd6a0012dd3ea10a";
 
     /// <summary>Public reporting entrance: the report type is inferred from the payload fields.</summary>
-    public static readonly Uri ReportUri = new($"{BaseUrl}/api/stats/report");
+    public static readonly Uri ReportUri = SECTL.Sdk.ReportClient.ReportUri;
 }

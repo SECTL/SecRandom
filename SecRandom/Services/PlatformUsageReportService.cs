@@ -1,7 +1,7 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SECTL.Sdk;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Stats;
@@ -152,15 +152,11 @@ public sealed class PlatformUsageReportService : IHostedService, IDisposable
     {
         try
         {
-            using var response = await _httpClient.PostAsync(
-                PlatformStatsApi.ReportUri,
-                JsonContent.Create(
-                    new UsageIncrementPayload(PlatformStatsApi.PlatformId, fieldKey, delta),
-                    options: JsonOptions))
+            await new ReportClient(_httpClient, PlatformStatsApi.PlatformId).IncrementAsync(fieldKey, delta)
                 .ConfigureAwait(false);
-            return response.IsSuccessStatusCode;
+            return true;
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or OperationCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)
         {
             return false;
         }

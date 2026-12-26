@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
+using SECTL.Sdk;
 using SecRandom.Core;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
@@ -31,17 +29,12 @@ public sealed class SectlAuthService(
     IAuthRedirectBrokerFactory redirectBrokerFactory)
 {
     public const string ClientId = "69c8cd6a0012dd3ea10a";
-    public const string ApiBaseUrl = "https://appwrite.sectl.cn";
-    private const string AppwriteEndpoint = "https://appwrite.sectl.cn/v1";
-    private const string AppwriteProjectId = "69bd6e700005458848db";
-    private const string UserDataTableId = "user_data";
-    private const string DatabaseId = "69bd89d8000304c37368";
-    private const string AvatarBucketId = "69cce3720009a343f892";
-    private const string BrowserBaseUrl = "https://sectl.cn";
+    public const string ApiBaseUrl = SectlClient.ApiOrigin;
     private const string OAuthScope = "user:read cloud:read cloud:write";
-    private static readonly Uri HeartbeatUri = new($"{ApiBaseUrl}/api/oauth/heartbeat");
-    private static readonly Uri IntrospectionUri = new($"{ApiBaseUrl}/api/oauth/introspect");
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private OAuthClient OAuth => new(httpClientFactory.CreateClient(), ClientId, BuildUserAgent());
+    private static SectlToken ToToken(TokenPair pair) =>
+        new(pair.AccessToken, pair.RefreshToken, pair.UserId, pair.ExpiresIn);
 
     /// <summary>Fallback access-token lifetime when the service omits <c>expires_in</c> entirely.</summary>
     private const int DefaultAccessTokenLifetimeSeconds = 3600;
@@ -207,19 +200,9 @@ public sealed class SectlAuthService(
 
         try
         {
-            var payload = new { token = accessToken, client_id = ClientId };
-            using var request = new HttpRequestMessage(HttpMethod.Post, IntrospectionUri)
-            {
-                Content = JsonContent.Create(payload, options: JsonOptions)
-            };
-            request.Headers.UserAgent.ParseAdd(BuildUserAgent());
-            using var response = await httpClientFactory.CreateClient().SendAsync(request, cancellationToken)
-                .ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-                return null;
-
-            return await response.Content
-                .ReadFromJsonAsync<SectlTokenIntrospection>(JsonOptions, cancellationToken).ConfigureAwait(false);
+            var info = await OAuth.IntrospectAsync(accessToken, cancellationToken).ConfigureAwait(false);
+            return new SectlTokenIntrospection(info.Active, info.UserId, info.ClientId, info.Scope,
+                info.ExpiresAt, (long?)info.Exp, (long?)info.Iat);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -266,14 +249,11 @@ public sealed class SectlAuthService(
 
     public async Task SignInAsync(CancellationToken cancellationToken = default)
     {
-        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
-        var challenge = Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
-        var state = Base64Url(RandomNumberGenerator.GetBytes(16));
-
         using var broker = redirectBrokerFactory.Create();
-        var attempt = await PrepareAttemptAsync(broker, state, verifier, cancellationToken).ConfigureAwait(false);
-
-        var authorizeUrl = BuildAuthorizeUrl(attempt, challenge);
+        var login = OAuthClient.BeginLogin(broker.CreateRedirectUri());
+        var attempt = new AuthRedirectAttempt(login.RedirectUri, login.State, login.CodeVerifier);
+        await broker.PrepareAsync(attempt, cancellationToken).ConfigureAwait(false);
+        var authorizeUrl = OAuth.GetAuthorizationUri(login, OAuthScope).AbsoluteUri;
         // 桌面与 Android 交给系统浏览器，回调通过 loopback 或自定义 scheme 深链回来；
         // iOS 用 ASWebAuthenticationSession，回调由该浏览器直接交回。
         if (!IAppHost.GetService<IAuthBrowser>().TryOpenAuthorization(authorizeUrl))
@@ -291,43 +271,7 @@ public sealed class SectlAuthService(
             throw new InvalidOperationException("登录超时，请重试。");
         }
 
-        await CompleteAuthorizationAsync(redirect, state, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<AuthRedirectAttempt> PrepareAttemptAsync(
-        IAuthRedirectBroker broker,
-        string state,
-        string codeVerifier,
-        CancellationToken cancellationToken)
-    {
-        var attempt = new AuthRedirectAttempt(broker.CreateRedirectUri(), state, codeVerifier);
-        // The desktop broker starts its loopback listener here; a mobile broker records the attempt,
-        // because the redirect may come back to a process that was reclaimed in the meantime.
-        await broker.PrepareAsync(attempt, cancellationToken).ConfigureAwait(false);
-        return attempt;
-    }
-
-    /// <summary>
-    ///     Builds the authorization URL. The browser keeps using the site origin instead of a discovery
-    ///     document's <c>authorization_endpoint</c>: the authorization endpoint authenticates with the
-    ///     site login session, which only exists on the origin the user signed in on.
-    /// </summary>
-    private static string BuildAuthorizeUrl(AuthRedirectAttempt attempt, string codeChallenge)
-    {
-        var parameters = new Dictionary<string, string>
-        {
-            ["client_id"] = ClientId,
-            ["redirect_uri"] = attempt.RedirectUri,
-            ["response_type"] = "code",
-            ["code_challenge"] = codeChallenge,
-            ["code_challenge_method"] = "S256",
-            ["scope"] = OAuthScope,
-            ["state"] = attempt.State
-        };
-
-        var query = string.Join("&",
-            parameters.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"));
-        return $"{BrowserBaseUrl}/oauth/authorize?{query}";
+        await CompleteAuthorizationAsync(redirect, login.State, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -344,17 +288,9 @@ public sealed class SectlAuthService(
         if (string.IsNullOrWhiteSpace(redirect.Code) || !stateMatches)
             throw new InvalidOperationException("SECTL 授权回调无效。");
 
-        var client = httpClientFactory.CreateClient();
-        // 客户端不再自行解析并上报公网 IP：服务端从连接来源即可得知地址，本机地址只上传设备标识。
-        var payload = new { grant_type = "authorization_code", code = redirect.Code, client_id = ClientId, redirect_uri = redirect.RedirectUri, code_verifier = redirect.CodeVerifier, device_uuid = deviceUuidStore.GetOrCreate().ToString() };
-        using var tokenRequest = new HttpRequestMessage(HttpMethod.Post, $"{ApiBaseUrl}/api/oauth/token")
-        {
-            Content = JsonContent.Create(payload, options: JsonOptions)
-        };
-        tokenRequest.Headers.UserAgent.ParseAdd(BuildUserAgent());
-        using var result = await client.SendAsync(tokenRequest, cancellationToken);
-        result.EnsureSuccessStatusCode();
-        var issued = await result.Content.ReadFromJsonAsync<SectlToken>(JsonOptions, cancellationToken) ?? throw new InvalidOperationException("SECTL 未返回 token。");
+        var attempt = new LoginAttempt(redirect.RedirectUri, expectedState ?? redirect.State, redirect.CodeVerifier);
+        var issued = ToToken(await OAuth.ExchangeAsync(attempt, redirect.Code, redirect.State,
+            deviceUuidStore.GetOrCreate(), cancellationToken).ConfigureAwait(false));
         var authorizedAt = DateTimeOffset.UtcNow;
         var authorized = issued with
         {
@@ -372,10 +308,7 @@ public sealed class SectlAuthService(
     {
         if (IsSignedIn)
         {
-            var client = httpClientFactory.CreateClient();
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiBaseUrl}/api/oauth/logout");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token!.AccessToken);
-            try { await client.SendAsync(request, cancellationToken); } catch { }
+            try { await OAuth.LogoutAsync(_token!.AccessToken, cancellationToken); } catch { }
         }
 
         ClearSession("signed_out", requiresReauthorization: false);
@@ -484,15 +417,15 @@ public sealed class SectlAuthService(
         if (string.IsNullOrWhiteSpace(accessToken))
             return false;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, HeartbeatUri);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using HttpResponseMessage response = await httpClientFactory.CreateClient()
-            .SendAsync(request, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        try
         {
-            var description = await ReadErrorDescriptionAsync(response, cancellationToken).ConfigureAwait(false);
+            await OAuth.HeartbeatAsync(accessToken, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (SectlApiException error)
+        {
+            if (error.StatusCode != HttpStatusCode.Unauthorized) return false;
+            var description = error.Description;
             if (IsAccessTokenRevoked(description))
             {
                 logger.LogWarning("SECTL 访问令牌已被吊销，需要重新授权。");
@@ -507,45 +440,30 @@ public sealed class SectlAuthService(
             return false;
         }
 
-        return response.IsSuccessStatusCode;
     }
 
     private async Task<SectlUser?> GetUserInfoAsync(CancellationToken cancellationToken, bool allowRefresh = true)
     {
         if (!IsSignedIn) return null;
-
-        var userinfo = await GetOAuthUserInfoAsync(cancellationToken, allowRefresh);
-        return userinfo;
-    }
-
-    private async Task<SectlUser?> GetOAuthUserInfoAsync(CancellationToken cancellationToken, bool allowRefresh)
-    {
-        if (!IsSignedIn) return null;
         var accessToken = await GetUsableAccessTokenAsync(cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(accessToken)) return null;
 
-        var client = httpClientFactory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"{ApiBaseUrl}/api/oauth/userinfo");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await client.SendAsync(request, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        try
         {
-            var description = await ReadErrorDescriptionAsync(response, cancellationToken);
-            if (IsAccessTokenRevoked(description))
+            return SectlUser.TryParse(await OAuth.GetUserInfoAsync(accessToken, cancellationToken).ConfigureAwait(false));
+        }
+        catch (SectlApiException error)
+        {
+            if (error.StatusCode != HttpStatusCode.Unauthorized) return null;
+            if (IsAccessTokenRevoked(error.Description))
             {
                 ClearSession("access_token_revoked", requiresReauthorization: true);
                 StateChanged?.Invoke(this, EventArgs.Empty);
                 return null;
             }
-
-            if (allowRefresh && await RefreshForRejectedTokenAsync(accessToken, cancellationToken))
-                return await GetOAuthUserInfoAsync(cancellationToken, allowRefresh: false);
+            return allowRefresh && await RefreshForRejectedTokenAsync(accessToken, cancellationToken)
+                ? await GetUserInfoAsync(cancellationToken, allowRefresh: false) : null;
         }
-
-        if (!response.IsSuccessStatusCode) return null;
-
-        var payload = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
-        return SectlUser.TryParse(payload);
     }
 
     /// <summary>
@@ -726,22 +644,17 @@ public sealed class SectlAuthService(
         using var timeout = new CancellationTokenSource(RefreshRequestTimeout);
         try
         {
-            var client = httpClientFactory.CreateClient();
-            var payload = new
-            {
-                grant_type = "refresh_token",
-                refresh_token = refreshToken,
-                client_id = ClientId,
-                device_uuid = deviceUuidStore.GetOrCreate().ToString()
-            };
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiBaseUrl}/api/oauth/refresh")
-            {
-                Content = JsonContent.Create(payload, options: JsonOptions)
-            };
-            request.Headers.UserAgent.ParseAdd(BuildUserAgent());
-            using var response = await client.SendAsync(request, timeout.Token).ConfigureAwait(false);
-            var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
-            return ClassifyRefreshResponse(response, body);
+            var pair = await OAuth.RefreshAsync(refreshToken, deviceUuidStore.GetOrCreate(), timeout.Token)
+                .ConfigureAwait(false);
+            return SectlRefreshOutcome.Success(ToToken(pair));
+        }
+        catch (SectlApiException error)
+        {
+            return ClassifyRefreshFailure(error);
+        }
+        catch (JsonException)
+        {
+            return SectlRefreshOutcome.Unavailable("invalid_response");
         }
         catch (OperationCanceledException)
         {
@@ -754,18 +667,13 @@ public sealed class SectlAuthService(
         }
     }
 
-    private static SectlRefreshOutcome ClassifyRefreshResponse(HttpResponseMessage response, string body)
+    private static SectlRefreshOutcome ClassifyRefreshFailure(SectlApiException error)
     {
-        var (code, description, retryAfter) = ParseOAuthError(body, response);
-        if (response.IsSuccessStatusCode)
-        {
-            var token = TryDeserializeToken(body);
-            return token is null || string.IsNullOrWhiteSpace(token.AccessToken)
-                ? SectlRefreshOutcome.Unavailable("invalid_response")
-                : SectlRefreshOutcome.Success(token);
-        }
-
-        return response.StatusCode switch
+        var status = error.StatusCode!.Value;
+        var code = error.Code;
+        var description = error.Description;
+        var retryAfter = error.RetryAfter;
+        return status switch
         {
             // 400 invalid_grant means the stored refresh token was already used, revoked, or has
             // expired. Retrying the same value can never succeed, and doing so is what produces the
@@ -774,8 +682,8 @@ public sealed class SectlAuthService(
             HttpStatusCode.Unauthorized => SectlRefreshOutcome.Ended(code ?? "invalid_client", description),
             HttpStatusCode.TooManyRequests => SectlRefreshOutcome.RateLimited(code ?? "rate_limited", retryAfter),
             HttpStatusCode.ServiceUnavailable => SectlRefreshOutcome.ServiceUnavailable(code ?? "temporarily_unavailable", retryAfter),
-            _ when (int)response.StatusCode >= 500 => SectlRefreshOutcome.ServiceUnavailable(code ?? $"http_{(int)response.StatusCode}", retryAfter),
-            _ => SectlRefreshOutcome.Unavailable(code ?? $"http_{(int)response.StatusCode}")
+            _ when (int)status >= 500 => SectlRefreshOutcome.ServiceUnavailable(code ?? $"http_{(int)status}", retryAfter),
+            _ => SectlRefreshOutcome.Unavailable(code ?? $"http_{(int)status}")
         };
     }
 
@@ -839,67 +747,6 @@ public sealed class SectlAuthService(
         return scaled > MaximumBackoff ? MaximumBackoff : scaled;
     }
 
-    private static SectlToken? TryDeserializeToken(string body)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<SectlToken>(body, JsonOptions);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    private static (string? Code, string? Description, TimeSpan? RetryAfter) ParseOAuthError(
-        string? body, HttpResponseMessage? response = null)
-    {
-        string? code = null;
-        string? description = null;
-        TimeSpan? retryAfter = null;
-        if (!string.IsNullOrWhiteSpace(body))
-        {
-            try
-            {
-                using var document = JsonDocument.Parse(body);
-                if (document.RootElement.ValueKind == JsonValueKind.Object)
-                {
-                    code = ReadString(document.RootElement, "error") ?? ReadString(document.RootElement, "code");
-                    description = ReadString(document.RootElement, "error_description")
-                                  ?? ReadString(document.RootElement, "message");
-                    if (document.RootElement.TryGetProperty("retry_after_ms", out var retryMilliseconds)
-                        && retryMilliseconds.ValueKind == JsonValueKind.Number
-                        && retryMilliseconds.TryGetDouble(out var value)
-                        && value > 0)
-                        retryAfter = TimeSpan.FromMilliseconds(value);
-                }
-            }
-            catch (JsonException)
-            {
-                description = Truncate(body.Trim(), 200);
-            }
-        }
-
-        if (retryAfter is null && response is not null)
-        {
-            var header = response.Headers.RetryAfter;
-            if (header?.Delta is { } delta && delta > TimeSpan.Zero)
-                retryAfter = delta;
-            else if (header?.Date is { } date)
-                retryAfter = date - DateTimeOffset.UtcNow;
-        }
-
-        return (code, description, retryAfter);
-    }
-
-    private static string? ReadString(JsonElement element, string propertyName) =>
-        element.TryGetProperty(propertyName, out var property) && property.ValueKind == JsonValueKind.String
-            ? property.GetString()
-            : null;
-
-    private static string Truncate(string value, int maximumLength) =>
-        value.Length <= maximumLength ? value : value[..maximumLength] + "…";
-
     private static bool IsAccessTokenRevoked(string? description) =>
         description is not null && description.Contains("revoked", StringComparison.OrdinalIgnoreCase);
 
@@ -927,9 +774,7 @@ public sealed class SectlAuthService(
     {
         try
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            var (_, description, _) = ParseOAuthError(body, response);
-            return description;
+            return await OAuthClient.ReadErrorDescriptionAsync(response, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -961,8 +806,6 @@ public sealed class SectlAuthService(
     }
     private static string BuildUserAgent() =>
         $"SecRandom/{GlobalConstants.Version} ({RuntimeInformation.OSDescription}; {Environment.MachineName})";
-
-    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     /// <summary>How one refresh attempt ended, including whether retrying it can help.</summary>
     private enum SectlRefreshStatus

@@ -316,8 +316,9 @@ public sealed class UpdateCenterService(
     {
         if (source == UpdateSource.Sectl)
         {
-            var json = await BoundedContentReader.GetAsync(_httpClient, SectlSoftwareApi.LatestTag(channel), MaxMetadataBytes, cancellationToken);
-            return SectlSoftwareApi.ReadTag(json);
+            var release = await new SECTL.Sdk.SoftwareClient(_httpClient).GetLatestAsync(
+                SectlSoftwareApi.ProjectSlug, SectlSoftwareApi.ToApiChannel(channel), cancellationToken);
+            return release.Tag;
         }
 
         var metadataUri = source == UpdateSource.GitHub
@@ -336,11 +337,15 @@ public sealed class UpdateCenterService(
 
     private async Task<byte[]> DownloadAssetAsync(UpdateSource source, string tag, string assetName, int maxBytes, CancellationToken cancellationToken)
     {
+        if (source == UpdateSource.Sectl)
+            return await new SECTL.Sdk.SoftwareClient(_httpClient).GetUpdateFileAsync(
+                SectlSoftwareApi.ProjectSlug, tag, assetName, maxBytes, cancellationToken,
+                maxBytes == MaxArtifactBytes ? TimeSpan.FromMinutes(30) : null);
+
         Uri uri = source switch
         {
             UpdateSource.GitHub => new Uri($"https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(assetName)}"),
             UpdateSource.GitHubMirror => new Uri($"{UpdateSourceResolver.GitHubMirrorPrefix}https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(assetName)}"),
-            UpdateSource.Sectl => SectlSoftwareApi.UpdateFile(tag, assetName),
             _ => throw new ArgumentOutOfRangeException(nameof(source))
         };
         return await BoundedContentReader.GetAsync(_httpClient, uri, maxBytes, cancellationToken,

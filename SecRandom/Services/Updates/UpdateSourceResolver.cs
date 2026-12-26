@@ -3,24 +3,18 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using SECTL.Sdk;
 using SecRandom.Shared.Updates;
 
 namespace SecRandom.Services.Updates;
 
 internal static class SectlSoftwareApi
 {
-    internal const string BaseUrl = "https://appwrite.sectl.cn";
     internal const string ProjectSlug = "SecRandom";
 
-    internal static Uri LatestTag(UpdateChannel channel) => new(
-        $"{BaseUrl}/api/software/latest-tag?projectSlug={ProjectSlug}&channel={ToApiChannel(channel)}");
-
-    internal static Uri UpdateFile(string tag, string fileName) => new(
-        $"{BaseUrl}/api/software/update-file?projectSlug={ProjectSlug}"
-        + $"&tag={Uri.EscapeDataString(tag)}&fileName={Uri.EscapeDataString(fileName)}");
+    internal static Uri LatestTag(UpdateChannel channel) => SoftwareClient.LatestUri(ProjectSlug, ToApiChannel(channel));
 
     internal static string ToApiChannel(UpdateChannel channel) => channel switch
     {
@@ -31,16 +25,7 @@ internal static class SectlSoftwareApi
     };
 
     // latest-tag 在通道没有领先版本时返回 200 + tag:null，这不是错误，调用方按“暂无版本”处理。
-    internal static string? ReadTag(byte[] json)
-    {
-        using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("tag", out var tag)
-            || tag.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(tag.GetString()))
-            return null;
-
-        return tag.GetString();
-    }
+    internal static string? ReadTag(byte[] json) => SoftwareClient.ParseLatest(json).Tag;
 }
 
 internal readonly record struct UpdateSourceProbe(UpdateSource Source, TimeSpan Latency, bool Reachable);

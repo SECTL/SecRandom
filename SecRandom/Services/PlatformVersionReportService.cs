@@ -1,7 +1,6 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SECTL.Sdk;
 using SecRandom.Core;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Config;
@@ -28,7 +27,6 @@ namespace SecRandom.Services;
 public sealed class PlatformVersionReportService : BackgroundService
 {
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly MainConfigHandler _configHandler;
     private readonly DeviceUuidStore _deviceUuidStore;
@@ -85,16 +83,9 @@ public sealed class PlatformVersionReportService : BackgroundService
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(RequestTimeout);
-            using var response = await _httpClientFactory.CreateClient()
-                .PostAsync(PlatformStatsApi.ReportUri, JsonContent.Create(payload, options: JsonOptions), timeout.Token)
+            await new ReportClient(_httpClientFactory.CreateClient(), payload.PlatformId)
+                .VersionAsync(Guid.Parse(payload.DeviceUuid), payload.Version, payload.Anonymous, timeout.Token)
                 .ConfigureAwait(false);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                // 失败不做重试轰炸：下一次启动仍会上报一次
-                _logger.LogDebug("版本使用人数上报被拒绝：HTTP {StatusCode}", (int)response.StatusCode);
-                return;
-            }
 
             _logger.LogDebug("已上报版本使用人数：{Version}", payload.Version);
         }
