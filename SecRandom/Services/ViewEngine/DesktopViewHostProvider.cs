@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using FluentAvalonia.UI.Windowing;
 using SecRandom.Core.Views;
 using SecRandom.Helpers;
-using SecRandom.Views;
 
 namespace SecRandom.Services.ViewEngine;
 
@@ -149,11 +148,6 @@ internal sealed class DesktopViewHostWindow : FAAppWindow, IViewHost
 
     public async Task ShowPageAsync(ViewBase view, CancellationToken cancellationToken = default)
     {
-        if (view is ShortcutSettingsView && !IsVisible)
-        {
-            Width = 880;
-            Height = 480;
-        }
         NavigationPage.SetHasNavigationBar(view, false);
         if (view.Header is string title && !string.IsNullOrWhiteSpace(title))
             Title = title;

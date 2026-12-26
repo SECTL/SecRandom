@@ -86,7 +86,7 @@ public partial class MoreSettingsPage : MoreSettingsPageBase
     }
 
     private void OpenShortcuts_OnClick(object? sender, RoutedEventArgs e) =>
-        SettingsView.Current?.SelectNavigationItemById(ShortcutSettingsView.Id);
+        SettingsView.Current?.SelectNavigationItemById(ShortcutSettingsPage.PageId);
 
     private void OverviewMenuFlyout_OnOpened(object? sender, EventArgs e)
     {

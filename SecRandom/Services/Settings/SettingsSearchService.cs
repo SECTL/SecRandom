@@ -6,6 +6,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Models;
+using SecRandom.Views.SettingsPages.More;
 using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Picking;
 
@@ -28,9 +29,9 @@ public class SettingsSearchService
         SettingsMetadata.Clear();
         foreach (var page in PagesRegistryService.SettingsItems)
         {
-            // 文案库和快捷键虽然不在侧栏中，仍可独立打开；编排编辑器等隐藏页依赖上级页面的上下文。
+            // 文案库和快捷键可从搜索直接进入，编排编辑器等隐藏页依赖上级页面的上下文。
             if (page.IsSeparator || page.SettingsPageType is not { } pageType ||
-                page.Id == "settings.debug" || page.IsHide && page.Id is not ("settings.notification.texts" or "settings.more.shortcuts"))
+                page.Id == "settings.debug" || page.IsHide && page.Id is not ("settings.notification.texts" or ShortcutSettingsPage.PageId))
                 continue;
 
             SettingsMetadata.Add(new SettingsMetadata

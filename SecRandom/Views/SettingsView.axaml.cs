@@ -93,7 +93,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         SelectNavigationItemById(_isMobile ? MobilePageIds.Settings : DefaultDesktopPageId);
         Closed += (_, _) =>
         {
-            CloseShortcutSettings();
             ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
             if (_auth is not null)
                 _auth.StateChanged -= AuthOnStateChanged;
@@ -356,12 +355,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
         if (settings.IsPage) return;
 
-        if (settings.PageId == ShortcutSettingsView.Id)
-        {
-            ShortcutSettingsView.Current?.FocusSetting(settings.ControlId);
-            return;
-        }
-
         if (NavigationFrame.Content is not Control pageRoot) return;
         var settingsControl = FindSettingsControl(pageRoot, settings.ControlId);
         var categoryControl = settings.IsCategory ? null : FindSettingsControl(pageRoot, settings.CategoryControlId);
@@ -373,6 +366,11 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         Dispatcher.UIThread.Post(() =>
         {
             if (NavigationFrame.Content != pageRoot) return;
+            if (pageRoot is SettingsPages.More.ShortcutSettingsPage shortcuts)
+            {
+                shortcuts.FocusSetting(settings.ControlId);
+                return;
+            }
             settingsControl ??= FindSettingsControl(pageRoot, settings.ControlId);
             var targetControl = settingsControl is { IsEffectivelyVisible: true } ? settingsControl : categoryControl;
             // 不自动切换语音引擎；未选中该引擎时定位到选择器。
@@ -523,8 +521,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     #region Lifecycle
 
-    internal bool HasPendingInteraction => ShortcutSettingsView.Current is not null ||
-        ViewModel.IsDrawerOpen || IsAccountBusy || _pendingTransfers > 0 ||
+    internal bool HasPendingInteraction => ViewModel.IsDrawerOpen || IsAccountBusy || _pendingTransfers > 0 ||
         NavigationFrame.Content is SettingsPages.Notification.VoiceSettingsPage { IsBatchRunning: true }
             or SettingsPages.General.StorageSettingsPage { IsIdle: false }
             or SettingsPages.General.ControlSettingsPage { ViewModel.IsAccountBusy: true }
@@ -1138,7 +1135,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     internal void OnHiddenForBackground()
     {
         ++_navigationRevision;
-        CloseShortcutSettings();
         if (ViewModel.SelectedPageInfo?.Id != ControlPageId) return;
         if (IAppHost.TryGetService<ISecurityService>()?.RequiresVerification(SecurityOperation.OpenControlSettings) == false)
             return;
@@ -1147,9 +1143,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     private async Task<bool> CoreNavigateAsync(PageInfo info, bool isBack = false, bool updateNavigationSelection = true)
     {
-        if (info.Id == ShortcutSettingsView.Id)
-            return await OpenShortcutSettingsAsync();
-
         var revision = ++_navigationRevision;
         if (ViewModel.SelectedPageInfo?.Id == info.Id) return true;
 
@@ -1204,29 +1197,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
             guide?.BeginGuideForSettingsPage(info.Id);
         }
         return true;
-    }
-
-    private async Task<bool> OpenShortcutSettingsAsync()
-    {
-        if (_isMobile || _isPreviewMode || IsSimpleMode || IsClosed) return false;
-        try
-        {
-            var handle = await IAppHost.GetService<IViewEngine>().ShowAsync(ShortcutSettingsView.Id,
-                new ViewShowOptions { ActivationPreference = ViewActivationPreference.NewHost });
-            if (!_isPreviewMode && !IsClosed && !IsSimpleMode && IsEffectivelyVisible) return true;
-            await handle.CloseAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogError(ex, "Failed to open shortcut settings");
-        }
-        return false;
-    }
-
-    private static void CloseShortcutSettings()
-    {
-        if (ShortcutSettingsView.Current is { } shortcuts)
-            _ = shortcuts.CloseAsync();
     }
 
     public void SelectNavigationItemById(string id, bool isBack = false) =>
@@ -1287,7 +1257,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
     public void NavigateToPreviewPage(string id)
     {
-        if (id == ShortcutSettingsView.Id) id = "settings.more";
         if (IsSimpleMode && !SimpleModePolicy.IsSettingsPageAllowed(id))
             id = SimpleModePolicy.DefaultSettingsPageId;
 
@@ -1304,7 +1273,6 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     public void EnterPreview()
     {
         _isPreviewMode = true;
-        CloseShortcutSettings();
         QueuePreviewPageDisable();
     }
 

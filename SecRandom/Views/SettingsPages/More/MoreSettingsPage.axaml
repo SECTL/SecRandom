@@ -121,7 +121,7 @@
                     <Button x:Name="OpenShortcuts" Click="OpenShortcuts_OnClick">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="{x:Static lsp:Resources.C_ManageShortcuts}" />
-                            <sr:FluentIcon Glyph="{sr:Fi WindowNewFilled}" FontSize="16" />
+                            <sr:FluentIcon Glyph="{sr:Fi ChevronRightFilled}" FontSize="16" />
                         </StackPanel>
                     </Button>
                 </fa:FASettingsExpander.Footer>

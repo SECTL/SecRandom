@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Input;
+using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Icons;
@@ -10,9 +12,10 @@ using LR = SecRandom.Langs.SettingsPages.Shortcut.Resources;
 
 namespace SecRandom.Views.SettingsPages.More;
 
-[PageInfo(ShortcutSettingsView.Id, FluentIcons.KeyboardFilled, isHide: true)]
+[PageInfo(PageId, FluentIcons.KeyboardFilled, isHide: true)]
 public partial class ShortcutSettingsPage : MoreSettingsPageBase
 {
+    internal const string PageId = "settings.more.shortcuts";
     private readonly GlobalShortcutService? _shortcuts = IAppHost.TryGetService<GlobalShortcutService>();
 
     public ShortcutSettingsPage() : base(shortcuts: true)
@@ -33,6 +36,19 @@ public partial class ShortcutSettingsPage : MoreSettingsPageBase
 
     public bool IsQuickDrawAvailable => IAppHost.TryGetService<FeatureRuntimeSnapshot>()
         ?.IsEnabled(StartupFeatureCatalog.QuickDraw) != false;
+
+    internal void FocusSetting(string controlId)
+    {
+        Control? target = this.FindControl<Control>(controlId) switch
+        {
+            ShortcutCard card => card.FindControl<Button>("Capture"),
+            FASettingsExpander { Footer: ToggleSwitch toggle } => toggle,
+            _ => null
+        };
+        if (target is not { IsEffectivelyVisible: true }) return;
+        target.BringIntoView();
+        target.Focus(NavigationMethod.Tab);
+    }
 
     private void Cards_OnSizeChanged(object? sender, SizeChangedEventArgs e) =>
         Cards.Columns = Math.Clamp((int)((e.NewSize.Width + 10) / 260), 1, 3);

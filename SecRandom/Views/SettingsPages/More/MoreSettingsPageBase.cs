@@ -58,7 +58,7 @@ public abstract class MoreSettingsPageBase : UserControl, INotifyPropertyChanged
     private void SettingsChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!ReferenceEquals(sender, _handler.Data.MoreSettings)) return;
-        // 两个窗口可能同时订阅同一份配置，每次变更只由对应的页面保存。
+        // 页面切换期间可能同时订阅同一份配置，每次变更只由对应的页面保存。
         if (e.PropertyName is { Length: > 0 } name && name.EndsWith("Shortcut", StringComparison.Ordinal) != _shortcuts) return;
         _handler.Save();
         OnSettingsChanged(e.PropertyName);

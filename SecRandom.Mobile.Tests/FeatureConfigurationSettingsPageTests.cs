@@ -391,7 +391,7 @@ public sealed class FeatureConfigurationSettingsPageTests
     }
 
     [AvaloniaFact]
-    public async Task ShortcutWindowReusesTheEditorWithoutReplacingMoreSettings()
+    public async Task ShortcutManagementAndSearchUseTheSettingsFrameAndBackHistory()
     {
         var previous = IAppHost.Host;
         var desktop = App.IsDesktop;
@@ -405,13 +405,13 @@ public sealed class FeatureConfigurationSettingsPageTests
         var shortcuts = new GlobalShortcutService(handler, null!, new DisabledFeatures(),
             NullLogger<GlobalShortcutService>.Instance, platform);
         var window = new Window { Width = 960, Height = 680 };
-        var hosts = new ShortcutWindowHosts(window);
+        var hosts = new DesktopViewHostProvider();
+        hosts.RegisterHost(new DesktopWindowViewHost(window, DesktopViewIds.Settings));
         var services = new ServiceCollection().AddLogging().AddSingleton(handler).AddSingleton(shortcuts)
             .AddSingleton<ConfigServiceBase>(store).AddSingleton<IGuideService, GuideService>()
             .AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance)
             .AddSingleton<IViewHostProvider>(hosts).AddSingleton<SettingsSearchService>().AddTransient<SettingsViewModel>();
-        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings)
-            .AddView<ShortcutSettingsView>(ShortcutSettingsView.Id);
+        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings);
         ServiceProvider? provider = null;
         try
         {
@@ -436,68 +436,53 @@ public sealed class FeatureConfigurationSettingsPageTests
             }
 
             Click(button);
-            var editor = Assert.IsType<ShortcutSettingsView>(ShortcutSettingsView.Current);
-            var child = Assert.IsType<Window>(TopLevel.GetTopLevel(editor));
-            Assert.NotSame(window, child);
-            Assert.Equal(Langs.SettingsPages.Shortcut.Resources.Page_Title, editor.Header);
-            Assert.True(child.IsVisible && window.IsVisible);
-            Assert.Same(more, frame.Content);
-            Assert.Empty(settings.ViewModel.NavigationHistory);
-            Assert.True(settings.HasPendingInteraction);
-            child.WindowState = WindowState.Minimized;
-            Click(button);
-            Assert.Same(editor, ShortcutSettingsView.Current);
-            Assert.Equal(WindowState.Normal, child.WindowState);
-
-            var page = Assert.IsType<ShortcutSettingsPage>(editor.Content);
+            var page = Assert.IsType<ShortcutSettingsPage>(frame.Content);
+            Assert.Same(window, TopLevel.GetTopLevel(page));
+            Assert.Equal(ShortcutSettingsPage.PageId, settings.ViewModel.SelectedPageInfo?.Id);
+            Assert.Equal("settings.more", Assert.Single(settings.ViewModel.NavigationHistory));
+            var back = settings.FindControl<Button>("BackButton")!;
+            Assert.True(back.IsVisible);
+            Assert.False(settings.HasPendingInteraction);
             var start = page.FindControl<ShortcutCard>("S_Shortcut_StartRollCall")!;
             var capture = start.FindControl<Button>("Capture")!;
-            var search = settings.FindControl<AutoCompleteBox>("SearchBox")!;
-            search.SelectedItem = settings.ViewModel.SettingsMetadata.Single(x => x.Id == start.Name);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Same(editor, ShortcutSettingsView.Current);
-            Assert.True(capture.IsFocused);
-            Assert.Same(more, frame.Content);
             var saves = store.SaveCount;
             Click(capture);
-            child.KeyPressQwerty(PhysicalKey.J, RawInputModifiers.Control);
-            child.KeyReleaseQwerty(PhysicalKey.J, RawInputModifiers.Control);
+            window.KeyPressQwerty(PhysicalKey.J, RawInputModifiers.Control);
+            window.KeyReleaseQwerty(PhysicalKey.J, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Ctrl+J", config.MoreSettings.StartRollCallShortcut);
             Assert.Equal(saves + 1, store.SaveCount);
             Click(capture);
             Assert.Equal(platform.RegisterCount, platform.DisposedCount);
-            window.Activate();
-            Dispatcher.UIThread.RunJobs();
+            Click(back);
+            Assert.IsType<MoreSettingsPage>(frame.Content);
+            Assert.Empty(settings.ViewModel.NavigationHistory);
             Assert.Equal(platform.DisposedCount + 1, platform.RegisterCount);
-            Click(button);
-            Click(capture);
-            Assert.Equal(platform.RegisterCount, platform.DisposedCount);
-            child.Close();
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(editor.IsClosed);
-            Assert.Null(ShortcutSettingsView.Current);
-            Assert.Equal(platform.DisposedCount + 1, platform.RegisterCount);
-            Assert.False(settings.HasPendingInteraction);
-            Assert.Same(more, frame.Content);
+
+            var search = settings.FindControl<AutoCompleteBox>("SearchBox")!;
             search.SelectedItem = settings.ViewModel.SettingsMetadata.Single(x => x.Id == start.Name);
             Dispatcher.UIThread.RunJobs();
-            var reopened = Assert.IsType<ShortcutSettingsView>(ShortcutSettingsView.Current);
-            Assert.NotSame(editor, reopened);
-            var restored = Assert.IsType<ShortcutSettingsPage>(reopened.Content)
-                .FindControl<ShortcutCard>(start.Name!)!;
+            var reopened = Assert.IsType<ShortcutSettingsPage>(frame.Content);
+            Assert.Same(window, TopLevel.GetTopLevel(reopened));
+            var restored = reopened.FindControl<ShortcutCard>(start.Name!)!;
             Assert.Equal("Ctrl+J", restored.Shortcut);
             Assert.True(restored.FindControl<Button>("Capture")!.IsFocused);
-            settings.EnterPreview();
+            Assert.Equal(platform.DisposedCount + 1, platform.RegisterCount);
+            search.SelectedItem = settings.ViewModel.SettingsMetadata.Single(x => x.Id == "S_Shortcut_Enable");
             Dispatcher.UIThread.RunJobs();
-            Assert.True(reopened.IsClosed);
-            settings.SelectNavigationItemById(ShortcutSettingsView.Id);
+            var enable = reopened.FindControl<FASettingsExpander>("S_Shortcut_Enable")!;
+            Assert.True(Assert.IsType<ToggleSwitch>(enable.Footer).IsFocused);
+            Assert.Equal("settings.more", Assert.Single(settings.ViewModel.NavigationHistory));
+            Click(back);
+            Assert.IsType<MoreSettingsPage>(frame.Content);
+
+            settings.NavigateToPreviewPage(ShortcutSettingsPage.PageId);
             Dispatcher.UIThread.RunJobs();
-            Assert.Null(ShortcutSettingsView.Current);
+            var preview = Assert.IsType<ShortcutSettingsPage>(frame.Content);
+            Assert.False(preview.FindControl<ShortcutCard>(start.Name!)!.IsEffectivelyEnabled);
         }
         finally
         {
-            hosts.Child?.Close();
             window.Close();
             Dispatcher.UIThread.RunJobs();
             await shortcuts.StopAsync(TestContext.Current.CancellationToken);
@@ -573,22 +558,6 @@ public sealed class FeatureConfigurationSettingsPageTests
             window?.Close();
             await service.StopAsync(TestContext.Current.CancellationToken);
             IAppHost.Host = previous;
-        }
-    }
-
-    // Headless reuses one simulated HWND. Use ordinary windows for repeated openings.
-    private sealed class ShortcutWindowHosts(Window settings) : IViewHostProvider
-    {
-        public Window? Child { get; private set; }
-
-        public Task<ViewHostSelection> GetHostAsync(ViewShowOptions options, CancellationToken cancellationToken = default)
-        {
-            if (options.HostId == DesktopViewIds.Settings)
-                return Task.FromResult(ViewHostSelection.Success(new DesktopWindowViewHost(settings, DesktopViewIds.Settings)));
-            if (options.ActivationPreference != ViewActivationPreference.NewHost)
-                return Task.FromResult(ViewHostSelection.Failed("Expected a separate window"));
-            Child = new Window { Width = 960, Height = 600 };
-            return Task.FromResult(ViewHostSelection.Success(new DesktopWindowViewHost(Child, "test.shortcuts")));
         }
     }
 

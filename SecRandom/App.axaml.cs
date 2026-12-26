@@ -1630,7 +1630,6 @@ public partial class App : Application
                     var desktopViews = services.AddViewEngine()
                         .AddView<MainView>(DesktopViewIds.Main)
                         .AddView<SettingsView>(DesktopViewIds.Settings)
-                        .AddView<ShortcutSettingsView>(ShortcutSettingsView.Id)
                         .AddView<RemainingListView>(RemainingListViewService.ViewId, ViewPresentation.Modal);
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Timer))
                         desktopViews.AddView<TimerView>(TimerViewService.ViewId, ViewPresentation.Modal);
