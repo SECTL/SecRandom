@@ -25,6 +25,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="..\CHANGELOG\v3\v3.3.0\CHANGELOG.md"
+                          Condition="'$(Configuration)' == 'Debug'" LogicalName="SecRandom.DebugReleaseNotes.md" />
         <AvaloniaResource Include="Assets\**" Condition="'$(SecRandomBundleAssetsInAssembly)' == 'true'" />
         <AvaloniaResource Include="Assets\Updates\release-public-key.txt"
                           Condition="'$(SecRandomBundleAssetsInAssembly)' != 'true'" />
