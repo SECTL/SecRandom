@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Shared;
 using SecRandom.Shared.Abstraction;
@@ -30,6 +31,7 @@ namespace SecRandom.Services.ControlNode;
 public sealed class ControlRosterPushHandler(
     IProfileCatalogManager catalog,
     IProfileService profileService,
+    IRosterEligibilityGuard eligibilityGuard,
     ILogger<ControlRosterPushHandler> logger)
 {
     public async Task<ControlCommandOutcome> ExecuteAsync(
@@ -87,8 +89,7 @@ public sealed class ControlRosterPushHandler(
         if (!ProfileConfigBase.IsValidProfileName(request.ListName))
             return ControlCommandOutcome.Failure("invalid_list_name", new { list_name = request.ListName });
 
-        // 备份要按名单类型取源文件：奖池在 lottery_list 下、点名名单在 roll_call_list 下，
-        // 但备份目录与文件名规则两条通道共用（docs/client-protocol.md §4.5.6）。
+        // 同名名单可使用不同字段布局，备份时按下发的布局读取对应名单。
         var backupPath = BackupExistingList(request.ListName, request.IsPrizeRoster);
 
         return request.IsPrizeRoster
@@ -105,7 +106,7 @@ public sealed class ControlRosterPushHandler(
             ? ControlRosterMerge.Merge(catalog.LoadStudentList(request.ListName), request.Students)
             : request.Students.Select(student => student.ToStudent()).ToList();
 
-        if (!catalog.ReplaceStudents(request.ListName, students))
+        if (!catalog.ReplaceStudents(request.ListName, students, RosterChangeSource.RemoteSync))
         {
             return ControlCommandOutcome.Failure(
                 "roster_write_failed",
@@ -122,6 +123,10 @@ public sealed class ControlRosterPushHandler(
             "集控已下发名单：{List}（{Mode}，{Count} 人，备份 {Backup}，已激活 {Activate}）",
             request.ListName, request.Mode, students.Count, backupPath ?? "无", request.Activate);
 
+        // 远程下发没法弹对话框，也不能因为本机的历史门槛把下课前的换人拦掉：
+        // 体检结论只落日志，运维在回执/日志里能看到"哪些人按当前模式抽不到"。
+        LogStudentEligibility(request.ListName);
+
         return ControlCommandOutcome.Success;
     }
 
@@ -137,7 +142,7 @@ public sealed class ControlRosterPushHandler(
             ? ControlRosterMerge.MergePrizes(catalog.LoadPrizeList(request.ListName), incoming)
             : incoming.Select(prize => prize.ToPrize()).ToList();
 
-        if (!catalog.ReplacePrizes(request.ListName, prizes))
+        if (!catalog.ReplacePrizes(request.ListName, prizes, RosterChangeSource.RemoteSync))
         {
             return ControlCommandOutcome.Failure(
                 "roster_write_failed",
@@ -154,11 +159,40 @@ public sealed class ControlRosterPushHandler(
             "集控已下发奖池：{List}（{Mode}，{Count} 项奖品，备份 {Backup}，已激活 {Activate}）",
             request.ListName, request.Mode, prizes.Count, backupPath ?? "无", request.Activate);
 
+        LogPrizeEligibility(request.ListName);
+
         return ControlCommandOutcome.Success;
     }
 
-    /// <summary>把现有名单文件复制到 <c>data/backup/roster</c>，返回备份路径（原本不存在时为 null）。</summary>
-    /// <param name="prizeRoster">奖池存在 <c>lottery_list</c> 下，点名名单存在 <c>roll_call_list</c> 下。</param>
+    private void LogStudentEligibility(string listName)
+    {
+        var list = catalog.LoadStudentList(listName);
+        if (list is null)
+            return;
+
+        var assessment = eligibilityGuard.AssessStudents(listName, list, RosterChangeKind.Replace);
+        if (assessment.HasBlockedMembers)
+            logger.LogWarning(
+                "集控下发后按当前点名模式有 {Count} 人历史次数超出门槛（平均 {Average:0.#}，门槛 {Threshold}）：{Members}",
+                assessment.BlockedNames.Count, assessment.Average, assessment.Threshold,
+                string.Join("、", assessment.BlockedNames));
+    }
+
+    private void LogPrizeEligibility(string listName)
+    {
+        var list = catalog.LoadPrizeList(listName);
+        if (list is null)
+            return;
+
+        var assessment = eligibilityGuard.AssessPrizes(listName, list, RosterChangeKind.Replace);
+        if (assessment.HasBlockedMembers)
+            logger.LogWarning(
+                "集控下发后按当前抽奖模式有 {Count} 个奖品不可用：{Prizes}",
+                assessment.BlockedNames.Count, string.Join("、", assessment.BlockedNames));
+    }
+
+    /// <summary>把当前名单快照保存到 <c>data/backup/roster</c>，返回备份路径（原本不存在时为 null）。</summary>
+    /// <param name="prizeRoster">是否读取库存布局的名单。</param>
     private string? BackupExistingList(string listName, bool prizeRoster)
     {
         try

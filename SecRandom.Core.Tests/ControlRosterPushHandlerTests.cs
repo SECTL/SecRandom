@@ -329,6 +329,7 @@ public sealed class ControlRosterPushHandlerTests : IDisposable
         new(
             provider.GetRequiredService<IProfileCatalogManager>(),
             provider.GetRequiredService<IProfileService>(),
+            provider.GetRequiredService<IRosterEligibilityGuard>(),
             provider.GetRequiredService<ILogger<ControlRosterPushHandler>>());
 
     private static ServiceProvider CreateProvider()
