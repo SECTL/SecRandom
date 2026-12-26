@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Shared;
 using SecRandom.Shared.Abstraction;
@@ -32,7 +33,8 @@ public sealed class ControlRosterPushHandler(
     IProfileCatalogManager catalog,
     IProfileService profileService,
     IRosterEligibilityGuard eligibilityGuard,
-    ILogger<ControlRosterPushHandler> logger)
+    ILogger<ControlRosterPushHandler> logger,
+    MainConfigHandler config)
 {
     public async Task<ControlCommandOutcome> ExecuteAsync(
         JsonElement? payload,
@@ -117,6 +119,7 @@ public sealed class ControlRosterPushHandler(
         {
             catalog.SetDefaultStudentList(request.ListName);
             profileService.LoadStudentProfile(request.ListName);
+            config.Data.DefaultDrawList = new(request.ListName, false);
         }
 
         logger.LogInformation(
@@ -153,6 +156,7 @@ public sealed class ControlRosterPushHandler(
         {
             catalog.SetDefaultPrizePool(request.ListName);
             profileService.LoadPrizeProfile(request.ListName);
+            config.Data.DefaultDrawList = new(request.ListName, true);
         }
 
         logger.LogInformation(
@@ -206,10 +210,19 @@ public sealed class ControlRosterPushHandler(
                 return null;
 
             var target = Utils.GetFilePath(
-                "backup", "roster", $"{Sanitize(listName)}_{DateTime.Now:yyyyMMdd-HHmmss}.json");
+                "backup", "roster", $"{Sanitize(listName)}_{DateTime.Now:yyyyMMdd-HHmmss}_{(prizeRoster ? "stock" : "members")}_{Guid.NewGuid():N}.json");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.WriteAllText(target, JsonSerializer.Serialize(snapshot, snapshot.GetType(),
-                ConfigServiceBase.JsonOptions));
+            var temporary = target + ".tmp";
+            try
+            {
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    JsonSerializer.Serialize(stream, snapshot, snapshot.GetType(), ConfigServiceBase.JsonOptions);
+                File.Move(temporary, target);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
             return target;
         }
         catch (Exception exception)

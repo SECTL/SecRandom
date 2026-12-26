@@ -107,7 +107,7 @@ public sealed class ControlDrawResetHandler(
                 ? catalog.GetPrizeListNames()
                 : catalog.GetStudentListNames();
 
-        var cleared = 0;
+        long cleared = 0;
         foreach (var name in names)
         {
             cleared += request.ClearsPrizes ? ResetPrizes(name) : ResetStudents(name);
@@ -122,25 +122,26 @@ public sealed class ControlDrawResetHandler(
             listName ?? "(全部)",
             cleared);
 
-        return ControlCommandOutcome.SuccessWith(new ControlDrawResetDetail(request.Target, listName, cleared));
+        return ControlCommandOutcome.SuccessWith(new ControlDrawResetDetail(request.Target, listName, (int)Math.Min(int.MaxValue, cleared)));
     }
 
     private bool Exists(ControlDrawResetRequest request, string listName) =>
         request.ClearsPrizes ? catalog.PrizeListExists(listName) : catalog.StudentListExists(listName);
 
-    private int ResetStudents(string listName)
+    private long ResetStudents(string listName)
     {
         // 空的条件＝整份名单的桶（临时记录只属于名单，不属于某次 (性别, 分组) 过滤）。
         var counts = temporaryRecords.GetStudentCounts(listName, string.Empty, string.Empty);
-        var cleared = counts.Values.Sum();
+        var cleared = counts.Values.Sum(count => (long)count)
+                      + temporaryRecords.GetGroupCounts(listName).Values.Sum(count => (long)count);
         temporaryRecords.ResetStudentList(listName);
         return cleared;
     }
 
-    private int ResetPrizes(string listName)
+    private long ResetPrizes(string listName)
     {
         var counts = temporaryRecords.GetPrizeCounts(listName);
-        var cleared = counts.Values.Sum();
+        var cleared = counts.Values.Sum(count => (long)count);
         temporaryRecords.ResetPrizeList(listName);
         return cleared;
     }

@@ -89,6 +89,28 @@ public sealed partial class MultiListDrawServiceTests
         Assert.All(updated, s => Assert.Equal(old[s.Group], s.RecordId));
     }
 
+    private sealed class ResetPresenter : IControlDrawResetPresenter
+    {
+        public RemoteDrawOutcome? EvaluateGate(ControlDrawResetRequest request) => null;
+        public void ClearPresentation(ControlDrawResetRequest request) { }
+    }
+    private ControlDrawResetHandler ResetHandler => ActivatorUtilities.CreateInstance<ControlDrawResetHandler>(_provider, new ResetPresenter());
+
+    [Fact]
+    public async Task RemoteResetCountsGroupsItClears()
+    {
+        var key = AddStudents("G");
+        Assert.True(_catalog.ReplaceStudents(key.Name, [new Student { Name = "one", Group = "G1" }, new Student { Name = "two", Group = "G2" }]));
+        Assert.NotNull(await Roll.DrawAsync(new(key.Name, "", "", 1, "", null, true), Token));
+        Assert.Single(Records.GetGroupCounts(key.Name));
+        var result = ResetHandler.Apply(new("roll_call", key.Name));
+        Assert.True(result.Ok);
+        Assert.Empty(Records.GetGroupCounts(key.Name));
+        Assert.Equal(1, result.Payload!.Value.GetProperty("cleared").GetInt32());
+    }
+
+    private ControlRosterPushHandler Push => ActivatorUtilities.CreateInstance<ControlRosterPushHandler>(_provider);
+
     [Fact]
     public void FailedRenameDoesNotRecreateTargetAfterSave()
     {
@@ -112,6 +134,38 @@ public sealed partial class MultiListDrawServiceTests
         Assert.Equal(key, Config.Data.DefaultDrawList);
         Assert.Equal("A", profiles.StudentListConfig?.Name);
         Assert.Equal("A", Config.Data.RollCallSettings.DefaultClass);
+    }
+
+    [Fact]
+    public void PushKeepsAllPreviousVersionsInBackupDirectory()
+    {
+        AddStudents("A");
+        var handler = Push;
+        for (int i = 1; i <= 4; i++)
+            Assert.True(handler.Apply(new("A", "replace", false, [new("1", $"next{i}", "", "", true)])).Ok);
+        Assert.Equal(4, Directory.GetFiles(Utils.GetDirectoryPath("backup", "roster"), "A_*.json").Length);
+    }
+
+    [Fact]
+    public void PushReplaceRemovesUnspecifiedVoice()
+    {
+        var handler = Push;
+        Assert.True(handler.Apply(new("A", "replace", false, [new("1", "same", "", "", true, SpecificVoiceAlias: "old")])).Ok);
+        string? Voice() => ControlSpecificVoiceValues.Read(_catalog.LoadStudentList("A")!.Students.Single()).Alias;
+        Assert.Equal("old", Voice());
+        Assert.True(handler.Apply(new("A", "replace", false, [new("1", "same", "", "", true)])).Ok);
+        Assert.Null(Voice());
+    }
+
+    [Fact]
+    public void PushActivationUpdatesDefaultSelection()
+    {
+        var key = AddStudents("A");
+        Config.Data.DefaultDrawList = key;
+        Assert.True(Push.Apply(new("B", "replace", true, [new("1", "next", "", "", true)])).Ok);
+        Assert.Equal("B", _provider.GetRequiredService<IProfileService>().StudentListConfig?.Name);
+        Assert.Equal("B", Config.Data.RollCallSettings.DefaultClass);
+        Assert.Equal("B", RosterSelection.ResolveDefault(Config.Data, [key, new("B", false)]).Name);
     }
 
     [Fact]
