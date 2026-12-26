@@ -41,7 +41,7 @@ public partial class MoreSettingsPage : MoreSettingsPageBase
         set
         {
             if (value is 0 or 1)
-                Settings.DrawPanelLayout = value == 1 ? DrawPanelLayout.Custom : DrawPanelLayout.RosterFirst;
+                Settings.DrawPanelLayout = value == 1 ? DrawPanelLayout.Custom : DrawPanelLayout.ActionsFirst;
         }
     }
 

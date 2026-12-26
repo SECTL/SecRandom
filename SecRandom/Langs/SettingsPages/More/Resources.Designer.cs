@@ -87,9 +87,9 @@ namespace SecRandom.Langs.SettingsPages.More {
             }
         }
 
-        public static string O_RosterFirst {
+        public static string O_ActionsFirst {
             get {
-                return ResourceManager.GetString("O_RosterFirst", resourceCulture);
+                return ResourceManager.GetString("O_ActionsFirst", resourceCulture);
             }
         }
 

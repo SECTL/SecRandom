@@ -24,13 +24,13 @@
     <value>面板布局</value>
   </data>
   <data name="S_DrawPanelLayout_D" xml:space="preserve">
-    <value>默认先显示名单和筛选条件，也可切回上次的自定义顺序</value>
+    <value>默认先显示重置、数量调节和开始按钮，也可切回上次的自定义顺序</value>
   </data>
   <data name="O_Custom" xml:space="preserve">
     <value>自定义</value>
   </data>
-  <data name="O_RosterFirst" xml:space="preserve">
-    <value>名单优先</value>
+  <data name="O_ActionsFirst" xml:space="preserve">
+    <value>操作优先</value>
   </data>
   <data name="S_RollCallPanelPosition" xml:space="preserve">
     <value>抽取面板位置</value>

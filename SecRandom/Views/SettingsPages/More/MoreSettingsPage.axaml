@@ -34,7 +34,7 @@
                                    IconSource="{sr:FluentIconSource {sr:Fi AppsListFilled}}">
                 <fa:FASettingsExpander.Footer>
                     <ComboBox x:Name="LayoutPicker" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="{x:Static lsp:Resources.O_RosterFirst}" />
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_ActionsFirst}" />
                         <ComboBoxItem Content="{x:Static lsp:Resources.O_Custom}" />
                     </ComboBox>
                 </fa:FASettingsExpander.Footer>

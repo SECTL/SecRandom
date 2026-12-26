@@ -343,18 +343,24 @@ public sealed class FeatureConfigurationSettingsPageTests
             var layout = page.FindControl<ComboBox>("LayoutPicker")!;
             Assert.Equal(2, layout.ItemCount);
             Assert.Equal(0, layout.SelectedIndex);
-            Assert.Equal(Enum.GetValues<DrawPanelItem>(), rows.Select(DrawControlPanel.GetSlot));
-            var list = (DrawControlRow)rows[0];
-            Assert.False(list.FindControl<Button>("MoveUp")!.IsEnabled);
-            var toggle = list.FindControl<ToggleSwitch>("VisibilitySwitch")!;
+            DrawPanelItem[] defaults =
+            [
+                DrawPanelItem.Reset, DrawPanelItem.Quantity, DrawPanelItem.Start,
+                DrawPanelItem.List, DrawPanelItem.Range, DrawPanelItem.Gender, DrawPanelItem.HistoryGroup,
+                DrawPanelItem.Remaining, DrawPanelItem.Summary
+            ];
+            Assert.Equal(defaults, rows.Select(DrawControlPanel.GetSlot));
+            var reset = (DrawControlRow)rows[0];
+            Assert.False(reset.FindControl<Button>("MoveUp")!.IsEnabled);
+            var toggle = reset.FindControl<ToggleSwitch>("VisibilitySwitch")!;
             Assert.True(toggle.IsChecked);
             toggle.IsChecked = false;
-            Assert.False(settings.RollCallListSelector);
-            Assert.Equal(DrawPanelLayout.RosterFirst, settings.DrawPanelLayout);
-            list.FindControl<Button>("MoveDown")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(settings.RollCallResetButton);
+            Assert.Equal(DrawPanelLayout.ActionsFirst, settings.DrawPanelLayout);
+            reset.FindControl<Button>("MoveDown")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(1, layout.SelectedIndex);
-            Assert.Same(list, rows[1]);
-            Assert.True(list.FindControl<Button>("MoveUp")!.IsEnabled);
+            Assert.Same(reset, rows[1]);
+            Assert.True(reset.FindControl<Button>("MoveUp")!.IsEnabled);
             window.UpdateLayout();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Point HandleCenter(Control row)
@@ -363,16 +369,16 @@ public sealed class FeatureConfigurationSettingsPageTests
                 return handle.TranslatePoint(new Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), window)!.Value;
             }
             var end = HandleCenter(rows[3]);
-            window.MouseDown(HandleCenter(list), MouseButton.Left, RawInputModifiers.None);
+            window.MouseDown(HandleCenter(reset), MouseButton.Left, RawInputModifiers.None);
             window.MouseMove(end, RawInputModifiers.LeftMouseButton);
             window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
-            Assert.Same(list, rows[3]);
+            Assert.Same(reset, rows[3]);
             Assert.Equal(settings.CustomDrawPanelOrder, rows.Select(DrawControlPanel.GetSlot));
             layout.SelectedIndex = 0;
-            Assert.Same(list, rows[0]);
+            Assert.Same(reset, rows[0]);
             layout.SelectedIndex = 1;
-            Assert.Same(list, rows[3]);
+            Assert.Same(reset, rows[3]);
             Assert.False(toggle.IsChecked);
             Assert.True(service.SaveCount > 0);
         }

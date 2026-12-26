@@ -5,11 +5,11 @@ namespace SecRandom.Core.Models.SubConfigs;
 
 public enum DrawPanelLayout
 {
-    RosterFirst = 1,
+    ActionsFirst = 0,
     Custom = 2
 }
 
-// 数值写入配置，顺序同时是「名单优先」的默认顺序。
+// 数值写入自定义顺序配置，与预设的显示顺序无关。
 public enum DrawPanelItem
 {
     List = 0,
@@ -26,14 +26,14 @@ public enum DrawPanelItem
 public partial class MoreSettingsConfig : ObservableObject
 {
     [ObservableProperty] private bool _lotteryEnabled = true;
-    private DrawPanelLayout _drawPanelLayout = DrawPanelLayout.RosterFirst;
+    private DrawPanelLayout _drawPanelLayout = DrawPanelLayout.ActionsFirst;
 
-    // 旧布局值 0 和未知值统一回到名单优先，保留原有值 1 的含义。
+    // 旧预设值 1 和未知值回退到操作优先，自定义布局沿用值 2。
     public DrawPanelLayout DrawPanelLayout
     {
         get => _drawPanelLayout;
         set => SetProperty(ref _drawPanelLayout,
-            value == DrawPanelLayout.Custom ? DrawPanelLayout.Custom : DrawPanelLayout.RosterFirst);
+            value == DrawPanelLayout.Custom ? DrawPanelLayout.Custom : DrawPanelLayout.ActionsFirst);
     }
 
     [ObservableProperty] private DrawPanelItem[] _customDrawPanelOrder = [];

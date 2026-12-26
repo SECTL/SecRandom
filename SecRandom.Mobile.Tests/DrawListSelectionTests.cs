@@ -815,14 +815,14 @@ public sealed class DrawListSelectionTests
             Assert.False(string.IsNullOrEmpty(label.Text));
 
             settings.CustomDrawPanelOrder = [DrawPanelItem.Summary, DrawPanelItem.Start];
-            foreach (var layout in new[] { DrawPanelLayout.Custom, DrawPanelLayout.RosterFirst })
+            foreach (var layout in new[] { DrawPanelLayout.Custom, DrawPanelLayout.ActionsFirst })
             {
                 settings.DrawPanelLayout = layout;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(layout, panel.PanelLayout);
                 var first = layout == DrawPanelLayout.Custom;
                 Assert.Same(summary, first ? panel.Children[0] : panel.Children[^1]);
-                Assert.Equal(first ? DrawPanelItem.Start : DrawPanelItem.List,
+                Assert.Equal(first ? DrawPanelItem.Start : DrawPanelItem.Reset,
                     DrawControlPanel.GetSlot(panel.Children[first ? 1 : 0]));
                 foreach (var text in new[] { "3 / 5", "Total: 1234567890 | Remaining: 1234567890" })
                 {
