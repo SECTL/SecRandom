@@ -14,6 +14,7 @@
   <data name="C_QrExporting"><value>正在向其它设备发送</value></data>
   <data name="C_QrStopped"><value>二维码导出已停止</value></data>
   <data name="C_FileExported"><value>名单已导出为文件</value></data>
+  <data name="M_FileExportFailed"><value>名单导出失败，请关闭占用文件的程序或另存为其他文件</value></data>
   <data name="M_QrTransferFailed"><value>二维码传输失败：{0}</value></data>
   <data name="C_TransferFrames"><value>传输帧</value></data>
   <data name="C_TransferSpeed"><value>传输速度</value></data>

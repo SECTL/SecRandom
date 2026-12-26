@@ -14,7 +14,6 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using MiniExcelLibs;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.Notification;
@@ -224,38 +223,24 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
             return;
         }
 
-        var extension = _selectedFileFormat.Value == TextLibraryFileFormat.Json ? "json" : "xlsx";
-        var fileType = _selectedFileFormat.Value == TextLibraryFileFormat.Json
-            ? Text("M_ExportFileTypeJson")
-            : Text("M_ExportFileTypeExcel");
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = Text("M_ExportFile"),
-            SuggestedFileName = $"{Text("M_ExportFileName")}.{extension}",
-            DefaultExtension = extension,
-            FileTypeChoices =
-            [
-                new FilePickerFileType(fileType) { Patterns = [$"*.{extension}"] }
-            ]
-        });
-        if (file is null)
-            return;
-
-        var temporaryPath = file.TryGetLocalPath()
-                            ?? Path.Combine(Path.GetTempPath(), $"SecRandom-{Guid.NewGuid():N}.{extension}");
         try
         {
-            if (_selectedFileFormat.Value == TextLibraryFileFormat.Json)
-                await File.WriteAllBytesAsync(temporaryPath, BuildPackage().Content);
-            else
-                MiniExcel.SaveAs(temporaryPath, BuildFileRows(entries));
-
-            if (file.TryGetLocalPath() is null)
+            var isJson = _selectedFileFormat.Value == TextLibraryFileFormat.Json;
+            var extension = isJson ? "json" : "xlsx";
+            var fileType = Text(isJson ? "M_ExportFileTypeJson" : "M_ExportFileTypeExcel");
+            var options = new FilePickerSaveOptions
             {
-                await using var source = File.OpenRead(temporaryPath);
-                await using var destination = await file.OpenWriteAsync();
-                await source.CopyToAsync(destination);
-            }
+                Title = Text("M_ExportFile"),
+                SuggestedFileName = $"{Text("M_ExportFileName")}.{extension}",
+                DefaultExtension = extension,
+                FileTypeChoices = [new FilePickerFileType(fileType) { Patterns = [$"*.{extension}"] }]
+            };
+            var saved = await ExportFileWriter.PickAndSaveAsync(topLevel.StorageProvider.SaveFilePickerAsync, options,
+                (output, _) => isJson
+                    ? output.WriteAsync(BuildPackage().Content).AsTask()
+                    : ExportFileWriter.WriteWorkbookAsync(output, BuildFileRows(entries)));
+            if (!saved)
+                return;
 
             StatusText = string.Format(Text("M_ExportDoneFile"), entries.Count);
             this.ShowSuccessToast(StatusText);
@@ -264,11 +249,6 @@ public partial class TextLibraryExportDrawer : UserControl, INotifyPropertyChang
         {
             StatusText = string.Format(Text("M_ExportFailed"), exception.Message);
             this.ShowErrorToast(Text("M_ExportFailedTitle"), exception);
-        }
-        finally
-        {
-            if (file.TryGetLocalPath() is null && File.Exists(temporaryPath))
-                File.Delete(temporaryPath);
         }
     }
 

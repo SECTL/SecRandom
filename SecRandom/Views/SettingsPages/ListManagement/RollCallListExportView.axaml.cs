@@ -8,15 +8,13 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using MiniExcelLibs;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.RosterTransfer;
-using SecRandom.Shared.Models.Profile;
 using SecRandom.Views;
-using LR = SecRandom.Langs.SettingsPages.ListManagement.RollCallList.Resources;
 
 namespace SecRandom.Views.SettingsPages.ListManagement;
 
@@ -150,44 +148,39 @@ public partial class RosterListExportView : UserControl, INotifyPropertyChanged,
         if (topLevel is null)
             return;
 
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
-        {
-            Title = GetResource("C_FileExport"),
-            SuggestedFileName = $"{TargetListName}.xlsx",
-            DefaultExtension = "xlsx",
-            FileTypeChoices =
-            [
-                new Avalonia.Platform.Storage.FilePickerFileType("Excel") { Patterns = ["*.xlsx"] },
-                new Avalonia.Platform.Storage.FilePickerFileType("CSV") { Patterns = ["*.csv"] }
-            ]
-        });
-        if (file is null)
-            return;
-
-        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
-        var temporaryPath = file.TryGetLocalPath() ?? Path.Combine(Path.GetTempPath(), $"SecRandom-{Guid.NewGuid():N}{extension}");
         try
         {
-            var rows = CreateFileRows();
-            if (extension == ".csv")
-                await File.WriteAllTextAsync(temporaryPath, RosterCsv.Write(rows), System.Text.Encoding.UTF8);
-            else
-                MiniExcel.SaveAs(temporaryPath, rows);
-
-            if (file.TryGetLocalPath() is null)
+            var options = new FilePickerSaveOptions
             {
-                await using var source = File.OpenRead(temporaryPath);
-                await using var destination = await file.OpenWriteAsync();
-                await source.CopyToAsync(destination);
-            }
-
-            StatusValue = GetResource("C_FileExported");
+                Title = GetResource("C_FileExport"),
+                SuggestedFileName = $"{TargetListName}.xlsx",
+                DefaultExtension = "xlsx",
+                FileTypeChoices =
+                [
+                    new FilePickerFileType("Excel") { Patterns = ["*.xlsx"] },
+                    new FilePickerFileType("CSV") { Patterns = ["*.csv"] }
+                ]
+            };
+            if (await ExportFileWriter.PickAndSaveAsync(topLevel.StorageProvider.SaveFilePickerAsync, options,
+                    (output, name) => WriteFileAsync(output, name, _fileRows)))
+                this.ShowSuccessToast(GetResource("C_FileExported"));
         }
-        finally
+        catch (Exception exception)
         {
-            if (file.TryGetLocalPath() is null && File.Exists(temporaryPath))
-                File.Delete(temporaryPath);
+            this.ShowErrorToast(GetResource("M_FileExportFailed"), exception);
         }
+    }
+
+    internal static async Task WriteFileAsync(Stream output, string fileName, IReadOnlyList<Dictionary<string, object?>> rows)
+    {
+        if (string.Equals(Path.GetExtension(fileName), ".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            await using var writer = new StreamWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
+            await writer.WriteAsync(RosterCsv.Write(rows));
+            return;
+        }
+
+        await ExportFileWriter.WriteWorkbookAsync(output, rows);
     }
 
     private async void ToggleQrExportButton_OnClick(object? sender, RoutedEventArgs e)
@@ -323,8 +316,6 @@ public partial class RosterListExportView : UserControl, INotifyPropertyChanged,
 
     private void OpenMainWebsite_OnClick(object? sender, RoutedEventArgs e) =>
         ExternalLauncher.TryOpenUri(MainWebsiteUrl);
-
-    private IReadOnlyList<Dictionary<string, object?>> CreateFileRows() => _fileRows;
 
     private static Bitmap CreateImage(byte[] png) => new(new MemoryStream(png));
     private static string FormatBytes(long bytes) => bytes switch

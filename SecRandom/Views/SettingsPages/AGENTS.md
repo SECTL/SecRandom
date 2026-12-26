@@ -80,6 +80,7 @@ Destructive confirmations for history clearing, overview-statistics clearing, an
 
 ## CONVENTIONS
 
+- Roster and text library exports share `Helpers/ExportFileWriter.cs` in the app project. Request overwrite confirmation in the save picker, stage local writes beside the destination, and report failures in the drawer. Providers without local paths receive the finished file through `OpenWriteAsync`.
 - In list management, `RosterVersionDrawer` shows each version’s edits inline. Searching filters the displayed entries only. The restore confirmation always uses the full current-to-target diff from `PreviewRosterRestore`. History copy lives in `ListManagement/RosterTransfer` for all three languages.
 - `settings.more` owns `S_DrawPanelLayout`. The only preset is `RosterFirst` (名单优先, default). Moving a `DrawControlRow` by its handle or arrows sets `Custom` and saves all slots, including hidden controls. Switching to the preset keeps the custom order. Keep the row and main page `DrawControlPanel.Slot` values aligned.
 - `More/ShortcutSettingsPage.axaml` stays registered as the hidden desktop search target `settings.more.shortcuts`. The `S_Shortcut` button and searches open it inside the independent `ShortcutSettingsView` window. Search focuses the matching switch or capture button without starting recording. Both pages use `MoreSettingsPageBase` and save only their own changes while open together.
