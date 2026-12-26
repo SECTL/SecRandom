@@ -1,0 +1,40 @@
+SecRandom 抽取和全屏通知预览照片
+
+以下原图均来自 Wikimedia Commons，按 CC0 1.0 提供。预览版本经过裁切、缩放与压缩。
+https://creativecommons.org/publicdomain/zero/1.0/
+
+01.jpg  Sam Ferrara
+https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg
+
+02.jpg  Robert Lukeman
+https://commons.wikimedia.org/wiki/File:Idyllic_landscape_with_a_waterfall_(Unsplash).jpg
+
+03.jpg  Daniela Cuevas
+https://commons.wikimedia.org/wiki/File:Hot_air_balloons.jpg
+
+04.jpg  Guy Bowden
+https://commons.wikimedia.org/wiki/File:Foggy_Green_Forest_(Unsplash).jpg
+
+05.jpg  Johannes Plenio
+https://commons.wikimedia.org/wiki/File:Beautiful_mountain_reflection_(Unsplash).jpg
+
+06.jpg  Annie Spratt
+https://commons.wikimedia.org/wiki/File:Lavender_field_(Unsplash).jpg
+
+07.jpg  Greg Jurgajtis
+https://commons.wikimedia.org/wiki/File:Landscape_and_seascape_(Unsplash).jpg
+
+08.jpg  Ethan Robertson
+https://commons.wikimedia.org/wiki/File:Palm_trees_and_the_ocean_(Unsplash).jpg
+
+09.jpg  April Portrais
+https://commons.wikimedia.org/wiki/File:Boat_on_Lake_Louise_(Unsplash).jpg
+
+10.jpg  Andrew Coelho
+https://commons.wikimedia.org/wiki/File:Lush_green_pine_forest_(Unsplash).jpg
+
+11.jpg  Federico Beccari
+https://commons.wikimedia.org/wiki/File:Night_sky_unsplash.jpg
+
+12.jpg  Jasper Boer
+https://commons.wikimedia.org/wiki/File:Green_Mountain_Landscape_(Unsplash).jpg

@@ -23,6 +23,17 @@ namespace SecRandom.Core.Controls;
 /// </remarks>
 public sealed class QuickDrawResultGridPanel : Panel
 {
+    public static readonly StyledProperty<int> GroupSizeProperty =
+        AvaloniaProperty.Register<QuickDrawResultGridPanel, int>(nameof(GroupSize), 1);
+
+    static QuickDrawResultGridPanel() => AffectsMeasure<QuickDrawResultGridPanel>(GroupSizeProperty);
+
+    public int GroupSize
+    {
+        get => GetValue(GroupSizeProperty);
+        set => SetValue(GroupSizeProperty, value);
+    }
+
     private const double FallbackWidth = 1280;
     private const double FallbackHeight = 720;
     private const double WindowChromeWidth = 48;
@@ -60,7 +71,8 @@ public sealed class QuickDrawResultGridPanel : Panel
             limits.Width,
             limits.Height,
             maxWidth,
-            maxHeight);
+            maxHeight,
+            GroupSize);
         if (columns <= 0)
             return default;
 
@@ -73,6 +85,11 @@ public sealed class QuickDrawResultGridPanel : Panel
         }
 
         _columns = columns;
+        // 多名单在窄屏上折成多行，组间的空隙保留结果的对应关系。
+        if (GroupSize > 1)
+            for (var row = 0; row < rows - 1; row++)
+                if ((row + 1) * columns % GroupSize == 0)
+                    rowHeights[row] += 12;
         _cellWidth = maxWidth;
         _rowHeights = rowHeights;
 

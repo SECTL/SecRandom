@@ -36,6 +36,7 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Extensions.Registry;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Notification;

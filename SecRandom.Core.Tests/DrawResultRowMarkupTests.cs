@@ -21,9 +21,9 @@ public sealed class DrawResultRowMarkupTests
     /// <summary>每个结果模板里"文字列"那一行的写法（横向 StackPanel 里图片与文字之间）。</summary>
     [Theory]
     [InlineData("SecRandom/Views/MainPages/RollCallResultPresenter.axaml",
-        "<StackPanel Spacing=\"6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\">", 2)]
+        "<StackPanel Spacing=\"6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\">", 1)]
     [InlineData("SecRandom/Views/MainPages/LotteryResultPresenter.axaml",
-        "<StackPanel Spacing=\"6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\">", 2)]
+        "<StackPanel Spacing=\"6\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\">", 1)]
     [InlineData("SecRandom/Views/MainPages/QuickDrawPage.axaml",
         "<StackPanel Spacing=\"4\" HorizontalAlignment=\"Center\" VerticalAlignment=\"Center\">", 1)]
     public void 结果行的文字列相对图片垂直居中(string relativePath, string expected, int occurrences)

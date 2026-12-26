@@ -34,12 +34,14 @@ public static class QuickDrawResultGridLayout
     /// <param name="availableHeight">结果区可用高度（DIP）。</param>
     /// <param name="cardWidth">单张卡片的最大自然宽度（DIP）。</param>
     /// <param name="cardHeight">单张卡片的最大自然高度（DIP）。</param>
+    /// <param name="groupSize">一组结果所含的名单数；单名单按普通自适应网格排版。</param>
     public static int ResolveColumns(
         int itemCount,
         double availableWidth,
         double availableHeight,
         double cardWidth,
-        double cardHeight)
+        double cardHeight,
+        int groupSize = 1)
     {
         if (itemCount <= 0)
             return 0;
@@ -54,6 +56,13 @@ public static class QuickDrawResultGridLayout
         var maxByWidth = widthFit >= itemCount
             ? itemCount
             : Math.Max(1, (int)Math.Floor(widthFit));
+        if (groupSize > 1 && groupSize <= itemCount)
+        {
+            // 每组从新的一行开始，避免上一组的尾部和下一组的首项凑成一排。
+            var fitted = Math.Min(groupSize, maxByWidth);
+            while (groupSize % fitted != 0) fitted--;
+            return fitted;
+        }
         // 最多铺两行：6 个人不会排成 4+2，10 个人也不会先铺 9 个再挂一个。
         var maxByBalance = itemCount <= 2 ? itemCount : Math.Max(2, (int)Math.Ceiling(itemCount / 2.0));
         var maxColumns = Math.Max(1, Math.Min(itemCount, Math.Min(maxByWidth, maxByBalance)));

@@ -6,7 +6,7 @@ using SecRandom.Core.Services.ControlNode;
 namespace SecRandom.Core.Tests;
 
 /// <summary>
-///     结果图片大小：默认页给一份，点名/闪抽/抽奖各自可覆盖，值必须留在可读可点的范围内。
+///     所有名单共用抽取页的图片设置，只有闪抽可覆盖。
 /// </summary>
 public sealed class DrawImageSizeSettingsTests
 {
@@ -22,7 +22,7 @@ public sealed class DrawImageSizeSettingsTests
     }
 
     [Fact]
-    public void 覆盖开关关闭时各页跟随默认页的图片大小()
+    public void 旧名单覆盖开关不会遮蔽抽取页的图片大小()
     {
         var config = new MainConfigModel();
         config.DefaultDrawSettings.StudentImageSize = 120;
@@ -34,9 +34,11 @@ public sealed class DrawImageSizeSettingsTests
         Assert.Equal(120, Resolve(config, DrawSettingsType.QuickDraw).StudentImageSize);
 
         config.RollCallSettings.OverrideStudentImageSettings = true;
+        config.LotterySettings.OverrideStudentImageSettings = true;
         config.QuickDrawSettings.OverrideStudentImageSettings = true;
 
-        Assert.Equal(40, Resolve(config, DrawSettingsType.RollCall).StudentImageSize);
+        Assert.Equal(120, Resolve(config, DrawSettingsType.RollCall).StudentImageSize);
+        Assert.Equal(120, Resolve(config, DrawSettingsType.Lottery).StudentImageSize);
         Assert.Equal(40, Resolve(config, DrawSettingsType.QuickDraw).StudentImageSize);
     }
 
@@ -65,7 +67,7 @@ public sealed class DrawImageSizeSettingsTests
     [Fact]
     public void 控制面目录里的图片大小带标签与范围()
     {
-        var fields = ControlSettingsCatalog.Describe(new MainConfigModel())
+        var fields = ControlSettingsCatalog.Describe(new MainConfigModel(), null, includeLegacy: true)
             .SelectMany(category => category.Fields)
             .ToDictionary(field => field.Path, StringComparer.Ordinal);
 

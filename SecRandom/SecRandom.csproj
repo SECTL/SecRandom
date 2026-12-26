@@ -37,8 +37,8 @@
         </None>
         <None Remove="Assets\Updates\release-public-key.txt" />
         <!-- 素材许可说明随发行包分发，不嵌入程序集 -->
-        <AvaloniaResource Remove="Assets\Guides\ASSET-LICENSE.txt" />
-        <None Update="Assets\Guides\ASSET-LICENSE.txt">
+        <AvaloniaResource Remove="Assets\Guides\ASSET-LICENSE.txt;Assets\ResultSamples\ASSET-LICENSE.txt" />
+        <None Update="Assets\Guides\ASSET-LICENSE.txt;Assets\ResultSamples\ASSET-LICENSE.txt">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </None>

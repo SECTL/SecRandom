@@ -56,6 +56,16 @@ public sealed class QuickDrawResultGridLayoutTests
         Assert.Equal(4, columns);
     }
 
+    [Theory]
+    [InlineData(6, 3, 960, 3)]
+    [InlineData(6, 3, 500, 1)]
+    [InlineData(8, 4, 640, 2)]
+    [InlineData(8, 2, 1920, 2)]
+    public void 多名单的下一组总是另起一行(int count, int groupSize, int width, int columns)
+    {
+        Assert.Equal(columns, QuickDrawResultGridLayout.ResolveColumns(count, width, 720, 200, 100, groupSize));
+    }
+
     [Fact]
     public void 没有结果时不产生列()
     {
