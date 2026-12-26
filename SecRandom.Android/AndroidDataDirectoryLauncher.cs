@@ -23,7 +23,7 @@ public static class AndroidDataDirectoryLauncher
             if (!IsSameOrDescendant(fullPath, providerRoot))
                 fullPath = providerRoot;
 
-            if (IsProtectedPath(fullPath, dataRoot))
+            if (!DocumentsPathPolicy.IsAccessible(fullPath, providerRoot, dataRoot))
                 return false;
 
             var targetDirectory = File.Exists(fullPath) ? Path.GetDirectoryName(fullPath)! : fullPath;
@@ -113,14 +113,6 @@ public static class AndroidDataDirectoryLauncher
     {
         return string.Equals(path, rootPath, StringComparison.Ordinal)
                || path.StartsWith(rootPath + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-    }
-
-    private static bool IsProtectedPath(string path, string dataRoot)
-    {
-        var securityDirectory = Path.Combine(dataRoot, "config", "security");
-        var voiceDirectory = Path.Combine(dataRoot, "config", "voice");
-        return IsSameOrDescendant(path, securityDirectory)
-               || IsSameOrDescendant(path, voiceDirectory);
     }
 
     private static void TargetSystemFileManager(Intent intent, Context context)

@@ -63,7 +63,7 @@ internal sealed class Program
             }
 
             args = [.. dataRootLaunch.PassThroughArguments];
-            if (!UiAccessStartup.ShouldContinue(args))
+            if (dataRootPreparation.IsWritable && !UiAccessStartup.ShouldContinue(args))
             {
                 Environment.ExitCode = UiAccessStartup.BootstrapExitCode;
                 return;

@@ -42,12 +42,15 @@ public sealed class PortableLauncherTests : IDisposable
         return directory;
     }
 
-    [Fact]
-    public void TryGetPortableLauncherPath_ResolvesLauncherOutsideActivatedPayload()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TryGetPortableLauncherPath_ResolvesLauncherOutsideActivatedPayload(bool trailingSeparator)
     {
         var appDirectory = CreatePortablePackage(_packageRoot);
+        var suffix = trailingSeparator ? Path.DirectorySeparatorChar.ToString() : string.Empty;
 
-        Assert.True(TryResolvePortableLauncher(_packageRoot, appDirectory, out var launcherPath));
+        Assert.True(TryResolvePortableLauncher(_packageRoot + suffix, appDirectory + suffix, out var launcherPath));
         Assert.Equal(
             Path.Combine(Path.GetFullPath(_packageRoot), Utils.LauncherFileName),
             launcherPath);

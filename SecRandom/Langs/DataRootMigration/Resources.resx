@@ -45,7 +45,7 @@
 {0}</value>
   </data>
   <data name="W_JournalMissing" xml:space="preserve">
-    <value>找不到这次迁移的记录，未做任何更改。</value>
+    <value>找不到这次迁移的记录，未做任何更改</value>
   </data>
   <data name="W_Retry" xml:space="preserve">
     <value>重试</value>

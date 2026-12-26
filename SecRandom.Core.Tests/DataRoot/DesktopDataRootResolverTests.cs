@@ -72,6 +72,21 @@ public sealed class DesktopDataRootResolverTests
     }
 
     [Fact]
+    public void Portable_InfersPackageRootFromBaseDirectoryWithTrailingSeparator()
+    {
+        using var env = new DataRootTestEnvironment();
+        var packageRoot = env.CreateDirectory("portable");
+        var appDirectory = env.CreateDirectory("portable", "app-v3.3.0-0");
+        env.WritePayloadMarker(appDirectory);
+
+        var resolution = DesktopDataRootResolver.Resolve(Options(env, appDirectory + Path.DirectorySeparatorChar));
+
+        Assert.True(resolution.IsPortablePackage);
+        Assert.Equal(packageRoot, resolution.PackageRoot);
+        Assert.Equal(Path.Combine(packageRoot, "data"), resolution.DataRoot);
+    }
+
+    [Fact]
     public void Portable_MovedPackageUsesDataBesideItInsteadOfOldAnchorPath()
     {
         using var env = new DataRootTestEnvironment();

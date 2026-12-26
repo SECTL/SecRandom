@@ -55,8 +55,10 @@ public sealed class DataRootMigrationEngineTests
         Assert.Equal(DataRootMigrationErrorCode.TargetNotEmpty, error);
     }
 
-    [Fact]
-    public void Run_MovesDataRewritesRelativePathsAndKeepsTheSourceAsAnArchive()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Run_MovesDataRewritesRelativePathsAndKeepsTheSourceAsAnArchive(bool current)
     {
         using var env = new DataRootTestEnvironment();
         var appDirectory = env.CreateDirectory("install");
@@ -71,6 +73,12 @@ public sealed class DataRootMigrationEngineTests
             "{\"items\":[{\"path\":\"" + env.PathOf("source", "proofs", "a.srproof.json").Replace("\\", "\\\\")
             + "\"}]}");
 
+        if (current)
+        {
+            DataStorageLayout.Prepare(source);
+            env.WriteFile("source/runtime/temp/.import-staging/partial", "skip");
+            env.WriteFile("source/runtime/updates/partial", "skip");
+        }
         var anchorPath = env.PathOf("anchor", DataRootPaths.AnchorFileName);
         var anchorDirectory = Path.GetDirectoryName(anchorPath)!;
         var journalPath = DataRootMigrationJournalStore.GetPath(anchorDirectory);
@@ -92,12 +100,15 @@ public sealed class DataRootMigrationEngineTests
         Assert.True(result.Success, result.Detail);
         Assert.Equal(DataRootMigrationErrorCode.None, result.Code);
         Assert.Equal(Path.GetFullPath(target), result.TargetRoot);
-        Assert.True(File.Exists(env.PathOf("target", "config", "settings.json")));
-        Assert.True(File.Exists(env.PathOf("target", "images", "student.png")));
+        Assert.Equal(current, DataStorageLayout.IsCurrent(target));
+        Assert.False(Directory.Exists(Path.Combine(target, "runtime", "temp")));
+        Assert.False(Directory.Exists(Path.Combine(target, "runtime", "updates")));
+        Assert.True(File.Exists(DataStorageLayout.Resolve(target, "config", "settings.json")));
+        Assert.True(File.Exists(DataStorageLayout.Resolve(target, "images", "student.png")));
 
-        var students = env.ReadFile("target/list/students.json");
+        var students = File.ReadAllText(DataStorageLayout.Resolve(target, "list", "students.json"));
         Assert.Contains("\"ImagePath\":\"images/student.png\"", students, StringComparison.Ordinal);
-        var queue = env.ReadFile("target/proofs/attestation-queue.json");
+        var queue = File.ReadAllText(DataStorageLayout.Resolve(target, "proofs", "attestation-queue.json"));
         Assert.Contains("\"path\":\"proofs/a.srproof.json\"", queue, StringComparison.Ordinal);
 
         var anchor = DataRootAnchorStore.Read(anchorPath);

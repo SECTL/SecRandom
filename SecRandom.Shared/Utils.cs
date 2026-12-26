@@ -16,6 +16,7 @@ public static class Utils
     private static string? _configuredDataRoot;
     private static bool _dataRootWasRead;
     private static DesktopDataRootPreparationResult? _desktopPreparation;
+    private static DesktopDataRootOptions? _pendingChoiceOptions;
     private static DataRootMode _dataRootMode = DataRootMode.Package;
     private static DataRootSource _dataRootSource = DataRootSource.Unknown;
     private static string? _anchorPath;
@@ -32,7 +33,10 @@ public static class Utils
         DataRootSource Source = DataRootSource.Unknown,
         string? AnchorPath = null,
         IReadOnlyList<string>? OtherDataRoots = null,
-        bool NeedsMigrationNotice = false);
+        bool NeedsMigrationNotice = false)
+    {
+        public IReadOnlyList<string> PendingDataRootChoices { get; init; } = [];
+    }
 
     /// <summary>The mode the current data root was chosen in.</summary>
     public static DataRootMode DataRootMode => _dataRootMode;
@@ -77,7 +81,9 @@ public static class Utils
     /// </summary>
     public static void ConfigureMobileDataRoot()
     {
-        ConfigureDataRoot(GetMobileDataRootPath());
+        var root = GetMobileDataRootPath();
+        DataStorageLayout.Prepare(root);
+        ConfigureDataRoot(root);
     }
 
     /// <summary>
@@ -103,6 +109,10 @@ public static class Utils
     public static DesktopDataRootPreparationResult PrepareDesktopDataRoot(
         bool isDevelopmentBuild,
         string? commandLineDataRoot = null)
+        => PrepareDesktopDataRoot(isDevelopmentBuild, commandLineDataRoot, null);
+
+    public static DesktopDataRootPreparationResult PrepareDesktopDataRoot(
+        bool isDevelopmentBuild, string? commandLineDataRoot, Func<string, string, string, int>? rewriteStaging)
     {
         return PrepareDesktopDataRoot(new DesktopDataRootOptions
         {
@@ -110,7 +120,8 @@ public static class Utils
             PackageRoot = Environment.GetEnvironmentVariable(PackageRootEnvironmentVariable),
             CommandLineDataRoot = commandLineDataRoot,
             EnvironmentDataRoot = Environment.GetEnvironmentVariable(DataRootEnvironmentVariable),
-            IsDevelopmentBuild = isDevelopmentBuild
+            IsDevelopmentBuild = isDevelopmentBuild,
+            RewriteStaging = rewriteStaging
         });
     }
 
@@ -128,23 +139,53 @@ public static class Utils
                 throw new InvalidOperationException("The data root has already been configured.");
 
             var resolution = DesktopDataRootResolver.Resolve(options);
-            var payloadDataRootToRepair = resolution.PayloadDataRootToRepair;
-            var repairError = payloadDataRootToRepair is { } payloadDataRoot
-                ? RepairPayloadDataRoot(payloadDataRoot, resolution.DataRoot)
-                : null;
-            if (repairError is not null)
+            if (resolution.Choices.Count > 1)
             {
-                // The repair did not finish, so the payload copy stays authoritative for this run: letting an
-                // update replace it is bad, but pointing the app at a half-copied directory is worse.
-                resolution = resolution with
+                _pendingChoiceOptions = options;
+                var pending = new DesktopDataRootPreparationResult(true, false, resolution.DataRoot, null,
+                    AnchorPath: resolution.AnchorPath)
                 {
-                    DataRoot = Path.GetFullPath(payloadDataRootToRepair!),
-                    PayloadDataRootToRepair = null
+                    PendingDataRootChoices = resolution.Choices.Select(plan => plan.SourceRoot).ToArray()
                 };
+                _desktopPreparation = pending;
+                return pending;
             }
 
             var dataRoot = Path.GetFullPath(resolution.DataRoot);
-            var writable = DataRootPaths.TryVerifyWritable(dataRoot, out var writeError);
+            var persist = ShouldPersistAnchor(resolution, options);
+            var writable = false;
+            string? writeError = null;
+            if (resolution.PayloadDataRootToRepair != null)
+            {
+                try
+                {
+                    using var lease = AcquireRepairLock(resolution.PackageRoot);
+                    PayloadDataRepair.Commit(resolution, options, allowBackup: false, writeAnchor: persist);
+                    writable = true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
+                                              or InvalidDataException or ArgumentException)
+                {
+                    // Never launch a second writer in the old payload or pin an incomplete copy.
+                    writeError = ex.Message;
+                    dataRoot = resolution.SourceRoot;
+                }
+            }
+            else
+            {
+                writable = DataRootPaths.TryVerifyWritable(dataRoot, out writeError);
+                if (writable && persist)
+                    DataRootAnchorStore.TryPersist(resolution, write: true);
+            }
+            if (writable)
+            {
+                try { DataStorageLayout.Prepare(dataRoot); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+                {
+                    writable = false;
+                    writeError = ex.Message;
+                }
+            }
             var otherDataRoots = resolution.OtherDataRoots
                 .Where(candidate => !DataRootPaths.PathEquals(candidate, dataRoot))
                 .ToArray();
@@ -158,14 +199,11 @@ public static class Utils
             _isPortablePackage = resolution.IsPortablePackage;
             _needsMigrationNotice = resolution.NeedsMigrationNotice;
 
-            if (writable && ShouldPersistAnchor(resolution, options))
-                DataRootAnchorStore.TryPersist(resolution with { DataRoot = dataRoot }, write: true);
-
             var result = new DesktopDataRootPreparationResult(
                 resolution.IsPortablePackage,
                 writable,
                 dataRoot,
-                writeError ?? repairError,
+                writeError,
                 resolution.Mode,
                 resolution.Source,
                 resolution.AnchorPath,
@@ -193,9 +231,9 @@ public static class Utils
         }
     }
 
-    private static string GetPath([Localizable(false)] params string[] strings)
+    public static string GetPath([Localizable(false)] params string[] strings)
     {
-        return Path.Combine([DataRoot, ..strings]);
+        return DataStorageLayout.Resolve(DataRoot, strings);
     }
 
     public static string GetFilePath([Localizable(false)] params string[] strings)
@@ -231,7 +269,7 @@ public static class Utils
             || !string.Equals(pathSegments[0], ConfigDirectoryName, StringComparison.Ordinal))
             return;
 
-        var configDirectory = Path.Combine(DataRoot, ConfigDirectoryName);
+        var configDirectory = GetPath(ConfigDirectoryName);
         try
         {
             var attributes = File.GetAttributes(configDirectory);
@@ -348,66 +386,31 @@ public static class Utils
         if (options.IsDevelopmentBuild && resolution.Mode == DataRootMode.Package)
             return false;
 
-        return !string.IsNullOrWhiteSpace(resolution.AnchorPath);
+        return options.WriteAnchor && !string.IsNullOrWhiteSpace(resolution.AnchorPath);
     }
 
-    /// <summary>
-    ///     Moves data an older layout left inside a versioned payload directory out to the stable root.
-    ///     Copy-then-delete keeps the payload copy intact when the copy fails halfway.
-    /// </summary>
-    private static string? RepairPayloadDataRoot(string payloadDataRoot, string dataRoot)
+    private static FileStream AcquireRepairLock(string packageRoot) =>
+        new(Path.Combine(packageRoot, DataRootPaths.MigrationLockFileName), FileMode.OpenOrCreate,
+            FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+
+    /// <summary>Commit a choice before the Host exists. The caller must restart after success.</summary>
+    public static void ConfirmPortableDataRoot(string selectedRoot)
     {
-        var source = Path.GetFullPath(payloadDataRoot);
-        var target = Path.GetFullPath(dataRoot);
-        if (DataRootPaths.PathEquals(source, target))
-            return null;
-
-        var copied = new List<string>();
-        try
+        lock (DataRootGate)
         {
-            Directory.CreateDirectory(target);
-            foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
-            {
-                var destination = Path.Combine(target, Path.GetRelativePath(source, file));
-                var directory = Path.GetDirectoryName(destination);
-                if (!string.IsNullOrEmpty(directory))
-                    Directory.CreateDirectory(directory);
-                if (File.Exists(destination))
-                    continue;
+            if (_pendingChoiceOptions is not { } options || _desktopPreparation is not { } pending ||
+                !pending.PendingDataRootChoices.Contains(selectedRoot))
+                throw new InvalidOperationException(selectedRoot);
 
-                File.Copy(file, destination);
-                copied.Add(file);
-            }
+            // Startup precedes single-instance acquisition. Revalidate after a potentially long UI wait.
+            using var lease = AcquireRepairLock(Path.GetDirectoryName(pending.DataRoot)!);
+            var choices = DesktopDataRootResolver.Resolve(options).Choices;
+            if (!pending.PendingDataRootChoices.SequenceEqual(choices.Select(choice => choice.SourceRoot)))
+                throw new IOException(selectedRoot);
+            var selected = choices.Single(choice => choice.SourceRoot == selectedRoot);
+            PayloadDataRepair.Commit(selected, options, allowBackup: true, writeAnchor: options.WriteAnchor);
+            _pendingChoiceOptions = null;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
-                                           NotSupportedException)
-        {
-            return exception.Message;
-        }
-
-        foreach (var file in copied)
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // The payload copy is replaced by the next update anyway; leaving it only costs disk space.
-            }
-        }
-
-        try
-        {
-            if (!Directory.EnumerateFileSystemEntries(source).Any())
-                Directory.Delete(source);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Cleanup is cosmetic; the target root already holds every file.
-        }
-
-        return null;
     }
 
     internal static void ResetDataRootForTests()
@@ -417,6 +420,7 @@ public static class Utils
             _configuredDataRoot = null;
             _dataRootWasRead = false;
             _desktopPreparation = null;
+            _pendingChoiceOptions = null;
             _dataRootMode = DataRootMode.Package;
             _dataRootSource = DataRootSource.Unknown;
             _anchorPath = null;

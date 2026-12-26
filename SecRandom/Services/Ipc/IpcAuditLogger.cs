@@ -46,7 +46,7 @@ public sealed class IpcAuditLogger(ILogger<IpcAuditLogger> logger)
             await _writeGate.WaitAsync().ConfigureAwait(false);
             try
             {
-                var directory = Path.Combine(Utils.DataRoot, "logs");
+                var directory = Utils.GetPath("logs");
                 Directory.CreateDirectory(directory);
                 Prune(directory);
                 var path = Path.Combine(directory, $"ipc-audit-{DateTime.Now:yyyyMMdd}.jsonl");

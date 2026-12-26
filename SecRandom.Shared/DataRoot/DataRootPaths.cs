@@ -106,12 +106,13 @@ public static class DataRootPaths
         if (string.IsNullOrWhiteSpace(packageRoot) || !Directory.Exists(packageRoot))
             return false;
 
-        var normalizedAppDirectory = Path.GetFullPath(appDirectory);
+        // AppContext.BaseDirectory ends in a separator; GetParent would return the payload itself.
+        var normalizedAppDirectory = Normalize(appDirectory);
         var parent = Directory.GetParent(normalizedAppDirectory)?.FullName;
         if (parent is null || !PathEquals(packageRoot, parent))
             return false;
 
-        var appDirectoryName = Path.GetFileName(normalizedAppDirectory.TrimEnd(Path.DirectorySeparatorChar));
+        var appDirectoryName = Path.GetFileName(normalizedAppDirectory);
         return appDirectoryName.StartsWith(PayloadDirectoryPrefix, StringComparison.Ordinal)
                && File.Exists(Path.Combine(normalizedAppDirectory, PayloadMarkerFileName));
     }
@@ -163,6 +164,26 @@ public static class DataRootPaths
                                              or DirectoryNotFoundException)
         {
             return [];
+        }
+    }
+
+    /// <summary>Do not let an empty directory tree hide the only copy of a portable user's data.</summary>
+    internal static bool HasPortableFiles(string directory)
+    {
+        if (!Directory.Exists(directory))
+            return false;
+        try
+        {
+            // Hidden/system files include the real config. Do not follow directory junctions.
+            return Directory.EnumerateFiles(directory, "*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false
+            }).Any(file => !PathEquals(file, Path.Combine(directory, "database", "layout-v1")));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // An unreadable tree is not an empty tree that can safely be replaced.
+            return true;
         }
     }
 

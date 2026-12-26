@@ -24,7 +24,7 @@
   <data name="W_FailedDetail" xml:space="preserve"><value>Nothing was changed, or the old data directory is still intact.
 
 {0}</value></data>
-  <data name="W_JournalMissing" xml:space="preserve"><value>The record for this migration could not be found. Nothing was changed.</value></data>
+  <data name="W_JournalMissing" xml:space="preserve"><value>The record for this migration could not be found. Nothing was changed</value></data>
   <data name="W_Retry" xml:space="preserve"><value>Retry</value></data>
   <data name="W_Restart" xml:space="preserve"><value>Restart app</value></data>
   <data name="W_Exit" xml:space="preserve"><value>Exit</value></data>

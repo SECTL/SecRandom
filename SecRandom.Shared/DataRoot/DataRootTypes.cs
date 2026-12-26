@@ -140,6 +140,9 @@ public sealed record DesktopDataRootOptions
     /// <summary>Disable persistence for tests that must not touch the user profile.</summary>
     public bool WriteAnchor { get; init; } = true;
 
+    /// <summary>Desktop supplies Core's path rewriter; Shared must not depend on SQLite or Core.</summary>
+    public Func<string, string, string, int>? RewriteStaging { get; init; }
+
     /// <summary>Package marker kind, when already known; otherwise the resolver reads it from the payload.</summary>
     public string? PackageKind { get; init; }
 }
@@ -158,6 +161,10 @@ public sealed record DesktopDataRootResolution
 
     /// <summary>A payload-local data directory that must be folded into <see cref="DataRoot" /> before use.</summary>
     public string? PayloadDataRootToRepair { get; init; }
+
+    /// <summary>Mutually exclusive plans. None may run before the user explicitly chooses a source.</summary>
+    internal IReadOnlyList<DesktopDataRootResolution> Choices { get; init; } = [];
+    internal string SourceRoot => PayloadDataRootToRepair ?? DataRoot;
 
     /// <summary>Other known data locations that still hold data; never merged automatically.</summary>
     public IReadOnlyList<string> OtherDataRoots { get; init; } = [];

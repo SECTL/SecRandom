@@ -2,8 +2,8 @@ namespace SecRandom.Shared.DataRoot;
 
 /// <summary>
 ///     Converts a path persisted inside a data file between the absolute form older builds wrote and the
-///     data-root-relative form this build writes. Relative values survive a data-root move; absolute values keep
-///     working exactly as before, so a migration never has to guess what an external path meant.
+///     data-root-relative form this build writes. Relative values survive a data-root move; legacy in-root values follow the
+///     storage layout while external paths remain unchanged.
 /// </summary>
 public static class DataPathReference
 {
@@ -57,17 +57,19 @@ public static class DataPathReference
             .Replace(Path.AltDirectorySeparatorChar, '/');
     }
 
-    /// <summary>Resolves a stored value against the current data root; absolute values are returned unchanged.</summary>
+    /// <summary>Resolves relative and in-root absolute references against the current storage layout.</summary>
     public static string Resolve(string? storedPath, string dataRoot)
     {
         if (string.IsNullOrWhiteSpace(storedPath))
             return storedPath ?? string.Empty;
 
         var value = storedPath.Trim();
-        if (!IsStoredRelative(value) || string.IsNullOrWhiteSpace(dataRoot))
+        if (string.IsNullOrWhiteSpace(dataRoot) || value.Contains("://", StringComparison.Ordinal))
             return value;
 
-        return Path.GetFullPath(Path.Combine(dataRoot, value.Replace('/', Path.DirectorySeparatorChar)));
+        var relative = ToStored(value, dataRoot);
+        if (!IsStoredRelative(relative)) return value;
+        return Path.GetFullPath(DataStorageLayout.Resolve(dataRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
     }
 
     /// <summary>True when the two stored values point at the same entry, allowing relative and absolute forms.</summary>

@@ -33,14 +33,14 @@ public static class DataRootPathRewriter
     {
         var changed = 0;
 
-        var listDirectory = Path.Combine(stagingRoot, "list");
+        var listDirectory = DataStorageLayout.Resolve(stagingRoot, "list");
         if (Directory.Exists(listDirectory))
         {
             foreach (var file in Directory.EnumerateFiles(listDirectory, "*.json", SearchOption.AllDirectories))
                 changed += RewriteFile(file, oldRoot, newRoot, imageOnly: true);
         }
 
-        var attestationQueue = Path.Combine(stagingRoot, "proofs", "attestation-queue.json");
+        var attestationQueue = DataStorageLayout.Resolve(stagingRoot, "proofs", "attestation-queue.json");
         if (File.Exists(attestationQueue))
             changed += RewriteFile(attestationQueue, oldRoot, newRoot, imageOnly: false);
 
@@ -55,7 +55,7 @@ public static class DataRootPathRewriter
     public static int RewriteRosterDatabases(string stagingRoot, string oldRoot, string newRoot)
     {
         var changed = 0;
-        var directory = Path.Combine(stagingRoot, "list");
+        var directory = DataStorageLayout.Resolve(stagingRoot, "list");
         if (!Directory.Exists(directory))
             return changed;
 
@@ -93,9 +93,11 @@ public static class DataRootPathRewriter
 
             using var transaction = connection.BeginTransaction();
             var updates = new List<(string Table, string Payload, long RowId)>();
+            var versionUpdates = new List<(string Snapshot, long RowId)>();
             var changed = 0;
             changed += ReadPayloads(connection, transaction, "members", oldRoot, newRoot, updates);
             changed += ReadPayloads(connection, transaction, "attached_objects", oldRoot, newRoot, updates);
+            changed += ReadVersionSnapshots(connection, transaction, oldRoot, newRoot, versionUpdates);
             if (changed == 0)
             {
                 transaction.Rollback();
@@ -111,6 +113,17 @@ public static class DataRootPathRewriter
                 command.Parameters.AddWithValue("$rowid", update.RowId);
                 if (command.ExecuteNonQuery() != 1)
                     throw new InvalidDataException("Roster database payload row disappeared during rewrite.");
+            }
+
+            foreach (var update in versionUpdates)
+            {
+                using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = "UPDATE roster_versions SET snapshot_json = $snapshot WHERE rowid = $rowid";
+                command.Parameters.AddWithValue("$snapshot", update.Snapshot);
+                command.Parameters.AddWithValue("$rowid", update.RowId);
+                if (command.ExecuteNonQuery() != 1)
+                    throw new InvalidDataException("Roster version snapshot row disappeared during rewrite.");
             }
 
             transaction.Commit();
@@ -132,6 +145,7 @@ public static class DataRootPathRewriter
         {
             "SecRandomRosterDatabase/v1" => "1",
             "SecRandomRosterDatabase/v2" => "2",
+            "SecRandomRosterDatabase/v3" => "3",
             _ => null
         };
         if (version is null)
@@ -204,6 +218,94 @@ public static class DataRootPathRewriter
         }
 
         reader.Close();
+        return changed;
+    }
+
+    private static int ReadVersionSnapshots(SqliteConnection connection, SqliteTransaction transaction, string oldRoot,
+        string newRoot, List<(string Snapshot, long RowId)> updates)
+    {
+        if (!HasColumn(connection, "roster_versions", "snapshot_json"))
+            return 0;
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT rowid, snapshot_json FROM roster_versions";
+        using var reader = command.ExecuteReader();
+        var changed = 0;
+        while (reader.Read())
+        {
+            var rowId = reader.GetInt64(0);
+            if (reader.IsDBNull(1))
+                continue;
+
+            var original = reader.GetString(1);
+            JsonNode? snapshot;
+            try
+            {
+                snapshot = JsonNode.Parse(original, NodeOptions);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (snapshot is not JsonObject root)
+                continue;
+
+            var snapshotChanges = RewriteSerializedPayloads(root["members"] as JsonArray, "payload", oldRoot, newRoot);
+            if (root["attached_objects"] is JsonObject attachedObjects)
+            {
+                foreach (var key in attachedObjects.Select(pair => pair.Key).ToArray())
+                    snapshotChanges += RewriteSerializedPayload(attachedObjects, key, oldRoot, newRoot);
+            }
+
+            if (snapshotChanges == 0)
+                continue;
+
+            var options = original.Contains('\n') ? IndentedWriteOptions : CompactWriteOptions;
+            updates.Add((root.ToJsonString(options), rowId));
+            changed += snapshotChanges;
+        }
+
+        reader.Close();
+        return changed;
+    }
+
+    private static int RewriteSerializedPayloads(JsonArray? rows, string propertyName, string oldRoot, string newRoot)
+    {
+        if (rows is null)
+            return 0;
+
+        var changed = 0;
+        foreach (var row in rows.OfType<JsonObject>())
+            changed += RewriteSerializedPayload(row, propertyName, oldRoot, newRoot);
+        return changed;
+    }
+
+    private static int RewriteSerializedPayload(JsonObject parent, string propertyName, string oldRoot, string newRoot)
+    {
+        if (!TryReadString(parent[propertyName], out var original))
+            return 0;
+
+        JsonNode? payload;
+        try
+        {
+            payload = JsonNode.Parse(original, NodeOptions);
+        }
+        catch (JsonException)
+        {
+            return 0;
+        }
+
+        if (payload is null)
+            return 0;
+
+        var changed = RewriteNode(payload, oldRoot, newRoot, imageOnly: true);
+        if (changed > 0)
+        {
+            var options = original.Contains('\n') ? IndentedWriteOptions : CompactWriteOptions;
+            parent[propertyName] = payload.ToJsonString(options);
+        }
         return changed;
     }
 

@@ -305,23 +305,19 @@ public sealed class DataRootMigrationEngine
         }
 
         exists = true;
-        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(new DirectoryInfo(source));
+        while (pending.TryPop(out var directory))
         {
-            var relative = Path.GetRelativePath(source, file);
-            if (ShouldSkip(relative))
-                continue;
-
-            long length;
-            try
+            foreach (var item in directory.EnumerateFileSystemInfos())
             {
-                length = new FileInfo(file).Length;
+                var relative = Path.GetRelativePath(source, item.FullName);
+                if (ShouldSkip(relative)) continue;
+                // Never follow an external tree or report success after silently omitting unreadable data.
+                if (item.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new IOException(item.FullName);
+                if (item is DirectoryInfo child) pending.Push(child);
+                else entries.Add(new SourceEntry(item.FullName, relative, ((FileInfo)item).Length));
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
-
-            entries.Add(new SourceEntry(file, relative, length));
         }
 
         return entries;
@@ -332,7 +328,9 @@ public sealed class DataRootMigrationEngine
         var normalized = relativePath.Replace('\\', '/');
         var segments = normalized.Split('/');
 
-        if (segments[0].StartsWith('.') || segments[0].StartsWith("updates", StringComparison.OrdinalIgnoreCase))
+        if (normalized.StartsWith("runtime/temp/", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("runtime/updates/", StringComparison.OrdinalIgnoreCase) ||
+            segments[0].StartsWith('.') || segments[0].StartsWith("updates", StringComparison.OrdinalIgnoreCase))
             return true;
 
         var fileName = segments[^1];

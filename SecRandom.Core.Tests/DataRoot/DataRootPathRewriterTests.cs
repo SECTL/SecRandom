@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using System.Text.Json;
 using SecRandom.Core.Services.DataRoot;
 
 namespace SecRandom.Core.Tests.DataRoot;
@@ -94,6 +95,47 @@ public sealed class DataRootPathRewriterTests
         using var read = verify.CreateCommand();
         read.CommandText = "SELECT payload FROM members";
         Assert.Contains("images/student.png", (string)read.ExecuteScalar()!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RewriteRosterDatabase_RewritesPathsInsideSavedVersionSnapshots()
+    {
+        using var env = new DataRootTestEnvironment();
+        var databasePath = env.PathOf("draw.srl");
+        Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
+        var oldImagePath = env.PathOf("old-data", "images", "student.png");
+        var serializedPayload = JsonSerializer.Serialize(new { ImagePath = oldImagePath });
+        var snapshotJson = JsonSerializer.Serialize(new
+        {
+            members = new[] { new { record_id = Guid.NewGuid().ToString("D"), payload = serializedPayload } },
+            attached_objects = new Dictionary<string, string>()
+        });
+
+        using (var connection = new SqliteConnection($"Data Source={databasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+                                  "CREATE TABLE members (profile_name TEXT NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL);" +
+                                  "CREATE TABLE attached_objects (profile_name TEXT NOT NULL, control_id TEXT NOT NULL, payload TEXT NOT NULL);" +
+                                  "CREATE TABLE roster_versions (version_id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL);" +
+                                  "INSERT INTO meta VALUES ('format', 'SecRandomRosterDatabase/v3');" +
+                                  "INSERT INTO meta VALUES ('schema_version', '3');" +
+                                  "INSERT INTO meta VALUES ('kind', 'Draw');" +
+                                  "INSERT INTO roster_versions(version_id, snapshot_json) VALUES (1, $snapshot);";
+            command.Parameters.AddWithValue("$snapshot", snapshotJson);
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Equal(1, DataRootPathRewriter.RewriteRosterDatabase(databasePath, env.PathOf("old-data"), env.PathOf("new-data")));
+
+        using var verify = new SqliteConnection($"Data Source={databasePath};Mode=ReadOnly");
+        verify.Open();
+        using var read = verify.CreateCommand();
+        read.CommandText = "SELECT snapshot_json FROM roster_versions WHERE version_id = 1";
+        var rewritten = (string)read.ExecuteScalar()!;
+        Assert.Contains("images/student.png", rewritten, StringComparison.Ordinal);
+        Assert.DoesNotContain(JsonSerializer.Serialize(oldImagePath).Trim('\"'), rewritten, StringComparison.Ordinal);
     }
 
     [Fact]

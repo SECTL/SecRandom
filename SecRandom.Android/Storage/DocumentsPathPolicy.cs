@@ -10,16 +10,23 @@ internal static class DocumentsPathPolicy
         IsAccessible(canonicalPath, rootPath, dataPath)
         && !Same(canonicalPath, rootPath)
         && !Same(canonicalPath, dataPath)
-        && !IsContainedBy(Path.Combine(dataPath, "config", "security"), canonicalPath)
-        && !IsContainedBy(Path.Combine(dataPath, "config", "voice"), canonicalPath);
+        && !ProtectedPaths(dataPath).Any(protectedPath => IsContainedBy(protectedPath, canonicalPath));
 
-    private static bool IsProtected(string path, string dataPath)
+    // The provider can be started independently, including while the app is upgrading its data directory.
+    private static IEnumerable<string> ProtectedPaths(string dataPath)
     {
-        var securityPath = Path.Combine(dataPath, "config", "security");
-        var voicePath = Path.Combine(dataPath, "config", "voice");
-        return Same(path, securityPath) || IsContainedBy(path, securityPath)
-               || Same(path, voicePath) || IsContainedBy(path, voicePath);
+        foreach (var config in new[] { Path.Combine(dataPath, "config"), Path.Combine(dataPath, "database", "config") })
+        {
+            yield return Path.Combine(config, "security");
+            yield return Path.Combine(config, "voice");
+        }
+        yield return Path.Combine(dataPath, "database", "layout-v1");
+        yield return Path.Combine(dataPath, ".secrandom-layout-v1.pending");
+        yield return Path.Combine(dataPath, ".secrandom-layout.lock");
     }
+
+    private static bool IsProtected(string path, string dataPath) =>
+        ProtectedPaths(dataPath).Any(protectedPath => Same(path, protectedPath) || IsContainedBy(path, protectedPath));
 
     private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.Ordinal);
 
