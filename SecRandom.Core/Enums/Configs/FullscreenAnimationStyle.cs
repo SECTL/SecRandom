@@ -27,5 +27,8 @@ public enum FullscreenAnimationStyle
     // 已由学号网格取代；旧值 2 读盘时回落为 Grid，见 FullscreenNotificationSettings.AnimationStyle。
 
     /// <summary>学号网格：按剩余名单排布，随机高亮后定格在结果上。</summary>
-    Grid = 3
+    Grid = 3,
+
+    /// <summary>由本地动画主题绘制，宿主不可用时直接展示提交后的结果。</summary>
+    Advanced = 4
 }

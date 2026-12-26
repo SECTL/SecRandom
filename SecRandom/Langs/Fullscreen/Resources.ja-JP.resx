@@ -5,11 +5,8 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Fullscreen_Title" xml:space="preserve"><value>SecRandom の結果</value></data>
-  <data name="Fullscreen_IdleTitle" xml:space="preserve"><value>まもなく発表</value></data>
-  <data name="Fullscreen_IdleRolling" xml:space="preserve"><value>抽選中…</value></data>
-  <data name="Fullscreen_IdleHint" xml:space="preserve"><value>しばらくお待ちください、まもなく結果を発表します</value></data>
   <data name="Fullscreen_CloseHint" xml:space="preserve"><value>ESC キーまたは素早い 3 回クリックで閉じます</value></data>
-  <data name="Fullscreen_KindRollCall" xml:space="preserve"><value>出席確認の結果</value></data>
+  <data name="Fullscreen_KindRollCall" xml:space="preserve"><value>抽選の結果</value></data>
   <data name="Fullscreen_KindLottery" xml:space="preserve"><value>抽選の結果</value></data>
   <data name="Fullscreen_KindQuickDraw" xml:space="preserve"><value>クイック抽選の結果</value></data>
   <data name="Fullscreen_RemainingCountdown" xml:space="preserve"><value>残り {0} 秒</value></data>

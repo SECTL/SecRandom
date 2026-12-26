@@ -4,14 +4,61 @@
              xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.Notification"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              xmlns:notification="clr-namespace:SecRandom.Views.SettingsPages.Notification"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Picking"
              x:Class="SecRandom.Views.SettingsPages.Notification.FullscreenNotificationSettingsPage"
              x:DataType="notification:FullscreenNotificationSettingsPage">
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
+            <sr:IconText x:Name="S_Fullscreen_DisplayContent" Text="{x:Static lsp:Resources.S_Fullscreen_DisplayContent}"
+                         Glyph="{sr:Fi CardUiFilled}" Margin="0 0 0 4" />
+            <fa:FASettingsExpander x:Name="S_Fullscreen_DisplayContent_Follow"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Follow}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Follow_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi SettingsFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Presentation.Following, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Fullscreen_DisplayContent_Elements"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Elements}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Elements_D}"
+                                   IsVisible="{Binding !Presentation.Following}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi TextBulletListSquareFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <sr:MultiComboBox MinWidth="180" ItemsSource="{Binding Presentation.Options}"
+                                      SelectedItems="{Binding Presentation.Selected}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_Fullscreen_ImageFit" IsVisible="{Binding Presentation.UsesImageOnly}"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_ImageFit}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_ImageFit_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ZoomFitFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ComboBox SelectedIndex="{Binding Settings.ImageFit, Mode=TwoWay}" MinWidth="180">
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_ImageFit_Extend}" />
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_ImageFit_Cover}" />
+                    </ComboBox>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Fullscreen_ResultFontSize" IsVisible="{Binding Presentation.UsesText}"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_ResultFontSize}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_ResultFontSize_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi TextFontFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <Slider Width="180" Minimum="32" Maximum="240" TickFrequency="4"
+                                IsSnapToTickEnabled="True" Value="{Binding Settings.ResultFontSize, Mode=TwoWay}" />
+                        <TextBlock MinWidth="72" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding ResultFontSizeText}" />
+                    </StackPanel>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <sr:IconText x:Name="S_Fullscreen_Appearance" Text="{x:Static lsp:Resources.S_Fullscreen_Appearance}"
-                         Glyph="{sr:Fi PaintBrushFilled}" Margin="0 0 0 4" />
+                         IsVisible="{Binding Presentation.UsesText}" Glyph="{sr:Fi PaintBrushFilled}" Margin="0 12 0 4" />
 
             <fa:FASettingsExpander x:Name="S_Fullscreen_BackgroundMode"
+                                   IsVisible="{Binding Presentation.UsesText}"
                                    Header="{x:Static lsp:Resources.S_Fullscreen_BackgroundMode}"
                                    Description="{x:Static lsp:Resources.S_Fullscreen_BackgroundMode_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi ImageFilled}}">
@@ -136,6 +183,7 @@
             <!-- 强调色只保留一张卡：右侧下拉在「跟随主题色 / 自定义颜色」之间切换，
                  左侧随之在主题色色块与取色器之间切换，避免两张卡表达同一件事。 -->
             <fa:FASettingsExpander x:Name="S_Fullscreen_AccentColor"
+                                   IsVisible="{Binding Presentation.UsesText}"
                                    Header="{x:Static lsp:Resources.S_Fullscreen_AccentColor}"
                                    Description="{x:Static lsp:Resources.S_Fullscreen_AccentColor_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi ColorFilled}}">
@@ -168,54 +216,13 @@
                          Glyph="{sr:Fi PlayFilled}" Margin="0 12 0 4" />
 
             <fa:FASettingsExpander x:Name="S_Fullscreen_ShowVoiceAnnouncement"
+                                   IsVisible="{Binding IsTypewriterStyle}"
                                    Header="{x:Static lsp:Resources.S_Fullscreen_ShowVoiceAnnouncement}"
                                    Description="{x:Static lsp:Resources.S_Fullscreen_ShowVoiceAnnouncement_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi PersonFilled}}">
                 <fa:FASettingsExpander.Footer>
                     <ToggleSwitch IsChecked="{Binding Settings.ShowVoiceAnnouncement, Mode=TwoWay}" />
                 </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
-            <!--
-                显示内容：序号/名称/头像三项勾选（复用浮窗的多选下拉框），并在同一张卡里给结果字号。
-                卡内是普通行，不嵌套 FASettingsExpander —— FA 卡套卡展开时会抛 NRE。
-            -->
-            <fa:FASettingsExpander x:Name="S_Fullscreen_DisplayContent"
-                                   Header="{x:Static lsp:Resources.S_Fullscreen_DisplayContent}"
-                                   Description="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi TextBulletListSquareFilled}}">
-                <StackPanel Spacing="16">
-                    <Grid x:Name="S_Fullscreen_DisplayContent_Elements"
-                          ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Elements}" />
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Elements_D}"
-                                       FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <sr:MultiComboBox Grid.Column="1" MinWidth="260" VerticalAlignment="Center"
-                                          ItemsSource="{Binding ContentOptions}"
-                                          SelectedItems="{Binding SelectedContentOptions}" />
-                    </Grid>
-
-                    <Grid x:Name="S_Fullscreen_ResultFontSize"
-                          ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_ResultFontSize}" />
-                            <TextBlock Text="{x:Static lsp:Resources.S_Fullscreen_ResultFontSize_D}"
-                                       FontSize="12" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12"
-                                    VerticalAlignment="Center">
-                            <Slider Width="220" Minimum="32" Maximum="240" TickFrequency="4"
-                                    IsSnapToTickEnabled="True"
-                                    Value="{Binding Settings.ResultFontSize, Mode=TwoWay}" />
-                            <TextBlock MinWidth="72" TextAlignment="Right" VerticalAlignment="Center"
-                                       Text="{Binding ResultFontSizeText}" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
             </fa:FASettingsExpander>
 
             <fa:FASettingsExpander x:Name="S_Fullscreen_AnimationStyle"
@@ -228,11 +235,55 @@
                               IsEnabled="{Binding !IsLowSpecModeActive}"
                               MinWidth="180">
                         <ComboBox.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="notification:AnimationStyleOption">
                                 <TextBlock Text="{Binding Label}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_Fullscreen_AnimationTheme"
+                                   IsVisible="{Binding IsAdvancedStyle}"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_AnimationTheme}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_AnimationTheme_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ComboBox MinWidth="180" MaxWidth="260" ItemsSource="{Binding AnimationThemes}"
+                              IsEnabled="{Binding HasAnimationThemes}" PlaceholderText="{x:Static lsp:Resources.M_ThemeSelect}"
+                              SelectedItem="{Binding SelectedAnimationTheme, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="notification:AnimationThemeOption">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Source}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Fullscreen_AnimationMarket"
+                                   IsVisible="{Binding IsAdvancedStyle}"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_AnimationMarket}"
+                                   Description="{x:Static lsp:Resources.S_Fullscreen_AnimationMarket_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{x:Static lsp:Resources.C_ThemeMarket}" Click="OpenAnimationMarket_OnClick" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Fullscreen_AnimationPack"
+                                   IsVisible="{Binding IsAdvancedStyle}"
+                                   Header="{x:Static lsp:Resources.S_Fullscreen_AnimationPack}"
+                                   Description="{Binding AnimationPackageDescription}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi SlideTextFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <StackPanel Spacing="8" Orientation="Horizontal">
+                        <Button Content="{x:Static lsp:Resources.C_ThemeImportLocal}" Click="ImportTheme_OnClick" />
+                        <Button Content="{x:Static lsp:Resources.C_ThemeRemove}" Click="RemoveTheme_OnClick"
+                                IsVisible="{Binding CanRemoveAnimationPackage}" />
+                    </StackPanel>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
@@ -276,6 +327,7 @@
             </fa:FASettingsExpander>
 
             <fa:FASettingsExpander x:Name="S_Fullscreen_ShowRemainingCount"
+                                   IsVisible="{Binding Presentation.UsesText}"
                                    Header="{x:Static lsp:Resources.S_Fullscreen_ShowRemainingCount}"
                                    Description="{x:Static lsp:Resources.S_Fullscreen_ShowRemainingCount_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi PeopleFilled}}">
@@ -284,19 +336,7 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="S_Fullscreen_Preview"
-                                   Header="{x:Static lsp:Resources.S_Fullscreen_Preview}"
-                                   Description="{x:Static lsp:Resources.S_Fullscreen_Preview_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi ZoomFitFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <Button Classes="accent" Click="Preview_OnClick">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <sr:FluentIcon Glyph="{sr:Fi PlayFilled}" />
-                            <TextBlock Text="{x:Static lsp:Resources.C_FullscreenPreview}" />
-                        </StackPanel>
-                    </Button>
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
+            <local:ResultPresentationPreview x:Name="S_Fullscreen_Preview" FullscreenOnly="True" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

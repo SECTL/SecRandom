@@ -1738,6 +1738,12 @@ public partial class App : Application
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.FullscreenNotifications))
                 {
                     services.AddSingleton<TextLibraryService>();
+                    services.AddSingleton<FullscreenThemeService>();
+                    services.AddHttpClient<AnimationMarketService>()
+                        .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler
+                        {
+                            AllowAutoRedirect = false, UseCookies = false
+                        });
                     services.AddSingleton<FullscreenNotificationPresenter>();
                 }
                 services.AddSingleton(serviceProvider => new MusicLibraryService(
@@ -3294,11 +3300,14 @@ public partial class App : Application
         bool animate,
         bool preserveQuickDrawResult,
         NotificationChannelSettings windowSettings,
-        bool showPreview)
+        bool showPreview,
+        bool suppressPresentation = false,
+        IReadOnlyList<FullscreenResultItem>? presentation = null,
+        ResultContent content = ResultContent.None)
     {
         Dispatcher.UIThread.Post(() => ObserveTask(
             ShowQuickDrawNotificationWindowAsync(items, autoCloseTime, animate, preserveQuickDrawResult, windowSettings,
-                showPreview),
+                showPreview, suppressPresentation, presentation, content),
             "Quick draw notification window action failed."));
     }
 
@@ -3510,26 +3519,47 @@ public partial class App : Application
         bool animate,
         bool preserveQuickDrawResult,
         NotificationChannelSettings windowSettings,
-        bool showPreview)
+        bool showPreview,
+        bool suppressPresentation,
+        IReadOnlyList<FullscreenResultItem>? presentation,
+        ResultContent content)
     {
+        var revision = ++_quickDrawNotificationRevision;
         _quickDrawNotificationSettings = windowSettings;
         var quickDraw = IAppHost.GetService<QuickDrawPageViewModel>();
+        // 同一 VM 会保留上次通知。纯图通知在等待桌面采样期间也不能闪出旧姓名。
+        if (!preserveQuickDrawResult)
+            quickDraw.PrepareNotification(content);
 
         // 预览已经开始时窗口与主题都已就绪，这一步只是空转；没有预览的路径（例如只显示结果）
         // 则在这里一次把建窗、定位、采样、淡入全部做完，保证 ShowNotificationPreview 写结果项之前
         // 前景色已经落定。
-        var window = await PrepareQuickDrawNotificationWindowAsync(quickDraw, windowSettings);
+        var window = await PrepareQuickDrawNotificationWindowAsync(quickDraw, windowSettings,
+            completesPreview: preserveQuickDrawResult && !showPreview);
+        if (revision != _quickDrawNotificationRevision || !window.IsVisible)
+            return;
 
         if (showPreview)
         {
-            quickDraw.ShowNotificationPreview(items, preserveQuickDrawResult);
+            quickDraw.ShowNotificationPreview(items, preserveQuickDrawResult, presentation, content);
             await Task.Delay(quickDraw.PreviewAnimationDuration);
+            if (revision != _quickDrawNotificationRevision || !window.IsVisible)
+                return;
         }
 
-        quickDraw.ShowNotificationResult(items, autoCloseTime, animate, preserveQuickDrawResult);
-        Dispatcher.UIThread.Post(
-            () => PositionQuickDrawNotificationWindow(window, windowSettings),
-            DispatcherPriority.Render);
+        quickDraw.ShowNotificationResult(
+            items,
+            autoCloseTime,
+            animate && !suppressPresentation,
+            preserveQuickDrawResult,
+            suppressPresentation,
+            presentation,
+            content);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (revision == _quickDrawNotificationRevision && ReferenceEquals(window, _quickDrawWindow))
+                PositionQuickDrawNotificationWindow(window, windowSettings);
+        }, DispatcherPriority.Render);
     }
 
     private static async Task ShowQuickDrawWindowAsync(int count = 1, FloatingWindow? noticeAnchor = null)

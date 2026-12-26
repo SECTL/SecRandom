@@ -15,10 +15,23 @@ namespace SecRandom.Core.Models.Notification;
 public sealed record FullscreenResultItem(
     string DisplayText,
     string? Subtitle = null,
-    string? ImagePath = null);
+    string? ImagePath = null)
+{
+    // 同名、重号和跨名单都不能作为动画定位依据。字段只留在本地，不转发给外部通知。
+    public Guid RecordId { get; init; }
+    public string? SourceKey { get; init; }
+    public string? Name { get; init; }
+    public string? Number { get; init; }
+    public string? Group { get; init; }
+    public string? Tags { get; init; }
+    public string? Recipient { get; init; }
+    public bool IsGroupDraw { get; init; }
+    public bool IsNumber { get; init; }
+    public int ColumnCount { get; init; } = 1;
+}
 
 /// <summary>
-///     开窗时（抽取开始前）冻结的展示素材。
+///     抽取开始前冻结的展示素材。
 /// </summary>
 /// <param name="Kind">抽取类型，决定文案与呈现措辞。</param>
 /// <param name="FrozenPool">抽取前冻结的候选池，供学号网格排布。</param>
@@ -30,7 +43,11 @@ public sealed record FullscreenPresentationSeed(
     IReadOnlyList<FullscreenResultItem> FrozenPool,
     int TotalCount,
     int RemainingCount,
-    string? ScopeName = null);
+    string? ScopeName = null)
+{
+    public ResultContent Content { get; init; } = ResultContent.Name;
+    public bool FillImage { get; init; }
+}
 
 /// <summary>
 ///     提交成功后交给全屏呈现的完整快照。
@@ -54,7 +71,11 @@ public sealed record FullscreenResultSnapshot(
     string TemplateText,
     bool ShowText,
     string? VoiceText,
-    bool ShowResultAvatar = false);
+    bool ShowResultAvatar = false)
+{
+    public ResultContent Content { get; init; } = ResultContent.Name;
+    public bool FillImage { get; init; }
+}
 
 /// <summary>
 ///     全屏文案模板的渲染规则：<c>{result}</c> 是唯一的占位符，

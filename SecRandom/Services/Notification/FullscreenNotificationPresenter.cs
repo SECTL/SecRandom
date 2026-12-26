@@ -25,7 +25,7 @@ namespace SecRandom.Services.Notification;
 ///         并静默返回，绝不影响抽取流程。
 ///     </para>
 ///     <para>
-///         窗口单实例：每次 <see cref="Begin" /> 先取消旧会话，再打开新窗口。窗口只在用户关闭、三连击、
+///         窗口单实例：每次 <see cref="Begin" /> 先取消旧会话。窗口只在用户关闭、三连击、
 ///         ESC 或倒计时归零时关闭，<see cref="Complete" /> 播完动画后不会主动关窗。
 ///     </para>
 ///     <para>
@@ -49,8 +49,7 @@ public sealed class FullscreenNotificationPresenter
     private volatile bool _hasActiveSession;
 
     /// <summary>
-    ///     用户主动关掉了待揭晓窗口：此时后续的 <see cref="Complete" /> 不再补开窗口，
-    ///     否则教师关掉遮罩后会在抽取结束时被再弹一次。
+    ///     取消会话或提前关窗后，迟到的结果不能重新弹窗。
     /// </summary>
     private bool _sessionAbandoned;
 
@@ -62,11 +61,11 @@ public sealed class FullscreenNotificationPresenter
         _logger = logger;
     }
 
-    /// <summary>当前是否有正在展示的全屏结果会话。</summary>
+    /// <summary>是否有全屏结果会话，包括等待提交、尚未开窗的会话。</summary>
     public bool HasActiveSession => _hasActiveSession;
 
     /// <summary>
-    ///     开启一次全屏展示会话：立即开窗并显示"待揭晓/滚动"的空闲态。可在任意线程调用。
+    ///     开始全屏展示会话。仅图片墙和已选的高级动画需要在提交前开窗。
     /// </summary>
     public void Begin(NotificationSettingsType kind, FullscreenPresentationSeed seed)
     {
@@ -91,20 +90,21 @@ public sealed class FullscreenNotificationPresenter
     public void Complete(
         NotificationSettingsType kind,
         FullscreenResultSnapshot snapshot,
-        int? autoCloseSecondsOverride = null)
+        int? autoCloseSecondsOverride = null,
+        bool animate = true)
     {
         if (snapshot is null)
             return;
 
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => Complete(kind, snapshot, autoCloseSecondsOverride));
+            Dispatcher.UIThread.Post(() => Complete(kind, snapshot, autoCloseSecondsOverride, animate));
             return;
         }
 
         try
         {
-            if (_window is not null && _kind != kind)
+            if (_hasActiveSession && _kind != kind)
             {
                 _logger.LogDebug("全屏通知：忽略 {Kind} 的结果，当前会话属于 {ActiveKind}。", kind, _kind);
                 return;
@@ -112,7 +112,7 @@ public sealed class FullscreenNotificationPresenter
 
             if (_window is null && _sessionAbandoned)
             {
-                _logger.LogDebug("全屏通知：用户已关闭 {Kind} 的待揭晓窗口，不再补开。", kind);
+                _logger.LogDebug("全屏通知：{Kind} 会话已结束，忽略迟到的结果。", kind);
                 return;
             }
 
@@ -120,7 +120,7 @@ public sealed class FullscreenNotificationPresenter
             if (cts.IsCancellationRequested)
                 return;
 
-            _ = CompleteCoreAsync(kind, snapshot, autoCloseSecondsOverride, cts.Token);
+            _ = CompleteCoreAsync(kind, snapshot, autoCloseSecondsOverride, animate, cts.Token);
         }
         catch (Exception ex)
         {
@@ -137,11 +137,12 @@ public sealed class FullscreenNotificationPresenter
             return;
         }
 
-        if (_window is null || _kind != kind)
+        if (!_hasActiveSession || _kind != kind)
             return;
 
         try
         {
+            _sessionAbandoned = true;
             ResetSession(closeWindow: true);
         }
         catch (Exception ex)
@@ -157,14 +158,15 @@ public sealed class FullscreenNotificationPresenter
             ResetSession(closeWindow: true);
             _sessionAbandoned = false;
 
-            var window = CreateWindow(kind);
-            _window = window;
             _kind = kind;
             _sessionCts = new CancellationTokenSource();
-
-            window.BeginIdle(seed);
-            window.Show();
             _hasActiveSession = true;
+
+            // 直接显示、完整文案和网格都要用提交后的结果，提前开窗只会遮住主界面。
+            var settings = GetFullscreenSettings();
+            if (seed.Content == ResultContent.Image ||
+                (ResolveStyle(settings) == FullscreenAnimationStyle.Advanced && HasSelectedTheme(settings.AnimationThemeId)))
+                OpenWindow(kind, seed);
         }
         catch (Exception ex)
         {
@@ -177,25 +179,27 @@ public sealed class FullscreenNotificationPresenter
         NotificationSettingsType kind,
         FullscreenResultSnapshot snapshot,
         int? autoCloseSecondsOverride,
+        bool animate,
         CancellationToken cancellationToken)
     {
         try
         {
+            var settings = GetFullscreenSettings();
+            var style = animate ? ResolveStyle(settings) : FullscreenAnimationStyle.Direct;
             var window = _window;
             if (window is null || window.IsClosed)
             {
-                // 用户已经关掉待揭晓窗口就不要再弹一次；只有 Begin 缺席时才补开。
-                if (_sessionAbandoned)
-                    return;
-
-                window = TryOpenWindowForSnapshot(kind, snapshot);
+                if (_sessionAbandoned) return;
+                // 调用方也可以直接提交快照。仅高级动画需要额外初始化主题候选池。
+                var seed = style == FullscreenAnimationStyle.Advanced && snapshot.Content != ResultContent.Image &&
+                           HasSelectedTheme(settings.AnimationThemeId)
+                    ? new FullscreenPresentationSeed(kind, snapshot.FrozenPool, snapshot.TotalCount,
+                        snapshot.RemainingCount, snapshot.ScopeName) { Content = snapshot.Content }
+                    : null;
+                window = OpenWindow(kind, seed);
             }
 
-            if (window is null || window.IsClosed)
-                return;
-
-            var settings = GetFullscreenSettings();
-            var style = ResolveStyle(settings);
+            if (window.IsClosed || cancellationToken.IsCancellationRequested) return;
             var duration = ResolveDuration(style, kind);
             var voiceCue = BuildVoiceCue(settings, snapshot);
 
@@ -218,41 +222,24 @@ public sealed class FullscreenNotificationPresenter
         }
     }
 
-    /// <summary>Begin 缺席（例如调用方直接 Complete）时的兜底开窗；失败返回 null。</summary>
-    private FullscreenNotificationWindow? TryOpenWindowForSnapshot(
-        NotificationSettingsType kind,
-        FullscreenResultSnapshot snapshot)
+    private FullscreenNotificationWindow OpenWindow(NotificationSettingsType kind, FullscreenPresentationSeed? seed)
     {
         try
         {
-            var window = CreateWindow(kind);
-            window.BeginIdle(new FullscreenPresentationSeed(
-                kind,
-                snapshot.FrozenPool ?? Array.Empty<FullscreenResultItem>(),
-                snapshot.TotalCount,
-                snapshot.RemainingCount,
-                snapshot.ScopeName));
-
+            var window = new FullscreenNotificationWindow(_configHandler, kind);
+            window.Closed += OnWindowClosed;
             _window = window;
             _kind = kind;
-            _sessionCts ??= new CancellationTokenSource();
-
-            window.Show();
             _hasActiveSession = true;
+            if (seed is not null) window.BeginIdle(seed);
+            window.Show();
             return window;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogWarning(ex, "全屏通知：补开全屏结果窗口失败。");
-            return null;
+            ResetSession(closeWindow: true);
+            throw;
         }
-    }
-
-    private FullscreenNotificationWindow CreateWindow(NotificationSettingsType kind)
-    {
-        var window = new FullscreenNotificationWindow(_configHandler, kind);
-        window.Closed += OnWindowClosed;
-        return window;
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
@@ -363,7 +350,7 @@ public sealed class FullscreenNotificationPresenter
     }
 
     /// <summary>低配模式或全局关闭入场动画时强制 Direct（必须在开窗/播放前判定）。</summary>
-    private FullscreenAnimationStyle ResolveStyle(FullscreenNotificationSettings settings)
+    internal static FullscreenAnimationStyle ResolveStyle(FullscreenNotificationSettings settings)
     {
         if (!IntroAnimationPolicy.IsEnabled || IsLowSpecMode())
             return FullscreenAnimationStyle.Direct;
@@ -371,14 +358,18 @@ public sealed class FullscreenNotificationPresenter
         return settings.AnimationStyle;
     }
 
-    private static int ResolveDuration(FullscreenAnimationStyle style, NotificationSettingsType kind)
+    internal static bool HasSelectedTheme(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && !id.StartsWith("secrandom.", StringComparison.Ordinal);
+
+    internal static int ResolveDuration(FullscreenAnimationStyle style, NotificationSettingsType kind)
     {
         var quick = kind == NotificationSettingsType.QuickDraw;
         return style switch
         {
             FullscreenAnimationStyle.Direct => 0,
             FullscreenAnimationStyle.Typewriter => 0,
-            FullscreenAnimationStyle.Grid => quick ? QuickGridMilliseconds : FullDurationMilliseconds,
+            FullscreenAnimationStyle.Grid or FullscreenAnimationStyle.Advanced =>
+                quick ? QuickGridMilliseconds : FullDurationMilliseconds,
             _ => 0
         };
     }

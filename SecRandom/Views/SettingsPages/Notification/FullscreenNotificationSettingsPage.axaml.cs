@@ -1,19 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using SecRandom.Core;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums;
@@ -26,10 +22,8 @@ using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Notification;
 using SecRandom.Core.Services.Presentation;
 using SecRandom.Helpers;
-using SecRandom.Models;
-using SecRandom.Services.Notification;
 using SecRandom.Shared;
-using SecRandom.Views;
+using SecRandom.Views.SettingsPages.Picking;
 using LR = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Views.SettingsPages.Notification;
@@ -37,9 +31,6 @@ namespace SecRandom.Views.SettingsPages.Notification;
 [PageInfo("settings.notification.fullscreen", FluentIcons.FullScreenMaximizeFilled, "settings.notification")]
 public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPropertyChanged
 {
-    /// <summary>预览会话固定 3 秒自动关闭，避免用户为了看一次效果而临时改掉真实设置。</summary>
-    private const int PreviewAutoCloseSeconds = 3;
-
     private const string BackgroundImageFolderName = "fullscreen";
     private const string TextLibraryPageId = "settings.notification.texts";
 
@@ -62,9 +53,8 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         AnimationStyleOptions = BuildAnimationStyleOptions();
         BackgroundModeOptions = BuildBackgroundModeOptions();
         AccentColorModeOptions = BuildAccentColorModeOptions();
-        ContentOptions = BuildContentOptions();
-        SelectedContentOptions = BuildSelectedContentOptions(ContentOptions);
-        SelectedContentOptions.CollectionChanged += SelectedContentOptions_OnCollectionChanged;
+        Presentation = new(ConfigHandler.Data, SavePresentation, fullscreen: true);
+        Settings.PropertyChanged += SettingsOnPropertyChanged;
         RefreshThemeAccentColorBrush();
 
         DataContext = this;
@@ -74,10 +64,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
 
     public FullscreenNotificationSettings Settings { get; }
 
-    /// <summary>结果里可勾选的展示元素（序号 / 名称 / 头像），复用浮窗那张多选下拉框。</summary>
-    public AvaloniaList<MultiSelectSettingOption> ContentOptions { get; }
-
-    public AvaloniaList<MultiSelectSettingOption> SelectedContentOptions { get; }
+    public ResultContentSelection Presentation { get; }
 
     public IReadOnlyList<AnimationStyleOption> AnimationStyleOptions { get; private set; }
 
@@ -91,18 +78,18 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
     public bool IsLowSpecModeActive => UiRenderQuality.IsLowSpecMode;
 
     /// <summary>文案分区只在打字机样式下有意义，其余样式直接展示结果画面。</summary>
-    public bool IsTypewriterStyle => !IsLowSpecModeActive && Settings.AnimationStyle == FullscreenAnimationStyle.Typewriter;
+    public bool IsTypewriterStyle => Presentation.UsesText && !IsLowSpecModeActive && Settings.AnimationStyle == FullscreenAnimationStyle.Typewriter;
 
     /// <summary>背景图导入与图片不透明度只在自定义图片模式下出现。</summary>
-    public bool IsBackgroundImageMode => Settings.BackgroundMode == FullscreenBackgroundMode.Image;
+    public bool IsBackgroundImageMode => Presentation.UsesText && Settings.BackgroundMode == FullscreenBackgroundMode.Image;
 
-    public bool IsThemeBackgroundMode => Settings.BackgroundMode == FullscreenBackgroundMode.Theme;
+    public bool IsThemeBackgroundMode => Presentation.UsesText && Settings.BackgroundMode == FullscreenBackgroundMode.Theme;
 
     /// <summary>纯色卡片只在纯色模式下出现（不属于该模式的内容一律不弹出来）。</summary>
-    public bool IsSolidBackgroundMode => Settings.BackgroundMode == FullscreenBackgroundMode.Solid;
+    public bool IsSolidBackgroundMode => Presentation.UsesText && Settings.BackgroundMode == FullscreenBackgroundMode.Solid;
 
     /// <summary>渐变两色与角度只在渐变模式下出现。</summary>
-    public bool IsGradientBackgroundMode => Settings.BackgroundMode == FullscreenBackgroundMode.Gradient;
+    public bool IsGradientBackgroundMode => Presentation.UsesText && Settings.BackgroundMode == FullscreenBackgroundMode.Gradient;
 
     /// <summary>跟随主题时左侧显示主题色色块，自定义时换成取色器。</summary>
     public bool IsThemeAccentColorVisible => Settings.UseThemeAccentColor;
@@ -223,6 +210,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
 
     protected void OnPageUnloaded(object? sender, RoutedEventArgs e)
     {
+        CloseAnimationMarket();
         // 切页/关窗时把挂起的编辑立刻落盘：光靠防抖定时器会丢最后 400ms 内的拖动。
         CommitSettings();
 
@@ -233,7 +221,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         _saveTimer?.Stop();
         _saveTimer = null;
 
-        SelectedContentOptions.CollectionChanged -= SelectedContentOptions_OnCollectionChanged;
+        Presentation.Detach();
     }
 
     private void OnPageLoaded(object? sender, RoutedEventArgs e)
@@ -248,6 +236,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         }
 
         // 语言可以在不重建页面的情况下改变，选项文案因此每次加载都重读一次。
+        if (IsAdvancedStyle) RefreshAnimationThemes();
         var refreshedOptions = BuildAnimationStyleOptions();
         if (!AnimationStyleOptions.SequenceEqual(refreshedOptions))
         {
@@ -272,7 +261,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
             OnPropertyChanged(nameof(SelectedAccentColorMode));
         }
 
-        RebuildContentOptions();
+        Presentation.Refresh();
         RefreshBackgroundImagePreview();
         RefreshThemeAccentColorBrush();
         RefreshTextLibrarySummary();
@@ -282,6 +271,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
     /// <summary>把随设置派生的可见性与文案一次性推给界面，用于页面加载与语言刷新。</summary>
     private void NotifyDerivedSettingsProperties()
     {
+        OnPropertyChanged(nameof(IsAdvancedStyle));
         OnPropertyChanged(nameof(IsTypewriterStyle));
         OnPropertyChanged(nameof(IsLowSpecModeActive));
         OnPropertyChanged(nameof(SelectedAnimationStyleOption));
@@ -295,63 +285,31 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         OnPropertyChanged(nameof(ResultFontSizeText));
     }
 
-    /// <summary>
-    ///     显示内容的多选项：序号、名称、头像。设置页每次加载都按当前语言重建一次标签，
-    ///     已勾选项按标签回填，语言切换不会把用户的勾选弄丢。
-    /// </summary>
-    private AvaloniaList<MultiSelectSettingOption> BuildContentOptions()
+    private void SavePresentation()
     {
-        return new AvaloniaList<MultiSelectSettingOption>
-        {
-            new(Text("Number", "O_FullscreenContent_Number"),
-                () => Settings.ShowResultNumber,
-                value => Settings.ShowResultNumber = value),
-            new(Text("Name", "O_FullscreenContent_Name"),
-                () => Settings.ShowResultName,
-                value => Settings.ShowResultName = value),
-            new(Text("Avatar", "O_FullscreenContent_Avatar"),
-                () => Settings.ShowResultAvatar,
-                value => Settings.ShowResultAvatar = value)
-        };
-    }
-
-    private static AvaloniaList<MultiSelectSettingOption> BuildSelectedContentOptions(
-        IEnumerable<MultiSelectSettingOption> options)
-        => new(options.Where(option => option.IsSelected));
-
-    private void RebuildContentOptions()
-    {
-        if (!IsLoaded)
-            return;
-
-        var wasSelected = SelectedContentOptions.Select(option => option.Label).ToHashSet();
-        SelectedContentOptions.CollectionChanged -= SelectedContentOptions_OnCollectionChanged;
-        ContentOptions.Clear();
-        foreach (var option in BuildContentOptions())
-            ContentOptions.Add(option);
-        SelectedContentOptions.Clear();
-        foreach (var option in ContentOptions.Where(option => wasSelected.Contains(option.Label)))
-            SelectedContentOptions.Add(option);
-        SelectedContentOptions.CollectionChanged += SelectedContentOptions_OnCollectionChanged;
-        OnPropertyChanged(nameof(ContentOptions));
-        OnPropertyChanged(nameof(SelectedContentOptions));
-    }
-
-    private void SelectedContentOptions_OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        foreach (var option in ContentOptions)
-            option.SetSelected(SelectedContentOptions.Contains(option));
-
-        ScheduleSave();
+        NotifyDerivedSettingsProperties();
+        _savePending = true;
+        CommitSettings();
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (Presentation.IsWriting || _suppressSave) return;
+        S_Fullscreen_Preview.RefreshPreview();
         switch (e.PropertyName)
         {
+            case nameof(FullscreenNotificationSettings.ImageFit):
+                SavePresentation();
+                return;
             case nameof(FullscreenNotificationSettings.AnimationStyle):
+                if (IsAdvancedStyle) RefreshAnimationThemes();
+                else CloseAnimationMarket();
+                OnPropertyChanged(nameof(IsAdvancedStyle));
                 OnPropertyChanged(nameof(SelectedAnimationStyleOption));
                 OnPropertyChanged(nameof(IsTypewriterStyle));
+                break;
+            case nameof(FullscreenNotificationSettings.AnimationThemeId):
+                NotifyAnimationTheme();
                 break;
             case nameof(FullscreenNotificationSettings.BackgroundMode):
                 OnPropertyChanged(nameof(SelectedBackgroundMode));
@@ -375,9 +333,6 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
                 OnPropertyChanged(nameof(AccentColorValue));
                 break;
         }
-
-        if (_suppressSave)
-            return;
 
         // 子配置（NotificationSettings.Fullscreen）不会自动落盘，页面的每一次编辑都要显式保存一次。
         // 这里只排一个防抖保存：取色器与滑杆拖动时一秒会改几十次属性，逐次写整份 settings.json 太浪费。
@@ -533,60 +488,9 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         DeleteBackgroundImageFile(previousFileName);
     }
 
-    private void Preview_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var presenter = IAppHost.TryGetService<FullscreenNotificationPresenter>();
-        if (presenter is null || !NotificationService.IsFullscreenPresentationAvailable)
-        {
-            this.ShowWarningToast(Text("The fullscreen preview is not available", "M_FullscreenPreviewUnavailable"));
-            return;
-        }
-
-        try
-        {
-            if (presenter.HasActiveSession)
-                presenter.Cancel(NotificationSettingsType.RollCall);
-
-            var candidates = new List<FullscreenResultItem>
-            {
-                new(Text("Preview student 1", "M_FullscreenPreviewStudent1"), "0001"),
-                new(Text("Preview student 2", "M_FullscreenPreviewStudent2"), "0002"),
-                new(Text("Preview student 3", "M_FullscreenPreviewStudent3"), "0003")
-            };
-
-            // 示例按"3 个候选抽 1 个"播放（用户 m03298）：冻结池是 3 人，结果只有 1 人，抽完剩 2 人。
-            // 之前把 3 个人全部当结果，网格与轮盘会同时亮三个，跟真实抽取的形态不一样。
-            var winner = candidates[Random.Shared.Next(candidates.Count)];
-            var results = new List<FullscreenResultItem> { winner };
-
-            // 预览必须和真实展示同形：先 Begin 打开待揭晓窗口，再 Complete 播结果，否则网格会缺少冻结池。
-            var seed = FullscreenNotificationComposer.CreateSeed(
-                NotificationSettingsType.RollCall,
-                candidates,
-                candidates.Count,
-                candidates.Count,
-                null);
-
-            var snapshot = FullscreenNotificationComposer.CreatePreviewSnapshot(
-                NotificationSettingsType.RollCall,
-                results,
-                candidates,
-                candidates.Count,
-                candidates.Count - 1);
-
-            // 预览走一次性的 3 秒倒计时覆盖值，不动任何真实设置：正式倒计时永远取自通知渠道的显示时长。
-            presenter.Begin(NotificationSettingsType.RollCall, seed);
-            presenter.Complete(NotificationSettingsType.RollCall, snapshot, PreviewAutoCloseSeconds);
-        }
-        catch (Exception ex)
-        {
-            this.ShowErrorToast(Text("The fullscreen preview is not available", "M_FullscreenPreviewUnavailable"), ex);
-        }
-    }
-
     /// <summary>解析背景图文件名到 <c>data/images/fullscreen/</c>，与全屏窗口的解析规则保持一致。</summary>
     private static string ResolveBackgroundImagePath(string fileName)
-        => Path.Combine(Utils.DataRoot, "images", BackgroundImageFolderName, fileName.Trim());
+        => Utils.GetPath("images", BackgroundImageFolderName, fileName.Trim());
 
     private void RefreshBackgroundImagePreview()
     {
@@ -664,7 +568,8 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
         [
             new AnimationStyleOption(FullscreenAnimationStyle.Direct, Text("Direct", "O_FullscreenAnimation_Direct")),
             new AnimationStyleOption(FullscreenAnimationStyle.Typewriter, Text("Typewriter", "O_FullscreenAnimation_Typewriter")),
-            new AnimationStyleOption(FullscreenAnimationStyle.Grid, Text("Grid", "O_FullscreenAnimation_Grid"))
+            new AnimationStyleOption(FullscreenAnimationStyle.Grid, Text("Grid", "O_FullscreenAnimation_Grid")),
+            new AnimationStyleOption(FullscreenAnimationStyle.Advanced, LR.O_FullscreenAnimation_Advanced)
         ];
     }
 

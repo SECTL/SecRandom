@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Notification;
@@ -21,7 +22,7 @@ namespace SecRandom.Core.Models.SubConfigs;
 ///         末尾调用 <c>ConfigHandler.Save()</c>。
 ///     </para>
 /// </remarks>
-public partial class FullscreenNotificationSettings : ObservableObject
+public partial class FullscreenNotificationSettings : ObservableObject, IJsonOnDeserialized, IJsonOnDeserializing
 {
     /// <summary>结果字体大小的下限（像素）。</summary>
     public const int MinResultFontSize = 32;
@@ -69,6 +70,11 @@ public partial class FullscreenNotificationSettings : ObservableObject
     [ObservableProperty] private bool _showVoiceAnnouncement;
 
     private FullscreenAnimationStyle _animationStyle = FullscreenAnimationStyle.Typewriter;
+
+    public const string DefaultAnimationThemeId = "";
+
+    /// <summary>只存稳定的主题 ID，动画包文件不随配置反序列化或加载。</summary>
+    [ObservableProperty] private string _animationThemeId = DefaultAnimationThemeId;
 
     /// <summary>
     ///     动画样式，默认打字机。
@@ -119,14 +125,36 @@ public partial class FullscreenNotificationSettings : ObservableObject
     /// <summary>跟随主题时的底色不透明度（百分比）。</summary>
     [ObservableProperty] private int _themeBackgroundOpacity = 100;
 
-    /// <summary>结果里是否包含序号。默认只要名称（用户 m03502）。</summary>
-    [ObservableProperty] private bool _showResultNumber;
+    [ObservableProperty] private FullscreenImageFit _imageFit;
+    [ObservableProperty] private ResultContentOverride? _contentOverride = new ResultContentOverride();
 
-    /// <summary>结果里是否包含名称。</summary>
-    [ObservableProperty] private bool _showResultName = true;
+    partial void OnImageFitChanged(FullscreenImageFit value)
+    {
+        if (!Enum.IsDefined(value)) ImageFit = FullscreenImageFit.Extend;
+    }
 
-    /// <summary>结果里是否带头像（只有配了图片的成员才有，缺失时安静跳过）。</summary>
-    [ObservableProperty] private bool _showResultAvatar;
+    // 旧文件显式保存“仅名称”时也须保留独立选择，不能靠值是否与旧默认不同来判断。
+    private bool _hasLegacySelection;
+    private bool _showResultNumber;
+    private bool _showResultName = true;
+    private bool _showResultAvatar;
+    public bool ShowResultNumber
+    {
+        get => _showResultNumber;
+        set { _hasLegacySelection = true; SetProperty(ref _showResultNumber, value); }
+    }
+
+    public bool ShowResultName
+    {
+        get => _showResultName;
+        set { _hasLegacySelection = true; SetProperty(ref _showResultName, value); }
+    }
+
+    public bool ShowResultAvatar
+    {
+        get => _showResultAvatar;
+        set { _hasLegacySelection = true; SetProperty(ref _showResultAvatar, value); }
+    }
 
     /// <summary>结果字体大小（像素）。多结果时按可用空间向下收缩，不会被这个值撑破版面。</summary>
     [ObservableProperty] private int _resultFontSize = DefaultResultFontSize;

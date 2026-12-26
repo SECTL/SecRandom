@@ -29,9 +29,6 @@ internal static class Resources
         Manager.GetString(key, Culture ?? CultureInfo.CurrentUICulture) ?? key;
 
     internal static string Fullscreen_Title => Text(nameof(Fullscreen_Title));
-    internal static string Fullscreen_IdleTitle => Text(nameof(Fullscreen_IdleTitle));
-    internal static string Fullscreen_IdleRolling => Text(nameof(Fullscreen_IdleRolling));
-    internal static string Fullscreen_IdleHint => Text(nameof(Fullscreen_IdleHint));
     internal static string Fullscreen_CloseHint => Text(nameof(Fullscreen_CloseHint));
     internal static string Fullscreen_KindRollCall => Text(nameof(Fullscreen_KindRollCall));
     internal static string Fullscreen_KindLottery => Text(nameof(Fullscreen_KindLottery));
