@@ -15,13 +15,15 @@ using SecRandom.Core.Services.Config;
 using SecRandom.Helpers;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Platform;
+using SecRandom.Services.ViewEngine;
 
 namespace SecRandom.Views;
 
 public partial class MainWindow : FAAppWindow
 {
     private readonly MainWindowSettingsScope _settingsScope;
-    private readonly BasicSettingsConfig? _settings;
+    private BasicSettingsConfig? _settings;
+    private readonly DesktopWindowLifetime? _lifetime;
     private readonly MainConfigHandler? _configHandler;
     private bool _hasBeenShown;
     private bool _windowSizeSavePending;
@@ -50,10 +52,11 @@ public partial class MainWindow : FAAppWindow
             return;
 
         _configHandler = IAppHost.GetService<MainConfigHandler>();
+        _configHandler.Reloaded += ConfigOnReloaded;
         _settings = _configHandler.Data.General.Basic;
         _settings.PropertyChanged += SettingsOnPropertyChanged;
         PropertyChanged += MainWindowOnPropertyChanged;
-        Closing += MainWindowOnClosing;
+        _lifetime = new DesktopWindowLifetime(this, UsesPrimaryWindowSettings, _settings, SaveWindowSize);
         Closed += MainWindowOnClosed;
         RestoreWindowSettings();
 
@@ -121,8 +124,34 @@ public partial class MainWindow : FAAppWindow
         }
     }
 
+    private void ConfigOnReloaded(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ConfigOnReloaded(sender, e));
+            return;
+        }
+
+        if (PlatformImpl is null || _settings is null)
+            return;
+
+        _settings.PropertyChanged -= SettingsOnPropertyChanged;
+        _settings = _configHandler!.Data.General.Basic;
+        _settings.PropertyChanged += SettingsOnPropertyChanged;
+        _lifetime!.UpdateSettings(_settings);
+    }
+
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(BasicSettingsConfig.WindowReclaimMinutes))
+        {
+            if (Dispatcher.UIThread.CheckAccess())
+                _lifetime!.UpdateSettings(_settings!);
+            else
+                Dispatcher.UIThread.Post(() => _lifetime!.UpdateSettings(_settings!));
+            return;
+        }
+
         if (UsesPrimaryWindowSettings
             && e.PropertyName == nameof(BasicSettingsConfig.MainWindowTopmostMode))
             ApplyPlatformWindowFeatures();
@@ -131,8 +160,14 @@ public partial class MainWindow : FAAppWindow
             SaveWindowSize();
     }
 
+    internal bool IsInProofPlayback { get; set; }
+
     private void ApplyPlatformWindowFeatures()
     {
+        // Loaded can run after playback has already raised a newly created main window.
+        if (IsInProofPlayback)
+            return;
+
         var enabled = UsesPrimaryWindowSettings &&
                       _settings?.MainWindowTopmostMode is TopmostMode.Topmost or TopmostMode.UiAccess;
         Topmost = enabled;
@@ -177,7 +212,7 @@ public partial class MainWindow : FAAppWindow
 
     private void SaveWindowSize()
     {
-        if (_settings?.AutoSaveWindowSize != true || !IsVisible)
+        if (IsInProofPlayback || _settings?.AutoSaveWindowSize != true || !IsVisible)
             return;
 
         if (_lastNormalWindowWidth <= 0 || _lastNormalWindowHeight <= 0)
@@ -218,39 +253,20 @@ public partial class MainWindow : FAAppWindow
             WindowState = _lastNonMinimizedWindowState;
     }
 
-    private void MainWindowOnClosing(object? sender, WindowClosingEventArgs e)
-    {
-        if (!UsesStoredWindowSettings)
-            return;
-
-        if (e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
-            return;
-
-        SaveWindowSize();
-        if (!UsesPrimaryWindowSettings)
-            return;
-
-        if (_settings?.BackgroundResident == true && !App.Current.IsStopping)
-        {
-            e.Cancel = true;
-            Hide();
-        }
-        else if (!App.Current.IsStopping)
-        {
-            e.Cancel = true;
-            App.RequestExitFromMainWindow();
-        }
-    }
+    internal bool IsHiddenForBackground => _lifetime?.IsHiddenForBackground == true;
+    internal void HideForBackground() => _lifetime?.HideForBackground();
+    internal void CloseForRelease() => _lifetime?.CloseForRelease();
 
     private void MainWindowOnClosed(object? sender, EventArgs e)
     {
+        if (_configHandler is not null)
+            _configHandler.Reloaded -= ConfigOnReloaded;
         if (_settings is not null)
             _settings.PropertyChanged -= SettingsOnPropertyChanged;
 
         if (UsesStoredWindowSettings)
         {
             PropertyChanged -= MainWindowOnPropertyChanged;
-            Closing -= MainWindowOnClosing;
             Closed -= MainWindowOnClosed;
         }
     }

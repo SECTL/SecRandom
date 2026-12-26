@@ -15,6 +15,7 @@ public class BasicSettingsConfigTests
         Assert.True(config.General.Basic.ShowStartupWindow);
         Assert.True(config.General.Basic.AutoSaveWindowSize);
         Assert.True(config.General.Basic.BackgroundResident);
+        Assert.Equal(5, config.General.Basic.WindowReclaimMinutes);
         Assert.Equal(1200, config.General.Basic.MainWindowWidth);
         Assert.Equal(800, config.General.Basic.MainWindowHeight);
         Assert.False(config.General.Basic.MainWindowMaximized);
@@ -22,6 +23,20 @@ public class BasicSettingsConfigTests
         Assert.Equal(720, config.General.Basic.SettingsWindowHeight);
         Assert.False(config.General.Basic.SettingsWindowMaximized);
         Assert.Equal(TopmostMode.None, config.General.Basic.MainWindowTopmostMode);
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(8, 8)]
+    [InlineData(61, 60)]
+    public void MainConfig_WindowReclaimDelayIsBoundedAndPersisted(int input, int expected)
+    {
+        MainConfigModel config = new();
+        config.General.Basic.WindowReclaimMinutes = input;
+        var json = JsonSerializer.Serialize(config, ConfigServiceBase.JsonOptions);
+        var restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
+        Assert.Equal(expected, restored!.General.Basic.WindowReclaimMinutes);
     }
 
     [Fact]

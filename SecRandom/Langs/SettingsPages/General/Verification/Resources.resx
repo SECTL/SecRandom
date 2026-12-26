@@ -18,7 +18,7 @@
   <data name="C_ModeReadConfirm" xml:space="preserve"><value>我已阅读并理解上述限制</value></data>
   <data name="M_ModeConfirmLocal" xml:space="preserve"><value>普通模式会立即在本地抽取，断网时仍可完成抽取并保存本地可重放证明；联网时，应用只为新完成的普通抽取在后台向 fair.sectl.cn 提交一次重放签名请求，并向第三方时间戳服务申请时间戳（只发送证明摘要，不发送名单或抽取内容）；离线保存或失败的历史证明不会自动补传，可在联网后手动上传到验证网站
 
-证明会承诺抽取时所用名单的「记录 ID → 姓名/学号/组别」映射摘要，所以抽取之后再改名单、把中签记录指向别人同样会被发现
+证明会记录抽取时名单中「记录 ID → 名称/编号/分组」对应关系的摘要，抽取后修改名单、将结果改指向其他条目也能被发现
 
 它不能证明抽取之前的本地程序、真实名单或随机种子未被修改，也不能排除抽取前反复试验后再选结果，或在抽取前先筛选名单</value></data>
   <data name="M_ModeConfirmFormal" xml:space="preserve"><value>正式公证模式会先把本次匿名候选池、权重和规则锁定到 fair.sectl.cn；随后由服务端生成随机材料、计算最终结果并保存不可变官方证明
@@ -73,19 +73,19 @@
   <data name="M_FormalNotarizationRosterMissing" xml:space="preserve"><value>正式公示需要与当前抽取名单匹配的名单摘要</value></data>
   <data name="M_FormalNotarizationAlgorithmUnsupported" xml:space="preserve"><value>当前算法版本尚未登记为可正式公示算法</value></data>
   
-  <data name="S_ProofPlayback" xml:space="preserve"><value>证明演示中心</value></data>
+  <data name="S_ProofPlayback" xml:space="preserve"><value>证明演示</value></data>
   <data name="S_ProofPlayback_D" xml:space="preserve"><value>按日期选择证明文件，在锁定的主界面中重现当次抽取动画和结果</value></data>
   <data name="S_ProofPlaybackDate" xml:space="preserve"><value>证明日期</value></data>
   <data name="C_ProofPlaybackStart" xml:space="preserve"><value>开始演示</value></data>
-  <data name="C_OpenProofPlayback" xml:space="preserve"><value>打开演示中心</value></data>
+  <data name="C_OpenProofPlayback" xml:space="preserve"><value>打开演示</value></data>
   <data name="C_ProofPlaybackTime" xml:space="preserve"><value>时间</value></data>
   <data name="C_ProofPlaybackKind" xml:space="preserve"><value>类型</value></data>
   <data name="C_ProofPlaybackAlgorithm" xml:space="preserve"><value>算法</value></data>
   <data name="C_ProofPlaybackCandidates" xml:space="preserve"><value>候选数</value></data>
   <data name="C_ProofPlaybackResults" xml:space="preserve"><value>结果数</value></data>
   <data name="C_ProofPlaybackProofId" xml:space="preserve"><value>ProofId</value></data>
-  <data name="O_ProofPlaybackStudent" xml:space="preserve"><value>点名</value></data>
-  <data name="O_ProofPlaybackPrize" xml:space="preserve"><value>抽奖</value></data>
+  <data name="O_ProofPlaybackStudent" xml:space="preserve"><value>名单抽取</value></data>
+  <data name="O_ProofPlaybackPrize" xml:space="preserve"><value>名单抽取</value></data>
   <data name="O_ProofPlaybackNumber" xml:space="preserve"><value>随机数</value></data>
   <data name="O_ProofPlaybackDraw" xml:space="preserve"><value>抽取</value></data>
   <data name="C_ProofPlaybackNumberAlgorithm" xml:space="preserve"><value>范围内随机数</value></data>

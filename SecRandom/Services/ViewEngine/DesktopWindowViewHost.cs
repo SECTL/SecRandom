@@ -25,7 +25,9 @@ internal sealed class DesktopWindowViewHost : IViewHost
         ArgumentException.ThrowIfNullOrWhiteSpace(hostId);
 
         _window = window;
-        _contentHost = new ViewHostControl(hostId);
+        // 桌面主窗口和设置窗口自带导航。额外的 NavigationPage 即使隐藏导航栏，
+        // 返回图标仍会绑定到全局主题资源，导致窗口关闭后整棵视图树无法回收。
+        _contentHost = new ViewHostControl(hostId, useNavigationPage: false);
         _contentHost.Destroyed += (_, _) => Destroyed?.Invoke(this, EventArgs.Empty);
         _window.Content = _contentHost;
         _window.Closed += WindowOnClosed;
@@ -38,7 +40,6 @@ internal sealed class DesktopWindowViewHost : IViewHost
 
     public async Task ShowPageAsync(ViewBase view, CancellationToken cancellationToken = default)
     {
-        NavigationPage.SetHasNavigationBar(view, false);
         await _contentHost.ShowPageAsync(view, cancellationToken).ConfigureAwait(false);
         await EnsureVisibleAsync().ConfigureAwait(false);
     }

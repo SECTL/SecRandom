@@ -191,6 +191,7 @@ public partial class App : Application
     private const int NotificationFadeInSteps = 6;
     private static readonly TimeSpan NotificationFadeInStepDelay = TimeSpan.FromMilliseconds(15);
     private static MainWindow? _mainWindow;
+    private static string? _reclaimedMainPageId;
     private static MainWindow? _settingsWindow;
     private static bool _timerSurfaceSuppressesMainWindow;
     private static readonly List<Window> _timerSurfaceSuppressedWindows = [];
@@ -798,6 +799,8 @@ public partial class App : Application
         WriteDesktopStartupDiagnostic("Creating floating window.");
         _floatingWindow = CreateFloatingWindow(isSecondary: false);
         desktop.MainWindow = _floatingWindow;
+        // 悬浮窗可能从未显示。回收最后一个业务窗口时，托盘和后台服务仍需运行。
+        desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         ApplyFloatingWindowLayout();
         ApplyFloatingWindowStartupVisibility();
 
@@ -2782,14 +2785,17 @@ public partial class App : Application
     /// Locks every desktop surface while a proof is being demonstrated. The snapshot is intentionally kept in
     /// memory only: playback must restore the exact visibility, geometry and topmost state without changing config.
     /// </summary>
-    internal static IDisposable EnterProofPlayback(string pageId)
+    internal static async Task<IDisposable> EnterProofPlaybackAsync(string pageId)
     {
-        var windows = _desktopLifetime?.Windows
-            .ToArray() ?? [];
+        var windows = _desktopLifetime?.Windows.ToList() ?? [];
+        if (_mainWindow is { } existingWindow && !windows.Contains(existingWindow))
+            windows.Add(existingWindow);
+
         var originalPageId = MainView.Current?.ViewModel.SelectedPageInfo?.Id;
         var snapshots = windows.Select(window => new ProofPlaybackWindowSnapshot(
             window,
             window.IsVisible,
+            window is MainWindow { IsHiddenForBackground: true },
             window.IsEnabled,
             window.Topmost,
             window.WindowState,
@@ -2797,41 +2803,38 @@ public partial class App : Application
             window.Width,
             window.Height)).ToArray();
 
-        return new ProofPlaybackScope(
-            snapshots,
-            originalPageId,
-            hadMainWindow: _mainWindow is not null);
-    }
-
-    /// <summary>
-    ///     Switches the already-created main view to the proof's page and locks every desktop surface.
-    ///     The window snapshot is captured before the main window is shown, so a temporary main window can
-    ///     be closed again when playback finishes.
-    /// </summary>
-    internal static void ActivateProofPlayback(string pageId)
-    {
-        MainView.Current?.SelectNavigationItemById(pageId);
-        if (_mainWindow is { } mainWindow)
+        var scope = new ProofPlaybackScope(snapshots, originalPageId, hadMainWindow: _mainWindow is not null);
+        try
         {
-            mainWindow.Show();
-            mainWindow.WindowState = WindowState.Normal;
-            mainWindow.Topmost = true;
-            mainWindow.IsEnabled = false;
-            mainWindow.Activate();
+            // The desktop view host already restores, shows and activates the main window.
+            await ShowMainWindowCoreAsync(pageId, forProofPlayback: true);
+            foreach (var snapshot in snapshots)
+            {
+                var window = snapshot.Window;
+                if (ReferenceEquals(window, _mainWindow) || window.PlatformImpl is null)
+                    continue;
+
+                if (window.IsVisible)
+                    window.Hide();
+                window.IsEnabled = false;
+            }
+
+            if (_mainWindow is { } mainWindow)
+                mainWindow.IsEnabled = false;
+
+            return scope;
         }
-
-        foreach (var window in _desktopLifetime?.Windows.ToArray() ?? [])
+        catch
         {
-            window.IsEnabled = false;
-            window.Topmost = true;
-            if (!ReferenceEquals(window, _mainWindow) && window.IsVisible)
-                window.Hide();
+            scope.Dispose();
+            throw;
         }
     }
 
     private sealed record ProofPlaybackWindowSnapshot(
         Window Window,
         bool IsVisible,
+        bool IsHiddenForBackground,
         bool IsEnabled,
         bool Topmost,
         WindowState WindowState,
@@ -2853,13 +2856,17 @@ public partial class App : Application
 
             _disposed = true;
             if (!hadMainWindow && _mainWindow is { } temporaryMainWindow)
-                temporaryMainWindow.Close();
+                temporaryMainWindow.CloseForRelease();
 
-            if (originalPageId is not null)
-                MainView.Current?.SelectNavigationItemById(originalPageId);
+            if (originalPageId is not null && MainView.Current is { } view &&
+                view.ViewModel.SelectedPageInfo?.Id != originalPageId)
+                view.SelectNavigationItemById(originalPageId);
             foreach (var snapshot in snapshots)
             {
                 var window = snapshot.Window;
+                if (window.PlatformImpl is null)
+                    continue;
+
                 window.IsEnabled = snapshot.IsEnabled;
                 window.Topmost = snapshot.Topmost;
                 window.WindowState = snapshot.WindowState;
@@ -2867,27 +2874,18 @@ public partial class App : Application
                 window.Height = snapshot.Height;
                 if (snapshot.IsVisible && !window.IsVisible)
                     window.Show();
+                else if (snapshot.IsHiddenForBackground && window is MainWindow backgroundWindow)
+                    backgroundWindow.HideForBackground();
                 else if (!snapshot.IsVisible && window.IsVisible)
                     window.Hide();
 
-                if (window.PlatformImpl is not null)
+                if (window.PlatformImpl is not null && window.Position != snapshot.Position)
                     window.Position = snapshot.Position;
+                if (window is MainWindow mainWindow)
+                    mainWindow.IsInProofPlayback = false;
             }
         }
     }
-
-    /// <summary>集控协议里的平台标识：<c>windows</c> / <c>linux</c> / <c>macos</c> / <c>android</c> / <c>ios</c>。</summary>
-    /// <remarks>
-    ///     平板也是被控端，所以移动平台必须报出自己的真实平台名：一律回落成 <c>unknown</c> 的话，
-    ///     控制台的节点列表里每一台平板都看不出是 iPad 还是 Android 平板。
-    /// </remarks>
-    private static string ResolveControlPlatformName() =>
-        OperatingSystem.IsWindows() ? "windows"
-        : OperatingSystem.IsMacOS() ? "macos"
-        : OperatingSystem.IsAndroid() ? "android"
-        : OperatingSystem.IsIOS() ? "ios"
-        : OperatingSystem.IsLinux() ? "linux"
-        : "unknown";
 
     public static void ShowMainWindow() => ShowMainWindow(null);
 
@@ -2951,7 +2949,7 @@ public partial class App : Application
             await Dispatcher.UIThread.InvokeAsync(BringToFront).GetTask().ConfigureAwait(false);
     }
 
-    private static async Task ShowMainWindowCoreAsync(string? pageId = null)
+    private static async Task ShowMainWindowCoreAsync(string? pageId = null, bool forProofPlayback = false)
     {
         try
         {
@@ -2967,13 +2965,24 @@ public partial class App : Application
                 {
                     Title = @"SecRandom"
                 };
-                var host = new DesktopWindowViewHost(mainWindow, DesktopViewIds.Main);
-                IAppHost.GetService<DesktopViewHostProvider>().RegisterHost(host);
+                pageId ??= _reclaimedMainPageId;
+                // 只保留页面 ID。宿主的 Closed 处理器会释放整个视图会话并清空 MainView.Current。
                 mainWindow.Closed += (_, _) =>
                 {
-                    if (ReferenceEquals(_mainWindow, mainWindow))
-                        _mainWindow = null;
+                    if (!ReferenceEquals(_mainWindow, mainWindow))
+                        return;
+                    if (mainWindow.IsHiddenForBackground)
+                        _reclaimedMainPageId = MainView.Current?.ViewModel.SelectedPageInfo?.Id;
+                    _mainWindow = null;
                 };
+                var host = new DesktopWindowViewHost(mainWindow, DesktopViewIds.Main);
+                IAppHost.GetService<DesktopViewHostProvider>().RegisterHost(host);
+            }
+
+            if (forProofPlayback && _mainWindow is { } playbackWindow)
+            {
+                playbackWindow.IsInProofPlayback = true;
+                playbackWindow.Topmost = true;
             }
 
             // ReuseExistingView（默认 true）：已经显示过的主界面会被**激活**而不是重复压一层。
@@ -2984,8 +2993,17 @@ public partial class App : Application
             // 简洁模式只保留白名单主页（点名/历史）：指向其他主页的请求都归一到点名页
             if (IsSimpleModeEnabled())
                 pageId = SimpleModePolicy.NormalizeMainPageId(pageId);
-            if (!string.IsNullOrWhiteSpace(pageId))
-                MainView.Current?.SelectNavigationItemById(pageId);
+            if (!string.IsNullOrWhiteSpace(pageId) && MainView.Current is { } view)
+            {
+                // Re-entering the same page restarts its navigation animation during playback.
+                if (forProofPlayback && view.ViewModel.SelectedPageInfo?.Id == pageId && view.ActivePage is not null)
+                    view.CloseDrawer();
+                else
+                    view.SelectNavigationItemById(pageId);
+            }
+
+            if (forProofPlayback)
+                return;
 
             // 主界面显示完成后触发欢迎引导（自动播放，只播未完成步骤；受全局禁用开关控制）
             if (App.IsDesktop)
@@ -3024,6 +3042,9 @@ public partial class App : Application
 
     /// <summary>主窗口当前是否可见；IPC 的 <c>state.windows</c> 用它读取真实状态。</summary>
     public static bool IsMainWindowVisible => _mainWindow is { IsVisible: true };
+
+    // 回放可能先创建主窗口，再构造尚未挂入视觉树的 MainView。
+    internal static bool IsMainWindowInProofPlayback => _mainWindow is { IsInProofPlayback: true };
 
     internal static void NotifyTimerSurfaceEntered()
     {
@@ -3111,7 +3132,7 @@ public partial class App : Application
         }
         else
         {
-            _mainWindow?.Hide();
+            _mainWindow?.HideForBackground();
         }
     }
 
@@ -3241,7 +3262,7 @@ public partial class App : Application
         }
         else
         {
-            _settingsWindow?.Hide();
+            _settingsWindow?.HideForBackground();
         }
     }
 
@@ -3936,8 +3957,10 @@ public partial class App : Application
                 window.WindowState = WindowState.Normal;
         }
 
-        window.Show();
-        window.Activate();
+        if (!window.IsVisible)
+            window.Show();
+        if (!window.IsActive)
+            window.Activate();
     }
 
     internal static void RestoreWithoutActivating(Window window)

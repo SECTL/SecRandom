@@ -10,22 +10,28 @@ namespace SecRandom.Core.Views;
 public class ViewHostControl : UserControl, IViewHost
 {
     private readonly Grid _root;
-    private readonly NavigationPage _navigationPage;
+    private readonly NavigationPage? _navigationPage;
+    private readonly ContentControl? _pagePresenter;
     private readonly Border _modalOverlay;
     private readonly ContentControl _modalPresenter;
     private readonly List<ViewBase> _pageStack = [];
     private readonly List<ViewBase> _modalStack = [];
     private bool _isDestroyed;
 
-    public ViewHostControl(string hostId)
+    public ViewHostControl(string hostId) : this(hostId, useNavigationPage: true)
+    {
+    }
+
+    internal ViewHostControl(string hostId, bool useNavigationPage)
     {
         HostId = hostId;
-        _navigationPage = new NavigationPage();
-        _modalPresenter = new ContentControl
-        {
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch
-        };
+        _root = new Grid();
+        if (useNavigationPage)
+            _root.Children.Add(_navigationPage = new NavigationPage());
+        else
+            _root.Children.Add(_pagePresenter = CreatePresenter());
+
+        _modalPresenter = CreatePresenter();
         _modalOverlay = new Border
         {
             IsVisible = false,
@@ -37,8 +43,6 @@ public class ViewHostControl : UserControl, IViewHost
         {
             _modalOverlay.Background = new SolidColorBrush(Color.FromArgb(96, 0, 0, 0));
         }
-        _root = new Grid();
-        _root.Children.Add(_navigationPage);
         _root.Children.Add(_modalOverlay);
         Content = _root;
         IsVisible = false;
@@ -51,6 +55,12 @@ public class ViewHostControl : UserControl, IViewHost
             }
         });
     }
+
+    private static ContentControl CreatePresenter() => new()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        VerticalContentAlignment = VerticalAlignment.Stretch
+    };
 
     public string HostId { get; }
     public IReadOnlyList<ViewBase> PageStack => _pageStack;
@@ -66,10 +76,13 @@ public class ViewHostControl : UserControl, IViewHost
             ThrowIfDestroyed();
             var isFirstPage = _pageStack.Count == 0;
             _pageStack.Add(view);
-            if (isFirstPage)
-                await _navigationPage.ReplaceAsync(view).ConfigureAwait(true);
-            else
-                await _navigationPage.PushAsync(view).ConfigureAwait(true);
+            if (_navigationPage is not null)
+            {
+                if (isFirstPage)
+                    await _navigationPage.ReplaceAsync(view).ConfigureAwait(true);
+                else
+                    await _navigationPage.PushAsync(view).ConfigureAwait(true);
+            }
             UpdateVisibility();
         }).ConfigureAwait(false);
     }
@@ -125,7 +138,7 @@ public class ViewHostControl : UserControl, IViewHost
 
             if (_pageStack.Remove(view))
             {
-                if (ReferenceEquals(_navigationPage.CurrentPage, view))
+                if (_navigationPage is not null && ReferenceEquals(_navigationPage.CurrentPage, view))
                 {
                     if (_pageStack.Count == 0)
                         await _navigationPage.ReplaceAsync(new ContentPage()).ConfigureAwait(true);
@@ -202,6 +215,8 @@ public class ViewHostControl : UserControl, IViewHost
 
     private void UpdateVisibility()
     {
+        if (_pagePresenter is not null)
+            _pagePresenter.Content = _pageStack.LastOrDefault();
         var hasActiveView = !_isDestroyed && HasActiveView;
         IsVisible = hasActiveView;
         IsHitTestVisible = hasActiveView;

@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using FluentAvalonia.UI.Windowing;
 using SecRandom.Core.Views;
 using SecRandom.Helpers;
+using SecRandom.Views;
 
 namespace SecRandom.Services.ViewEngine;
 
@@ -148,6 +149,11 @@ internal sealed class DesktopViewHostWindow : FAAppWindow, IViewHost
 
     public async Task ShowPageAsync(ViewBase view, CancellationToken cancellationToken = default)
     {
+        if (view is ShortcutSettingsView && !IsVisible)
+        {
+            Width = 880;
+            Height = 480;
+        }
         NavigationPage.SetHasNavigationBar(view, false);
         if (view.Header is string title && !string.IsNullOrWhiteSpace(title))
             Title = title;
@@ -166,12 +172,7 @@ internal sealed class DesktopViewHostWindow : FAAppWindow, IViewHost
     public async Task ActivateAsync(ViewBase view, CancellationToken cancellationToken = default)
     {
         await _contentHost.ActivateAsync(view, cancellationToken).ConfigureAwait(false);
-        await RunOnUiThreadAsync(() =>
-        {
-            if (!IsVisible)
-                Show();
-            Activate();
-        }).ConfigureAwait(false);
+        await EnsureVisibleAsync().ConfigureAwait(false);
     }
 
     public async Task CloseAsync(ViewBase view, CancellationToken cancellationToken = default)
@@ -240,15 +241,7 @@ internal sealed class DesktopViewHostWindow : FAAppWindow, IViewHost
         }
     }
 
-    private Task EnsureVisibleAsync()
-    {
-        return RunOnUiThreadAsync(() =>
-        {
-            if (!IsVisible)
-                Show();
-            Activate();
-        });
-    }
+    private Task EnsureVisibleAsync() => RunOnUiThreadAsync(() => App.RestoreAndActivate(this));
 
     private Task CloseWindowWhenEmptyAsync()
     {

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Avalonia.Headless.XUnit;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,13 +9,18 @@ using Microsoft.Extensions.Hosting;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Attributes;
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Services.Security;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.Guide;
+using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Services;
 using SecRandom.Core.Views;
 using SecRandom.Mobile;
+using SecRandom.Platforms;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Mobile;
+using SecRandom.Services.ViewEngine;
 using SecRandom.ViewModels;
 using SecRandom.Views;
 using SecRandom.Views.Mobile;
@@ -95,6 +101,70 @@ public sealed class MobileSettingsViewTests
     }
 
     [AvaloniaFact]
+    public async Task DesktopSettingsWaitsForDrawerThenReleasesTheSharedViewAndCanReopen()
+    {
+        var services = new ServiceCollection();
+        var hosts = new DesktopViewHostProvider();
+        services.AddLogging();
+        services.AddTransient<SettingsViewModel>();
+        services.AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance);
+        services.AddSingleton<IGuideService, NoopGuideService>();
+        services.AddSingleton<IViewHostProvider>(hosts);
+        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings);
+        using var provider = services.BuildServiceProvider();
+        var options = new ViewShowOptions { HostId = DesktopViewIds.Settings };
+        await HostGate.WaitAsync(TestContext.Current.CancellationToken);
+        var previousHost = IAppHost.Host;
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            window = new Window();
+            var lifetime = new DesktopWindowLifetime(window, false, new BasicSettingsConfig(), () => { });
+            var host = new DesktopWindowViewHost(window, DesktopViewIds.Settings);
+            hosts.RegisterHost(host);
+            var engine = provider.GetRequiredService<IViewEngine>();
+            var session = await engine.ShowAsync(DesktopViewIds.Settings, options);
+            Dispatcher.UIThread.RunJobs();
+            var settings = Assert.IsType<SettingsView>(Assert.Single(host.PageStack));
+            Assert.Same(window, TopLevel.GetTopLevel(settings));
+            Assert.True(settings.Bounds.Width > 0 && settings.Bounds.Height > 0);
+            Assert.Null(settings.FindAncestorOfType<NavigationPage>());
+            settings.OpenDrawer(new UserControl());
+            window.WindowState = WindowState.Minimized;
+            lifetime.TryReclaimWindow();
+            Assert.Same(settings, SettingsView.Current);
+            Assert.NotNull(window.PlatformImpl);
+
+            settings.CloseDrawer();
+            lifetime.TryReclaimWindow();
+            var result = await session.Completion.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+            Assert.Equal(ViewCloseReason.HostDestroyed, result.Reason);
+            Assert.Null(window.PlatformImpl);
+            Assert.Null(SettingsView.Current);
+            Assert.Empty(host.PageStack);
+            Assert.False((await hosts.GetHostAsync(options)).IsSuccess);
+
+            window = new Window();
+            var nextHost = new DesktopWindowViewHost(window, DesktopViewIds.Settings);
+            hosts.RegisterHost(nextHost);
+            await engine.ShowAsync(DesktopViewIds.Settings, options);
+            var reopened = Assert.IsType<SettingsView>(Assert.Single(nextHost.PageStack));
+            Assert.NotSame(settings, reopened);
+            Assert.NotSame(settings.ViewModel, reopened.ViewModel);
+            Assert.Same(reopened, SettingsView.Current);
+        }
+        finally
+        {
+            if (window?.PlatformImpl is not null)
+                window.Close();
+            Dispatcher.UIThread.RunJobs();
+            IAppHost.Host = previousHost;
+            HostGate.Release();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task SettingsWindowPreviewRouteFreezesTheRequestedPage()
     {
         await WithSettingsPagesAsync(settings =>
@@ -167,7 +237,54 @@ public sealed class MobileSettingsViewTests
         method.Invoke(null, [pageId, preview]);
     }
 
-    private static async Task WithSettingsPagesAsync(Func<SettingsView, Task> test)
+    [AvaloniaFact]
+    public async Task ControlSettingsRequireAuthorizationBeforeNavigationAndAfterHiding()
+    {
+        var security = DispatchProxy.Create<ISecurityService, ControlAuthorization>();
+        var prompt = (ControlAuthorization)security;
+        await WithSettingsPagesAsync(settings =>
+        {
+            const string control = "settings.general.control";
+            settings.NavigateToPage("settings.test.first");
+            var history = settings.ViewModel.NavigationHistory.ToArray();
+            settings.NavigateToPage(control);
+            Assert.Equal(1, prompt.Requests);
+            Assert.Equal("settings.test.first", settings.ViewModel.SelectedPageInfo?.Id);
+            Assert.Equal(history, settings.ViewModel.NavigationHistory.ToArray());
+
+            prompt.Allow = true;
+            settings.SelectNavigationItemById(control);
+            Assert.Equal(control, settings.ViewModel.SelectedPageInfo?.Id);
+            settings.OnHiddenForBackground();
+            Assert.Equal("settings.overview", settings.ViewModel.SelectedPageInfo?.Id);
+            prompt.Allow = false;
+            settings.NavigateToPreviewPage(control);
+            Assert.Equal(3, prompt.Requests);
+            Assert.Equal("settings.overview", settings.ViewModel.SelectedPageInfo?.Id);
+            return Task.CompletedTask;
+        }, security);
+    }
+
+    public class ControlAuthorization : DispatchProxy
+    {
+        public int Requests { get; private set; }
+        public bool Allow { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name == nameof(ISecurityService.DeactivateSettingsSudoMode)) return null;
+            if (targetMethod?.Name == nameof(ISecurityService.RequiresVerification)) return true;
+            if (targetMethod?.Name == nameof(ISecurityService.AuthorizeAsync) &&
+                args?[0] is SecurityOperation.OpenControlSettings)
+            {
+                Requests++;
+                return Task.FromResult(Allow);
+            }
+            throw new NotSupportedException(targetMethod?.Name);
+        }
+    }
+
+    private static async Task WithSettingsPagesAsync(Func<SettingsView, Task> test, ISecurityService? security = null)
     {
         await HostGate.WaitAsync();
         ServiceProvider? provider = null;
@@ -180,7 +297,12 @@ public sealed class MobileSettingsViewTests
                 { Name = "First" });
             PagesRegistryService.SettingsItems.Add(new PageInfo("settings.test.second", FluentIcons.SettingsFilled)
                 { Name = "Second" });
-            provider = CreateProvider();
+            if (security != null)
+            {
+                PagesRegistryService.SettingsItems.Add(new PageInfo("settings.general.control", FluentIcons.SettingsFilled) { Name = "Control" });
+                PagesRegistryService.SettingsItems.Add(new PageInfo("settings.overview", FluentIcons.SettingsFilled) { Name = "Overview" });
+            }
+            provider = CreateProvider(security);
             IAppHost.Host = new TestHost(provider);
             viewHost = new ViewHostControl("mobile.settings.preview.test");
             provider.GetRequiredService<SingleViewHostProvider>().Attach(viewHost);
@@ -203,9 +325,15 @@ public sealed class MobileSettingsViewTests
         }
     }
 
-    private static ServiceProvider CreateProvider()
+    private static ServiceProvider CreateProvider(ISecurityService? security = null)
     {
         var services = new ServiceCollection();
+        if (security != null)
+        {
+            services.AddSingleton(security);
+            services.AddKeyedSingleton<UserControl>("settings.general.control", new UserControl());
+            services.AddKeyedSingleton<UserControl>("settings.overview", new UserControl());
+        }
         services.AddLogging();
         services.AddSingleton<SettingsViewModel>();
         services.AddKeyedSingleton<UserControl>("settings.test.first", new UserControl

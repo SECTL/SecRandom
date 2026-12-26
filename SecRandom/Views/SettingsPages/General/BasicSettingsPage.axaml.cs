@@ -46,6 +46,7 @@ public partial class BasicSettingsPage : UserControl
     private MainConfigHandler ConfigHandler { get; } = IAppHost.GetService<MainConfigHandler>();
     private DesktopIntegrationService DesktopIntegration { get; } = IAppHost.GetService<DesktopIntegrationService>();
     public bool IsDesktop => App.IsDesktop;
+    public decimal MaximumWindowReclaimMinutes => BasicSettingsConfig.MaxWindowReclaimMinutes;
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
     {

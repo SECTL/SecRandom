@@ -18,6 +18,17 @@ public partial class BasicSettingsConfig : ObservableObject
     [ObservableProperty] private bool _autoSaveWindowSize = true;
     [ObservableProperty] private TopmostMode _mainWindowTopmostMode = TopmostMode.None;
     [ObservableProperty] private bool _backgroundResident = true;
+
+    public const int MaxWindowReclaimMinutes = 60;
+    private int _windowReclaimMinutes = 5;
+
+    /// <summary>主窗口隐藏到后台或设置窗口离开前台后的回收延迟。0 表示关闭自动回收。</summary>
+    public int WindowReclaimMinutes
+    {
+        get => _windowReclaimMinutes;
+        set => SetProperty(ref _windowReclaimMinutes, Math.Clamp(value, 0, MaxWindowReclaimMinutes));
+    }
+
     [ObservableProperty] private bool _urlProtocol = false;
 
     /// <summary>

@@ -146,12 +146,9 @@ public partial class ProofPlaybackSettingsPage : UserControl, INotifyPropertyCha
                 return;
             }
 
-            using var scope = App.EnterProofPlayback(document.MainPageId);
+            using var scope = await App.EnterProofPlaybackAsync(document.MainPageId);
             try
             {
-                await App.ShowMainWindowForRemoteDrawAsync(document.MainPageId);
-                App.ActivateProofPlayback(document.MainPageId);
-
                 if (document.MainPageId == "main.lottery"
                     && MainView.Current?.ActivePage is LotteryPage lotteryPage)
                 {
