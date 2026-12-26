@@ -79,13 +79,13 @@
     <value>ID を読み上げ</value>
   </data>
   <data name="S_Content_AnnounceId_D">
-    <value>結果に ID を含める</value>
+    <value>抽選結果の番号を読み上げます</value>
   </data>
   <data name="S_Content_AnnounceName">
     <value>名前を読み上げ</value>
   </data>
   <data name="S_Content_AnnounceName_D">
-    <value>結果に名前を含める</value>
+    <value>抽選結果の名前を読み上げます</value>
   </data>
   <data name="S_SystemVolume_Control">
     <value>システム音量制御を有効化</value>
@@ -175,10 +175,10 @@
     <value>現在のモデルと音声で読み上げ音声を事前生成、ローカルキャッシュを優先して再生するため、音声ソースに接続できない場合も読み上げ可能</value>
   </data>
   <data name="O_OmniTtsBatchSource_Students">
-    <value>点名リスト</value>
+    <value>グループ・性別</value>
   </data>
   <data name="O_OmniTtsBatchSource_Prizes">
-    <value>抽選名簿</value>
+    <value>数量・重み</value>
   </data>
   <data name="C_OmniTtsStartBatch">
     <value>生成開始</value>
@@ -242,7 +242,7 @@
     <value>{0} 個の音声キャッシュを削除しました</value>
   </data>
   <data name="O_OmniTtsClearScope_All">
-    <value>キャッシュがあるすべての一覧</value>
+    <value>キャッシュがあるすべてのリスト</value>
   </data>
   <data name="M_OmniTtsCacheEmpty">
     <value>現在のエンジンと音声には削除できるキャッシュがありません</value>
@@ -251,13 +251,13 @@
     <value>削除範囲</value>
   </data>
   <data name="S_OmniTtsClearScope_D">
-    <value>現在のエンジンと音声でキャッシュ済みの出席名簿と抽選名簿だけを表示し、すべてを選ぶと両方を削除</value>
+    <value>現在のエンジンと音声でキャッシュがあるリストのみ表示し、1 つまたはすべてのリストのキャッシュを削除できます</value>
   </data>
   <data name="S_OmniTtsBatchScope">
     <value>生成範囲</value>
   </data>
   <data name="S_OmniTtsBatchScope_D">
-    <value>出席名簿または抽選名簿を選び、現在のエンジンと音声でローカル音声キャッシュを生成</value>
+    <value>リストを選択し、現在のエンジンと音声で各項目の読み上げ音声を端末に保存します</value>
   </data>
   <data name="M_OmniTtsInvalidBaseUrl"><value>有効な HTTPS API URL を入力してください、HTTP はループバックのみ許可され、ユーザー情報・クエリ・フラグメントは使用できません</value></data>
 </root>

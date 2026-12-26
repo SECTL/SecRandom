@@ -280,7 +280,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="{x:Static lsp:Resources.C_RefreshVoices}"
                                 Click="RefreshVoicesButton_OnClick" />
-                        <Button Classes="accent"
+                        <Button x:Name="TutVoiceTest" Classes="accent"
                                 Content="{x:Static lsp:Resources.C_TestVoice}"
                                 Click="TestVoiceButton_OnClick" />
                     </StackPanel>
@@ -302,7 +302,7 @@
                                       SelectedItem="{Binding SelectedBatchRoster, Mode=TwoWay}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding DisplayName}" />
+                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
@@ -345,7 +345,7 @@
                                           SelectedItem="{Binding SelectedClearRoster, Mode=TwoWay}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding DisplayName}" />
+                                            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>

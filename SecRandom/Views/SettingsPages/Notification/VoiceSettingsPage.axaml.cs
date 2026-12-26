@@ -21,9 +21,11 @@ using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Services.Voice;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.ViewModels;
+using SecRandom.Views.SettingsPages.ListManagement;
 using MobileResources = SecRandom.Langs.Mobile.Resources;
 using PluginResources = SecRandom.Langs.SettingsPages.Plugins.Overview.Resources;
 
@@ -35,7 +37,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
     private bool _isLoadingSystemVoices;
     private bool _isLoadingEdgeVoices;
     private bool _isBatchRunning;
-    private BatchRosterOption? _selectedBatchRoster;
+    private RosterChoice? _selectedBatchRoster;
     private ClearRosterOption? _selectedClearRoster;
     private string _batchProgressText = string.Empty;
     private int _batchProgressRevision;
@@ -50,8 +52,6 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
     private int _omniTtsProviderOptionsVersion;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 
-    private const int BatchSourceStudents = 1;
-    private const int BatchSourcePrizes = 2;
     private const double OmniTtsDialogFieldWidth = 320;
     private const double OmniTtsDialogActionWidth = 112;
 
@@ -92,7 +92,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
     public ObservableCollection<VoiceOption> EdgeTtsVoices { get; } = [];
     public ObservableCollection<string> OmniTtsModelOptions { get; } = [];
     public ObservableCollection<string> OmniTtsVoiceOptions { get; } = [];
-    public ObservableCollection<BatchRosterOption> BatchRosterOptions { get; } = [];
+    public ObservableCollection<RosterChoice> BatchRosterOptions { get; } = [];
     public ObservableCollection<ClearRosterOption> ClearRosterOptions { get; } = [];
 
     public ObservableCollection<OmniTtsProviderOption> OmniTtsProviderOptions { get; } =
@@ -195,7 +195,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
         ? Langs.SettingsPages.Voice.Resources.M_OmniTtsKeyConfigured
         : Langs.SettingsPages.Voice.Resources.M_OmniTtsKeyNotConfigured;
 
-    public BatchRosterOption? SelectedBatchRoster
+    public RosterChoice? SelectedBatchRoster
     {
         get => _selectedBatchRoster;
         set
@@ -564,81 +564,37 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
 
     private void RefreshBatchRosterOptions()
     {
-        var hasPreferredSelection = SelectedBatchRoster is not null;
-        var preferredSource = SelectedBatchRoster?.Source;
-        var preferredName = SelectedBatchRoster?.RosterName;
-
+        var preferred = SelectedBatchRoster?.Key;
+        var lists = RosterChoice.Load(ProfileCatalogManager, allowInventory: true);
+        var defaultKey = RosterSelection.ResolveDefault(ViewModel.Config, lists.Select(choice => choice.Key));
         BatchRosterOptions.Clear();
-        foreach (var name in ProfileCatalogManager.GetStudentListNames())
-        {
-            BatchRosterOptions.Add(new BatchRosterOption(
-                BatchSourceStudents,
-                name,
-                $"{Langs.SettingsPages.Voice.Resources.O_OmniTtsBatchSource_Students} - {name}"));
-        }
+        foreach (var choice in lists)
+            BatchRosterOptions.Add(choice);
 
-        foreach (var name in ProfileCatalogManager.GetPrizeListNames())
-        {
-            BatchRosterOptions.Add(new BatchRosterOption(
-                BatchSourcePrizes,
-                name,
-                $"{Langs.SettingsPages.Voice.Resources.O_OmniTtsBatchSource_Prizes} - {name}"));
-        }
-
-        SelectedBatchRoster = (hasPreferredSelection
-                ? BatchRosterOptions.FirstOrDefault(option =>
-                    option.Source == preferredSource && option.RosterName == preferredName)
-                : null)
-            ?? BatchRosterOptions.FirstOrDefault(option =>
-                option.Source == BatchSourceStudents &&
-                option.RosterName == ViewModel.Config.RollCallSettings.DefaultClass)
-            ?? BatchRosterOptions.FirstOrDefault(option =>
-                option.Source == BatchSourcePrizes &&
-                option.RosterName == ViewModel.Config.LotterySettings.DefaultPool)
+        SelectedBatchRoster = BatchRosterOptions.FirstOrDefault(option => option.Key == preferred)
+            ?? BatchRosterOptions.FirstOrDefault(option => option.Key == defaultKey)
             ?? BatchRosterOptions.FirstOrDefault();
     }
 
     private void RefreshClearRosterOptions()
     {
-        var hasPreferredSelection = SelectedClearRoster is not null;
-        var preferredSource = SelectedClearRoster?.Source;
-        var preferredName = SelectedClearRoster?.RosterName;
-        var cachedStudentNames = ProfileCatalogManager.GetStudentListNames()
-            .Where(name => VoiceService.HasStudentsCache(ProfileCatalogManager.LoadStudentList(name)?.Students ?? []))
-            .ToList();
-        var cachedPrizeNames = ProfileCatalogManager.GetPrizeListNames()
-            .Where(name => VoiceService.HasPrizesCache(ProfileCatalogManager.LoadPrizeList(name)?.Prizes ?? []))
-            .ToList();
+        var preferred = SelectedClearRoster;
+        var lists = RosterChoice.Load(ProfileCatalogManager, allowInventory: true);
+        var defaultKey = RosterSelection.ResolveDefault(ViewModel.Config, lists.Select(choice => choice.Key));
+        var cached = lists.Where(choice => choice.Key.IsPrize
+            ? VoiceService.HasPrizesCache(ProfileCatalogManager.LoadPrizeList(choice.Key.Name)?.Prizes ?? [])
+            : VoiceService.HasStudentsCache(ProfileCatalogManager.LoadStudentList(choice.Key.Name)?.Students ?? []))
+            .ToArray();
 
         ClearRosterOptions.Clear();
-        if (cachedStudentNames.Count + cachedPrizeNames.Count > 0)
-            ClearRosterOptions.Add(new ClearRosterOption(null, null, Langs.SettingsPages.Voice.Resources.O_OmniTtsClearScope_All));
-        foreach (var name in cachedStudentNames)
-        {
-            ClearRosterOptions.Add(new ClearRosterOption(
-                BatchSourceStudents,
-                name,
-                $"{Langs.SettingsPages.Voice.Resources.O_OmniTtsBatchSource_Students} - {name}"));
-        }
+        if (cached.Length > 0)
+            ClearRosterOptions.Add(new ClearRosterOption(null, Langs.SettingsPages.Voice.Resources.O_OmniTtsClearScope_All));
+        foreach (var choice in cached)
+            ClearRosterOptions.Add(new ClearRosterOption(choice.Key, choice.Label));
 
-        foreach (var name in cachedPrizeNames)
-        {
-            ClearRosterOptions.Add(new ClearRosterOption(
-                BatchSourcePrizes,
-                name,
-                $"{Langs.SettingsPages.Voice.Resources.O_OmniTtsBatchSource_Prizes} - {name}"));
-        }
-
-        SelectedClearRoster = (hasPreferredSelection
-                ? ClearRosterOptions.FirstOrDefault(option =>
-                    option.Source == preferredSource && option.RosterName == preferredName)
-                : null)
-            ?? ClearRosterOptions.FirstOrDefault(option =>
-                option.Source == BatchSourceStudents &&
-                option.RosterName == ViewModel.Config.RollCallSettings.DefaultClass)
-            ?? ClearRosterOptions.FirstOrDefault(option =>
-                option.Source == BatchSourcePrizes &&
-                option.RosterName == ViewModel.Config.LotterySettings.DefaultPool)
+        SelectedClearRoster = ClearRosterOptions.FirstOrDefault(option => preferred is not null && option.Key == preferred.Key)
+            ?? ClearRosterOptions.FirstOrDefault(option => option.Key == defaultKey)
+            ?? ClearRosterOptions.FirstOrDefault(option => option.Key is not null)
             ?? ClearRosterOptions.FirstOrDefault();
         OnPropertyChanged(nameof(HasClearCacheOptions));
     }
@@ -1125,11 +1081,11 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
                     item.Total);
             });
 
-            VoiceBatchResult result = batchRoster.Source == BatchSourceStudents
-                ? await VoiceService.GenerateStudentsCacheAsync(
-                    ProfileCatalogManager.LoadStudentList(batchRoster.RosterName)?.Students ?? [], progress, _batchCts.Token)
-                : await VoiceService.GeneratePrizesCacheAsync(
-                    ProfileCatalogManager.LoadPrizeList(batchRoster.RosterName)?.Prizes ?? [], progress, _batchCts.Token);
+            VoiceBatchResult result = batchRoster.Key.IsPrize
+                ? await VoiceService.GeneratePrizesCacheAsync(
+                    ProfileCatalogManager.LoadPrizeList(batchRoster.Key.Name)?.Prizes ?? [], progress, _batchCts.Token)
+                : await VoiceService.GenerateStudentsCacheAsync(
+                    ProfileCatalogManager.LoadStudentList(batchRoster.Key.Name)?.Students ?? [], progress, _batchCts.Token);
 
             var total = result.Generated + result.Skipped + result.Failed;
             BatchProgressText = string.Format(
@@ -1167,13 +1123,12 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
         if (clearRoster is null)
             return;
 
-        var removed = clearRoster.Source switch
+        var removed = clearRoster.Key?.IsPrize switch
         {
-            BatchSourceStudents => VoiceService.ClearStudentsCache(GetStudentsForClear(clearRoster)),
-            BatchSourcePrizes => VoiceService.ClearPrizesCache(GetPrizesForClear(clearRoster)),
+            false => VoiceService.ClearStudentsCache(GetStudentsForClear(clearRoster)),
+            true => VoiceService.ClearPrizesCache(GetPrizesForClear(clearRoster)),
             null => VoiceService.ClearStudentsCache(GetStudentsForClear(clearRoster)) +
-                    VoiceService.ClearPrizesCache(GetPrizesForClear(clearRoster)),
-            _ => 0
+                    VoiceService.ClearPrizesCache(GetPrizesForClear(clearRoster))
         };
         this.ShowSuccessToast(string.Format(
             Langs.SettingsPages.Voice.Resources.M_OmniTtsCacheCleared,
@@ -1183,7 +1138,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
 
     private IEnumerable<Student> GetStudentsForClear(ClearRosterOption clearRoster)
     {
-        if (clearRoster.RosterName is { } rosterName)
+        if (clearRoster.Key?.Name is { } rosterName)
             return ProfileCatalogManager.LoadStudentList(rosterName)?.Students ?? [];
 
         return ProfileCatalogManager.GetStudentListNames()
@@ -1192,7 +1147,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
 
     private IEnumerable<Prize> GetPrizesForClear(ClearRosterOption clearRoster)
     {
-        if (clearRoster.RosterName is { } rosterName)
+        if (clearRoster.Key?.Name is { } rosterName)
             return ProfileCatalogManager.LoadPrizeList(rosterName)?.Prizes ?? [];
 
         return ProfileCatalogManager.GetPrizeListNames()
@@ -1291,8 +1246,7 @@ public partial class VoiceSettingsPage : UserControl, INotifyPropertyChanged
     public sealed record VoiceEngineOption(int Id, string DisplayName);
     public sealed record OmniTtsProviderOption(OmniTtsProvider Provider, string DisplayName);
     private sealed record OmniTtsProviderSelection(string Model, string VoiceId);
-    public sealed record BatchRosterOption(int Source, string RosterName, string DisplayName);
-    public sealed record ClearRosterOption(int? Source, string? RosterName, string DisplayName);
+    public sealed record ClearRosterOption(DrawListKey? Key, string DisplayName);
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {

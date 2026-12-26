@@ -5,11 +5,14 @@ using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.SubConfigs.Picking;
 using SecRandom.Core.Services.Config;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Services.Voice;
 using SecRandom.Shared;
+using SecRandom.Shared.Extensions;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Tests;
@@ -37,7 +40,7 @@ public class VoiceSettingsConfigTests
     }
 
     [Fact]
-    public void PerDrawVoiceAnnouncementCanOverrideTheDefaultSetting()
+    public void OnlyQuickDrawCanOverrideUnifiedVoiceAnnouncement()
     {
         var config = new MainConfigModel();
         config.DefaultDrawSettings.VoiceAnnouncementEnabled = false;
@@ -48,9 +51,17 @@ public class VoiceSettingsConfigTests
             OverridableDrawSettingsType.VoiceAnnouncement).VoiceAnnouncementEnabled);
 
         config.RollCallSettings.OverrideVoiceAnnouncementSettings = true;
+        config.LotterySettings.OverrideVoiceAnnouncementSettings = true;
+        config.QuickDrawSettings.OverrideVoiceAnnouncementSettings = true;
 
-        Assert.True(config.GetOverrideDrawSettings(
+        Assert.False(config.GetOverrideDrawSettings(
             DrawSettingsType.RollCall,
+            OverridableDrawSettingsType.VoiceAnnouncement).VoiceAnnouncementEnabled);
+        Assert.False(config.GetOverrideDrawSettings(
+            DrawSettingsType.Lottery,
+            OverridableDrawSettingsType.VoiceAnnouncement).VoiceAnnouncementEnabled);
+        Assert.True(config.GetOverrideDrawSettings(
+            DrawSettingsType.QuickDraw,
             OverridableDrawSettingsType.VoiceAnnouncement).VoiceAnnouncementEnabled);
     }
 
@@ -215,6 +226,92 @@ public class VoiceSettingsConfigTests
         }
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task NumberTicketsSpeakOncePerResultAcrossBothChannels(bool announceId, bool announceName)
+    {
+        var config = CreateVoiceConfig(engine: 7);
+        config.VoiceSettings.SystemTtsVoiceName = Guid.NewGuid().ToString("N");
+        config.VoiceSettings.AnnounceId = announceId;
+        config.VoiceSettings.AnnounceName = announceName;
+        var provider = new TestSpeechProvider();
+        var player = new TestSpeechAudioPlayer();
+        var service = CreateService(config, provider, player);
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            await service.SpeakStudentsAsync([NumberTickets.CreateStudent(1, 30, 7),
+                NumberTickets.CreateStudent(1, 30, 12)], true, token);
+            await service.SpeakPrizesAsync([NumberTickets.CreatePrize(1, 30, 5)], true, token);
+            Assert.Equal(new[] { "7，12", "5" }, provider.Texts);
+            Assert.Equal(2, player.Paths.Count);
+        }
+        finally
+        {
+            foreach (var path in player.Paths) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task NumberCacheUsesOneSpokenFieldAndKeepsRepeatedDraws()
+    {
+        var config = CreateVoiceConfig(engine: 7);
+        config.VoiceSettings.SystemTtsVoiceName = Guid.NewGuid().ToString("N");
+        config.VoiceSettings.AnnounceId = true;
+        var provider = new TestSpeechProvider();
+        var player = new TestSpeechAudioPlayer();
+        var service = CreateService(config, provider, player);
+        var ticket = NumberTickets.CreateStudent(1, 10, 7);
+        var token = TestContext.Current.CancellationToken;
+        try
+        {
+            var cached = await service.GenerateStudentsCacheAsync([ticket], cancellationToken: token);
+            Assert.Equal(1, cached.Generated);
+            Assert.Equal("7", Assert.Single(provider.Texts));
+            Assert.True(service.HasPrizesCache([NumberTickets.CreatePrize(1, 10, 7)]));
+            provider.FailSynthesis = true;
+            await service.SpeakStudentsAsync([ticket, ticket], true, token);
+            Assert.Single(provider.Texts);
+            Assert.Equal(2, player.Paths.Count);
+            Assert.Equal(player.Paths[0], player.Paths[1]);
+        }
+        finally
+        {
+            service.ClearStudentsCache([ticket]);
+        }
+        Assert.False(service.HasStudentsCache([ticket]));
+    }
+
+    [Fact]
+    public async Task AnnouncementsKeepDistinctFieldsAliasesAndRepeatedResults()
+    {
+        var config = CreateVoiceConfig(engine: 7);
+        config.VoiceSettings.SystemTtsVoiceName = Guid.NewGuid().ToString("N");
+        config.VoiceSettings.AnnounceId = true;
+        var provider = new TestSpeechProvider();
+        var player = new TestSpeechAudioPlayer();
+        var service = CreateService(config, provider, player);
+        var student = new Student { Id = "07", Name = "07" };
+        student.WriteAttachedObject(Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings),
+            new SpecificAnnouncementAttachedSettings
+            {
+                IsAttachSettingsEnabled = true, Prefix = "请", TtsAlias = "小明", Suffix = "回答"
+            });
+        try
+        {
+            await service.SpeakStudentsAsync([student, student, new Student { Id = "8", Name = "李四" }],
+                true, TestContext.Current.CancellationToken);
+            Assert.Equal("请 07 小明 回答，请 07 小明 回答，8 李四", Assert.Single(provider.Texts));
+            Assert.Single(player.Paths);
+        }
+        finally
+        {
+            foreach (var path in player.Paths) File.Delete(path);
+        }
+    }
+
     private static MainConfigModel CreateVoiceConfig(int engine)
     {
         var config = new MainConfigModel();
@@ -264,7 +361,8 @@ public class VoiceSettingsConfigTests
     private sealed class TestSpeechProvider : ISpeechProvider
     {
         public int Engine => 7;
-        public int SynthesisCount { get; private set; }
+        public List<string> Texts { get; } = [];
+        public int SynthesisCount => Texts.Count;
         public bool FailSynthesis { get; set; }
 
         public Task<IReadOnlyList<VoiceOption>> GetVoicesAsync(CancellationToken cancellationToken = default) =>
@@ -274,7 +372,7 @@ public class VoiceSettingsConfigTests
             SpeechSynthesisRequest request,
             CancellationToken cancellationToken = default)
         {
-            SynthesisCount++;
+            Texts.Add(request.Text);
             return FailSynthesis
                 ? Task.FromException<SpeechAudio>(new HttpRequestException("voice source is unreachable"))
                 : Task.FromResult(new SpeechAudio([1], ".wav"));

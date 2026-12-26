@@ -1,4 +1,5 @@
 using SecRandom.Mobile;
+using SecRandom.Services.Voice;
 using SecRandom.Core;
 using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Models.SubConfigs.Picking;
@@ -17,7 +18,6 @@ public sealed class MobileDrawMediaService(
     MobileMediaLibraryService mediaLibrary)
 {
     private static readonly Guid DrawMusicSettingsId = Guid.Parse(GlobalConstants.DrawMusicAttachedSettings);
-    private static readonly Guid SpecificVoiceSettingsId = Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings);
 
     internal bool IsSupported => player.IsSupported;
 
@@ -53,7 +53,7 @@ public sealed class MobileDrawMediaService(
         int volume,
         int rate,
         CancellationToken cancellationToken = default) =>
-        SpeakAsync(students.Select(student => BuildAnnouncement(student, announceId, announceName)), volume, rate, cancellationToken);
+        SpeakAsync(students.Select(student => DrawAnnouncement.Format(student, announceId, announceName)), volume, rate, cancellationToken);
 
     internal Task SpeakPrizesAsync(
         IEnumerable<Prize> prizes,
@@ -62,7 +62,7 @@ public sealed class MobileDrawMediaService(
         int volume,
         int rate,
         CancellationToken cancellationToken = default) =>
-        SpeakAsync(prizes.Select(prize => BuildAnnouncement(prize, announceId, announceName)), volume, rate, cancellationToken);
+        SpeakAsync(prizes.Select(prize => DrawAnnouncement.Format(prize, announceId, announceName)), volume, rate, cancellationToken);
 
     private async Task PlayAsync(string selection, int volume, bool loop, CancellationToken cancellationToken)
     {
@@ -97,35 +97,4 @@ public sealed class MobileDrawMediaService(
         !string.IsNullOrWhiteSpace(settings.ResultMusic)
             ? settings.ResultMusic
             : fallback;
-
-    private static string BuildAnnouncement(Student student, bool announceId, bool announceName) =>
-        BuildAnnouncement(student, student.Id, student.Name, announceId, announceName);
-
-    private static string BuildAnnouncement(Prize prize, bool announceId, bool announceName) =>
-        BuildAnnouncement(prize, prize.Id, prize.Name, announceId, announceName);
-
-    private static string BuildAnnouncement(
-        IAttachableSettingsObject record,
-        string id,
-        string name,
-        bool announceId,
-        bool announceName)
-    {
-        var specific = record.GetAttachedObject<SpecificAnnouncementAttachedSettings>(SpecificVoiceSettingsId);
-        var enabled = specific?.IsAttachSettingsEnabled == true;
-        var parts = new List<string>();
-        AddIfNotBlank(parts, enabled ? specific?.Prefix : null);
-        if (announceId)
-            AddIfNotBlank(parts, id);
-        if (announceName)
-            AddIfNotBlank(parts, enabled && !string.IsNullOrWhiteSpace(specific?.TtsAlias) ? specific.TtsAlias : name);
-        AddIfNotBlank(parts, enabled ? specific?.Suffix : null);
-        return parts.Count == 0 ? name.Trim() : string.Join(" ", parts);
-    }
-
-    private static void AddIfNotBlank(ICollection<string> values, string? value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-            values.Add(value.Trim());
-    }
 }

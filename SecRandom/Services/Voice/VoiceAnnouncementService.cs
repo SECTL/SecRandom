@@ -7,14 +7,11 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using SecRandom.Core;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums.Configs;
-using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Shared;
-using SecRandom.Shared.Extensions;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Services.Voice;
@@ -77,12 +74,7 @@ public sealed class VoiceAnnouncementService(
         bool waitForCompletion = false,
         CancellationToken cancellationToken = default)
     {
-        var settings = configHandler.Data.VoiceSettings;
-        var segments = students
-            .Select(student => BuildAnnouncementText(settings, GetSpecificSettings(student), student.Id, student.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value))
-            .ToList();
-        return SpeakSegmentsAsync(segments, waitForCompletion, cancellationToken);
+        return SpeakSegmentsAsync(StudentAnnouncements(students).ToList(), waitForCompletion, cancellationToken);
     }
 
     public Task SpeakPrizesAsync(
@@ -90,12 +82,7 @@ public sealed class VoiceAnnouncementService(
         bool waitForCompletion = false,
         CancellationToken cancellationToken = default)
     {
-        var settings = configHandler.Data.VoiceSettings;
-        var segments = prizes
-            .Select(prize => BuildAnnouncementText(settings, GetSpecificSettings(prize), prize.Id, prize.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value))
-            .ToList();
-        return SpeakSegmentsAsync(segments, waitForCompletion, cancellationToken);
+        return SpeakSegmentsAsync(PrizeAnnouncements(prizes).ToList(), waitForCompletion, cancellationToken);
     }
 
     /// <summary>
@@ -120,11 +107,7 @@ public sealed class VoiceAnnouncementService(
         IProgress<VoiceBatchProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var settings = configHandler.Data.VoiceSettings;
-        var texts = students
-            .Select(student => BuildAnnouncementText(settings, GetSpecificSettings(student), student.Id, student.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value));
-        return GenerateCacheAsync(texts, progress, cancellationToken);
+        return GenerateCacheAsync(StudentAnnouncements(students), progress, cancellationToken);
     }
 
     public Task<VoiceBatchResult> GeneratePrizesCacheAsync(
@@ -132,43 +115,33 @@ public sealed class VoiceAnnouncementService(
         IProgress<VoiceBatchProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var settings = configHandler.Data.VoiceSettings;
-        var texts = prizes
-            .Select(prize => BuildAnnouncementText(settings, GetSpecificSettings(prize), prize.Id, prize.Name))
-            .Where(value => !string.IsNullOrWhiteSpace(value));
-        return GenerateCacheAsync(texts, progress, cancellationToken);
+        return GenerateCacheAsync(PrizeAnnouncements(prizes), progress, cancellationToken);
     }
 
     public int ClearStudentsCache(IEnumerable<Student> students)
-    {
-        var settings = configHandler.Data.VoiceSettings;
-        var texts = students
-            .Select(student => BuildAnnouncementText(settings, GetSpecificSettings(student), student.Id, student.Name));
-        return ClearCacheForTexts(texts);
-    }
+        => ClearCacheForTexts(StudentAnnouncements(students));
 
     public int ClearPrizesCache(IEnumerable<Prize> prizes)
-    {
-        var settings = configHandler.Data.VoiceSettings;
-        var texts = prizes
-            .Select(prize => BuildAnnouncementText(settings, GetSpecificSettings(prize), prize.Id, prize.Name));
-        return ClearCacheForTexts(texts);
-    }
+        => ClearCacheForTexts(PrizeAnnouncements(prizes));
 
     public bool HasStudentsCache(IEnumerable<Student> students)
-    {
-        var settings = configHandler.Data.VoiceSettings;
-        var texts = students
-            .Select(student => BuildAnnouncementText(settings, GetSpecificSettings(student), student.Id, student.Name));
-        return HasCacheForTexts(texts);
-    }
+        => HasCacheForTexts(StudentAnnouncements(students));
 
     public bool HasPrizesCache(IEnumerable<Prize> prizes)
+        => HasCacheForTexts(PrizeAnnouncements(prizes));
+
+    private IEnumerable<string> StudentAnnouncements(IEnumerable<Student> students)
     {
         var settings = configHandler.Data.VoiceSettings;
-        var texts = prizes
-            .Select(prize => BuildAnnouncementText(settings, GetSpecificSettings(prize), prize.Id, prize.Name));
-        return HasCacheForTexts(texts);
+        return students.Select(student => DrawAnnouncement.Format(student, settings.AnnounceId, settings.AnnounceName))
+            .Where(value => !string.IsNullOrWhiteSpace(value));
+    }
+
+    private IEnumerable<string> PrizeAnnouncements(IEnumerable<Prize> prizes)
+    {
+        var settings = configHandler.Data.VoiceSettings;
+        return prizes.Select(prize => DrawAnnouncement.Format(prize, settings.AnnounceId, settings.AnnounceName))
+            .Where(value => !string.IsNullOrWhiteSpace(value));
     }
 
     /// <summary>Deletes every cached voice audio file (all engines share the same directory).</summary>
@@ -355,6 +328,18 @@ public sealed class VoiceAnnouncementService(
                 return;
             }
 
+            foreach (var path in paths)
+            {
+                try
+                {
+                    if (File.GetLastWriteTimeUtc(path) < DateTime.UtcNow.AddDays(-1))
+                        File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogDebug(error, "Unable to update voice cache timestamp");
+                }
+            }
             await audioPlayer.PlaySequenceAsync(paths, settings.VolumeSize, settings.SpeechRate, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -473,31 +458,6 @@ public sealed class VoiceAnnouncementService(
         }
 
         return provider;
-    }
-
-    private static SpecificAnnouncementAttachedSettings? GetSpecificSettings(Student student) => student
-        .GetAttachedObject<SpecificAnnouncementAttachedSettings>(
-            Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings));
-
-    private static SpecificAnnouncementAttachedSettings? GetSpecificSettings(Prize prize) => prize
-        .GetAttachedObject<SpecificAnnouncementAttachedSettings>(
-            Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings));
-
-    private static string BuildAnnouncementText(
-        VoiceSettingsConfig settings,
-        SpecificAnnouncementAttachedSettings? specific,
-        string id,
-        string name)
-    {
-        var usesSpecificSettings = specific?.IsAttachSettingsEnabled == true;
-        List<string> parts = [];
-        AddIfNotBlank(parts, usesSpecificSettings ? specific?.Prefix : null);
-        if (settings.AnnounceId)
-            AddIfNotBlank(parts, id);
-        if (settings.AnnounceName)
-            AddIfNotBlank(parts, usesSpecificSettings && !string.IsNullOrWhiteSpace(specific?.TtsAlias) ? specific.TtsAlias : name);
-        AddIfNotBlank(parts, usesSpecificSettings ? specific?.Suffix : null);
-        return parts.Count == 0 ? name.Trim() : string.Join(" ", parts);
     }
 
     private string ResolveVoiceId(VoiceSettingsConfig settings, int engine)
@@ -662,12 +622,6 @@ public sealed class VoiceAnnouncementService(
           OmniTtsSpeechProvider.IsMiMoVoiceDesignModel(settings.OmniTtsModel)))
             ? ".wav"
             : engine is EdgeTtsSpeechProvider.EdgeEngine or OmniTtsSpeechProvider.OmniEngine ? ".mp3" : ".wav";
-
-    private static void AddIfNotBlank(ICollection<string> parts, string? value)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-            parts.Add(value.Trim());
-    }
 
     private async Task ObserveAsync(Task task)
     {
