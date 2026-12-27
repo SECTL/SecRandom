@@ -201,7 +201,6 @@ public static class ControlSettingsLabels
         ["auto_save_window_size"] = R(Basic, "S_Behavior_AutoSaveWindowSize"),
         ["main_window_topmost_mode"] = R(Basic, "S_Behavior_MainWindowTopmostMode"),
         ["background_resident"] = R(Basic, "S_Behavior_BackgroundResident"),
-        ["window_reclaim_minutes"] = R(Basic, "S_Behavior_WindowReclaimMinutes"),
         ["url_protocol"] = R(Basic, "S_Behavior_UrlProtocol"),
         ["disable_crashed_plugin"] = R(Basic, "S_Behavior_DisableCrashedPlugin"),
         ["low_spec_mode"] = R(Basic, "S_Performance_LowSpecMode"),

@@ -151,10 +151,4 @@
     <data name="C_FeatureProfile_Cancel" xml:space="preserve">
         <value>取消</value>
     </data>
-    <data name="S_Behavior_WindowReclaimMinutes" xml:space="preserve">
-        <value>窗口回收（分钟）</value>
-    </data>
-    <data name="S_Behavior_WindowReclaimMinutes_D" xml:space="preserve">
-        <value>主窗口隐藏到后台或设置窗口离开前台（含最小化）后开始计时，超时自动关闭对应窗口并释放资源，设为 0 可关闭自动回收</value>
-    </data>
 </root>

@@ -143,15 +143,6 @@ public partial class MainWindow : FAAppWindow
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(BasicSettingsConfig.WindowReclaimMinutes))
-        {
-            if (Dispatcher.UIThread.CheckAccess())
-                _lifetime!.UpdateSettings(_settings!);
-            else
-                Dispatcher.UIThread.Post(() => _lifetime!.UpdateSettings(_settings!));
-            return;
-        }
-
         if (UsesPrimaryWindowSettings
             && e.PropertyName == nameof(BasicSettingsConfig.MainWindowTopmostMode))
             ApplyPlatformWindowFeatures();

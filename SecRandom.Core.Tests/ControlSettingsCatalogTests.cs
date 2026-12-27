@@ -597,6 +597,19 @@ public sealed class ControlSettingsCatalogTests
     }
 
     [Fact]
+    public void 窗口回收时间不出现在设置目录且不能远程修改()
+    {
+        const string path = "general.basic.window_reclaim_minutes";
+        var categories = ControlSettingsCatalog.Describe(new MainConfigModel());
+        Assert.DoesNotContain(categories.SelectMany(category => category.Fields), field => field.Path == path);
+
+        var patch = Payload("""{ "patch": { "general.basic.window_reclaim_minutes": 0 } }""");
+        Assert.False(ControlSettingsCatalog.TryPlan(patch, out var changes, out var reason));
+        Assert.Empty(changes);
+        Assert.Equal($"not_writable:{path}", reason);
+    }
+
+    [Fact]
     public void 写入_被描述但只读的路径同样拒绝()
     {
         // 控制台会从读取结果里看到 general.backup.* 这些字段，但写回来必须被挡住。

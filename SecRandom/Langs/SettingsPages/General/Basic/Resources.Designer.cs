@@ -195,18 +195,6 @@ namespace SecRandom.Langs.SettingsPages.General.Basic {
             }
         }
 
-        public static string S_Behavior_WindowReclaimMinutes {
-            get {
-                return ResourceManager.GetString("S_Behavior_WindowReclaimMinutes", resourceCulture);
-            }
-        }
-
-        public static string S_Behavior_WindowReclaimMinutes_D {
-            get {
-                return ResourceManager.GetString("S_Behavior_WindowReclaimMinutes_D", resourceCulture);
-            }
-        }
-
         public static string S_Behavior_CrashRecovery {
             get {
                 return ResourceManager.GetString("S_Behavior_CrashRecovery", resourceCulture);

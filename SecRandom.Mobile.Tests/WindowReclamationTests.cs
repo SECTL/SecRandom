@@ -61,7 +61,6 @@ public sealed class WindowReclamationTests
         context.Lifetime.HideForBackground();
         window.Show();
         window.Hide();
-        context.Lifetime.UpdateSettings(new BasicSettingsConfig { WindowReclaimMinutes = 1 });
         context.Lifetime.TryReclaimWindow();
         Assert.NotNull(window.PlatformImpl);
         Assert.False(context.Lifetime.IsHiddenForBackground);
@@ -72,14 +71,12 @@ public sealed class WindowReclamationTests
     }
 
     [AvaloniaFact]
-    public void DelayChangesApplyWhileHiddenAndReleaseNeverRequestsExit()
+    public void HiddenWindowKeepsFiveMinuteDelayAcrossSettingsReloadAndWaitsUntilEnabled()
     {
         using var context = new WindowContext();
         context.Window.Show();
         context.Window.Close();
-        context.Lifetime.UpdateSettings(new BasicSettingsConfig { WindowReclaimMinutes = 0 });
-        context.Lifetime.TryReclaimWindow();
-        Assert.NotNull(context.Window.PlatformImpl);
+        Assert.Equal(TimeSpan.FromMinutes(5), DesktopWindowLifetime.ReclaimDelay);
         context.Lifetime.UpdateSettings(new BasicSettingsConfig { BackgroundResident = false });
         context.Window.IsEnabled = false;
         context.Lifetime.TryReclaimWindow();
@@ -183,7 +180,7 @@ public sealed class WindowReclamationTests
     }
 
     [AvaloniaFact]
-    public void MinimizedSettingsRespectLiveDelayAndTemporaryHides()
+    public void MinimizedSettingsCanBeReclaimedUnlessTemporarilyHidden()
     {
         using var settings = new WindowContext(isPrimary: false);
         var window = settings.Window;
@@ -196,11 +193,6 @@ public sealed class WindowReclamationTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         window.WindowState = WindowState.Minimized;
-        settings.Lifetime.UpdateSettings(new BasicSettingsConfig { WindowReclaimMinutes = 0 });
-        settings.Lifetime.TryReclaimWindow();
-        Assert.NotNull(window.PlatformImpl);
-
-        settings.Lifetime.UpdateSettings(new BasicSettingsConfig { WindowReclaimMinutes = 1 });
         settings.Lifetime.TryReclaimWindow();
         Assert.Null(window.PlatformImpl);
         Assert.Equal(1, settings.SaveCount);

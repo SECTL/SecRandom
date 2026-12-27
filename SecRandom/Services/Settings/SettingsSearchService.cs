@@ -193,7 +193,6 @@ public class SettingsSearchService
         if (features is null) return true;
         if (resourcePageId == "Personalized.Music" && settingId != "S_Library")
             return IAppHost.TryGetService<SecRandom.Services.Draw.DrawAudioService>()?.SupportsEffects == true;
-        if (settingId == "S_Behavior_WindowReclaimMinutes") return App.IsDesktop;
         return resourcePageId switch
         {
             "Picking" when settingId.Contains("Music", StringComparison.Ordinal) =>

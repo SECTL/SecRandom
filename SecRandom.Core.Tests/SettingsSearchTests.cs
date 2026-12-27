@@ -70,9 +70,7 @@ public class SettingsSearchTests
             Assert.True(SettingsView.SearchFilter(autostart, startup));
             Assert.True(SettingsView.SearchFilter("behavior_autostart", startup));
             Assert.Equal("S_StartupAndWindow", startup.CategoryControlId);
-            var reclaim = index[("settings.general.basic", "S_Behavior_WindowReclaimMinutes")];
-            Assert.Equal("S_StartupAndWindow", reclaim.CategoryControlId);
-            Assert.False(string.IsNullOrWhiteSpace(reclaim.Description));
+            Assert.DoesNotContain(("settings.general.basic", "S_Behavior_WindowReclaimMinutes"), index.Keys);
             Assert.Equal("S_Orchestration_Rules", index[("settings.picking.orchestration", "S_Orchestration_Rules_Order")].CategoryControlId);
             Assert.Equal("S_Default_NotificationService", index[("settings.notification.quickDraw", "S_Default_DisplayDuration")].CategoryControlId);
             Assert.Equal("S_Fullscreen_DisplayContent", index[("settings.notification.fullscreen", "S_Fullscreen_DisplayContent_Elements")].CategoryControlId);

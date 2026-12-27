@@ -15,10 +15,12 @@ namespace SecRandom.Services.ViewEngine;
 /// <summary>管理桌面主窗口和设置窗口的后台驻留。临时让出屏幕的调用方仍使用 Window.Hide()。</summary>
 internal sealed class DesktopWindowLifetime
 {
+    internal static readonly TimeSpan ReclaimDelay = TimeSpan.FromMinutes(5);
+
     private readonly Window _window;
     private readonly bool _isPrimary;
     private readonly Action _saveWindowSize;
-    private readonly DispatcherTimer _timer = new();
+    private readonly DispatcherTimer _timer = new() { Interval = ReclaimDelay };
     private BasicSettingsConfig _settings;
     private bool _closingForRelease;
     private WeakReference<Window>[] _childrenAtHide = [];
@@ -42,26 +44,18 @@ internal sealed class DesktopWindowLifetime
         ? !_isPrimary && (!_window.IsActive || _window.WindowState == WindowState.Minimized)
         : IsHiddenForBackground;
 
-    internal void UpdateSettings(BasicSettingsConfig settings)
-    {
-        _settings = settings;
-        _timer.Stop();
-        UpdateReclaimTimer();
-    }
+    internal void UpdateSettings(BasicSettingsConfig settings) => _settings = settings;
 
     private void UpdateReclaimTimer()
     {
-        if (!CanStartReclaimTimer || _window.PlatformImpl is null || _settings.WindowReclaimMinutes == 0)
+        if (!CanStartReclaimTimer || _window.PlatformImpl is null)
         {
             _timer.Stop();
             return;
         }
 
-        if (_timer.IsEnabled)
-            return;
-
-        _timer.Interval = TimeSpan.FromMinutes(_settings.WindowReclaimMinutes);
-        _timer.Start();
+        if (!_timer.IsEnabled)
+            _timer.Start();
     }
 
     internal void HideForBackground()
@@ -100,7 +94,7 @@ internal sealed class DesktopWindowLifetime
     internal void TryReclaimWindow()
     {
         if (!_timer.IsEnabled || !CanStartReclaimTimer || _window.PlatformImpl is null
-            || App.Current?.IsStopping == true || _settings.WindowReclaimMinutes == 0)
+            || App.Current?.IsStopping == true)
             return;
 
         // 正在进行的操作结束前保留宿主，等下一次计时再检查。

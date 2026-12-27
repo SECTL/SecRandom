@@ -141,7 +141,6 @@ public static class ControlSettingsCatalog
     /// </remarks>
     private static readonly Dictionary<string, (double Min, double Max)> KnownRanges = new(StringComparer.Ordinal)
     {
-        [nameof(BasicSettingsConfig.WindowReclaimMinutes)] = (0, BasicSettingsConfig.MaxWindowReclaimMinutes),
         [nameof(RollCallSettingsConfig.HalfRepeat)] = (1, 20),
         [nameof(QuickDrawSettingsConfig.DisableAfterClick)] = (1, 20),
         [nameof(DrawSettingsConfigBase.StudentImageSize)] =
