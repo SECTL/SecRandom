@@ -30,7 +30,7 @@
         <value>允许被远程控制</value>
     </data>
   <data name="S_RemoteControl_Enabled_D" xml:space="preserve">
-        <value>允许本机接收集控指令</value>
+        <value>允许接收远程抽取、系统锁屏等指令，锁屏后需在本机登录解锁</value>
     </data>
   <data name="S_RemoteControl_DisplayName" xml:space="preserve">
         <value>显示名称</value>
@@ -277,30 +277,6 @@
     </data>
   <data name="Broadcast_Countdown" xml:space="preserve">
         <value>{0} 秒后自动关闭</value>
-    </data>
-  <data name="LockScreen_Message_Default" xml:space="preserve">
-        <value>本机已被控制台锁定</value>
-    </data>
-  <data name="LockScreen_AutoUnlock" xml:space="preserve">
-      <value>{0} 后自动解锁</value>
-    </data>
-  <data name="LockScreen_Title" xml:space="preserve">
-      <value>教室锁屏</value>
-    </data>
-  <data name="LockScreen_PasswordPrompt" xml:space="preserve">
-      <value>请输入本次锁屏的解锁密码</value>
-    </data>
-  <data name="LockScreen_Password" xml:space="preserve">
-      <value>解锁密码</value>
-    </data>
-  <data name="LockScreen_PasswordError" xml:space="preserve">
-      <value>密码不正确，请重试</value>
-    </data>
-  <data name="C_Unlock" xml:space="preserve">
-        <value>解锁</value>
-    </data>
-  <data name="C_Cancel" xml:space="preserve">
-        <value>取消</value>
     </data>
   <data name="S_AccountEnrollment" xml:space="preserve">
     <value>账号接入</value>

@@ -21,7 +21,7 @@ Multi-list filters belong to the topmost checked `DrawListKey` only. Read its me
 
 Desktop control links open the SecRandom product console at `/control/?site=…&class=…` when enrolled. Only public IDs go in links. Device assignment changes refresh the binding through the device tree. They notify the UI without changing the credential generation or restarting the node session. The v4 draw and reset handlers use `ControlCommandOutcome.SuccessWith` so the Hub receives successful results through `cmd.result.payload.data`.
 
-Desktop classroom locks use `ControlLockScreenService` and a single `ControlLockScreenWindow`. The `lockScreen.password` handshake flag enables an optional per-lock verifier. Route local dismissal through the password prompt when configured. Keep automatic expiry, remote release, local opt-out and shutdown available.
+Desktop `ControlCommandDispatcher` advertises `lockScreen` and `lockScreen.system` together when the optional `IPlatformSessionLock` supports the current session. Only `lockScreen` is executable. `ControlLockScreenHandler` rechecks local consent after acknowledgement and delegates the lock request to the platform. Unlock stays with the OS and is independent of draw permissions.
 
 ## STRUCTURE
 

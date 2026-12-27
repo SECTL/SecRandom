@@ -16,6 +16,8 @@ public static class PlatformServiceCollectionExtensions
         services.AddSingleton(root.Capabilities);
         if (root.GlobalShortcuts is { } shortcuts)
             services.AddSingleton<IPlatformGlobalShortcuts>(shortcuts);
+        if (root.SessionLock is { } sessionLock)
+            services.AddSingleton<IPlatformSessionLock>(sessionLock);
         services.AddSingleton<IWindowFeatureService>(root.WindowFeatures);
         services.AddSingleton<IRemovableStorageCatalog>(root.RemovableStorage);
         services.AddSingleton<IRemovableStorageBindingMarker>(root.RemovableStorageBindingMarker);

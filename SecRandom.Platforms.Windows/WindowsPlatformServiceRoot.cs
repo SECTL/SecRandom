@@ -13,6 +13,8 @@ public sealed class WindowsPlatformServiceRoot : IPlatformServiceRoot
 
     public IPlatformGlobalShortcuts GlobalShortcuts { get; } = new WindowsGlobalShortcuts();
 
+    public IPlatformSessionLock SessionLock { get; } = new WindowsSessionLock();
+
     public PlatformCapabilities Capabilities { get; } = new(
         Kind: PlatformKind.Windows,
         SupportsSingleView: false,

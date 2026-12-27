@@ -8,6 +8,8 @@ public sealed class MacOsPlatformServiceRoot : IPlatformServiceRoot
 {
     public PlatformKind Kind => PlatformKind.MacOs;
 
+    public IPlatformSessionLock SessionLock { get; } = new MacOsSessionLock();
+
     public IPlatformGlobalShortcuts GlobalShortcuts { get; } = new MacOsGlobalShortcuts();
 
     public PlatformCapabilities Capabilities { get; } = new(

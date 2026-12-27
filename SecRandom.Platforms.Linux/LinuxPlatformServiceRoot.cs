@@ -11,6 +11,8 @@ public sealed class LinuxPlatformServiceRoot : IPlatformServiceRoot
 
     public PlatformKind Kind => PlatformKind.Linux;
 
+    public IPlatformSessionLock SessionLock { get; } = new LinuxSessionLock();
+
     private static readonly IPlatformGlobalShortcuts? Shortcuts = LinuxGlobalShortcuts.Create();
     public IPlatformGlobalShortcuts? GlobalShortcuts => Shortcuts;
 

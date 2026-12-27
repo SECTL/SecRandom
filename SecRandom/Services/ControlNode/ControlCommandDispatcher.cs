@@ -1,5 +1,4 @@
 using Avalonia.Threading;
-using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Shared.Models.ControlNode;
@@ -34,11 +33,9 @@ public sealed class ControlCommandDispatcher(
     ControlRosterListHandler rosterList,
     ControlSettingsReadHandler settingsRead) : IControlCommandDispatcher
 {
-    public IReadOnlyList<string> DeclaredCapabilities { get; } =
+    private static readonly string[] StandardCommands =
     [
         ControlCapabilities.Broadcast,
-        ControlCapabilities.LockScreen,
-        ControlCapabilities.LockScreenPassword,
         ControlCapabilities.SwitchPage,
         ControlCapabilities.RestartClient,
         ControlCapabilities.DrawTrigger,
@@ -51,22 +48,15 @@ public sealed class ControlCommandDispatcher(
         ControlCapabilities.SettingsWrite
     ];
 
-    public bool CanExecute(string capability) => capability switch
-    {
-        ControlCapabilities.Broadcast => true,
-        ControlCapabilities.LockScreen => true,
-        ControlCapabilities.SwitchPage => true,
-        ControlCapabilities.RestartClient => true,
-        ControlCapabilities.DrawTrigger => true,
-        ControlCapabilities.DrawReset => true,
-        ControlCapabilities.MediaPlay => true,
-        ControlCapabilities.RosterList => true,
-        ControlCapabilities.RosterRead => true,
-        ControlCapabilities.RosterWrite => true,
-        ControlCapabilities.SettingsRead => true,
-        ControlCapabilities.SettingsWrite => true,
-        _ => false
-    };
+    private static readonly string[] WithSessionLock =
+        [.. StandardCommands, ControlCapabilities.LockScreen, ControlCapabilities.LockScreenSystem];
+
+    // 每次握手重新检查本机权限。握手标记本身不能作为命令执行。
+    public IReadOnlyList<string> DeclaredCapabilities => lockScreen.IsSupported ? WithSessionLock : StandardCommands;
+
+    public bool CanExecute(string capability) => capability == ControlCapabilities.LockScreen
+        ? lockScreen.IsSupported
+        : StandardCommands.Contains(capability);
 
     public async Task<ControlCommandOutcome> ExecuteAsync(
         ControlCommandInvocation invocation,
@@ -88,7 +78,7 @@ public sealed class ControlCommandDispatcher(
             ControlCapabilities.Broadcast =>
                 await broadcast.ExecuteAsync(invocation.Payload, cancellationToken).ConfigureAwait(false),
             ControlCapabilities.LockScreen =>
-                await lockScreen.ExecuteAsync(invocation.Payload, cancellationToken).ConfigureAwait(false),
+                lockScreen.Execute(invocation.Payload, cancellationToken),
             ControlCapabilities.SwitchPage =>
                 await switchPage.ExecuteAsync(invocation.Payload, cancellationToken).ConfigureAwait(false),
             ControlCapabilities.RestartClient =>

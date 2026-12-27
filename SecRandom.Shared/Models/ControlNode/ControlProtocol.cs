@@ -32,8 +32,8 @@ public static class ControlCapabilities
     /// <summary>锁屏（v4 新增）。</summary>
     public const string LockScreen = ControlV4Protocol.Commands.LockScreen;
 
-    /// <summary>支持本次锁屏的密码校验，仅供握手协商。</summary>
-    public const string LockScreenPassword = "lockScreen.password";
+    /// <summary>支持由操作系统锁定当前桌面会话，仅供握手协商。</summary>
+    public const string LockScreenSystem = "lockScreen.system";
 
     /// <summary>重启客户端（v4 新增）。</summary>
     public const string RestartClient = ControlV4Protocol.Commands.RestartClient;
@@ -108,15 +108,13 @@ public static class ControlCapabilities
 
     /// <summary>集控节点当前可能声明的能力全集（不含已否决的 <see cref="RestartRemoved" />）。</summary>
     /// <remarks>
-    ///     跟着 <c>ControlCommandDispatcher.DeclaredCapabilities</c> 走：那张表才是"今天真的声明了什么"。
-    ///     这里漏一项不会让功能坏掉（没有任何生产代码按它过滤），但会让下一个读代码的人
-    ///     以为某个能力不存在——它已经这样误导过一次。
+    ///     桌面调度器按本机支持情况声明能力。握手标记不能单独执行。
     /// </remarks>
     public static IReadOnlyList<string> Known { get; } =
     [
         Broadcast,
         LockScreen,
-        LockScreenPassword,
+        LockScreenSystem,
         RestartClient,
         SwitchPage,
         DrawTrigger,

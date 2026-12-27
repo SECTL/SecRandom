@@ -51,7 +51,6 @@ internal static class ControlNodeServiceCollectionExtensions
             // Keep command handlers separate so each capability retains its own validation and UI boundary.
             services.AddSingleton<ControlMediaPlayHandler>();
             services.AddSingleton<ControlBroadcastPresenter>();
-            services.AddSingleton<ControlLockScreenService>();
             services.AddSingleton<ControlBroadcastHandler>();
             services.AddSingleton<ControlLockScreenHandler>();
             services.AddSingleton<ControlSwitchPageHandler>();

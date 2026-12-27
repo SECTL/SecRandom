@@ -10,7 +10,7 @@
     <value>リモート制御を許可</value>
   </data>
   <data name="S_RemoteControl_Enabled_D">
-    <value>本機で集控コマンドを受け取る</value>
+    <value>遠隔抽選やシステムの画面ロックを許可します。ロックの解除にはこの端末でのサインインが必要です</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>表示名</value>
@@ -257,30 +257,6 @@
   </data>
   <data name="Broadcast_Countdown">
     <value>{0} 秒後に自動で閉じます</value>
-  </data>
-  <data name="LockScreen_Message_Default">
-    <value>本機はコンソールによってロックされています</value>
-  </data>
-  <data name="LockScreen_AutoUnlock">
-    <value>あと {0} で自動解除</value>
-  </data>
-  <data name="LockScreen_Title">
-    <value>教室の画面ロック</value>
-  </data>
-  <data name="LockScreen_PasswordPrompt">
-    <value>今回のロック解除パスワードを入力してください</value>
-  </data>
-  <data name="LockScreen_Password">
-    <value>解除パスワード</value>
-  </data>
-  <data name="LockScreen_PasswordError">
-    <value>パスワードが違います。もう一度お試しください</value>
-  </data>
-  <data name="C_Unlock">
-    <value>解除</value>
-  </data>
-  <data name="C_Cancel">
-    <value>キャンセル</value>
   </data>
   <data name="S_AccountEnrollment" xml:space="preserve">
     <value>アカウント接続</value>

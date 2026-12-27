@@ -10,7 +10,7 @@
     <value>Allow remote control</value>
   </data>
   <data name="S_RemoteControl_Enabled_D">
-    <value>Allow this device to accept control commands</value>
+    <value>Allow remote draws and system screen locking, which requires signing in on this computer to unlock</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>Display name</value>
@@ -257,30 +257,6 @@
   </data>
   <data name="Broadcast_Countdown">
     <value>Closes in {0} s</value>
-  </data>
-  <data name="LockScreen_Message_Default">
-    <value>This device is locked by the control console</value>
-  </data>
-  <data name="LockScreen_AutoUnlock">
-    <value>Unlocks in {0}</value>
-  </data>
-  <data name="LockScreen_Title">
-    <value>Classroom screen lock</value>
-  </data>
-  <data name="LockScreen_PasswordPrompt">
-    <value>Enter the password for this screen lock</value>
-  </data>
-  <data name="LockScreen_Password">
-    <value>Unlock password</value>
-  </data>
-  <data name="LockScreen_PasswordError">
-    <value>Incorrect password. Try again</value>
-  </data>
-  <data name="C_Unlock">
-    <value>Unlock</value>
-  </data>
-  <data name="C_Cancel">
-    <value>Cancel</value>
   </data>
   <data name="S_AccountEnrollment" xml:space="preserve">
     <value>Account enrollment</value>

@@ -1,47 +1,34 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Services.ControlNode;
+using SecRandom.Platforms.Abstractions;
 using SecRandom.Shared.Models.ControlNode;
 
 namespace SecRandom.Services.ControlNode;
 
-/// <summary><c>lockScreen</c>：锁住教室机屏幕，等远程解除、倒计时或本机收回远控权。</summary>
+/// <summary>发起一次系统锁屏请求，解锁完全交给本机操作系统。</summary>
 public sealed class ControlLockScreenHandler(
-    ControlLockScreenService lockScreen,
-    ILogger<ControlLockScreenHandler> logger)
+    IControlNodeStateStore stateStore,
+    ILogger<ControlLockScreenHandler> logger,
+    IPlatformSessionLock? sessionLock = null)
 {
-    public async Task<ControlCommandOutcome> ExecuteAsync(
-        JsonElement? payload,
-        CancellationToken cancellationToken)
-    {
-        if (!ControlLockScreenRequest.TryParse(payload, out var request, out var hint)
-            || request is null)
-        {
-            return ControlCommandOutcome.Failure(ControlRejectReasons.InvalidCommand, new
-            {
-                hint,
-                max_message_length = ControlLockScreenRequest.MaxMessageCodePoints
-            });
-        }
+    public bool IsSupported => sessionLock?.IsSupported == true;
 
-        try
-        {
-            await lockScreen.LockAsync(request, cancellationToken).ConfigureAwait(false);
-            return ControlCommandOutcome.SuccessWith(new
-            {
-                locked = true,
-                password_required = request.PasswordVerifier is not null,
-                unlock_after_seconds = request.UnlockAfterSeconds
-            });
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(exception, "集控锁屏失败。");
-            return ControlCommandOutcome.Failure(ControlRejectReasons.ExecutionFailed);
-        }
+    public ControlCommandOutcome Execute(JsonElement? payload, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!ControlLockScreenRequest.IsSystemLock(payload))
+            return ControlCommandOutcome.Failure(ControlRejectReasons.InvalidCommand);
+        if (sessionLock is not { IsSupported: true })
+            return ControlCommandOutcome.Failure(ControlRejectReasons.CapabilityUnsupported);
+        // 会话通过权限检查后还需发送 ack，期间本机可能已关闭远控。
+        if (!stateStore.Current.RemoteControlEnabled)
+            return ControlCommandOutcome.Failure(ControlRejectReasons.LocalRemoteDisabled);
+
+        if (sessionLock.TryRequestLock())
+            return ControlCommandOutcome.SuccessWith(new { system_lock_requested = true });
+
+        logger.LogWarning("系统未接受集控锁屏请求");
+        return ControlCommandOutcome.Failure(ControlRejectReasons.ExecutionFailed);
     }
 }

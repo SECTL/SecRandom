@@ -181,10 +181,15 @@ public sealed class ControlDrawResetTests : IDisposable
     public void 分发器声明并接受draw_reset能力()
     {
         // 能力清单是节点对服务端的承诺：声明了却不接，服务端会下发注定失败的命令。
-        var source = File.ReadAllText(GetRepositoryPath("SecRandom/Services/ControlNode/ControlCommandDispatcher.cs"));
+        using var provider = CreateProvider();
+        var state = new FileControlNodeStateStore(provider.GetRequiredService<ILogger<FileControlNodeStateStore>>());
+        var session = new ControlLockScreenHandler(state, provider.GetRequiredService<ILogger<ControlLockScreenHandler>>());
+        var dispatcher = new ControlCommandDispatcher(null!, session, null!, null!, null!, CreateHandler(provider),
+            null!, null!, null!, null!, null!, null!);
 
-        Assert.Contains("ControlCapabilities.DrawReset,", source, StringComparison.Ordinal);
-        Assert.Contains("ControlCapabilities.DrawReset => true", source, StringComparison.Ordinal);
+        Assert.Contains(ControlCapabilities.DrawReset, dispatcher.DeclaredCapabilities);
+        Assert.True(dispatcher.CanExecute(ControlCapabilities.DrawReset));
+        var source = File.ReadAllText(GetRepositoryPath("SecRandom/Services/ControlNode/ControlCommandDispatcher.cs"));
         Assert.Contains("drawReset.ExecuteAsync", source, StringComparison.Ordinal);
     }
 

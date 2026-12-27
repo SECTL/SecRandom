@@ -8,6 +8,8 @@ public interface IPlatformServiceRoot
 
     IPlatformGlobalShortcuts? GlobalShortcuts => null;
 
+    IPlatformSessionLock? SessionLock => null;
+
     IWindowFeatureService WindowFeatures { get; }
 
     IRemovableStorageCatalog RemovableStorage { get; }

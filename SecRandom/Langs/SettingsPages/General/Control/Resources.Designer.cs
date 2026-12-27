@@ -266,7 +266,7 @@ namespace SecRandom.Langs.SettingsPages.General.Control {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 这是本机自己的开关，关闭后无论服务端下发什么命令都不会执行.
+        ///   Looks up a localized string similar to 允许接收远程抽取、系统锁屏等指令，锁屏后需在本机登录解锁.
         /// </summary>
         public static string S_RemoteControl_Enabled_D {
             get {
@@ -501,21 +501,6 @@ namespace SecRandom.Langs.SettingsPages.General.Control {
 
         public static string Broadcast_Countdown => ResourceManager.GetString("Broadcast_Countdown", resourceCulture);
 
-        public static string LockScreen_Message_Default => ResourceManager.GetString("LockScreen_Message_Default", resourceCulture);
-
-        public static string LockScreen_AutoUnlock => ResourceManager.GetString("LockScreen_AutoUnlock", resourceCulture);
-
-        public static string LockScreen_Title => ResourceManager.GetString("LockScreen_Title", resourceCulture);
-
-        public static string LockScreen_PasswordPrompt => ResourceManager.GetString("LockScreen_PasswordPrompt", resourceCulture);
-
-        public static string LockScreen_Password => ResourceManager.GetString("LockScreen_Password", resourceCulture);
-
-        public static string LockScreen_PasswordError => ResourceManager.GetString("LockScreen_PasswordError", resourceCulture);
-
-        public static string C_Unlock => ResourceManager.GetString("C_Unlock", resourceCulture);
-
-        public static string C_Cancel => ResourceManager.GetString("C_Cancel", resourceCulture);
         public static string S_AccountEnrollment => ResourceManager.GetString("S_AccountEnrollment", resourceCulture);
 
         public static string S_AccountEnrollment_D => ResourceManager.GetString("S_AccountEnrollment_D", resourceCulture);
