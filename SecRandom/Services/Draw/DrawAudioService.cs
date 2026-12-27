@@ -205,6 +205,18 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
         return Task.FromResult(StartSession(PlaybackKind.Preview, selection, 100, 100, 0, false));
     }
 
+    internal void StopPreview()
+    {
+        PlaybackSession? preview;
+        lock (_gate)
+        {
+            if (_activeSession?.Kind != PlaybackKind.Preview) return;
+            preview = _activeSession;
+            _activeSession = null;
+        }
+        DisposeSession(preview);
+    }
+
     public Task StopAsync(int fadeOut = 0)
     {
         PlaybackSession? activeSession;

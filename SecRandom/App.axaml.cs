@@ -1943,9 +1943,16 @@ public partial class App : Application
                 }
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
                     services.AddSettingsPage<MusicSettingsPage>(isMobile
+                {
                         ? Langs.SettingsPages.Personalized.Music.Resources.Page_Title
                         : Langs.SettingsPages.Personalized.Music.Resources.Page_Audio);
                 services.AddGroup(new PageGroupInfo(
+                    if (!isMobile)
+                        services.AddSettingsPage<SoundEffectsSettingsPage>(
+                            Langs.SettingsPages.Personalized.SoundEffects.Resources.Page_Title);
+                    services.AddSettingsPage<MusicTracksSettingsPage>(
+                        Langs.SettingsPages.Personalized.MusicTracks.Resources.Page_Title);
+                }
                     Langs.Common.Resources.Settings_Linkage, "settings.linkage", FluentIcons.LinkFilled));
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.CourseLinkage))
                 {

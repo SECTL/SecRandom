@@ -4222,7 +4222,7 @@
           "lines": [
             {
               "title": "音乐库",
-              "text": "抽取用的本地音乐，在这里导入、试听和管理哦～",
+              "text": "点「管理音乐」进入新页面，就能导入、试听和删除抽取用的背景音乐啦～",
               "anchor": "#S_Library",
               "highlight": true,
               "optionalAnchor": true,
@@ -4235,14 +4235,14 @@
               "localizations": {
                 "en": {
                   "title": "Music library",
-                  "text": "Import, preview, and manage local draw music here",
+                  "text": "Select Manage music to open the page where you can import, preview, and delete background tracks",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "音楽ライブラリ",
-                  "text": "抽選に使うローカル音楽の取り込み、試聴、管理はここでできますよ",
+                  "text": "「音楽を管理」を押すと、抽選用のBGMをインポート、試聴、削除できるページが開きますよ",
                   "commandLabels": [
                     "次へ"
                   ]

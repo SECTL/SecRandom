@@ -7,24 +7,12 @@
   <data name="Page_Title" xml:space="preserve"><value>音乐库</value></data>
   <data name="S_Library" xml:space="preserve"><value>本地音乐库</value></data>
   <data name="S_Library_D" xml:space="preserve"><value>导入的音乐会复制到应用数据目录，可供所有抽取场景选择</value></data>
-  <data name="C_Import" xml:space="preserve"><value>导入音乐</value></data>
-  <data name="C_FileName" xml:space="preserve"><value>曲目</value></data>
-  <data name="C_Format" xml:space="preserve"><value>格式</value></data>
-  <data name="C_Size" xml:space="preserve"><value>大小</value></data>
-  <data name="C_Operations" xml:space="preserve"><value>操作</value></data>
   <data name="C_Preview" xml:space="preserve"><value>试听</value></data>
   <data name="C_Stop" xml:space="preserve"><value>停止</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="C_Delete" xml:space="preserve"><value>删除</value></data>
-  <data name="M_Empty" xml:space="preserve"><value>尚未导入音乐</value></data>
-  <data name="M_ImportFailed" xml:space="preserve"><value>无法导入所选音乐文件</value></data>
-  <data name="M_PreviewFailed" xml:space="preserve"><value>无法试听该音乐文件</value></data>
-  <data name="M_DeleteTitle" xml:space="preserve"><value>删除音乐</value></data>
-  <data name="M_DeleteContent" xml:space="preserve"><value>删除“{0}”后，所有抽取设置中引用它的位置会重置为不开启音乐</value></data>
   <data name="M_DeletePrimary" xml:space="preserve"><value>删除</value></data>
-  <data name="M_DeleteFailed" xml:space="preserve"><value>无法删除该音乐文件</value></data>
   <data name="M_DeleteSuccess" xml:space="preserve"><value>已删除“{0}”</value></data>
-  <data name="M_Imported" xml:space="preserve"><value>已导入 {0} 首音乐</value></data>
   <data name="Page_Audio" xml:space="preserve"><value>音频库</value></data>
   <data name="S_Effects" xml:space="preserve"><value>音效</value></data>
   <data name="S_Effects_D" xml:space="preserve"><value>可导入 10 秒以内的 MP3、WAV 或 FLAC 文件，也可以直接使用内置音效</value></data>
@@ -37,18 +25,11 @@
   <data name="S_DrawResult" xml:space="preserve"><value>抽取结果揭晓</value></data>
   <data name="S_TimerTick" xml:space="preserve"><value>倒计时最后三秒</value></data>
   <data name="S_TimerEnd" xml:space="preserve"><value>倒计时结束</value></data>
-  <data name="C_ImportEffect" xml:space="preserve"><value>导入音效</value></data>
   <data name="C_Silent" xml:space="preserve"><value>不播放</value></data>
   <data name="C_Click" xml:space="preserve"><value>轻点</value></data>
   <data name="C_Tick" xml:space="preserve"><value>滴答</value></data>
   <data name="C_Chime" xml:space="preserve"><value>双音提示</value></data>
   <data name="C_Bell" xml:space="preserve"><value>铃声</value></data>
   <data name="M_EffectFailed" xml:space="preserve"><value>无法播放音效，请检查文件和音频设备</value></data>
-  <data name="M_EffectImported" xml:space="preserve"><value>已导入 {0} 个音效</value></data>
-  <data name="M_EffectSkipped" xml:space="preserve"><value>已导入 {0} 个，跳过 {1} 个，请检查格式和时长（最多 10 秒）</value></data>
-  <data name="M_DeleteEffect" xml:space="preserve"><value>删除音效</value></data>
-  <data name="M_DeleteEffectContent" xml:space="preserve"><value>删除“{0}”后，使用它的操作将不再播放音效，相关悬浮窗按钮会停用</value></data>
-  <data name="M_DeleteEffectFailed" xml:space="preserve"><value>无法删除该音效</value></data>
   <data name="M_SaveFailed" xml:space="preserve"><value>无法保存音效设置</value></data>
-  <data name="M_EffectImportFailed" xml:space="preserve"><value>无法导入音效</value></data>
 </root>

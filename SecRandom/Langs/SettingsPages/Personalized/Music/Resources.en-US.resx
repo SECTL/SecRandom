@@ -7,24 +7,12 @@
   <data name="Page_Title" xml:space="preserve"><value>Music library</value></data>
   <data name="S_Library" xml:space="preserve"><value>Local music library</value></data>
   <data name="S_Library_D" xml:space="preserve"><value>Imported music is copied into the app data folder and can be selected by every draw mode</value></data>
-  <data name="C_Import" xml:space="preserve"><value>Import music</value></data>
-  <data name="C_FileName" xml:space="preserve"><value>Track</value></data>
-  <data name="C_Format" xml:space="preserve"><value>Format</value></data>
-  <data name="C_Size" xml:space="preserve"><value>Size</value></data>
-  <data name="C_Operations" xml:space="preserve"><value>Actions</value></data>
   <data name="C_Preview" xml:space="preserve"><value>Preview</value></data>
   <data name="C_Stop" xml:space="preserve"><value>Stop</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="C_Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="M_Empty" xml:space="preserve"><value>No music has been imported</value></data>
-  <data name="M_ImportFailed" xml:space="preserve"><value>Unable to import the selected music files</value></data>
-  <data name="M_PreviewFailed" xml:space="preserve"><value>Unable to preview this music file</value></data>
-  <data name="M_DeleteTitle" xml:space="preserve"><value>Delete music</value></data>
-  <data name="M_DeleteContent" xml:space="preserve"><value>Deleting "{0}" resets every draw setting that references it to no music</value></data>
   <data name="M_DeletePrimary" xml:space="preserve"><value>Delete</value></data>
-  <data name="M_DeleteFailed" xml:space="preserve"><value>Unable to delete this music file</value></data>
   <data name="M_DeleteSuccess" xml:space="preserve"><value>Deleted "{0}"</value></data>
-  <data name="M_Imported" xml:space="preserve"><value>Imported {0} track(s)</value></data>
   <data name="Page_Audio" xml:space="preserve"><value>Audio library</value></data>
   <data name="S_Effects" xml:space="preserve"><value>Sound effects</value></data>
   <data name="S_Effects_D" xml:space="preserve"><value>Use the built-in sounds or import MP3, WAV or FLAC clips up to 10 seconds long</value></data>
@@ -37,18 +25,11 @@
   <data name="S_DrawResult" xml:space="preserve"><value>Result revealed</value></data>
   <data name="S_TimerTick" xml:space="preserve"><value>Last three seconds of the countdown</value></data>
   <data name="S_TimerEnd" xml:space="preserve"><value>Countdown ends</value></data>
-  <data name="C_ImportEffect" xml:space="preserve"><value>Import sounds</value></data>
   <data name="C_Silent" xml:space="preserve"><value>Off</value></data>
   <data name="C_Click" xml:space="preserve"><value>Tap</value></data>
   <data name="C_Tick" xml:space="preserve"><value>Tick</value></data>
   <data name="C_Chime" xml:space="preserve"><value>Chime</value></data>
   <data name="C_Bell" xml:space="preserve"><value>Bell</value></data>
   <data name="M_EffectFailed" xml:space="preserve"><value>Couldn’t play the sound. Check the file and audio device</value></data>
-  <data name="M_EffectImported" xml:space="preserve"><value>Imported {0} sound effects</value></data>
-  <data name="M_EffectSkipped" xml:space="preserve"><value>Imported {0}, skipped {1}. Check the file format and duration (up to 10 seconds)</value></data>
-  <data name="M_DeleteEffect" xml:space="preserve"><value>Delete sound effect</value></data>
-  <data name="M_DeleteEffectContent" xml:space="preserve"><value>Deleting “{0}” silences actions that use it and disables the corresponding floating window buttons</value></data>
-  <data name="M_DeleteEffectFailed" xml:space="preserve"><value>Couldn’t delete the sound effect</value></data>
   <data name="M_SaveFailed" xml:space="preserve"><value>Couldn’t save sound settings</value></data>
-  <data name="M_EffectImportFailed" xml:space="preserve"><value>Couldn’t import sound effects</value></data>
 </root>

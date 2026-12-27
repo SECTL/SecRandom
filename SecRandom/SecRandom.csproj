@@ -183,6 +183,16 @@
             <LastGenOutput>Resources.Designer.cs</LastGenOutput>
         </EmbeddedResource>
 
+        <EmbeddedResource Update="Langs\SettingsPages\Personalized\SoundEffects\Resources.resx">
+            <Generator>PublicResXFileCodeGenerator</Generator>
+            <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
+
+        <EmbeddedResource Update="Langs\SettingsPages\Personalized\MusicTracks\Resources.resx">
+            <Generator>PublicResXFileCodeGenerator</Generator>
+            <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+        </EmbeddedResource>
+
         <EmbeddedResource Update="Langs\SettingsPages\Personalized\Timer\Resources.resx">
             <Generator>PublicResXFileCodeGenerator</Generator>
             <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -434,6 +444,18 @@
             <DependentUpon>Resources.resx</DependentUpon>
         </Compile>
 
+        <Compile Update="Langs\SettingsPages\Personalized\SoundEffects\Resources.Designer.cs">
+            <DesignTime>True</DesignTime>
+            <AutoGen>True</AutoGen>
+            <DependentUpon>Resources.resx</DependentUpon>
+        </Compile>
+
+        <Compile Update="Langs\SettingsPages\Personalized\MusicTracks\Resources.Designer.cs">
+            <DesignTime>True</DesignTime>
+            <AutoGen>True</AutoGen>
+            <DependentUpon>Resources.resx</DependentUpon>
+        </Compile>
+
         <Compile Update="Langs\SettingsPages\Personalized\Timer\Resources.Designer.cs">
             <DesignTime>True</DesignTime>
             <AutoGen>True</AutoGen>
@@ -641,6 +663,16 @@
 
         <Compile Update="Views\SettingsPages\Personalized\MusicSettingsPage.axaml.cs">
           <DependentUpon>MusicSettingsPage.axaml</DependentUpon>
+          <SubType>Code</SubType>
+        </Compile>
+
+        <Compile Update="Views\SettingsPages\Personalized\SoundEffectsSettingsPage.axaml.cs">
+          <DependentUpon>SoundEffectsSettingsPage.axaml</DependentUpon>
+          <SubType>Code</SubType>
+        </Compile>
+
+        <Compile Update="Views\SettingsPages\Personalized\MusicTracksSettingsPage.axaml.cs">
+          <DependentUpon>MusicTracksSettingsPage.axaml</DependentUpon>
           <SubType>Code</SubType>
         </Compile>
     </ItemGroup>

@@ -242,6 +242,24 @@ public sealed class MusicLibraryServiceTests : IDisposable
         Assert.Equal(expected, TimerViewModel.CountdownEffect(TimeSpan.FromMilliseconds(before), TimeSpan.FromMilliseconds(after)));
 
     [Fact]
+    public async Task StopPreview_LeavesDrawPlaybackAlone()
+    {
+        var library = CreateService(out _);
+        Directory.CreateDirectory(library.MusicDirectory);
+        File.WriteAllBytes(Path.Combine(library.MusicDirectory, "music.mp3"), [1]);
+        var backend = new RecordingBackend();
+        using var audio = new DrawAudioService(library, NullLogger<DrawAudioService>.Instance, backend);
+
+        Assert.True(await audio.PreviewAsync("music.mp3"));
+        audio.StopPreview();
+        Assert.True(Assert.Single(backend.Players).Stopped);
+
+        await audio.StartAnimationMusicAsync("music.mp3", 75, 0, true);
+        audio.StopPreview();
+        Assert.False(backend.Players[1].Stopped);
+    }
+
+    [Fact]
     public async Task Effects_ReplaceOnlyOtherEffectsAndRespectAutomaticSwitch()
     {
         var library = CreateService(out var config);

@@ -78,42 +78,6 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 曲目.
-        /// </summary>
-        public static string C_FileName {
-            get {
-                return ResourceManager.GetString("C_FileName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 格式.
-        /// </summary>
-        public static string C_Format {
-            get {
-                return ResourceManager.GetString("C_Format", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 导入音乐.
-        /// </summary>
-        public static string C_Import {
-            get {
-                return ResourceManager.GetString("C_Import", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 操作.
-        /// </summary>
-        public static string C_Operations {
-            get {
-                return ResourceManager.GetString("C_Operations", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 试听.
         /// </summary>
         public static string C_Preview {
@@ -123,38 +87,11 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 大小.
-        /// </summary>
-        public static string C_Size {
-            get {
-                return ResourceManager.GetString("C_Size", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 停止.
         /// </summary>
         public static string C_Stop {
             get {
                 return ResourceManager.GetString("C_Stop", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 删除“{0}”后，所有抽取设置中引用它的位置会重置为不开启音乐。.
-        /// </summary>
-        public static string M_DeleteContent {
-            get {
-                return ResourceManager.GetString("M_DeleteContent", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 无法删除该音乐文件。.
-        /// </summary>
-        public static string M_DeleteFailed {
-            get {
-                return ResourceManager.GetString("M_DeleteFailed", resourceCulture);
             }
         }
         
@@ -173,51 +110,6 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
         public static string M_DeleteSuccess {
             get {
                 return ResourceManager.GetString("M_DeleteSuccess", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 删除音乐.
-        /// </summary>
-        public static string M_DeleteTitle {
-            get {
-                return ResourceManager.GetString("M_DeleteTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 尚未导入音乐。.
-        /// </summary>
-        public static string M_Empty {
-            get {
-                return ResourceManager.GetString("M_Empty", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 已导入 {0} 首音乐。.
-        /// </summary>
-        public static string M_Imported {
-            get {
-                return ResourceManager.GetString("M_Imported", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 无法导入所选音乐文件。.
-        /// </summary>
-        public static string M_ImportFailed {
-            get {
-                return ResourceManager.GetString("M_ImportFailed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 无法试听该音乐文件。.
-        /// </summary>
-        public static string M_PreviewFailed {
-            get {
-                return ResourceManager.GetString("M_PreviewFailed", resourceCulture);
             }
         }
         
@@ -320,12 +212,6 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
             }
         }
 
-        public static string C_ImportEffect {
-            get {
-                return ResourceManager.GetString("C_ImportEffect", resourceCulture);
-            }
-        }
-
         public static string C_Silent {
             get {
                 return ResourceManager.GetString("C_Silent", resourceCulture);
@@ -363,37 +249,5 @@ namespace SecRandom.Langs.SettingsPages.Personalized.Music {
         }
 
         public static string M_SaveFailed => ResourceManager.GetString("M_SaveFailed", resourceCulture);
-
-        public static string M_EffectImportFailed => ResourceManager.GetString("M_EffectImportFailed", resourceCulture);
-
-        public static string M_EffectImported {
-            get {
-                return ResourceManager.GetString("M_EffectImported", resourceCulture);
-            }
-        }
-
-        public static string M_EffectSkipped {
-            get {
-                return ResourceManager.GetString("M_EffectSkipped", resourceCulture);
-            }
-        }
-
-        public static string M_DeleteEffect {
-            get {
-                return ResourceManager.GetString("M_DeleteEffect", resourceCulture);
-            }
-        }
-
-        public static string M_DeleteEffectContent {
-            get {
-                return ResourceManager.GetString("M_DeleteEffectContent", resourceCulture);
-            }
-        }
-
-        public static string M_DeleteEffectFailed {
-            get {
-                return ResourceManager.GetString("M_DeleteEffectFailed", resourceCulture);
-            }
-        }
     }
 }

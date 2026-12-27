@@ -148,15 +148,6 @@ public sealed class FeatureConfigurationSettingsPageTests
             window = new Window { Content = page, Width = 800, Height = 650 };
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var picker = page.FindControl<ComboBox>("EffectPicker")!;
-            Assert.Equal(4, picker.ItemCount);
-            Assert.False(page.FindControl<Button>("DeleteEffect")!.IsEnabled);
-            foreach (var item in picker.Items.Cast<MusicSelection>())
-            {
-                using var wav = library.OpenEffect(item.Id);
-                Assert.NotNull(wav);
-                Assert.Equal('R', (char)wav.ReadByte());
-            }
             var auto = page.FindControl<FASettingsExpander>("S_AutomaticEffects")!;
             Assert.False(page.AutomaticEffects);
             var clicks = page.FindControl<ComboBox>("ButtonClick")!;
@@ -183,6 +174,110 @@ public sealed class FeatureConfigurationSettingsPageTests
         {
             window?.Close();
             IAppHost.Host = previousHost;
+            directory.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task AudioFileButtonsNavigateToSeparateHiddenPagesAndRefreshOnReturn()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var previous = IAppHost.Host;
+        var desktop = App.IsDesktop;
+        var pages = PagesRegistryService.SettingsItems;
+        var originalPages = pages.ToArray();
+        var store = new TestConfigService(new MainConfigModel());
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, store);
+        var library = new MusicLibraryService(handler, NullLogger<MusicLibraryService>.Instance,
+            directory.FullName, effectDirectory: Path.Combine(directory.FullName, "effects"));
+        using var audio = new DrawAudioService(library, NullLogger<DrawAudioService>.Instance, enableEffects: true);
+        var window = new Window { Width = 960, Height = 680 };
+        var hosts = new DesktopViewHostProvider();
+        hosts.RegisterHost(new DesktopWindowViewHost(window, DesktopViewIds.Settings));
+        var services = new ServiceCollection().AddLogging().AddSingleton(handler).AddSingleton(library).AddSingleton(audio)
+            .AddSingleton<ConfigServiceBase>(store).AddSingleton<IGuideService, GuideService>()
+            .AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance)
+            .AddSingleton<IViewHostProvider>(hosts).AddSingleton<SettingsSearchService>().AddTransient<SettingsViewModel>();
+        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings);
+        ServiceProvider? provider = null;
+        try
+        {
+            pages.Clear();
+            services.AddSettingsPage<MusicSettingsPage>("Audio").AddSettingsPage<SoundEffectsSettingsPage>("Sounds")
+                .AddSettingsPage<MusicTracksSettingsPage>("Music");
+            provider = services.BuildServiceProvider();
+            IAppHost.Host = new TestHost(provider);
+            App.IsDesktop = true;
+            await provider.GetRequiredService<IViewEngine>().ShowAsync(DesktopViewIds.Settings,
+                new ViewShowOptions { HostId = DesktopViewIds.Settings });
+            var settings = Assert.IsType<SettingsView>(SettingsView.Current);
+            settings.NavigateToPage("settings.personalized.music");
+            Dispatcher.UIThread.RunJobs();
+            var frame = settings.FindControl<FAFrame>("NavigationFrame")!;
+            var back = settings.FindControl<Button>("BackButton")!;
+            var overview = Assert.IsType<MusicSettingsPage>(frame.Content);
+            Assert.Null(overview.FindControl<ComboBox>("EffectPicker"));
+            Assert.Empty(overview.GetVisualDescendants().OfType<DataGrid>());
+            Assert.Single(pages, p => !p.IsHide && p.Id == "settings.personalized.music");
+            Assert.All(settings.ViewModel.SettingsMetadata, item => Assert.Equal("settings.personalized.music", item.PageId));
+
+            static void Click(Button button)
+            {
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            var effects = overview.FindControl<FASettingsExpander>("S_Effects")!;
+            Assert.Empty(effects.Items);
+            Click(Assert.IsType<Button>(effects.Footer));
+            var page = Assert.IsType<SoundEffectsSettingsPage>(frame.Content);
+            Assert.True(settings.ViewModel.SelectedPageInfo!.IsHide);
+            Assert.Equal("settings.personalized.music", Assert.Single(settings.ViewModel.NavigationHistory));
+            Assert.NotNull(page.FindControl<Button>("ImportEffect"));
+            var picker = page.FindControl<ComboBox>("EffectPicker")!;
+            Assert.Equal(4, picker.ItemCount);
+            Assert.False(page.FindControl<Button>("DeleteEffect")!.IsEnabled);
+            foreach (var item in picker.Items.Cast<MusicSelection>())
+            {
+                using var wav = library.OpenEffect(item.Id);
+                Assert.NotNull(wav);
+                Assert.Equal('R', (char)wav.ReadByte());
+            }
+            Directory.CreateDirectory(library.EffectDirectory);
+            File.WriteAllBytes(Path.Combine(library.EffectDirectory, "bell.wav"), [1]);
+            Click(back);
+            overview = Assert.IsType<MusicSettingsPage>(frame.Content);
+            var choices = overview.FindControl<ComboBox>("TimerEnd")!;
+            Assert.Contains(choices.Items.Cast<MusicSelection>(), item => item.Id == "bell.wav");
+            Assert.Empty(settings.ViewModel.NavigationHistory);
+
+            var music = overview.FindControl<FASettingsExpander>("S_Library")!;
+            Assert.Empty(music.Items);
+            Click(Assert.IsType<Button>(music.Footer));
+            var tracks = Assert.IsType<MusicTracksSettingsPage>(frame.Content);
+            Assert.True(settings.ViewModel.SelectedPageInfo!.IsHide);
+            Assert.Equal("settings.personalized.music", Assert.Single(settings.ViewModel.NavigationHistory));
+            Assert.NotNull(tracks.FindControl<Button>("ImportMusic"));
+            var grid = tracks.FindControl<DataGrid>("TracksGrid")!;
+            Assert.False(grid.IsEffectivelyVisible);
+            File.WriteAllBytes(Path.Combine(library.MusicDirectory, "song.wav"), [1]);
+            library.Refresh();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(grid.IsEffectivelyVisible);
+            Assert.Equal("song.wav", Assert.Single(grid.ItemsSource.Cast<MusicTrack>()).Id);
+            Click(back);
+            Assert.IsType<MusicSettingsPage>(frame.Content);
+            Assert.Empty(settings.ViewModel.NavigationHistory);
+        }
+        finally
+        {
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            provider?.Dispose();
+            IAppHost.Host = previous;
+            App.IsDesktop = desktop;
+            pages.Clear();
+            foreach (var page in originalPages) pages.Add(page);
             directory.Delete(true);
         }
     }
