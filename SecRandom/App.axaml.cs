@@ -201,7 +201,8 @@ public partial class App : Application
     private Timer? _sudoModeRefreshTimer;
     private static IClassicDesktopStyleApplicationLifetime? _desktopLifetime;
     private IHost? _mobileHost;
-    private ISingleViewApplicationLifetime? _singleViewLifetime;
+    private Action<Control>? _setMobileMainView;
+    internal IMobilePreviewLifetime? MobilePreview { get; init; }
     private MobileViewHost? _mobileViewHost;
     private bool _mobileStopping;
     private bool _mobileStartupFailureShown;
@@ -272,7 +273,9 @@ public partial class App : Application
         TouchInputModeAssist.Initialize();
         var isMobile = PlatformStartupContext.Current is MobilePlatformServiceRoot;
         var isDataRootMigration = DataRootLaunchState.IsMigration;
-        if (isMobile)
+        if (isMobile && MobilePreview is { } preview)
+            preview.PrepareDataRoot();
+        else if (isMobile)
             Utils.ConfigureMobileDataRoot();
         else if (!isDataRootMigration)
             // The migration window owns the move; it must not lock a root or read settings before the move is done.
@@ -432,29 +435,42 @@ public partial class App : Application
         {
             StartMobileApplication(singleView);
         }
+        else if (MobilePreview is { } preview)
+        {
+            // Only the developer head supplies a surface without a native lifetime. Keep dispatcher
+            // failures visible to the runner and leave hosted services and camera cleanup stopped.
+            _setMobileMainView = view => preview.MainView = view;
+            AttachMobileView();
+        }
 
         base.OnFrameworkInitializationCompleted();
     }
 
+    private void AttachMobileView()
+    {
+        BuildHost(PlatformStartupContext.Current);
+        _mobileHost = IAppHost.Host;
+        MobilePreview?.PrepareSampleData();
+        _mobileViewHost = ActivatorUtilities.CreateInstance<MobileViewHost>(_mobileHost!.Services);
+        _setMobileMainView!(_mobileViewHost);
+        ObserveTask(_mobileHost.Services.GetRequiredService<IViewEngine>().ShowAsync(GetMobileInitialViewId()),
+            "Mobile root view activation failed.");
+    }
+
     private void StartMobileApplication(ISingleViewApplicationLifetime singleView)
     {
-        _singleViewLifetime = singleView;
+        _setMobileMainView = view => singleView.MainView = view;
         Dispatcher.UIThread.UnhandledException += MobileDispatcherOnUnhandledException;
         try
         {
-            BuildHost(PlatformStartupContext.Current);
-            _mobileHost = IAppHost.Host;
-            _mobileViewHost = ActivatorUtilities.CreateInstance<MobileViewHost>(_mobileHost!.Services);
-            singleView.MainView = _mobileViewHost;
-            ObserveTask(_mobileHost.Services.GetRequiredService<IViewEngine>().ShowAsync(GetMobileInitialViewId()),
-                "Mobile root view activation failed.");
+            AttachMobileView();
 
             if (singleView is IControlledApplicationLifetime controlled)
                 controlled.Exit += (_, _) => _ = StopMobileHostAsync();
 
-            ObserveTask(StartMobileHostAsync(_mobileHost), "Mobile runtime service startup failed.");
+            ObserveTask(StartMobileHostAsync(_mobileHost!), "Mobile runtime service startup failed.");
             // 相机后端的拍照文件落在应用数据目录之外：启动时后台回收一次，升级后不必再等下一次扫码。
-            _ = ClearMobileCameraCaptureCacheAsync(_mobileHost);
+            _ = ClearMobileCameraCaptureCacheAsync(_mobileHost!);
         }
         catch (Exception exception)
         {
@@ -527,8 +543,8 @@ public partial class App : Application
     private async Task ReloadMobileRootViewAsync()
     {
         IHost? host = _mobileHost;
-        ISingleViewApplicationLifetime? singleView = _singleViewLifetime;
-        if (_mobileStopping || host is null || singleView is null)
+        var setMainView = _setMobileMainView;
+        if (_mobileStopping || host is null || setMainView is null)
             return;
 
         MobileViewHost? oldHost = _mobileViewHost;
@@ -542,7 +558,7 @@ public partial class App : Application
 
         var newHost = ActivatorUtilities.CreateInstance<MobileViewHost>(host.Services);
         _mobileViewHost = newHost;
-        await Dispatcher.UIThread.InvokeAsync(() => singleView.MainView = newHost);
+        await Dispatcher.UIThread.InvokeAsync(() => setMainView(newHost));
         await host.Services.GetRequiredService<IViewEngine>().ShowAsync(GetMobileInitialViewId()).ConfigureAwait(false);
     }
 
@@ -551,7 +567,7 @@ public partial class App : Application
             ? DesktopViewIds.Main
             : MobilePageIds.Root;
 
-    private async Task StopMobileHostAsync()
+    internal async Task StopMobileHostAsync()
     {
         IHost? host = _mobileHost;
         if (_mobileStopping || host is null)
@@ -614,11 +630,11 @@ public partial class App : Application
 
     private void ShowMobileStartupFailure(Exception exception)
     {
-        if (_mobileStartupFailureShown || _singleViewLifetime is null)
+        if (_mobileStartupFailureShown || _setMobileMainView is null)
             return;
 
         _mobileStartupFailureShown = true;
-        _singleViewLifetime.MainView = CreateMobileStartupFailureView(exception);
+        _setMobileMainView(CreateMobileStartupFailureView(exception));
     }
 
     internal static void ApplyMobileCulture(CultureInfo culture)
@@ -1302,7 +1318,7 @@ public partial class App : Application
     /// </summary>
     public void ReplayFirstRunOobe()
     {
-        if (_isOobeActive)
+        if (!IsDesktop || _isOobeActive)
             return;
 
         _isOobeActive = true;
@@ -1344,7 +1360,7 @@ public partial class App : Application
     /// </remarks>
     public void ReplayStartupSplash()
     {
-        if (_isSplashReplayActive)
+        if (!IsDesktop || _isSplashReplayActive)
             return;
 
         _isSplashReplayActive = true;

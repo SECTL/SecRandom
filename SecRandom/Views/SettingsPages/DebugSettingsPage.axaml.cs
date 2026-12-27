@@ -66,6 +66,7 @@ public partial class DebugSettingsPage : UserControl, INotifyPropertyChanged
     }
 
     public DebugResources Strings { get; } = new();
+    public bool IsDesktop => App.IsDesktop;
 
     private event PropertyChangedEventHandler? DiagnosticsPropertyChanged;
 

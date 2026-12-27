@@ -569,7 +569,13 @@ public sealed class IntegrationChannelService(
             completed.IsNumberDraw ? NumberTickets.RecordScope : lottery ? completed.PrizeListName : completed.ListName,
             completed.IsNumberDraw ? 0 : completed.DrawType switch { DrawType.Random => 0, DrawType.Fair => 1, _ => null },
             members, new DateTimeOffset(completed.DrawTime).ToUniversalTime(), completed.RoundId, AppId,
-            lottery ? 1 : 0, basic.Animation ? new IntegrationAnimation(NotificationAnimationDurationMs, completed.IsNumberDraw) : null);
+            lottery ? 1 : 0, basic.Animation ? new IntegrationAnimation(NotificationAnimationDurationMs, completed.IsNumberDraw) : null,
+            completed.IsNumberDraw ? "number" : type switch
+            {
+                NotificationSettingsType.QuickDraw => "quick",
+                NotificationSettingsType.Lottery => "lottery",
+                _ => "roll_call"
+            });
     }
 
     internal Task<bool> SendTestNotificationAsync(NotificationSettingsType type, NotificationChannelSettings service,
@@ -580,7 +586,7 @@ public sealed class IntegrationChannelService(
             null, null, true, 1)).ToArray();
         var result = new IntegrationResult(id, NotificationResources.M_NotificationTestClass, 0, members,
             DateTimeOffset.UtcNow, id, AppId, type == NotificationSettingsType.Lottery ? 1 : 0,
-            animate ? new IntegrationAnimation(NotificationAnimationDurationMs, false) : null);
+            animate ? new IntegrationAnimation(NotificationAnimationDurationMs, false) : null, "test");
         return SendResultToSelectedChannelsAsync(service, result);
     }
 

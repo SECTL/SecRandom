@@ -9,12 +9,13 @@
              xmlns:system="clr-namespace:System;assembly=System.Runtime"
              x:Class="SecRandom.Views.Mobile.MobileDrawPage"
              x:DataType="local:MobileDrawPage">
-    <Grid RowDefinitions="*,Auto" RowSpacing="8" MaxWidth="720" Margin="12" Classes="animated-intro">
+    <Grid RowDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="8" MaxWidth="720" Margin="12"
+          Classes="animated-intro" SizeChanged="DrawLayout_OnSizeChanged">
         <results:RollCallResultPresenter DataContext="{Binding RollCallViewModel}"
                                           VerticalAlignment="Stretch"
                                           HorizontalAlignment="Stretch" />
 
-        <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer x:Name="DrawControls" Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel DataContext="{Binding RollCallViewModel}"
                         x:DataType="desktop:RollCallPageViewModel"

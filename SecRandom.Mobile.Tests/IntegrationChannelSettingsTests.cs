@@ -13,6 +13,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Abstraction.Services.Messaging;
+using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Core.Controls;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
@@ -41,6 +43,30 @@ namespace SecRandom.Mobile.Tests;
 
 public sealed class IntegrationChannelSettingsTests
 {
+    [AvaloniaTheory]
+    [InlineData(DrawPresentationChannel.RollCall, "roll_call")]
+    [InlineData(DrawPresentationChannel.QuickDraw, "quick")]
+    [InlineData(DrawPresentationChannel.Lottery, "lottery")]
+    public async Task CommittedDrawIncludesAutomationChannelWithoutAnimation(DrawPresentationChannel channel, string wireName)
+    {
+        var received = new List<JsonElement>();
+        await using var scope = new SettingsScope((_, payload) =>
+        {
+            received.Add(payload);
+            return Task.FromResult(true);
+        });
+        await scope.StartAsync();
+        var settings = IAppHost.GetService<MainConfigHandler>().Data.NotificationSettings;
+        settings.RollCall.Enabled = settings.QuickDraw.Enabled = true;
+        settings.RollCall.Animation = settings.QuickDraw.Animation = false;
+        settings.RollCall.OverrideServiceSettings = settings.QuickDraw.OverrideServiceSettings = false;
+        settings.Default.NotificationServiceTargets = [NotificationChannelSettings.GetIntegrationNotificationTarget("notify")];
+        var completed = new HostEvents.DrawCompleted(channel, [new() { Name = "学生" }], [new() { Name = "奖项" }],
+            "班级", "奖池", "round-1", DateTime.Now, 1);
+        Assert.True(await scope.Service.ForwardDrawCompletedAsync(completed));
+        Assert.Equal(wireName, Assert.Single(received).GetProperty("draw_channel").GetString());
+    }
+
     [AvaloniaTheory]
     [InlineData("default", ResultContent.Image)]
     [InlineData("rollCall", ResultContent.Number)]
@@ -105,6 +131,7 @@ public sealed class IntegrationChannelSettingsTests
             Assert.Equal(received[0].Payload.GetRawText(), received[1].Payload.GetRawText());
             var result = received[0].Payload.Deserialize<IntegrationResult>(IntegrationJson.Options)!;
             Assert.StartsWith("test-", result.RoundId);
+            Assert.Equal("test", result.DrawChannel);
             Assert.Equal(NotificationResources.M_NotificationTestClass, result.RosterId);
             Assert.Equal(expected, result.Members.Select(m => m.Name));
         }

@@ -25,7 +25,8 @@ internal sealed record IntegrationResult(
     [property: JsonPropertyName("idempotency_key")] string IdempotencyKey,
     [property: JsonPropertyName("source_app_id")] string SourceAppId,
     [property: JsonPropertyName("roster_kind")] int RosterKind,
-    IntegrationAnimation? Animation);
+    IntegrationAnimation? Animation,
+    [property: JsonPropertyName("draw_channel")] string? DrawChannel = null);
 
 internal sealed record IntegrationManifest(
     [property: JsonPropertyName("app_id")] string AppId,

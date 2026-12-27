@@ -33,7 +33,8 @@
                                            Click="OpenDrawer_Test" />
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}"
+            <fa:FASettingsExpander x:Name="ReplayOobeCard" IsVisible="{Binding IsDesktop}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}"
                                    Header="{Binding Strings.C_ReplayOobe}"
                                    Description="{Binding Strings.C_ReplayOobe_D}">
                 <fa:FASettingsExpander.Footer>
@@ -41,7 +42,8 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander IconSource="{sr:FluentIconSource {sr:Fi WindowFilled}}"
+            <fa:FASettingsExpander x:Name="ReplaySplashCard" IsVisible="{Binding IsDesktop}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi WindowFilled}}"
                                    Header="{Binding Strings.C_ReplayStartupSplash}"
                                    Description="{Binding Strings.C_ReplayStartupSplash_D}">
                 <fa:FASettingsExpander.Footer>
@@ -49,7 +51,8 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
+            <fa:FASettingsExpander x:Name="CrashRecoveryCard" IsVisible="{Binding IsDesktop}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
                                    Header="{Binding Strings.S_CrashRecovery}" IsExpanded="False">
                 <fa:FASettingsExpanderItem Content="{Binding Strings.C_ShowCrashRecovery}" IsClickEnabled="True"
                                            Click="ShowCrashRecoveryWindow_OnClick" />

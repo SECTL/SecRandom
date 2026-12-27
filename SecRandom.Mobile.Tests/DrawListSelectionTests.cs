@@ -186,6 +186,45 @@ public sealed class DrawListSelectionTests
     }
 
     [AvaloniaFact]
+    public void PhoneDrawKeepsResultAreaWhenRotatingAndRestoresStackedControls()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.PhoneDrawLayout-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            host.Services.GetRequiredService<MainConfigHandler>().Data.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            var page = new MobileDrawPage(host.Services.GetRequiredService<RollCallPageViewModel>());
+            // The available page size excludes the NavigationPage header and the five-tab bar.
+            window = new Window { Content = page, Width = 360, Height = 686 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var result = page.GetVisualDescendants().OfType<RollCallResultPresenter>().Single();
+            var controls = page.FindControl<ScrollViewer>("DrawControls")!;
+            Assert.True(controls.Bounds.Top >= result.Bounds.Bottom);
+            foreach (var (width, height) in new[] { (800, 246), (568, 206), (320, 454) })
+            {
+                window.Width = width;
+                window.Height = height;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(result.Bounds.Height >= 96 && controls.Bounds.Height >= 80);
+                Assert.True(width > height ? controls.Bounds.Left >= result.Bounds.Right
+                    : controls.Bounds.Top >= result.Bounds.Bottom);
+            }
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
     public void PhoneMoreMenuFiltersOnlyTheFirstSelectedList()
     {
         var root = Directory.CreateTempSubdirectory("SecRandom.PhoneListFilters-");

@@ -35,6 +35,7 @@
             <TabStrip.Styles>
                 <Style Selector="TabStripItem">
                     <Setter Property="MinHeight" Value="56" />
+                    <Setter Property="Padding" Value="2,0" />
                     <Setter Property="HorizontalAlignment" Value="Stretch" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                     
@@ -91,10 +92,9 @@
                                                    FontSize="22"
                                                    HorizontalAlignment="Center" />
                                     
-                                    <TextBlock Text="{Binding}"
-                                               FontSize="14"
-                                               TextAlignment="Center"
-                                               HorizontalAlignment="Center" />
+                                    <Viewbox StretchDirection="DownOnly">
+                                        <TextBlock Text="{Binding}" FontSize="14" TextAlignment="Center" />
+                                    </Viewbox>
                                 </StackPanel>
                             </DataTemplate>
                         </Setter.Value>

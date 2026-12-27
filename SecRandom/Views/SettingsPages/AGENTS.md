@@ -14,7 +14,7 @@ Settings navigation subtree: top-level settings pages, grouped settings pages, a
 ```
 SecRandom/Views/SettingsPages/
 |-- HomeSettingsPage.axaml(.cs)           # Top-level student-history overview
-|-- DebugSettingsPage.axaml(.cs)          # Runtime-hidden bottom debug page
+|-- DebugSettingsPage.axaml(.cs)          # Runtime-hidden debug page. Only desktop can replay OOBE/splash and test crash recovery.
 |-- General/                              # settings.general.*: basic/security/backup/storage/privacy/verification/proof playback/control
 |-- ListManagement/                       # settings.listManagement.rollCallList: unified lists + RosterRuleEditor; lotteryList hidden
 |-- Personalized/                         # settings.personalized.*: appearance/floatingWindow/timer/audio library
