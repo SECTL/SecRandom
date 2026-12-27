@@ -35,6 +35,7 @@ x86/
 bld/
 [Bb]in/
 [Oo]bj/
+[Oo]bj_verify/
 [Ll]og/
 [Ll]ogs/
 
