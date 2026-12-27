@@ -6,6 +6,7 @@ using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
 using SecRandom.Services.Draw;
@@ -155,7 +156,7 @@ public sealed partial class RollCallPageViewModel
         : DrawColumnSelection.Create(keys, IsGroupSelectorVisible ? CurrentGroupScope : "",
             IsGenderSelectorVisible ? CurrentGenderScope : "", CurrentHistoryGroup, IsGroupDraw);
 
-    private void RefreshColumnCounts()
+    private void RefreshColumnCounts(bool resetExhausted)
     {
         RemainingItems.Clear();
         try
@@ -164,6 +165,9 @@ public sealed partial class RollCallPageViewModel
             if (!IsMultiList)
             {
                 var snapshot = _multiListDraw!.GetStockSnapshot(_columns[0], course);
+                if (resetExhausted && snapshot.RemainingCount == 0 &&
+                    _multiListDraw.ResetIfExhausted(new DrawColumnSelection(_columns[0]), course))
+                    snapshot = _multiListDraw.GetStockSnapshot(_columns[0], course);
                 TotalCount = snapshot.TotalCount;
                 RemainingCount = snapshot.RemainingCount;
                 _limitingList = Label(_columns[0]);
@@ -173,7 +177,12 @@ public sealed partial class RollCallPageViewModel
                 return;
             }
             var limit = CaptureColumns(_columns).Select(column =>
-                (Key: column.List, Count: _multiListDraw!.Remaining(column, course))).MinBy(x => x.Count);
+            {
+                var remaining = _multiListDraw!.Remaining(column, course);
+                if (resetExhausted && remaining == 0 && _multiListDraw.ResetIfExhausted(column, course))
+                    remaining = _multiListDraw.Remaining(column, course);
+                return (Key: column.List, Count: remaining);
+            }).MinBy(x => x.Count);
             TotalCount = RemainingCount = limit.Count;
             _limitingList = Label(limit.Key);
         }
@@ -224,6 +233,7 @@ public sealed partial class RollCallPageViewModel
         var count = DrawCount;
         const NotificationSettingsType kind = NotificationSettingsType.RollCall;
         var fullscreenStarted = false;
+        var committed = false;
         SetDrawCommandRunning(true);
         try
         {
@@ -234,9 +244,12 @@ public sealed partial class RollCallPageViewModel
             var checkImages = pushTutorialEvent && ResultDisplayHints.NeedsImages(Config, _notificationService, kind);
             IReadOnlyList<FullscreenResultItem> frozen = [];
             var scope = string.Join(SR.M_ResultSeparator, keys.Select(Label));
+            var preview = Task.CompletedTask;
             if (AnimationEnabled || fullscreen || checkImages)
             {
-                var pools = columns.Select(column => _multiListDraw!.Preview(column, course)).ToArray();
+                DrawColumn[] pools;
+                using (DrawExecutionTrace.Measure("multi-list.page-candidate-pool"))
+                    pools = columns.Select(column => _multiListDraw!.Preview(column, course)).ToArray();
                 if (fullscreen || checkImages)
                     frozen = pools.SelectMany(MapColumn).ToArray();
                 if (checkImages) ResultDisplayHints.WarnIfMissing(frozen);
@@ -247,18 +260,29 @@ public sealed partial class RollCallPageViewModel
                     fullscreenStarted = true;
                 }
                 if (AnimationEnabled && pools.All(p => p.Students.Count + p.Prizes.Count > 0))
-                    await ShowColumnPreviewAsync(pools, count);
+                {
+                    var manual = AnimationSettings.Animation == AnimationMode.ManualStop;
+                    preview = DrawTaskObserver.ObservePreviewAsync(ShowColumnPreviewAsync(pools, count), _logger, "multi-list");
+                    // 手动模式保留原提交时点，按下停止前不能扣减库存。
+                    if (manual) await preview;
+                }
             }
             if (!ReferenceEquals(keys, _columns)) return;
-            var results = await _multiListDraw!.DrawSelectedAsync(columns, count, course);
+            var results = await DrawTaskObserver.RunDrawAsync(_profileService,
+                () => _multiListDraw!.DrawSelectedAsync(columns, count, course));
             if (results.Count != keys.Length)
             {
                 ClearUncommittedPreview();
                 ShowDrawUnavailableToast(SR.M_NoEligibleCandidates);
                 return;
             }
-            ShowColumns(results, count, false);
+            committed = true;
             var suppress = results.Any(r => r.SuppressPresentation);
+            if (suppress) StopPreview();
+            else await preview;
+            using (DrawExecutionTrace.Measure("multi-list.result-build"))
+                ShowColumns(results, count, false);
+            DrawExecutionTrace.MarkMilestone("result-ready");
             if (!suppress) TriggerResultAnimation();
             if (_notificationService is not null)
             {
@@ -282,7 +306,6 @@ public sealed partial class RollCallPageViewModel
             }
             if (pushTutorialEvent)
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
-            foreach (var column in columns) _multiListDraw.Prepare(column, course);
             DrawTaskObserver.ObserveSideEffect(() => PlayResultMusicAsync(_lastResultStudents.FirstOrDefault()),
                 _logger, "multi-list", "多名单结果音乐");
         }
@@ -297,7 +320,7 @@ public sealed partial class RollCallPageViewModel
             if (fullscreenStarted) _notificationService?.CancelFullscreenPresentation(kind);
             StopPreview();
             SetDrawCommandRunning(false);
-            RefreshCounts();
+            RefreshCounts(resetExhaustedColumns: committed && ReferenceEquals(keys, _columns));
         }
     }
 
@@ -317,6 +340,7 @@ public sealed partial class RollCallPageViewModel
 
     private async Task ShowColumnPreviewAsync(DrawColumn[] pools, int count)
     {
+        using var stage = DrawExecutionTrace.Measure("multi-list.preview");
         using var cts = new CancellationTokenSource();
         _previewCts = cts;
         IsDrawing = true;
@@ -325,15 +349,17 @@ public sealed partial class RollCallPageViewModel
         try
         {
             await PlayAnimationMusicAsync(MusicSettings.AnimationMusic);
+            var clock = new PreviewFrameClock(PreviewAnimationDuration);
             for (var frame = 0; frame < frames && !cts.IsCancellationRequested; ++frame)
             {
                 ShowColumns(pools, count, true);
                 TriggerPreviewAnimation();
-                await Task.Delay(PreviewAnimationDuration, cts.Token);
+                DrawExecutionTrace.MarkMilestone("preview-first-frame");
+                await clock.WaitAsync(cts.Token);
             }
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
-        finally { StopPreview(); }
+        finally { if (ReferenceEquals(_previewCts, cts)) StopPreview(); }
     }
 
     private void ShowColumns(IReadOnlyList<DrawColumn> results, int count, bool preview)

@@ -170,6 +170,7 @@ public partial class App : Application
     private static readonly HashSet<string> _integrationLinkageLeases = new(StringComparer.Ordinal);
     private static readonly List<FloatingWindow> _integrationSuppressedWindows = [];
     private static Window? _quickDrawWindow;
+    private static IDisposable? _quickDrawWindowExpiry;
     private static int _quickDrawNotificationRevision;
     private static NotificationChannelSettings? _quickDrawNotificationSettings;
     private static bool _positioningQuickDrawWindow;
@@ -1942,17 +1943,17 @@ public partial class App : Application
                             .Resources.Page_Title);
                 }
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
-                    services.AddSettingsPage<MusicSettingsPage>(isMobile
                 {
+                    services.AddSettingsPage<MusicSettingsPage>(isMobile
                         ? Langs.SettingsPages.Personalized.Music.Resources.Page_Title
                         : Langs.SettingsPages.Personalized.Music.Resources.Page_Audio);
-                services.AddGroup(new PageGroupInfo(
                     if (!isMobile)
                         services.AddSettingsPage<SoundEffectsSettingsPage>(
                             Langs.SettingsPages.Personalized.SoundEffects.Resources.Page_Title);
                     services.AddSettingsPage<MusicTracksSettingsPage>(
                         Langs.SettingsPages.Personalized.MusicTracks.Resources.Page_Title);
                 }
+                services.AddGroup(new PageGroupInfo(
                     Langs.Common.Resources.Settings_Linkage, "settings.linkage", FluentIcons.LinkFilled));
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.CourseLinkage))
                 {
@@ -3219,6 +3220,7 @@ public partial class App : Application
     {
         var revision = _quickDrawNotificationRevision;
         var window = GetOrCreateQuickDrawWindow();
+        (window.Content as QuickDrawPage)?.BeginNotification();
         ApplyQuickDrawWindowBackgroundStyle(window);
         quickDraw.NotificationOpacity = Math.Clamp(settings.Transparency, 20, 100);
 
@@ -3268,9 +3270,9 @@ public partial class App : Application
             quickDraw.ApplyNotificationTheme(theme);
         }
 
-        if (fadeIn)
+        if (fadeIn || (reuseTheme && window.Opacity < 1))
             // 淡入不 await：抽取已经开始，绝不能为了 90ms 的视觉过渡把开抽往后推。
-            ObserveTask(FadeInQuickDrawWindowAsync(window), "Quick draw notification fade-in failed.");
+            ObserveTask(FadeInQuickDrawWindowAsync(window, revision), "Quick draw notification fade-in failed.");
         else if (!reuseTheme && window.Opacity < 1)
             window.Opacity = 1;
 
@@ -3363,11 +3365,12 @@ public partial class App : Application
             cardOpacity);
     }
 
-    private static async Task FadeInQuickDrawWindowAsync(Window window)
+    private static async Task FadeInQuickDrawWindowAsync(Window window, int revision)
     {
-        for (var step = 1; step <= NotificationFadeInSteps; step++)
+        var firstStep = (int)(window.Opacity * NotificationFadeInSteps) + 1;
+        for (var step = firstStep; step <= NotificationFadeInSteps; step++)
         {
-            if (!ReferenceEquals(window, _quickDrawWindow))
+            if (revision != _quickDrawNotificationRevision || !ReferenceEquals(window, _quickDrawWindow))
                 return;
 
             window.Opacity = step / (double)NotificationFadeInSteps;
@@ -3375,9 +3378,30 @@ public partial class App : Application
         }
     }
 
+    internal static void FinishQuickDrawNotification(Window window)
+    {
+        if (!ReferenceEquals(window, _quickDrawWindow))
+        {
+            window.Close();
+            return;
+        }
+
+        // 连续闪抽复用一个已排版的窗口。倒计时结束立即隐藏，空闲后释放图片和页面订阅。
+        var revision = ++_quickDrawNotificationRevision;
+        _quickDrawNotificationSettings = null;
+        _quickDrawPreviewTheme = null;
+        _quickDrawWindowExpiry?.Dispose();
+        _quickDrawWindowExpiry = DispatcherTimer.RunOnce(() =>
+        {
+            if (revision == _quickDrawNotificationRevision && ReferenceEquals(window, _quickDrawWindow) && !window.IsVisible)
+                window.Close();
+        }, TimeSpan.FromSeconds(15));
+        window.Hide();
+    }
+
     public static void HideQuickDrawNotificationWindow()
     {
-        // 取消后没有需要恢复的内容。和倒计时结束一样，关闭窗口并释放图片与订阅。
+        // 主动取消必须立即释放，即使还没有完成首次排版。
         if (Dispatcher.UIThread.CheckAccess())
         {
             _quickDrawWindow?.Close();
@@ -3500,6 +3524,8 @@ public partial class App : Application
     /// </summary>
     private static Window GetOrCreateQuickDrawWindow()
     {
+        _quickDrawWindowExpiry?.Dispose();
+        _quickDrawWindowExpiry = null;
         // 首次排版前也复用同一个实例，直到 Closed 解除页面订阅并清空引用。
         if (_quickDrawWindow is not null)
             return _quickDrawWindow;
@@ -3548,6 +3574,8 @@ public partial class App : Application
                 return;
 
             ++_quickDrawNotificationRevision;
+            _quickDrawWindowExpiry?.Dispose();
+            _quickDrawWindowExpiry = null;
             _quickDrawWindow = null;
             _quickDrawNotificationSettings = null;
             _quickDrawPreviewTheme = null;

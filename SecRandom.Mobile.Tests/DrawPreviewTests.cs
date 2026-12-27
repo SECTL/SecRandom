@@ -1,16 +1,20 @@
 using System.Reflection;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.FeatureConfiguration;
+using SecRandom.Core.Services.Messaging;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Helpers;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services;
 using SecRandom.Services.Config;
@@ -30,6 +34,30 @@ namespace SecRandom.Mobile.Tests;
 
 public sealed class DrawPreviewTests
 {
+    [AvaloniaFact]
+    public async Task ReplacingAnimatedCardsCancelsThePreviousFramesAndRestoresOpacity()
+    {
+        var host = new StackPanel();
+        var cards = Enumerable.Range(0, 6).Select(_ => new Border { Classes = { "result-animation-item" } }).ToArray();
+        foreach (var card in cards) host.Children.Add(card);
+        var window = new Window { Content = host };
+        try
+        {
+            window.Show();
+            var reveal = DrawAnimationHelper.RevealAsync(host, true, DrawAnimationStyleMode.FadeFloat, 250);
+            Assert.All(cards, card => Assert.NotNull(card.RenderTransform));
+            var preview = DrawAnimationHelper.PreviewAsync(host, DrawAnimationStyleMode.HorizontalShake, 80);
+            await reveal.WaitAsync(TimeSpan.FromSeconds(3));
+            await preview.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.All(cards, card =>
+            {
+                Assert.Equal(1, card.Opacity);
+                Assert.Null(card.RenderTransform);
+            });
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaTheory]
     [InlineData(false, AnimationMode.AutoPlay, 4)]
     [InlineData(true, AnimationMode.AutoPlay, 4)]
@@ -63,6 +91,85 @@ public sealed class DrawPreviewTests
         Assert.True(vm.CanEditDrawSettings);
         if (!numbers)
             Assert.Equal(1, session.Get<IProfileService>().CurrentStudentHistory!.TotalRounds);
+    }
+
+    [AvaloniaFact]
+    public async Task SlowPublicationDoesNotBlockPreviewOrRevealEarly()
+    {
+        using var session = new DrawSession(AnimationMode.AutoPlay);
+        var vm = session.Get<RollCallPageViewModel>();
+        using var release = new ManualResetEventSlim();
+        var publishing = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = session.Get<IPluginEventBus>().Subscribe<HostEvents.DrawCompleted>(_ =>
+        {
+            publishing.TrySetResult(Dispatcher.UIThread.CheckAccess());
+            release.Wait(TimeSpan.FromSeconds(6));
+        });
+        var preview = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.PreviewAnimationRevision) && vm.PreviewAnimationRevision == 4)
+                preview.TrySetResult();
+        };
+        var draw = vm.StartDrawCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.False(await publishing.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            await preview.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(0, vm.ResultAnimationRevision);
+            Assert.False(draw.IsCompleted);
+        }
+        finally
+        {
+            release.Set();
+            await draw.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        Assert.Equal(1, vm.ResultAnimationRevision);
+        Assert.Single(vm.LastResultStudents);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(AnimationMode.AutoPlay)]
+    [InlineData(AnimationMode.ManualStop)]
+    public async Task MultiListPublishesEachColumnOnceAndWaitsForManualStop(AnimationMode mode)
+    {
+        using var session = new DrawSession(mode);
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        var people = new DrawListKey("Class", false);
+        var stock = new DrawListKey("Stock", true);
+        Assert.True(rules.Create(people, rules.GetDefaults(false) with { AlgorithmId = "builtin.random" }));
+        Assert.True(catalog.ReplaceStudents(people.Name, [new Student { Name = "Alice" }, new Student { Name = "Bob" }]));
+        Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+        Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Prize", Count = 4 }]));
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists([people, stock]);
+        var publications = 0;
+        using var subscription = session.Get<IPluginEventBus>().Subscribe<HostEvents.DrawCompleted>(
+            _ => Interlocked.Increment(ref publications));
+        var rolling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.PreviewAnimationRevision) && vm.PreviewAnimationRevision >= 2)
+                rolling.TrySetResult();
+        };
+        var draw = vm.StartDrawCommand.ExecuteAsync(null);
+        if (mode == AnimationMode.ManualStop)
+        {
+            try
+            {
+                await rolling.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(0, Volatile.Read(ref publications));
+                Assert.Equal(4, session.Get<MultiListDrawService>().Remaining(stock));
+            }
+            finally { vm.StopProtocolDraw(); }
+        }
+        await draw.WaitAsync(TimeSpan.FromSeconds(5));
+        if (mode == AnimationMode.AutoPlay) Assert.Equal(4, vm.PreviewAnimationRevision);
+        Assert.Equal(2, publications);
+        Assert.Equal(3, session.Get<MultiListDrawService>().Remaining(stock));
+        Assert.Equal(1, vm.ResultAnimationRevision);
+        Assert.Equal(2, Assert.Single(vm.ResultItems).Cells!.Count);
     }
 
     [AvaloniaFact]
@@ -240,6 +347,7 @@ public sealed class DrawPreviewTests
         {
             SetRoot("ConfigureDataRoot", _root.FullName);
             var builder = new HostBuilder().ConfigureServices(services => services.AddLogging()
+                .AddSingleton<IPluginEventBus, PluginEventBus>()
                 .AddCoreRuntimeServices().AddSingleton<DeviceUuidStore>().AddSingleton<PlatformUsageReportService>()
                 .AddSecRandomVerificationServices().AddSecRandomDrawServices().AddSecRandomSecurityServices()
                 .AddSingleton<IRemovableStorageCatalog>(UnsupportedRemovableStorageCatalog.Instance)
@@ -248,8 +356,7 @@ public sealed class DrawPreviewTests
                 .AddSingleton<LinkageDrawCoordinator>().AddSingleton<MusicLibraryService>().AddSingleton<DrawAudioService>()
                 .AddSingleton<RollCallPageViewModel>().AddSingleton<LotteryPageViewModel>());
             if (quickDraw)
-                builder.ConfigureServices(services => services.AddSingleton<ClassIslandIpcConnection>()
-                    .AddSingleton<NotificationService>().AddSingleton<QuickDrawPageViewModel>().AddTransient<QuickDrawPage>());
+                builder.ConfigureServices(services => services.AddSingleton<NotificationService>().AddSingleton<QuickDrawPageViewModel>().AddTransient<QuickDrawPage>());
             _host = builder.Build();
             IAppHost.Host = _host;
             var config = Get<MainConfigHandler>().Data;

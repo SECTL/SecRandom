@@ -8,6 +8,7 @@ using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
+using SecRandom.Services.Draw;
 using SecRandom.Shared;
 using SecRandom.Shared.Models.Profile;
 
@@ -17,7 +18,7 @@ namespace SecRandom.Core.Tests;
 ///     预览（滚动）动画的公平性防线。
 ///     <para>
 ///         预览帧在 QuickDrawPageViewModel.ShowPreviewAsync 里只做
-///         <c>candidates.OrderBy(_ =&gt; Random.Shared.Next()).Take(count)</c> 这类内存洗牌，渲染只经
+///         <c>DrawTaskObserver.SamplePreview</c> 局部洗牌，渲染只经
 ///         DataTemplate / RenderTransform；写临时记录的入口只有 DrawCommitCoordinator
 ///         （RecordStudents / RecordPrizes），而它只在真实一轮抽取结束后被调用一次。
 ///         因此反复预览既不抬高临时记录计数，也不写历史，后续权重与「是否已抽到」判定保持不变。
@@ -31,6 +32,18 @@ public sealed class PreviewAnimationFairnessTests : IDisposable
 {
     private const int PreviewFrameCount = 40;
     private const int SampledPerFrame = 2;
+
+    [Fact]
+    public void PreviewClockCorrectsTimerDriftButNeverBurstsAfterAStall()
+    {
+        var clock = new PreviewFrameClock(80);
+        Assert.Equal(80, clock.NextDelay(0));
+        Assert.Equal(67, clock.NextDelay(93));
+        Assert.Equal(76, clock.NextDelay(164));
+        Assert.Equal(80, clock.NextDelay(480));
+        Assert.Equal(80, clock.NextDelay(560));
+        Assert.Equal(1, new PreviewFrameClock(1).NextDelay(50));
+    }
 
     private readonly string _dataRoot = Path.Combine(
         Path.GetTempPath(),
@@ -203,10 +216,12 @@ public sealed class PreviewAnimationFairnessTests : IDisposable
     {
         var rendered = new List<IReadOnlyList<Student>>(frames);
         var previewAnimationRevision = 0;
+        var pool = frozenPool.ToArray();
 
         for (var frame = 0; frame < frames; frame++)
         {
-            var frameStudents = frozenPool.OrderBy(_ => Random.Shared.Next()).Take(count).ToList();
+            var frameStudents = DrawTaskObserver.SamplePreview(pool, count);
+            Assert.Equal(Math.Min(count, frozenPool.Count), frameStudents.Distinct().Count());
             rendered.Add(frameStudents);
 
             var request = new DrawPresentationRequest

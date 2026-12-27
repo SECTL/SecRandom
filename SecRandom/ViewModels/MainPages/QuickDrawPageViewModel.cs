@@ -384,23 +384,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         _drawDisplayName));
             }
 
-            var showBuiltInNotificationAnimation = _notificationService is not null &&
-                await _notificationService.BeginBuiltInNotificationPresentationAsync(NotificationSettingsType.QuickDraw);
-
-            if (_notificationService is not null)
-            {
-                DrawTaskObserver.ObserveSideEffect(
-                    () => _notificationService.BeginClassIslandAnimationAsync(
-                        NotificationSettingsType.QuickDraw,
-                        _drawDisplayName,
-                        candidates,
-                        count),
-                    _logger,
-                    "quick-draw",
-                    "ClassIsland 闪抽预览");
-            }
-
-            var skipPreview = !showBuiltInNotificationAnimation;
             // 记录组与候选池在同一刻冻结（和点名页一致）：抽取中途改设置不会让这一轮读到另一个组的历史。
             var historyGroup = numbers is null ? ResolveQuickDrawHistoryGroup() : null;
             var orchestrationPlan = numbers is null ? _quickDrawDrawService?.PrepareOrchestrationPlan(
@@ -408,10 +391,19 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             if (orchestrationPlan is { Order.Count: > 0 })
                 count = Math.Min(count, orchestrationPlan.Order.Count);
 
-            var drawTask = numbers is not null
-                ? _quickDrawDrawService!.DrawNumbersAsync(numbers, count, courseName)
-                : _quickDrawDrawService!.DrawAsync(new QuickDrawExecutionRequest(
-                    listName, candidates, count, courseName, historyGroup, orchestrationPlan));
+            if (numbers is null && AnimationSettings.Animation != AnimationMode.NoAnimation &&
+                DisplaySettings.ShowWeightTransparency && !IsImageOnly &&
+                _notificationService?.UsesBuiltInNotificationService(NotificationSettingsType.QuickDraw) == true)
+                BuildDisplayWeight(candidates[0]);
+
+            // 先请求建窗，后台同时完成抽取。预览仍等定位和采色结束后再显示。
+            var windowTask = PreparePreviewWindowAsync();
+            var request = new QuickDrawExecutionRequest(listName, candidates, count, courseName, historyGroup, orchestrationPlan);
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => numbers is not null
+                ? _quickDrawDrawService!.DrawNumbersAsync(numbers, request.Count, courseName)
+                : _quickDrawDrawService!.DrawAsync(request));
+            var showBuiltInNotificationAnimation = await windowTask;
+            var skipPreview = !showBuiltInNotificationAnimation;
             var previewTask = skipPreview || orchestrationPlan is { Order.Count: 0 }
                 ? Task.CompletedTask
                 : ShowPreviewAsync(candidates, count, MusicSettings.AnimationMusic, allowManualStop);
@@ -697,6 +689,22 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return true;
     }
 
+    private async Task<bool> PreparePreviewWindowAsync()
+    {
+        if (_notificationService is null) return false;
+        using var stage = DrawExecutionTrace.Measure("quick-draw.preview-window");
+        try
+        {
+            return await _notificationService.BeginBuiltInNotificationPresentationAsync(NotificationSettingsType.QuickDraw);
+        }
+        catch (Exception error)
+        {
+            _logger.LogWarning(error, "准备闪抽预览窗口失败，继续等待抽取结果。");
+            _notificationService.CancelBuiltInNotificationPresentation(NotificationSettingsType.QuickDraw);
+            return false;
+        }
+    }
+
     private async Task ShowPreviewAsync(IReadOnlyList<Student> candidates, int count, string animationMusic, bool allowManualStop)
     {
         if (AnimationSettings.Animation == AnimationMode.NoAnimation)
@@ -714,6 +722,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IsDrawing = true;
         try
         {
+            using var stage = DrawExecutionTrace.Measure("quick-draw.preview");
             await _drawAudioService.StartAnimationMusicAsync(
                 animationMusic,
                 MusicSettings.AnimationMusicVolume,
@@ -721,14 +730,17 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             if (token.IsCancellationRequested)
                 return;
 
+            var pool = candidates.ToArray();
+            var clock = new PreviewFrameClock(delay);
             for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
-                ReplaceResults(candidates.OrderBy(_ => Random.Shared.Next()).Take(count).ToList());
+                ReplaceResults(DrawTaskObserver.SamplePreview(pool, count));
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
+                DrawExecutionTrace.MarkMilestone("preview-first-frame");
                 try
                 {
-                    await Task.Delay(delay, token).ConfigureAwait(true);
+                    await clock.WaitAsync(token).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {

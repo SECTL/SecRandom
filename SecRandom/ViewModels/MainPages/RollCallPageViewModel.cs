@@ -567,9 +567,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         _lastResultWasNumber = _lastResultWasPlayback = false;
         _lastResultWasGroupDraw = IsGroupDraw;
 
+        IReadOnlyList<Student> candidates;
         using (DrawExecutionTrace.Measure("roll-call.page-count-refresh"))
-            RefreshCounts();
-        ResetForNewRoundIfExhausted();
+            candidates = RefreshDrawPool();
         if (!CanStartDraw)
         {
             StatusText = DrawUnavailableMessage;
@@ -578,12 +578,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         var split = NeedsSupplement ? RemainingCount : (int?)null;
-        IReadOnlyList<Student> candidates;
-        using (DrawExecutionTrace.Measure("roll-call.page-candidate-pool"))
-        {
-            var snapshot = GetPageSnapshot();
-            candidates = split.HasValue ? snapshot.Candidates : snapshot.Remaining;
-        }
         if (candidates.Count < DrawCount)
         {
             StatusText = SR.M_NoRemainingStudents;
@@ -622,25 +616,13 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         SelectedStudentListName));
             }
 
-            if (_notificationService is not null)
-            {
-                DrawTaskObserver.ObserveSideEffect(
-                    () => _notificationService.BeginClassIslandAnimationAsync(
-                        NotificationSettingsType.RollCall,
-                        SelectedStudentListName,
-                        _lastResultWasGroupDraw && !MainContent.HasFlag(ResultContent.Member) ? candidates : presentationCandidates,
-                        count),
-                    _logger,
-                    "roll-call",
-                    "ClassIsland 点名预览");
-            }
-
             var courseName = _linkageDrawCoordinator.GetCourseName();
-            var drawTask = _rollCallDrawService.DrawAsync(new RollCallDrawRequest(
+            var request = new RollCallDrawRequest(
                 SelectedStudentListName, CurrentGroupScope, CurrentGenderScope, count, courseName, historyGroup, IsGroupDraw)
-                { NextRoundStart = split });
+                { NextRoundStart = split };
             var previewTask = DrawTaskObserver.ObservePreviewAsync(
                 ShowPreviewAsync(presentationCandidates, count, MusicSettings.AnimationMusic, allowManualStop), _logger, "roll-call");
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => _rollCallDrawService.DrawAsync(request));
             List<Student> drawnStudents;
             var suppressResultPresentation = false;
             try
@@ -680,7 +662,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 await previewTask.ConfigureAwait(true);
             using (DrawExecutionTrace.Measure("roll-call.result-build"))
             {
-                ResultItems.Clear();
                 _displayWeightCache = null;
                 _lastResultStudents = drawnStudents;
                 RefreshResultItems();
@@ -696,8 +677,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             using (DrawExecutionTrace.Measure("roll-call.result-music"))
                 await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(true);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
-            RefreshCounts();
-            ResetForNewRoundIfExhausted();
+            RefreshDrawPool();
             OnPropertyChanged(nameof(ResultText));
 
             var notificationStudents = _lastResultWasGroupDraw
@@ -800,8 +780,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     {
         _lastResultWasNumber = true;
         _lastResultWasGroupDraw = _lastResultWasPlayback = false;
-        RefreshCounts();
-        ResetForNewRoundIfExhausted();
+        var frozenCandidates = RefreshDrawPool();
         if (RemainingCount <= 0)
         {
             StatusText = TotalCount == 0 ? SR.M_NoStudents : SR.M_NoRemainingStudents;
@@ -809,7 +788,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return;
         }
 
-        var frozenCandidates = _rollCallDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).Remaining;
         if (frozenCandidates.Count < DrawCount)
         {
             StatusText = string.Format(SR.ResourceManager.GetString("M_Insufficient", SR.Culture)!, frozenCandidates.Count, DrawCount);
@@ -838,22 +816,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         NoListOption));
             }
 
-            if (_notificationService is not null)
-                DrawTaskObserver.ObserveSideEffect(
-                    () => _notificationService.BeginClassIslandAnimationAsync(
-                        NotificationSettingsType.RollCall,
-                        NoListOption,
-                        frozenCandidates,
-                        count),
-                    _logger,
-                    "roll-call",
-                    "ClassIsland 数字点名预览");
-
             var courseName = _linkageDrawCoordinator.GetCourseName();
-            var drawTask = _rollCallDrawService.DrawNumbersAsync(new RollCallNumberDrawRequest(
-                NumberRangeStart, NumberRangeEnd, count, courseName, historyGroup));
+            var request = new RollCallNumberDrawRequest(NumberRangeStart, NumberRangeEnd, count, courseName, historyGroup);
             var previewTask = DrawTaskObserver.ObservePreviewAsync(
                 ShowPreviewAsync(frozenCandidates, count, MusicSettings.AnimationMusic, allowManualStop), _logger, "roll-call");
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => _rollCallDrawService.DrawNumbersAsync(request));
             List<Student> drawnStudents;
             var suppressResultPresentation = false;
             try
@@ -887,7 +854,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 StopPreview();
             else
                 await previewTask.ConfigureAwait(true);
-            ResultItems.Clear();
             _displayWeightCache = null;
             _lastResultStudents = drawnStudents;
             RefreshResultItems();
@@ -900,8 +866,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.numbers");
             await PlayResultMusicAsync(drawnStudents.FirstOrDefault()).ConfigureAwait(true);
             StatusText = string.Format(SR.M_DrawnCountFormat, ResultItems.Count);
-            RefreshCounts();
-            ResetForNewRoundIfExhausted();
+            RefreshDrawPool();
             OnPropertyChanged(nameof(ResultText));
 
             var fullscreenVoiceActive = false;
@@ -1283,24 +1248,28 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IsDrawing = true;
         try
         {
+            using var stage = DrawExecutionTrace.Measure("roll-call.preview");
+            var pool = candidates.ToArray();
+            // 首帧音乐可能异步加载，提前冻结预览权重，避免与历史提交并发读取。
+            if (pool.Length > 0 && DisplaySettings.ShowWeightTransparency)
+                BuildDisplayWeight(pool[0]);
             await PlayAnimationMusicAsync(animationMusic).ConfigureAwait(true);
             if (token.IsCancellationRequested)
                 return;
 
+            var clock = new PreviewFrameClock(delay);
             for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
-                _lastResultStudents = candidates
-                    .OrderBy(_ => Random.Shared.Next())
-                    .Take(count)
-                    .ToList();
+                _lastResultStudents = DrawTaskObserver.SamplePreview(pool, count);
                 RefreshResultItems();
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
+                DrawExecutionTrace.MarkMilestone("preview-first-frame");
                 StatusText = isManualStop ? SR.M_Drawing : SR.M_Ready;
 
                 try
                 {
-                    await Task.Delay(delay, token).ConfigureAwait(true);
+                    await clock.WaitAsync(token).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {
@@ -1661,15 +1630,16 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         SelectedHistoryGroup = HistoryGroupOptions.Contains(option) ? option : DefaultHistoryGroupOption;
     }
 
-    private void RefreshCounts()
+    private IReadOnlyList<Student> RefreshCounts(bool resetExhaustedColumns = false)
     {
-        if (_isRefreshingFilters) return;
+        if (_isRefreshingFilters) return [];
+        IReadOnlyList<Student> pool = [];
         using var rules = UseStudentRules();
         _selectedRepeat = Config.EffectiveRollCallSettings.DrawMode;
         if (!UsesColumns) UpdateStudentIdPadWidth();
 
         if (UsesColumns)
-            RefreshColumnCounts();
+            RefreshColumnCounts(resetExhaustedColumns);
         else if (IsNumberMode)
         {
             var snapshot = _rollCallDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd);
@@ -1677,6 +1647,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RemainingCount = snapshot.RemainingCount;
             DrawCount = Math.Clamp(DrawCount, 1, Math.Max(1, TotalCount));
             RefreshNumberRemainingList(snapshot.Remaining);
+            pool = snapshot.Remaining;
         }
         else
         {
@@ -1685,6 +1656,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RemainingCount = snapshot.RemainingCount;
             DrawCount = Math.Clamp(DrawCount, 1, Math.Max(1, TotalCount));
             RefreshRemainingList(snapshot.Remaining);
+            pool = NeedsSupplement ? snapshot.Candidates : snapshot.Remaining;
         }
 
         OnPropertyChanged(nameof(TotalCount));
@@ -1696,6 +1668,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         OnPropertyChanged(nameof(CanStartDraw));
         OnPropertyChanged(nameof(DrawUnavailableMessage));
         OnPropertyChanged(nameof(IsDrawUnavailableNoticeVisible));
+        return pool;
     }
 
     public void RefreshRemainingList()
@@ -1741,17 +1714,19 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RemainingItems.Add(item);
     }
 
-    private bool ResetForNewRoundIfExhausted()
+    private IReadOnlyList<Student> RefreshDrawPool()
     {
+        // 剩余计数和预览取自同一快照，只有整轮耗尽才需要重读。
+        var pool = RefreshCounts();
+        if (RemainingCount > 0 || TotalCount <= 0) return pool;
         var reset = IsNumberMode
             ? _rollCallDrawService.ResetNumbersIfExhausted(NumberRangeStart, NumberRangeEnd)
             : _rollCallDrawService.ResetIfExhausted(
                 CurrentGroupScope, CurrentGenderScope, IsGroupDraw, _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName);
-        if (!reset)
-            return false;
-        RefreshCounts();
+        if (!reset) return pool;
+        pool = RefreshCounts();
         MainView.ShowSuccessToast(SR.M_AutoResetDone);
-        return true;
+        return pool;
     }
 
     /// <summary>
@@ -1790,7 +1765,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     private RollCallDrawSnapshot GetPageSnapshot() =>
-        _rollCallDrawService.GetSnapshot(
+        _rollCallDrawService.GetDrawSnapshot(
             CurrentGroupScope, CurrentGenderScope, IsGroupDraw, _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName);
 
     public void ResetForCourseLinkage()
@@ -1821,7 +1796,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         var content = MainContent;
         var showImage = content.HasFlag(ResultContent.Image);
         var display = FormatResult(student, content, inColumn, groupColumn);
-        var weight = inColumn ? 1 : BuildDisplayWeight(student);
+        var weight = inColumn || !DisplaySettings.ShowWeightTransparency ? 1 : BuildDisplayWeight(student);
         var accentBrush = ResolveAccentBrush();
         return new RollCallResultItem(
             display,
@@ -1903,7 +1878,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private double BuildDisplayWeight(Student student)
     {
-        if (_lastResultWasGroupDraw)
+        if (_lastResultWasGroupDraw || _lastResultWasNumber)
             return 1;
         if (Config.EffectiveRollCallSettings.DrawType != DrawType.Fair)
             return 1;

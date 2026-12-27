@@ -52,10 +52,10 @@ public sealed class MultiListDrawService(
     public int Remaining(DrawListKey list) => Remaining(list, string.Empty);
 
     internal LotteryDrawSnapshot GetStockSnapshot(DrawListKey list, string courseName) =>
-        lottery.GetSnapshot("", "", "", courseName, list.Name);
+        lottery.GetDrawSnapshot("", "", "", courseName, list.Name);
 
     private RollCallDrawSnapshot GetMemberSnapshot(DrawColumnSelection column, string courseName) =>
-        rollCall.GetSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name);
+        rollCall.GetDrawSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name);
 
     public int Remaining(DrawListKey list, string courseName) => Remaining(new DrawColumnSelection(list), courseName);
 
@@ -83,20 +83,33 @@ public sealed class MultiListDrawService(
 
     internal void Prepare(DrawColumnSelection column, string courseName)
     {
+        if (!Exists(column.List)) return;
+        PrepareList(column.List);
+        ResetIfExhausted(column, courseName);
+    }
+
+    private void PrepareList(DrawListKey list)
+    {
+        if (list.IsPrize) lottery.PrepareList(list.Name);
+        else rollCall.PrepareList(list.Name);
+    }
+
+    // 数量库存耗尽时仍须手工确认重置，沿用各通道自己的规则。
+    internal bool ResetIfExhausted(DrawColumnSelection column, string courseName) => column.List.IsPrize
+        ? lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, column.List.Name)
+        : rollCall.ResetIfExhausted(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name);
+
+    private bool CanDraw(DrawColumnSelection column, int count, string courseName)
+    {
         var list = column.List;
-        if (!Exists(list))
-            return;
-        if (list.IsPrize)
-        {
-            lottery.PrepareList(list.Name);
-            // Count inventory explicitly stays exhausted until a confirmed reset.
-            lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, list.Name);
-        }
-        else
-        {
-            rollCall.PrepareList(list.Name);
-            rollCall.ResetIfExhausted(column.Group, column.Gender, column.DrawGroups, courseName, list.Name);
-        }
+        PrepareList(list);
+        // 预检必须抛出进度读取错误。只有实际开始新一轮时才需要重读。
+        int ReadRemaining() => list.IsPrize
+            ? lottery.ReadSnapshot("", "", "", courseName, list.Name).RemainingCount
+            : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, list.Name).RemainingCount;
+        var available = ReadRemaining();
+        if (available == 0 && ResetIfExhausted(column, courseName)) available = ReadRemaining();
+        return available >= count;
     }
 
     public void Reset(DrawListKey list) => Reset(new DrawColumnSelection(list));
@@ -126,14 +139,9 @@ public sealed class MultiListDrawService(
         {
             if (!selection.All(column => Exists(column.List)))
                 return [];
-            foreach (var column in selection)
+            using (DrawExecutionTrace.Measure("multi-list.prepare"))
             {
-                Prepare(column, courseName);
-                // 预览可以暂时显示空列表，真正执行时必须把进度读取失败报告给调用方。
-                var available = column.List.IsPrize
-                    ? lottery.ReadSnapshot("", "", "", courseName, column.List.Name).RemainingCount
-                    : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name).RemainingCount;
-                if (available < count)
+                if (!selection.All(column => CanDraw(column, count, courseName)))
                     return [];
             }
             return await DrawBatchAsync(selection, count, courseName, cancellationToken).ConfigureAwait(false);
@@ -199,9 +207,10 @@ public sealed class MultiListDrawService(
             var suppressed = entries.Count(entry => entry.Student is null && entry.Lottery is null);
             if (suppressed != 0 && suppressed != entries.Count)
                 return [];
-            if (!lists.All(Exists) || commits is not DrawCommitCoordinator coordinator ||
-                !coordinator.CommitBatch(profiles, entries, roundId))
-                return [];
+            using (DrawExecutionTrace.Measure("multi-list.history-commit"))
+                if (!lists.All(Exists) || commits is not DrawCommitCoordinator coordinator ||
+                    !coordinator.CommitBatch(profiles, entries, roundId))
+                    return [];
         }
         finally
         {
@@ -222,6 +231,7 @@ public sealed class MultiListDrawService(
                 logger.LogWarning(error, "多名单抽取已提交，发布第 {Index} 列结果失败。", index + 1);
             }
         }
+        DrawExecutionTrace.MarkMilestone("multi-list.batch-ready");
         return columns;
     }
 

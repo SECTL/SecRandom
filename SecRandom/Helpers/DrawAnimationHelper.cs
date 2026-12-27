@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,145 +17,103 @@ namespace SecRandom.Helpers;
 internal static class DrawAnimationHelper
 {
     private const string ResultAnimationClass = "result-animation-item";
-    private static readonly Dictionary<Control, CancellationTokenSource> AnimationTokens = [];
+    // 每个展示区只维护一个时钟和一次界面更新。卡片数量只影响这一帧要写入的变换数量。
+    private static readonly Dictionary<Control, AnimationRun> Animations = [];
 
-    public static async Task PreviewAsync(Control? target, DrawAnimationStyleMode style, int durationMs)
+    public static Task PreviewAsync(Control? target, DrawAnimationStyleMode style, int durationMs) =>
+        AnimateAsync(target, style, durationMs, stagger: false);
+
+    public static Task RevealAsync(Control? target, bool enabled, DrawAnimationStyleMode style, int durationMs) =>
+        AnimateAsync(target, style, enabled ? durationMs : 0, stagger: true);
+
+    public static void Cancel(Control? target)
     {
-        if (target is null)
-            return;
-
-        await EnsureLayoutAsync(target).ConfigureAwait(true);
-        var resultItems = GetResultAnimationItems(target).ToList();
-        if (style == DrawAnimationStyleMode.DirectRotate || durationMs <= 0)
-        {
-            ResetTarget(target);
-            foreach (var item in resultItems)
-                ResetTarget(item);
-            return;
-        }
-
-        if (resultItems.Count == 0)
-        {
-            await AnimateAsync(target, style, durationMs).ConfigureAwait(true);
-            return;
-        }
-
-        var tasks = resultItems.Select(item => AnimateAsync(item, style, durationMs));
-        await Task.WhenAll(tasks).ConfigureAwait(true);
+        if (target is null || !Animations.Remove(target, out var previous)) return;
+        previous.Cancellation.Cancel();
+        previous.Reset();
     }
 
-    public static async Task RevealAsync(Control? target, bool enabled, DrawAnimationStyleMode style, int durationMs)
+    private static async Task AnimateAsync(Control? target, DrawAnimationStyleMode style, int durationMs, bool stagger)
     {
-        if (target is null)
-            return;
+        if (target is null) return;
+        Dispatcher.UIThread.VerifyAccess();
+        Cancel(target);
+        if (style == DrawAnimationStyleMode.DirectRotate || durationMs <= 0) return;
 
-        ResetTarget(target);
-        foreach (var item in GetResultAnimationItems(target))
-            ResetTarget(item);
-
-        if (!enabled || style == DrawAnimationStyleMode.DirectRotate || durationMs <= 0)
-            return;
-
-        await EnsureLayoutAsync(target).ConfigureAwait(true);
-        var resultItems = GetResultAnimationItems(target).ToList();
-
-        if (resultItems.Count == 0)
-        {
-            await AnimateAsync(target, style, durationMs).ConfigureAwait(true);
-            return;
-        }
-
-        var tasks = resultItems.Select((item, index) => AnimateAsync(
-            item,
-            style,
-            durationMs,
-            Math.Min(index * 45, 220)));
-        await Task.WhenAll(tasks).ConfigureAwait(true);
-    }
-
-    private static async Task EnsureLayoutAsync(Control target)
-    {
-        await Dispatcher.UIThread.InvokeAsync(target.UpdateLayout, DispatcherPriority.Render).GetTask()
-            .ConfigureAwait(true);
-        await Task.Delay(AnimationFramePolicy.FrameIntervalMs).ConfigureAwait(true);
-        await Dispatcher.UIThread.InvokeAsync(target.UpdateLayout, DispatcherPriority.Render).GetTask()
-            .ConfigureAwait(true);
-    }
-
-    private static async Task AnimateAsync(Control target, DrawAnimationStyleMode style, int durationMs, int delayMs = 0)
-    {
-        var token = ReplaceToken(target);
-        var transformGroup = BuildTransformGroup(style);
-        var startOpacity = ResolveStartOpacity(style);
-        await ApplyAnimationFrameAsync(target, transformGroup, style, 0, startOpacity).ConfigureAwait(true);
-
-        if (delayMs > 0)
-        {
-            try
-            {
-                await Task.Delay(delayMs, token).ConfigureAwait(true);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-        }
-
-        var steps = AnimationFramePolicy.ResolveFrameCount(durationMs);
+        // 调用来自 Render 优先级的回调。只在布局失效时排版，不为每一帧额外等待固定时间。
+        if (!target.IsMeasureValid || !target.IsArrangeValid) target.UpdateLayout();
+        var items = GetResultAnimationItems(target).ToArray();
+        if (items.Length == 0) items = [target];
+        using var cancellation = new CancellationTokenSource();
+        var run = new AnimationRun(items, cancellation);
+        Animations[target] = run;
         try
         {
-            for (var i = 0; i <= steps; i++)
+            var transforms = new TransformGroup[items.Length];
+            for (var i = 0; i < items.Length; i++)
             {
-                token.ThrowIfCancellationRequested();
-                var progress = (double)i / steps;
-                await ApplyAnimationFrameAsync(target, transformGroup, style, progress, startOpacity)
-                    .ConfigureAwait(true);
-                await Task.Delay(AnimationFramePolicy.ResolveFrameDelayMs(durationMs, steps), token)
-                    .ConfigureAwait(true);
+                items[i].RenderTransformOrigin = RelativePoint.Center;
+                items[i].RenderTransform = transforms[i] = BuildTransformGroup(style);
+                items[i].Opacity = 0;
+            }
+
+            var interval = AnimationFramePolicy.FrameIntervalMs;
+            var totalMs = durationMs + Delay(items.Length - 1);
+            var clock = Stopwatch.StartNew();
+            while (true)
+            {
+                var remaining = totalMs - (int)clock.ElapsedMilliseconds;
+                if (remaining <= 0) break;
+                await Task.Delay(Math.Min(interval, remaining), cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                var elapsed = clock.Elapsed.TotalMilliseconds;
+                if (elapsed >= totalMs) break;
+                for (var i = 0; i < items.Length; i++)
+                {
+                    var position = elapsed - Delay(i);
+                    if (position <= 0) continue;
+                    var progress = Math.Min(position / durationMs, 1);
+                    ApplyFrame(items[i], transforms[i], style, progress);
+                }
             }
         }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         finally
         {
-            ClearToken(target, token);
+            if (Animations.GetValueOrDefault(target) == run)
+            {
+                Animations.Remove(target);
+                run.Reset();
+            }
         }
 
-        ResetTarget(target);
+        int Delay(int index) => stagger ? Math.Min(index * 45, 220) : 0;
     }
 
-    private static Task ApplyAnimationFrameAsync(
-        Control target,
-        TransformGroup transformGroup,
-        DrawAnimationStyleMode style,
-        double progress,
-        double startOpacity)
+    private sealed class AnimationRun(Control[] items, CancellationTokenSource cancellation)
     {
-        return Dispatcher.UIThread.InvokeAsync(() =>
+        public CancellationTokenSource Cancellation => cancellation;
+
+        public void Reset()
         {
-            var eased = EaseOut(progress);
-            target.RenderTransformOrigin = RelativePoint.Center;
-            target.RenderTransform = transformGroup;
-            target.Opacity = ResolveOpacity(style, progress, eased, startOpacity);
-
-            if (transformGroup.Children[0] is TranslateTransform translate)
+            foreach (var item in items)
             {
-                translate.X = ResolveTranslateX(style, progress, eased);
-                translate.Y = ResolveTranslateY(style, eased);
+                item.Opacity = 1;
+                item.RenderTransform = null;
             }
+        }
+    }
 
-            if (transformGroup.Children[1] is ScaleTransform scale)
-            {
-                var scaleValue = ResolveScale(style, progress, eased);
-                scale.ScaleX = scaleValue;
-                scale.ScaleY = scaleValue;
-            }
-
-            if (transformGroup.Children[2] is RotateTransform rotate)
-                rotate.Angle = ResolveAngle(style, progress, eased);
-        }, DispatcherPriority.Render).GetTask();
+    private static void ApplyFrame(Control target, TransformGroup transforms, DrawAnimationStyleMode style, double progress)
+    {
+        var eased = EaseOut(progress);
+        target.Opacity = eased;
+        var translate = (TranslateTransform)transforms.Children[0];
+        translate.X = ResolveTranslateX(style, progress, eased);
+        translate.Y = ResolveTranslateY(style, eased);
+        var scale = (ScaleTransform)transforms.Children[1];
+        scale.ScaleX = scale.ScaleY = ResolveScale(style, progress, eased);
+        ((RotateTransform)transforms.Children[2]).Angle = ResolveAngle(style, progress, eased);
     }
 
     private static IEnumerable<Control> GetResultAnimationItems(Control target)
@@ -189,21 +148,6 @@ internal static class DrawAnimationHelper
         };
     }
 
-    private static double ResolveOpacity(DrawAnimationStyleMode style, double progress, double eased)
-    {
-        return ResolveOpacity(style, progress, eased, ResolveStartOpacity(style));
-    }
-
-    private static double ResolveOpacity(DrawAnimationStyleMode style, double progress, double eased, double startOpacity)
-    {
-        return startOpacity + (1 - startOpacity) * eased;
-    }
-
-    private static double ResolveStartOpacity(DrawAnimationStyleMode style)
-    {
-        return 0;
-    }
-
     private static double ResolveTranslateX(DrawAnimationStyleMode style, double progress, double eased)
     {
         return style switch
@@ -233,53 +177,5 @@ internal static class DrawAnimationHelper
         return style == DrawAnimationStyleMode.HorizontalShake
             ? Math.Sin(progress * Math.PI * 6 - Math.PI / 2) * (1 - eased) * 3
             : 0;
-    }
-
-    private static void ResetTarget(Control target)
-    {
-        Cancel(target);
-        target.Opacity = 1;
-        target.RenderTransformOrigin = RelativePoint.Center;
-        target.RenderTransform = null;
-    }
-
-    private static CancellationToken ReplaceToken(Control target)
-    {
-        lock (AnimationTokens)
-        {
-            if (AnimationTokens.Remove(target, out var existing))
-            {
-                existing.Cancel();
-                existing.Dispose();
-            }
-
-            var current = new CancellationTokenSource();
-            AnimationTokens[target] = current;
-            return current.Token;
-        }
-    }
-
-    private static void ClearToken(Control target, CancellationToken token)
-    {
-        lock (AnimationTokens)
-        {
-            if (!AnimationTokens.TryGetValue(target, out var current) || current.Token != token)
-                return;
-
-            AnimationTokens.Remove(target);
-            current.Dispose();
-        }
-    }
-
-    private static void Cancel(Control target)
-    {
-        lock (AnimationTokens)
-        {
-            if (!AnimationTokens.Remove(target, out var current))
-                return;
-
-            current.Cancel();
-            current.Dispose();
-        }
     }
 }

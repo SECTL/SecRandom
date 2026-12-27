@@ -42,6 +42,7 @@ public sealed partial class RollCallResultPresenter : UserControl
 
     private void DetachViewModel()
     {
+        DrawAnimationHelper.Cancel(_resultPresenter);
         if (_viewModel is not null)
             _viewModel.PropertyChanged -= ViewModelOnPropertyChanged;
         _viewModel = null;
@@ -50,14 +51,15 @@ public sealed partial class RollCallResultPresenter : UserControl
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         var viewModel = _viewModel;
-        if (viewModel is null)
+        if (viewModel is null || e.PropertyName is not (nameof(RollCallPageViewModel.PreviewAnimationRevision)
+            or nameof(RollCallPageViewModel.ResultAnimationRevision)))
             return;
 
         Dispatcher.UIThread.Post(async () =>
         {
             try
             {
-                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render).GetTask();
+                if (!ReferenceEquals(viewModel, _viewModel)) return;
                 if (e.PropertyName == nameof(RollCallPageViewModel.PreviewAnimationRevision))
                 {
                     ResultPresentationBridge.RestoreHostResult(_resultPresenter);

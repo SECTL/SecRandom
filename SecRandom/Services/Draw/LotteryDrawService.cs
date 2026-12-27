@@ -115,15 +115,23 @@ public sealed class LotteryDrawService(
         string? prizePoolName = null)
     {
         // 刷新页面时不能抢占闪抽等会话的活动档案；名单和临时计数必须来自同一个选择。
-        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName ?? GetPrizePoolName()); }
+        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName ?? GetPrizePoolName(),
+            includeOptions: true, includeProgress: true); }
         catch (DrawProgressReadException)
         {
             return new(profileCatalogManager.GetPrizeListNames(), profileCatalogManager.GetStudentListNames(), [], [], [], [], []);
         }
     }
 
+    internal LotteryDrawSnapshot GetDrawSnapshot(string studentListName, string group, string gender, string courseName,
+        string prizePoolName, bool includeProgress = false)
+    {
+        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName, includeProgress: includeProgress); }
+        catch (DrawProgressReadException) { return new([], [], [], [], [], [], []); }
+    }
+
     internal LotteryDrawSnapshot ReadSnapshot(string studentListName, string group, string gender, string courseName,
-        string prizePoolName)
+        string prizePoolName, bool includeOptions = false, bool includeProgress = false)
     {
         using var scope = rules?.Use(new DrawListKey(prizePoolName, true));
         using var recipients = UseStudentRules(studentListName);
@@ -154,18 +162,18 @@ public sealed class LotteryDrawService(
         var deferred = selection is not null && inventory && remaining.Any(p => !selection.Eligible.Contains(p.RecordId)
             && (!profile!.Rules.Exclude || profile.FindMember(p.RecordId)?.IsExcluded != true));
         if (selection is not null) remaining = remaining.Where(p => selection.Eligible.Contains(p.RecordId)).ToArray();
-        var progress = BuildPrizeProgress(prizes.OrderForList(), counts, settings.DrawType, mode, settings.HalfRepeat);
-        if (selection is not null)
+        var progress = includeProgress ? BuildPrizeProgress(prizes.OrderForList(), counts, settings.DrawType, mode, settings.HalfRepeat) : [];
+        if (includeProgress && selection is not null)
             progress = progress.Select(row => row with
             {
                 RemainingCount = !selection.Eligible.Contains(row.Prize.RecordId) ? 0 : inventory ? row.RemainingCount : 1,
                 DrawnCount = !inventory && selection.StartsNewRound ? 0 : row.DrawnCount
             }).ToArray();
         return new LotteryDrawSnapshot(
-            profileCatalogManager.GetPrizeListNames(),
-            profileCatalogManager.GetStudentListNames(),
-            GetStudentScopeValues(roster, student => student.Group),
-            GetStudentScopeValues(roster, student => student.Gender),
+            includeOptions ? profileCatalogManager.GetPrizeListNames() : [],
+            includeOptions ? profileCatalogManager.GetStudentListNames() : [],
+            includeOptions ? GetStudentScopeValues(roster, student => student.Group) : [],
+            includeOptions ? GetStudentScopeValues(roster, student => student.Gender) : [],
             prizes,
             remaining,
             students)
@@ -254,7 +262,7 @@ public sealed class LotteryDrawService(
         var prizePoolName = string.IsNullOrWhiteSpace(request.PrizePoolName) ? GetPrizePoolName() : request.PrizePoolName;
         LotteryDrawSnapshot snapshot;
         using (DrawExecutionTrace.Measure("lottery.snapshot"))
-            snapshot = GetSnapshot(request.StudentListName, request.Group, request.Gender, request.CourseName, prizePoolName);
+            snapshot = GetDrawSnapshot(request.StudentListName, request.Group, request.Gender, request.CourseName, prizePoolName);
         if (snapshot.RemainingCount == 0)
             return default;
         var count = Math.Min(request.Count, snapshot.RemainingCount);
@@ -477,7 +485,7 @@ public sealed class LotteryDrawService(
         }
         else
         {
-            var snapshot = GetSnapshot(studentListName, group, gender, courseName, prizePoolName);
+            var snapshot = GetDrawSnapshot(studentListName, group, gender, courseName, prizePoolName);
             if (snapshot.ActiveOrchestration is not null && snapshot.RemainingCount == 0) return false;
             totalCount = snapshot.TotalCount;
             remainingCount = snapshot.RemainingCount;

@@ -96,6 +96,7 @@ public partial class QuickDrawPage : UserControl
             return;
         _isUnloaded = true;
         Loaded -= OnLoaded;
+        DrawAnimationHelper.Cancel(_resultPresenter);
         CancelAutoClose();
         CancelClickSequence();
         ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
@@ -331,6 +332,14 @@ public partial class QuickDrawPage : UserControl
         _quickDrawPressEvent = null;
     }
 
+    internal void BeginNotification()
+    {
+        ++_autoCloseRevision;
+        DrawAnimationHelper.Cancel(_resultPresenter);
+        CancelAutoClose();
+        CancelClickSequence();
+    }
+
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_isUnloaded)
@@ -345,21 +354,25 @@ public partial class QuickDrawPage : UserControl
             && _notificationWindow is { IsVisible: true })
             SecRandom.App.HideQuickDrawNotificationWindow();
 
-        Dispatcher.UIThread.Post(async () => await RunResultAnimationAsync(e.PropertyName), DispatcherPriority.Render);
+        if (e.PropertyName is not (nameof(QuickDrawPageViewModel.PreviewAnimationRevision)
+            or nameof(QuickDrawPageViewModel.ResultAnimationRevision)
+            or nameof(QuickDrawPageViewModel.NotificationDisplayRevision)))
+            return;
+
+        var revision = ++_autoCloseRevision;
+        Dispatcher.UIThread.Post(async () => await RunResultAnimationAsync(e.PropertyName, revision), DispatcherPriority.Render);
     }
 
-    private async Task RunResultAnimationAsync(string? propertyName)
+    private async Task RunResultAnimationAsync(string propertyName, int autoCloseRevision)
     {
-        if (_isUnloaded)
+        if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
             return;
 
         try
         {
+            CancelAutoClose();
             if (propertyName == nameof(QuickDrawPageViewModel.PreviewAnimationRevision))
             {
-                CancelAutoClose();
-                _autoCloseRevision++;
-                await WaitForResultPresenterLayoutAsync();
                 ResultPresentationBridge.RestoreHostResult(_resultPresenter);
                 if (await TryPresentAsync(DrawPresentationPhase.Preview))
                     return;
@@ -370,11 +383,6 @@ public partial class QuickDrawPage : UserControl
             }
             else if (propertyName == nameof(QuickDrawPageViewModel.ResultAnimationRevision))
             {
-                var autoCloseRevision = ++_autoCloseRevision;
-                CancelAutoClose();
-                await WaitForResultPresenterLayoutAsync();
-                if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
-                    return;
                 if (await TryPresentAsync(DrawPresentationPhase.Reveal))
                 {
                     await CloseAfterDelayAsync(autoCloseRevision);
@@ -392,11 +400,6 @@ public partial class QuickDrawPage : UserControl
             }
             else if (propertyName == nameof(QuickDrawPageViewModel.NotificationDisplayRevision))
             {
-                var autoCloseRevision = ++_autoCloseRevision;
-                CancelAutoClose();
-                await WaitForResultPresenterLayoutAsync();
-                if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
-                    return;
                 if (ViewModel.ShouldPresentNotificationResult
                     && await TryPresentAsync(DrawPresentationPhase.Reveal))
                 {
@@ -442,17 +445,10 @@ public partial class QuickDrawPage : UserControl
             _resultPresenter);
     }
 
-    private static async Task WaitForResultPresenterLayoutAsync()
-    {
-        for (var i = 0; i < 2; i++)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render).GetTask();
-            await Task.Delay(AnimationFramePolicy.FrameIntervalMs);
-        }
-    }
-
     private async Task CloseAfterDelayAsync(int autoCloseRevision)
     {
+        if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
+            return;
         var seconds = ViewModel.ResultAutoCloseTime;
         _remainingAutoCloseSeconds = seconds;
         _usesEdgeCountdown = seconds > 0 && TryApplyEdgeCountdownAppearance();
@@ -491,8 +487,9 @@ public partial class QuickDrawPage : UserControl
                 }
             }
 
-            if (!_isUnloaded && autoCloseRevision == _autoCloseRevision && ReferenceEquals(_autoCloseCts, cts))
-                (TopLevel.GetTopLevel(this) as Window)?.Close();
+            if (!_isUnloaded && autoCloseRevision == _autoCloseRevision && ReferenceEquals(_autoCloseCts, cts)
+                && TopLevel.GetTopLevel(this) is Window window)
+                SecRandom.App.FinishQuickDrawNotification(window);
         }
         catch (OperationCanceledException)
         {

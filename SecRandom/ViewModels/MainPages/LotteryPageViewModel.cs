@@ -585,32 +585,21 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         SelectedPrizeListName));
             }
 
-            if (_notificationService is not null)
-            {
-                DrawTaskObserver.ObserveSideEffect(
-                    () => _notificationService.BeginClassIslandLotteryAnimationAsync(
-                        SelectedPrizeListName,
-                        prizes,
-                        count),
-                    _logger,
-                    "lottery",
-                    "ClassIsland 奖品抽取预览");
-            }
-
             var courseName = _linkageDrawCoordinator.GetCourseName();
             // 必须在 DrawAsync 启动之前冻结可分配学生：抽取提交（RecordStudents）会实时更新临时记录，
             // 若在提交后才取候选，最后一轮（剩余人数=抽取数）提交后池子为 0，动画帧会丢失学生信息。
             var previewStudents = IsStudentAssignmentEnabled ? GetStudentCandidates().ToList() : [];
-            var drawTask = _lotteryDrawService.TryDrawAsync(new LotteryDrawRequest(
+            var request = new LotteryDrawRequest(
                 SelectedPrizeListName,
                 AssignmentListName,
                 CurrentGroupScope,
                 CurrentGenderScope,
                 count,
                 courseName,
-                historyGroup, IsGroupDraw));
+                historyGroup, IsGroupDraw);
             var previewTask = DrawTaskObserver.ObservePreviewAsync(
                 ShowPreviewAsync(prizes, count, previewStudents, MusicSettings.AnimationMusic, allowManualStop), _logger, "lottery");
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => _lotteryDrawService.TryDrawAsync(request));
             List<Prize> drawn;
             var suppressResultPresentation = false;
             List<Student> assignedStudents;
@@ -750,20 +739,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                         SelectedPrizeListName));
             }
 
-            if (_notificationService is not null)
-                DrawTaskObserver.ObserveSideEffect(
-                    () => _notificationService.BeginClassIslandLotteryAnimationAsync(
-                        string.Empty,
-                        previewPrizes,
-                        count),
-                    _logger,
-                    "lottery",
-                    "ClassIsland 数字抽奖预览");
-
             var courseName = _linkageDrawCoordinator.GetCourseName();
             // 与奖池路径一致：在提交前冻结可分配学生，否则最后一轮提交后动画帧会丢失成员信息。
             var previewStudents = IsStudentAssignmentEnabled ? GetStudentCandidates().ToList() : [];
-            var drawTask = _lotteryDrawService.TryDrawNumbersAsync(new LotteryNumberDrawRequest(
+            var request = new LotteryNumberDrawRequest(
                 rangeStart,
                 rangeEnd,
                 count,
@@ -771,9 +750,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 AssignmentListName,
                 CurrentGroupScope,
                 CurrentGenderScope,
-                historyGroup), CancellationToken.None);
+                historyGroup);
             var previewTask = DrawTaskObserver.ObservePreviewAsync(
                 ShowPreviewAsync(previewPrizes, count, previewStudents, MusicSettings.AnimationMusic, allowManualStop), _logger, "lottery");
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService,
+                () => _lotteryDrawService.TryDrawNumbersAsync(request, CancellationToken.None));
             List<Prize> drawn;
             List<Student> assignedStudents;
             var suppressResultPresentation = false;
@@ -1399,9 +1380,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RefreshRemainingList(GetSelectedSnapshot().Progress);
     }
 
-    private LotteryDrawSnapshot GetSelectedSnapshot() => _lotteryDrawService.GetSnapshot(
+    private LotteryDrawSnapshot GetSelectedSnapshot() => _lotteryDrawService.GetDrawSnapshot(
         AssignmentListName, CurrentGroupScope, CurrentGenderScope,
-        _linkageDrawCoordinator.GetCourseName(), SelectedPrizeListName);
+        _linkageDrawCoordinator.GetCourseName(), SelectedPrizeListName, includeProgress: true);
 
     private void RefreshCounts()
     {
@@ -1509,17 +1490,22 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             if (token.IsCancellationRequested)
                 return;
 
+            using var stage = DrawExecutionTrace.Measure("lottery.preview");
+            var prizePool = prizes.ToArray();
+            var studentPool = studentCandidates.ToArray();
+            var clock = new PreviewFrameClock(delay);
             for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
                 ReplaceResults(BuildDisplayPrizes(
-                    prizes.OrderBy(_ => Random.Shared.Next()).Take(count).ToList(),
-                    GetRandomAssignedStudents(count, studentCandidates)));
+                    DrawTaskObserver.SamplePreview(prizePool, count),
+                    DrawTaskObserver.SamplePreview(studentPool, count)));
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
+                DrawExecutionTrace.MarkMilestone("preview-first-frame");
                 StatusText = SR.M_Drawing;
                 try
                 {
-                    await Task.Delay(delay, token).ConfigureAwait(true);
+                    await clock.WaitAsync(token).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {
@@ -1849,14 +1835,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return displayIds;
     }
 
-    private List<Student> GetRandomAssignedStudents(int count, IReadOnlyList<Student> candidates)
-    {
-        if (count <= 0 || candidates.Count == 0)
-            return [];
-
-        return candidates.OrderBy(_ => Random.Shared.Next()).Take(Math.Min(count, candidates.Count)).ToList();
-    }
-
     private IEnumerable<Student> GetStudentCandidates()
     {
         if (!IsStudentAssignmentEnabled)
@@ -1876,6 +1854,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private bool ResetExhaustedTemporaryRecords()
     {
+        if (RemainingCount > 0 && !IsStudentAssignmentEnabled) return false;
         var reset = _lotteryDrawService.ResetExhaustedTemporaryRecords(
             AssignmentListName,
             CurrentGroupScope,

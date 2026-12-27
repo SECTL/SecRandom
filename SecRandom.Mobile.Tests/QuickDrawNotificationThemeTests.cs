@@ -64,6 +64,34 @@ public sealed class QuickDrawNotificationThemeTests
     }
 
     [AvaloniaFact]
+    public async Task AutoCloseHidesAndReusesTheWindowWithANewSampleUntilExplicitCancellation()
+    {
+        using var session = new NotificationSession();
+        using var desktop = new TestDesktop { Brightness = 1 };
+        var settings = session.Model.Config.NotificationSettings.Default;
+        settings.Transparency = 100;
+        await App.ShowQuickDrawNotificationPreviewWindowAsync(settings);
+        var window = Assert.IsType<Window>(TopLevel.GetTopLevel(session.Page));
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+        var samples = desktop.Samples;
+        session.Model.ShowNotificationResult(["第一轮"], 1, false, false);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (window.IsVisible) await Task.Delay(25, timeout.Token);
+        Assert.False(closed);
+
+        desktop.Brightness = 0;
+        await App.ShowQuickDrawNotificationPreviewWindowAsync(settings);
+        Assert.Same(window, TopLevel.GetTopLevel(session.Page));
+        Assert.True(window.IsVisible);
+        Assert.True(desktop.Samples > samples);
+        session.ShowResult();
+        session.AssertTextColor(Colors.White);
+        App.HideQuickDrawNotificationWindow();
+        Assert.True(closed);
+    }
+
+    [AvaloniaFact]
     public async Task FallbackTracksTheApplicationThemeForAnOpenNotification()
     {
         using var session = new NotificationSession();
