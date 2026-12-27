@@ -48,7 +48,7 @@
   <data name="C_ControlTitle" xml:space="preserve"><value>Remote control</value></data>
   <data name="C_ControlDescription" xml:space="preserve"><value>When enabled, this device joins the control platform as a node and can have its state read, its draws locked, and draws sent to it remotely. The switch and identity live in this device's own state file, and importing settings never turns it on</value></data>
   <data name="C_ControlRemoteEnabled" xml:space="preserve"><value>Allow remote control</value></data>
-  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>This switch belongs to this device alone; while it is off no command from the control platform is executed</value></data>
+  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>The console can lock this computer. Sign in here to unlock it. Turn off remote control to stop accepting commands</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>Display name</value></data>
   <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>The name shown for this device in the control platform device list; leave it empty to report the host name</value></data>
   <data name="C_ControlPlatform" xml:space="preserve"><value>Control platform</value></data>

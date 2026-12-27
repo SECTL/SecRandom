@@ -31,6 +31,7 @@
   <data name="C_TransferFramesDetail"><value>新帧/重复/无效</value></data>
   <data name="C_TransferElapsed"><value>已用时间</value></data>
   <data name="M_QrNotFound"><value>没有识别到名单传输二维码</value></data>
+  <data name="M_QrWebVersionMismatch"><value>无网传输需要网页版 v{0}，请更新两端后重试</value></data>
   <data name="M_QrWrongType"><value>二维码中的名单类型不匹配</value></data>
   <data name="M_QrLoaded"><value>已接收 {0} 条名单记录，可以导入</value></data>
   <data name="C_StartQrScanner"><value>开始摄像头扫码</value></data>

@@ -69,4 +69,5 @@ public sealed class SettingsEnvelope
     [JsonPropertyName("created_utc")] public DateTime CreatedUtc { get; set; }
     [JsonPropertyName("producer_version")] public string ProducerVersion { get; set; } = string.Empty;
     [JsonPropertyName("settings")] public JsonElement Settings { get; set; }
+    [JsonPropertyName("web"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public JsonElement? Web { get; set; }
 }

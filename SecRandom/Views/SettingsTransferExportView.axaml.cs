@@ -16,8 +16,7 @@ namespace SecRandom.Views;
 public partial class SettingsTransferExportView : UserControl, INotifyPropertyChanged, IDrawerCloseAware
 {
     private static readonly TimeSpan QrFrameInterval = TimeSpan.FromMilliseconds(150);
-    private const string MainWebsiteUrl = "https://secrandom.sectl.cn";
-    private const string SyncPortalAddressValue = "secrandom-sync.sectl.cn";
+    private const string SyncPortalAddressValue = RosterSyncTransferService.WebAppUrl + "/#/settings/storage";
     private readonly SyncTransferPackage _package;
     private readonly RosterCloudTransferMode _mode;
     private readonly Func<string, string> _getResource;
@@ -56,7 +55,8 @@ public partial class SettingsTransferExportView : UserControl, INotifyPropertyCh
         _ => GetResource("C_TransferQuickQrTitle")
     };
 
-    public string Description => GetResource("C_TransferExportHint");
+    public string Description => GetResource(_package.ContentType == SyncTransferContentType.AllData
+        ? "C_MoreOptions_ExportAllData" : "C_MoreOptions_ExportSettings") + " · " + GetResource("C_TransferExportHint");
     public string TransferMethodLabel => _mode switch
     {
         RosterCloudTransferMode.QuickQr => GetResource("C_TransferQuickQrExport"),
@@ -133,7 +133,8 @@ public partial class SettingsTransferExportView : UserControl, INotifyPropertyCh
         }
         catch (Exception exception)
         {
-            StatusText = string.Format(GetResource("M_TransferFailed"), exception.Message);
+            StatusText = exception is InvalidDataException && exception.Message.Contains("exceeds", StringComparison.Ordinal)
+                ? GetResource("M_TransferUseFile") : string.Format(GetResource("M_TransferFailed"), exception.Message);
         }
         finally
         {
@@ -171,7 +172,7 @@ public partial class SettingsTransferExportView : UserControl, INotifyPropertyCh
     }
 
     private void OpenMainWebsiteButton_OnClick(object? sender, RoutedEventArgs e) =>
-        ExternalLauncher.TryOpenUri(MainWebsiteUrl);
+        ExternalLauncher.TryOpenUri(SyncPortalAddress);
 
     private async void CloseButton_OnClick(object? sender, RoutedEventArgs e)
     {

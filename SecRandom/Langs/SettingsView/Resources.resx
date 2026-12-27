@@ -188,7 +188,8 @@
   <data name="C_TransferQuickQrTitle" xml:space="preserve"><value>扫码快速传输</value></data>
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>无网二维码传输</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>会话码传输</value></data>
-  <data name="C_TransferPortalHint" xml:space="preserve"><value>在其它设备中扫码，或打开 SecRandom Sync 接收传输</value></data>
+  <data name="C_TransferPortalHint" xml:space="preserve"><value>在网页版接收时，打开下方地址，选择对应的导入项</value></data>
+  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>输入发送端显示的 12 位会话码。请让对方保持传输窗口打开</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>准备接收传输</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>正在接收传输</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>等待摄像头扫描二维码</value></data>
@@ -199,7 +200,7 @@
   <data name="M_TransferFailed" xml:space="preserve"><value>传输失败：{0}</value></data>
   <data name="M_TransferWrongContent" xml:space="preserve"><value>收到的传输类型与当前操作不匹配</value></data>
   <data name="C_TransferCopyAddress" xml:space="preserve"><value>复制地址</value></data>
-  <data name="C_TransferOpenMainWebsite" xml:space="preserve"><value>打开主站</value></data>
+  <data name="C_TransferOpenMainWebsite" xml:space="preserve"><value>打开网页版</value></data>
   <data name="C_TransferSessionCodeLabel" xml:space="preserve"><value>会话码</value></data>
   <data name="C_TransferFrames" xml:space="preserve"><value>传输帧</value></data>
   <data name="C_TransferSpeed" xml:space="preserve"><value>传输速度</value></data>
@@ -212,7 +213,7 @@
   <data name="C_TransferReceived" xml:space="preserve"><value>已接收/总大小</value></data>
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>新帧/重复/无效</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>已用时间</value></data>
-  <data name="C_TransferExportHint" xml:space="preserve"><value>在另一台设备上扫描显示的二维码以接收传输</value></data>
+  <data name="C_TransferExportHint" xml:space="preserve"><value>在接收端选择“从客户端导入”，再扫码或输入会话码。只向可信的接收者展示，全部数据会发送完整 ZIP</value></data>
     <data name="Account_NotSignedIn" xml:space="preserve">
         <value>未登录</value>
     </data>
@@ -243,4 +244,14 @@
     <data name="Account_CopyFailed" xml:space="preserve">
         <value>复制失败</value>
     </data>
+    <data name="C_FromClient" xml:space="preserve"><value>从客户端导入</value></data>
+    <data name="C_FromWeb" xml:space="preserve"><value>从网页版导入</value></data>
+    <data name="M_SelectImportSource" xml:space="preserve"><value>请选择导出数据的版本。Windows、macOS、Linux、Android 和 iOS 均属于客户端</value></data>
+    <data name="M_WebSettings" xml:space="preserve"><value>将创建设置快照并导入网页版外观、语言、抽取默认值和兼容的随机数设置。保留名单和历史</value></data>
+    <data name="M_WebAll" xml:space="preserve"><value>将创建完整快照，应用网页版通用设置并添加 {0} 份名单。备份含 {1} 轮记录，仅导入现存名单的历史与当前抽取方式的进度。同名名单自动改名。保留本机其他数据</value></data>
+    <data name="M_WebRangeSkipped" xml:space="preserve"><value>随机数范围超出客户端限制（非负且最多 200 个数），保留本机范围和进度</value></data>
+    <data name="M_ArchiveTooLarge" xml:space="preserve"><value>文件超过 {0} MiB 上限</value></data>
+    <data name="M_TransferUseFile" xml:space="preserve"><value>传输内容过大，请改用文件。联网传输上限为 1 MiB，无网二维码上限为 300 KiB</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>文件格式或来源不匹配。请检查选择的客户端或网页版，以及设置或全部数据</value></data>
+    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>已生成客户端 ZIP。数据量或内容超出网页版支持范围，建议单独传输名单</value></data>
 </root>

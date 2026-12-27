@@ -34,6 +34,7 @@ public sealed record RosterSyncImportResult(RosterTransferDocument Document, str
 public sealed class RosterSyncTransferService(HttpClient httpClient)
 {
     public const string PublicUrl = "https://secrandom-sync.sectl.cn";
+    internal const string WebAppUrl = "https://sr.sectl.cn";
     private const int SessionCodeLength = 12;
     private const int Pbkdf2Iterations = 600_000;
     private const string SessionAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -153,8 +154,11 @@ public sealed class RosterSyncTransferService(HttpClient httpClient)
             throw;
         }
 
+        var data = contentType is SyncTransferContentType.Settings or SyncTransferContentType.AllData;
+        var receiver = data ? WebAppUrl : PublicUrl;
+        var hint = data ? $"&type={ContentTypeName(contentType)}&source=client" : "";
         var pairingUrl = mode == RosterCloudTransferMode.QuickQr
-            ? $"{PublicUrl}/#t={Uri.EscapeDataString(created.Id)}&k={Uri.EscapeDataString(Base64Url(keyMaterial))}"
+            ? $"{receiver}/#t={Uri.EscapeDataString(created.Id)}&k={Uri.EscapeDataString(Base64Url(keyMaterial))}{hint}"
             : null;
         return new RosterCloudTransferInfo(mode, created.Id, created.UploadToken, pairingUrl, normalizedSessionCode,
             created.ExpiresAt, payload.LongLength, recordCount);

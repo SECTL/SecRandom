@@ -34,7 +34,7 @@ namespace SecRandom.Core.Services.Archive;
 ///     producer_version gate, staging + previous commit with rollback, and backup trimming.
 ///     Platform-specific post-import refresh work is delegated to <see cref="IArchivePostImportHooks" />.
 /// </summary>
-public sealed class DataArchiveService(
+public sealed partial class DataArchiveService(
     MainConfigHandler configHandler,
     IProfileService profileService,
     IArchivePostImportHooks postImportHooks,
@@ -88,11 +88,19 @@ public sealed class DataArchiveService(
             {
                 CreatedUtc = DateTime.UtcNow,
                 ProducerVersion = GlobalConstants.Version,
-                Settings = JsonSerializer.SerializeToElement(configHandler.Data, ConfigServiceBase.JsonOptions)
+                Settings = JsonSerializer.SerializeToElement(configHandler.Data, ConfigServiceBase.JsonOptions),
+                Web = JsonSerializer.SerializeToElement(WebState.From(configHandler.Data), WebArchive.Json)
             };
             var content = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(envelope, ConfigServiceBase.JsonOptions));
             EnsureTransferSize(content.LongLength, "settings export");
-            File.WriteAllBytes(destinationPath, content);
+            var temporaryPath = destinationPath + $".{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllBytes(temporaryPath, content);
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(temporaryPath, destinationPath, overwrite: true);
+            }
+            finally { TryDeletePath(temporaryPath); }
             return destinationPath;
         }, cancellationToken);
     }
@@ -328,20 +336,23 @@ public sealed class DataArchiveService(
                 EnsureParents(temporaryPath);
                 var files = new List<ArchiveFileEntry>();
                 long sourceBytes = 0;
+                var web = kind == ArchiveKind.AllData ? new WebArchiveExport(configHandler.Data, logger) : null;
                 using (var archive = ZipFile.Open(temporaryPath, ZipArchiveMode.Create))
                 {
                     foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        AddRootToArchive(archive, root, files, ref sourceBytes, cancellationToken);
+                        AddRootToArchive(archive, root, files, ref sourceBytes, cancellationToken, web);
                     }
+                    if (files.Count < MaxEntries - 1) web?.Write(archive, files, MaxTotalBytes - sourceBytes);
                     ArchiveZipWriter.WriteManifest(archive, kind, files);
                 }
 
                 RepackOvercompressedEntries(temporaryPath, cancellationToken);
                 EnsureTransferFileSize(temporaryPath, "archive export", MaxTotalBytes);
                 InspectArchive(temporaryPath, cancellationToken);
-                File.Move(temporaryPath, destinationPath);
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(temporaryPath, destinationPath, overwrite: kind == ArchiveKind.AllData);
                 if (kind == ArchiveKind.AutomaticBackup) TrimBackups(destinationPath);
                 logger.LogInformation("已创建数据归档：类型={Kind}，文件={FileName}，文件数={Count}", kind, Path.GetFileName(destinationPath), files.Count);
                 return destinationPath;
@@ -355,7 +366,7 @@ public sealed class DataArchiveService(
     }
 
     private void AddRootToArchive(ZipArchive archive, string root, List<ArchiveFileEntry> files, ref long sourceBytes,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, WebArchiveExport? web)
     {
         var normalized = NormalizePath(root);
         if (!IsManagedPath(normalized))
@@ -364,7 +375,7 @@ public sealed class DataArchiveService(
         var source = DataStorageLayout.Resolve(_dataDirectory, normalized.Replace('/', Path.DirectorySeparatorChar));
         if (File.Exists(source))
         {
-            AddFileToArchive(archive, source, normalized, files, ref sourceBytes, cancellationToken);
+            AddFileToArchive(archive, source, normalized, files, ref sourceBytes, cancellationToken, web);
             return;
         }
         if (!Directory.Exists(source))
@@ -382,25 +393,20 @@ public sealed class DataArchiveService(
                  relative.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)) && IsLiveDatabase(file[..^4]))
                 continue;
             if (IsManagedPath(relative) && !relative.StartsWith("audio/voice/", StringComparison.OrdinalIgnoreCase))
-                AddFileToArchive(archive, file, DrawFileMigration.ArchivePath(relative, recordPaths), files, ref sourceBytes, cancellationToken);
+                AddFileToArchive(archive, file, DrawFileMigration.ArchivePath(relative, recordPaths), files, ref sourceBytes, cancellationToken, web);
         }
     }
 
     private static void AddFileToArchive(ZipArchive archive, string source, string entryPath, List<ArchiveFileEntry> files,
-        ref long sourceBytes, CancellationToken cancellationToken)
+        ref long sourceBytes, CancellationToken cancellationToken, WebArchiveExport? web)
     {
         if (IsLiveDatabase(source))
         {
             var snapshot = Path.Combine(Path.GetTempPath(), $"secrandom-{Guid.NewGuid():N}.sqlite");
             try
             {
-                using (var input = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
-                using (var output = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = snapshot, Pooling = false }.ToString()))
-                {
-                    input.Open();
-                    output.Open();
-                    input.BackupDatabase(output);
-                }
+                SnapshotDatabase(source, snapshot);
+                web?.Capture(snapshot, entryPath);
                 if (entryPath == "list/" + DrawStorage.Database)
                 {
                     // 从同一份 SQLite 在线快照生成 v3 的两个兼容条目，避免导出期间两次读取不同步。
@@ -422,6 +428,17 @@ public sealed class DataArchiveService(
             return;
         }
         AddFileToArchiveCore(archive, source, entryPath, files, ref sourceBytes, cancellationToken);
+    }
+
+    private static void SnapshotDatabase(string source, string snapshot)
+    {
+        using (var input = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+        using (var output = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = snapshot, Pooling = false }.ToString()))
+        {
+            input.Open();
+            output.Open();
+            input.BackupDatabase(output);
+        }
     }
 
     private static void AddFileToArchiveCore(ZipArchive archive, string source, string entryPath, List<ArchiveFileEntry> files,
@@ -553,9 +570,9 @@ public sealed class DataArchiveService(
                 var target = DataStorageLayout.Resolve(_dataDirectory, root.Replace('/', Path.DirectorySeparatorChar));
                 // The standalone orchestration database is replaced without its parent directory.
                 // A live WAL or journal must never be replayed against the restored file.
-                if (root.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) &&
+                if ((root.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) || root == "list/" + DrawStorage.Database) &&
                     (File.Exists(target + "-wal") || File.Exists(target + "-shm") || File.Exists(target + "-journal")))
-                    throw new IOException("编排名单数据库正在使用或需要恢复，请关闭其他实例后重试。");
+                    throw new IOException("名单数据库正在使用或需要恢复，请关闭其他实例后重试。");
                 var old = Path.Combine(previous, root.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(old)!);
                 var targetMovedToPrevious = false;

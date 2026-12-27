@@ -668,6 +668,28 @@ namespace SecRandom.Langs.SettingsView {
             }
         }
         
+        public static string C_TransferSessionCodeHint => ResourceManager.GetString("C_TransferSessionCodeHint", resourceCulture);
+
+        public static string C_FromClient => ResourceManager.GetString("C_FromClient", resourceCulture);
+
+        public static string C_FromWeb => ResourceManager.GetString("C_FromWeb", resourceCulture);
+
+        public static string M_SelectImportSource => ResourceManager.GetString("M_SelectImportSource", resourceCulture);
+
+        public static string M_WebSettings => ResourceManager.GetString("M_WebSettings", resourceCulture);
+
+        public static string M_WebAll => ResourceManager.GetString("M_WebAll", resourceCulture);
+
+        public static string M_WebRangeSkipped => ResourceManager.GetString("M_WebRangeSkipped", resourceCulture);
+
+        public static string M_ArchiveTooLarge => ResourceManager.GetString("M_ArchiveTooLarge", resourceCulture);
+
+        public static string M_TransferUseFile => ResourceManager.GetString("M_TransferUseFile", resourceCulture);
+
+        public static string M_ClientOnlyArchive => ResourceManager.GetString("M_ClientOnlyArchive", resourceCulture);
+
+        public static string M_ArchiveMismatch => ResourceManager.GetString("M_ArchiveMismatch", resourceCulture);
+
         public static string Account_CopyFailed {
             get {
                 return ResourceManager.GetString("Account_CopyFailed", resourceCulture);

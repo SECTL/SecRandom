@@ -123,9 +123,10 @@ internal static partial class ProfileHistoryDatabase
         string profileName,
         HistoryGroupKind kind,
         HistorySnapshot snapshot,
-        ILogger logger)
+        ILogger logger,
+        string? stagingPath = null)
     {
-        var databasePath = ProfileHistoryPaths.DatabasePath(profileName, kind);
+        var databasePath = stagingPath ?? ProfileHistoryPaths.DatabasePath(profileName, kind);
         logger.LogInformation("Saving history database: {Path}", databasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
 
@@ -178,9 +179,9 @@ internal static partial class ProfileHistoryDatabase
 
                 UpdateRecord(updateCommand, key, index, member.Histories[index], hashes[index]);
             }
-        }
             if (previous.Count < hashes.Count)
                 InsertRecords(insertCommand, key, member.Histories, hashes, previous.Count);
+        }
 
         // Members without record rows still carry counters and must also be removed.
         storedMembers.UnionWith(stored.Keys);
@@ -198,7 +199,7 @@ internal static partial class ProfileHistoryDatabase
         }
 
         transaction.Commit();
-        UpdateStorageIndex(databasePath, currentRows, currentKeys);
+        if (stagingPath is null) UpdateStorageIndex(databasePath, currentRows, currentKeys);
     }
 
     private static void WriteMeta(
@@ -470,7 +471,7 @@ internal static partial class ProfileHistoryDatabase
         command.ExecuteNonQuery();
     }
 
-    private static HistorySnapshot ReadSnapshot(string databasePath, ILogger logger)
+    private static HistorySnapshot ReadSnapshot(string databasePath, ILogger logger, bool cache = true)
     {
         using var connection = Open(databasePath);
         using var command = connection.CreateCommand();
@@ -582,7 +583,7 @@ internal static partial class ProfileHistoryDatabase
                 snapshot.Members.Add(new KeyValuePair<string, History>(key, member));
         }
 
-        UpdateStorageIndex(databasePath, snapshot);
+        if (cache) UpdateStorageIndex(databasePath, snapshot);
 
         logger.LogInformation("Loaded history database: {Path} ({Members} members)", databasePath,
             snapshot.Members.Count);

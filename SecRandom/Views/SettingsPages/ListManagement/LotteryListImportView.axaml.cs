@@ -783,9 +783,11 @@ public partial class LotteryListImportView : UserControl, INotifyPropertyChanged
         }
 
         var result = _qrImport.Add(text);
-        if (result == RosterQrFrameImportResult.Rejected)
+        if (result is RosterQrFrameImportResult.Rejected or RosterQrFrameImportResult.VersionMismatch)
         {
-            StatusText = Text("M_QrNotFound");
+            StatusText = result == RosterQrFrameImportResult.VersionMismatch
+                ? string.Format(Text("M_QrWebVersionMismatch"), RosterTransferService.SupportedWebVersion)
+                : Text("M_QrNotFound");
             NotifyQrStatsChanged();
             return;
         }

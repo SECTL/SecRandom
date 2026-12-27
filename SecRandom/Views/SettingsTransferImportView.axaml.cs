@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using SecRandom.Core.Abstraction;
+using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 using SecRandom.Services.RosterTransfer;
 
 namespace SecRandom.Views;
@@ -18,8 +19,8 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
     private readonly RosterTransferService _rosterTransferService = IAppHost.GetService<RosterTransferService>();
     private readonly RosterSyncTransferService _syncTransferService = IAppHost.GetService<RosterSyncTransferService>();
     private readonly IRosterQrCameraCaptureFactory _cameraCaptureFactory = IAppHost.GetService<IRosterQrCameraCaptureFactory>();
-    private readonly SettingsTransferQrService _offlineQrService = new();
-    private readonly SettingsTransferQrService.SettingsTransferQrImportAccumulator _offlineImport;
+    private readonly bool _web;
+    private readonly SettingsTransferQrService.SettingsTransferQrImportAccumulator? _offlineImport;
     private CancellationTokenSource? _scanCancellation;
     private CancellationTokenSource? _sessionCancellation;
     private IRosterQrCameraCapture? _cameraCapture;
@@ -34,7 +35,7 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 
     public SettingsTransferImportView(SyncTransferContentType expectedContentType, RosterCloudTransferMode mode,
-        Func<SyncTransferPackage, Task<bool>> completeImportAsync, Func<string, string> getResource)
+        Func<SyncTransferPackage, Task<bool>> completeImportAsync, Func<string, string> getResource, bool web = false)
     {
         if (expectedContentType is not (SyncTransferContentType.Settings or SyncTransferContentType.AllData))
             throw new ArgumentOutOfRangeException(nameof(expectedContentType));
@@ -45,13 +46,14 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
         _mode = mode;
         _completeImportAsync = completeImportAsync ?? throw new ArgumentNullException(nameof(completeImportAsync));
         _getResource = getResource ?? throw new ArgumentNullException(nameof(getResource));
-        _offlineImport = _offlineQrService.CreateImportAccumulator();
+        _web = web;
+        if (IsOfflineQrMode) _offlineImport = new SettingsTransferQrService().CreateImportAccumulator(web);
         _statusText = IsQrMode ? GetResource("C_TransferStatusWaitingForQr") : GetResource("C_TransferStatusReady");
         DataContext = this;
         InitializeComponent();
         Loaded += async (_, _) =>
         {
-            await LoadCameraOptionsAsync();
+            if (IsQrMode) await LoadCameraOptionsAsync();
             if (IsQrMode && !_hasStartedQrScanner)
             {
                 _hasStartedQrScanner = true;
@@ -68,9 +70,9 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
         _ => GetResource("C_TransferQuickQrTitle")
     };
 
-    public string Description => _mode == RosterCloudTransferMode.SessionCode
-        ? GetResource("C_TransferPortalHint")
-        : GetResource("C_TransferScanHint");
+    public string Description => GetResource(_web ? "C_FromWeb" : "C_FromClient") + " · " +
+        GetResource(_expectedContentType == SyncTransferContentType.Settings ? "C_MoreOptions_ImportSettings" : "C_MoreOptions_ImportAllData") +
+        (IsQrMode ? Environment.NewLine + GetResource("C_TransferScanHint") : "");
     public string TransferMethodLabel => _mode switch
     {
         RosterCloudTransferMode.QuickQr => GetResource("C_TransferQuickQrImport"),
@@ -96,27 +98,27 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
             _ = RestartCameraForSelectionChangeAsync();
         }
     }
-    public string SessionCodeHint => GetResource("C_TransferPortalHint");
+    public string SessionCodeHint => GetResource("C_TransferSessionCodeHint");
     public string TransferProgressLabel => GetResource("C_TransferProgress");
     public string TransferSpeedLabel => GetResource("C_TransferSpeed");
     public string TransferReceivedLabel => GetResource("C_TransferReceived");
     public string TransferFramesDetailLabel => GetResource("C_TransferFramesDetail");
     public string TransferSessionLabel => GetResource("C_TransferSession");
     public string TransferElapsedLabel => GetResource("C_TransferElapsed");
-    public double FrameProgress => _offlineImport.TotalFrames == 0
+    public double FrameProgress => _offlineImport == null || _offlineImport.TotalFrames == 0
         ? 0
         : (double)_offlineImport.AcceptedFrames / _offlineImport.TotalFrames;
-    public string ProgressText => _offlineImport.TotalFrames == 0 ? "-" : $"{_offlineImport.AcceptedFrames} / {_offlineImport.TotalFrames}";
-    public string DecodeSpeedText => _offlineImport.StartedAt == default
+    public string ProgressText => _offlineImport == null || _offlineImport.TotalFrames == 0 ? "-" : $"{_offlineImport.AcceptedFrames} / {_offlineImport.TotalFrames}";
+    public string DecodeSpeedText => _offlineImport == null || _offlineImport.StartedAt == default
         ? "-"
         : string.Format(GetResource("C_TransferFramesPerSecond"), _offlineImport.AcceptedFrames /
             Math.Max(0.1, (DateTimeOffset.UtcNow - _offlineImport.StartedAt).TotalSeconds));
-    public string ReceivedText => _offlineImport.PayloadLength == 0
+    public string ReceivedText => _offlineImport == null || _offlineImport.PayloadLength == 0
         ? "-"
         : $"{(_offlineImport.PayloadLength * FrameProgress):F0} B / {_offlineImport.PayloadLength} B";
-    public string FramesText => $"{_offlineImport.AcceptedFrames}/{_offlineImport.DuplicateFrames}/{_offlineImport.RejectedFrames}";
-    public string SessionText => string.IsNullOrWhiteSpace(_offlineImport.SessionId) ? "-" : _offlineImport.SessionId[..8];
-    public string ElapsedText => _offlineImport.StartedAt == default
+    public string FramesText => _offlineImport == null ? "-" : $"{_offlineImport.AcceptedFrames}/{_offlineImport.DuplicateFrames}/{_offlineImport.RejectedFrames}";
+    public string SessionText => string.IsNullOrWhiteSpace(_offlineImport?.SessionId) ? "-" : _offlineImport.SessionId[..8];
+    public string ElapsedText => _offlineImport == null || _offlineImport.StartedAt == default
         ? "-"
         : $"{Math.Max(0, (DateTimeOffset.UtcNow - _offlineImport.StartedAt).TotalSeconds):F1} s";
     public string PayloadText => _receivedBytes <= 0 ? string.Empty : FormatBytes(_receivedBytes);
@@ -171,10 +173,13 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
                 return;
             }
 
+            if (_offlineImport == null || (!_web && text.StartsWith("SRDQR3M|", StringComparison.Ordinal))) return;
             var frameResult = _offlineImport.Add(text);
-            if (frameResult == SettingsTransferQrFrameImportResult.Rejected)
+            if (frameResult is SettingsTransferQrFrameImportResult.Rejected or SettingsTransferQrFrameImportResult.VersionMismatch)
             {
-                StatusText = string.Format(GetResource("M_TransferFailed"), "The QR code is not part of this transfer.");
+                StatusText = frameResult == SettingsTransferQrFrameImportResult.VersionMismatch
+                    ? string.Format(RosterTransferText.Get("M_QrWebVersionMismatch"), RosterTransferService.SupportedWebVersion)
+                    : GetResource("M_ArchiveMismatch");
                 return;
             }
             NotifyOfflineProgress();

@@ -700,47 +700,44 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         var includeExtendedData = await ConfirmDiagnosticExportAsync();
         if (includeExtendedData is null)
             return;
-        var path = await PickSavePathAsync(
-            GetResource("C_ExportDiagnosticDataFileTitle"),
-            $"SecRandom_diagnostic_{DateTime.UtcNow:yyyyMMdd_HHmmss}.zip",
-            "zip",
-            GetResource("C_ZipFileType"));
-        if (path is null)
-            return;
-
-        try
-        {
-            await ImportExportService.ExportDiagnosticAsync(path, includeExtendedData.Value);
-            this.ShowSuccessToast(string.Format(GetResource("M_ExportSuccess"), Path.GetFileName(path)));
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogError(ex, "导出诊断数据失败。");
-            this.ShowErrorToast(GetResource("M_ExportFailed"));
-        }
+        await SaveArchiveAsync(GetResource("C_ExportDiagnosticDataFileTitle"),
+            $"SecRandom_diagnostic_{DateTime.UtcNow:yyyyMMdd_HHmmss}.zip", true,
+            path => ImportExportService.ExportDiagnosticAsync(path, includeExtendedData.Value), diagnostic: true);
     }
 
-    private async void ExportSettingsMenuItem_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (!CanTransferData())
-            return;
-        using var transfer = TrackDataTransfer();
-        var path = await PickSavePathAsync(
-            GetResource("C_ExportSettingsFileTitle"),
-            $"SecRandom_{GlobalConstants.Version}_settings.json",
-            "json",
-            GetResource("C_JsonFileType"));
-        if (path is null)
-            return;
+    internal Task ExportAllDataAsync() => ExportFileAsync(true);
 
+    private Task ExportFileAsync(bool all) => SaveArchiveAsync(
+        GetResource(all ? "C_ExportAllDataFileTitle" : "C_ExportSettingsFileTitle"),
+        all ? $"SecRandom_{GlobalConstants.Version}_all_data.zip" : $"SecRandom_{GlobalConstants.Version}_settings.json",
+        all, path => all ? ImportExportService.ExportAllDataAsync(path) : ImportExportService.ExportSettingsAsync(path));
+
+    private async Task SaveArchiveAsync(string title, string name, bool zip, Func<string, Task<string>> export, bool diagnostic = false)
+    {
+        if (!CanTransferData() || TopLevel.GetTopLevel(this) is not { } owner) return;
+        using var transfer = TrackDataTransfer();
         try
         {
-            await ImportExportService.ExportSettingsAsync(path);
-            this.ShowSuccessToast(string.Format(GetResource("M_ExportSuccess"), Path.GetFileName(path)));
+            using var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = title, SuggestedFileName = name, DefaultExtension = zip ? "zip" : "json",
+                FileTypeChoices = [ArchiveFiles.Type(zip)], ShowOverwritePrompt = true
+            });
+            if (file == null) return;
+            var supportsWeb = true;
+            await ArchiveFiles.WriteAsync(file, async path =>
+            {
+                var output = await export(path);
+                if (zip && !diagnostic) supportsWeb = await ArchiveFiles.SupportsWebAsync(output);
+                return output;
+            }, diagnostic);
+            if (supportsWeb) this.ShowSuccessToast(string.Format(GetResource("M_ExportSuccess"), file.Name));
+            else this.ShowWarningToast(GetResource("M_ClientOnlyArchive"));
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "导出设置失败。");
+            _logger?.LogError(ex, "Archive export failed.");
             this.ShowErrorToast(GetResource("M_ExportFailed"));
         }
     }
@@ -761,19 +758,11 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
             _ => throw new InvalidOperationException("Unknown transfer content type.")
         };
 
+        var all = contentType == SyncTransferContentType.AllData;
         if (parts[2] == "file")
         {
-            if (contentType == SyncTransferContentType.Settings)
-            {
-                if (parts[1] == "export")
-                    ExportSettingsMenuItem_OnClick(sender, e);
-                else if (parts[1] == "import")
-                    ImportSettingsMenuItem_OnClick(sender, e);
-            }
-            else if (parts[1] == "export")
-                ExportAllDataMenuItem_OnClick(sender, e);
-            else if (parts[1] == "import")
-                ImportAllDataMenuItem_OnClick(sender, e);
+            if (parts[1] == "export") await ExportFileAsync(all);
+            else await ImportFileAsync(all);
             return;
         }
 
@@ -788,7 +777,16 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         if (parts[1] == "export")
             await OpenTransferExportAsync(contentType, mode);
         else if (parts[1] == "import")
-            OpenTransferImport(contentType, mode);
+        {
+            using var transfer = TrackDataTransfer();
+            if (await ArchiveFiles.ChooseWebSourceAsync(TopLevel.GetTopLevel(this), all) is not { } web) return;
+            try
+            {
+                OpenDrawer(new SettingsTransferImportView(contentType, mode,
+                    package => ImportTransferredPackageAsync(contentType, package, web), GetResource, web));
+            }
+            catch (Exception ex) { await ShowImportFailureAsync(ex); }
+        }
     }
 
     private async Task OpenTransferExportAsync(SyncTransferContentType contentType, RosterCloudTransferMode mode)
@@ -796,7 +794,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         using var transfer = TrackDataTransfer();
         try
         {
-            var package = await CreateTransferPackageAsync(contentType);
+            var package = await CreateTransferPackageAsync(contentType, mode);
             OpenDrawer(new SettingsTransferExportView(package, mode, GetResource));
         }
         catch (Exception exception)
@@ -806,13 +804,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         }
     }
 
-    private void OpenTransferImport(SyncTransferContentType contentType, RosterCloudTransferMode mode)
-    {
-        OpenDrawer(new SettingsTransferImportView(contentType, mode,
-            package => ImportTransferredPackageAsync(contentType, package), GetResource));
-    }
-
-    private async Task<SyncTransferPackage> CreateTransferPackageAsync(SyncTransferContentType contentType)
+    private async Task<SyncTransferPackage> CreateTransferPackageAsync(SyncTransferContentType contentType, RosterCloudTransferMode mode)
     {
         var extension = contentType == SyncTransferContentType.Settings ? "json" : "zip";
         var fileName = contentType == SyncTransferContentType.Settings
@@ -827,7 +819,10 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
                 await ImportExportService.ExportAllDataAsync(temporaryPath);
 
             var size = new FileInfo(temporaryPath).Length;
-            SyncTransferLimits.EnsurePayloadSize(size, "export file");
+            if (size > (mode == RosterCloudTransferMode.OfflineQr ? SyncTransferLimits.MaxOfflineQrPayloadBytes : SyncTransferLimits.MaxPayloadBytes))
+                throw new InvalidDataException(GetResource("M_TransferUseFile"));
+            if (contentType == SyncTransferContentType.AllData && !await ArchiveFiles.SupportsWebAsync(temporaryPath))
+                this.ShowWarningToast(GetResource("M_ClientOnlyArchive"));
             return new SyncTransferPackage(contentType, fileName, await File.ReadAllBytesAsync(temporaryPath));
         }
         finally
@@ -838,7 +833,7 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     }
 
     private async Task<bool> ImportTransferredPackageAsync(SyncTransferContentType expectedContentType,
-        SyncTransferPackage package)
+        SyncTransferPackage package, bool web)
     {
         if (package.ContentType != expectedContentType)
         {
@@ -848,32 +843,12 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
 
         using var transfer = TrackDataTransfer();
         SyncTransferLimits.EnsurePayloadSize(package.Content.LongLength, "import file");
-        var extension = expectedContentType == SyncTransferContentType.Settings ? "json" : "zip";
+        var extension = web || expectedContentType == SyncTransferContentType.Settings ? "json" : "zip";
         var temporaryPath = Path.Combine(Path.GetTempPath(), $"secrandom-transfer-import-{Guid.NewGuid():N}.{extension}");
         try
         {
             await File.WriteAllBytesAsync(temporaryPath, package.Content);
-            var inspection = expectedContentType == SyncTransferContentType.Settings
-                ? await ImportExportService.InspectSettingsAsync(temporaryPath)
-                : await ImportExportService.InspectAllDataAsync(temporaryPath);
-            if (!inspection.IsSupportedV3)
-            {
-                await ShowUnsupportedImportAsync(inspection);
-                return false;
-            }
-
-            var confirmation = expectedContentType == SyncTransferContentType.Settings
-                ? GetResource("M_ImportSettingsContent")
-                : GetResource("M_ImportAllDataContent");
-            if (!await ConfirmImportAsync(BuildImportConfirmation(confirmation, inspection)))
-                return false;
-
-            var result = expectedContentType == SyncTransferContentType.Settings
-                ? await ImportExportService.ImportSettingsAsync(temporaryPath)
-                : await ImportExportService.ImportAllDataAsync(temporaryPath);
-            this.ShowSuccessToast(string.Format(GetResource("M_ImportSuccess"), Path.GetFileName(result.SnapshotPath)));
-            RequestRestartApp();
-            return true;
+            return await ImportPathAsync(temporaryPath, expectedContentType == SyncTransferContentType.AllData, web);
         }
         catch (Exception exception)
         {
@@ -888,130 +863,49 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         }
     }
 
-    private async void ImportSettingsMenuItem_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (!CanTransferData())
-            return;
-        using var transfer = TrackDataTransfer();
-        var path = await PickOpenPathAsync(
-            GetResource("C_ImportSettingsFileTitle"),
-            "*.json",
-            GetResource("C_JsonFileType"));
-        if (path is null)
-            return;
+    internal Task ImportAllDataAsync() => ImportFileAsync(true);
 
+    private async Task ImportFileAsync(bool all)
+    {
+        if (!CanTransferData() || TopLevel.GetTopLevel(this) is not { } owner) return;
+        using var transfer = TrackDataTransfer();
         try
         {
-            var inspection = await ImportExportService.InspectSettingsAsync(path);
-            if (!inspection.IsSupportedV3)
-            {
-                await ShowUnsupportedImportAsync(inspection);
-                return;
-            }
-            if (!await ConfirmImportAsync(BuildImportConfirmation(GetResource("M_ImportSettingsContent"), inspection)))
-                return;
-            var result = await ImportExportService.ImportSettingsAsync(path);
-            this.ShowSuccessToast(string.Format(GetResource("M_ImportSuccess"), Path.GetFileName(result.SnapshotPath)));
-            RequestRestartApp();
+            if (await ArchiveFiles.ChooseWebSourceAsync(owner, all) is not { } web) return;
+            await ArchiveFiles.PickImportAsync(owner.StorageProvider, all, web, path => ImportPathAsync(path, all, web));
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "导入设置失败。");
+            _logger?.LogError(ex, "Archive import failed.");
             await ShowImportFailureAsync(ex);
         }
     }
 
-    private async void ExportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e) => await ExportAllDataAsync();
-
-    internal async Task ExportAllDataAsync()
+    private async Task<bool> ImportPathAsync(string path, bool all, bool web)
     {
-        if (!CanTransferData())
-            return;
-        using var transfer = TrackDataTransfer();
-        var path = await PickSavePathAsync(
-            GetResource("C_ExportAllDataFileTitle"),
-            $"SecRandom_{GlobalConstants.Version}_all_data.zip",
-            "zip",
-            GetResource("C_ZipFileType"));
-        if (path is null)
-            return;
-
-        try
+        ImportResult result;
+        if (web)
         {
-            await ImportExportService.ExportAllDataAsync(path);
-            this.ShowSuccessToast(string.Format(GetResource("M_ExportSuccess"), Path.GetFileName(path)));
+            var data = await ImportExportService.ReadWebAsync(path, all);
+            if (!await ConfirmImportAsync(ArchiveFiles.WebConfirmation(data))) return false;
+            result = await ImportExportService.ImportWebAsync(data, all);
         }
-        catch (Exception ex)
+        else
         {
-            _logger?.LogError(ex, "导出全部数据失败。");
-            this.ShowErrorToast(GetResource("M_ExportFailed"));
-        }
-    }
-
-    private async void ImportAllDataMenuItem_OnClick(object? sender, RoutedEventArgs e) => await ImportAllDataAsync();
-
-    internal async Task ImportAllDataAsync()
-    {
-        if (!CanTransferData())
-            return;
-        using var transfer = TrackDataTransfer();
-        var path = await PickOpenPathAsync(
-            GetResource("C_ImportAllDataFileTitle"),
-            "*.zip",
-            GetResource("C_ZipFileType"));
-        if (path is null)
-            return;
-
-        try
-        {
-            var inspection = await ImportExportService.InspectAllDataAsync(path);
+            var inspection = all ? await ImportExportService.InspectAllDataAsync(path) : await ImportExportService.InspectSettingsAsync(path);
             if (!inspection.IsSupportedV3)
             {
                 await ShowUnsupportedImportAsync(inspection);
-                return;
+                return false;
             }
-            if (!await ConfirmImportAsync(BuildImportConfirmation(GetResource("M_ImportAllDataContent"), inspection)))
-                return;
-            var result = await ImportExportService.ImportAllDataAsync(path);
-            this.ShowSuccessToast(string.Format(GetResource("M_ImportSuccess"), Path.GetFileName(result.SnapshotPath)));
-            RequestRestartApp();
+            var content = GetResource(all ? "M_ImportAllDataContent" : "M_ImportSettingsContent");
+            if (!await ConfirmImportAsync(BuildImportConfirmation(content, inspection))) return false;
+            result = all ? await ImportExportService.ImportAllDataAsync(path) : await ImportExportService.ImportSettingsAsync(path);
         }
-        catch (Exception ex)
-        {
-            _logger?.LogError(ex, "导入全部数据失败。");
-            await ShowImportFailureAsync(ex);
-        }
-    }
-
-    private async Task<string?> PickSavePathAsync(string title, string suggestedFileName, string extension, string fileType)
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
-            return null;
-
-        var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = title,
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = extension,
-            FileTypeChoices = [new FilePickerFileType(fileType) { Patterns = [$"*.{extension}"] }]
-        });
-        return file?.TryGetLocalPath();
-    }
-
-    private async Task<string?> PickOpenPathAsync(string title, string pattern, string fileType)
-    {
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
-            return null;
-
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = title,
-            AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(fileType) { Patterns = [pattern] }]
-        });
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        this.ShowSuccessToast(string.Format(GetResource("M_ImportSuccess"), Path.GetFileName(result.SnapshotPath)));
+        RequestRestartOrMobileReload();
+        return true;
     }
 
     private async Task<bool> ConfirmImportAsync(string content)
@@ -1049,7 +943,8 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
         await new FAContentDialog
         {
             Title = GetResource("M_ImportFailed"),
-            Content = exception.Message,
+            Content = exception is InvalidDataException or System.Text.Json.JsonException
+                ? GetResource("M_ArchiveMismatch") + "\n" + exception.Message : exception.Message,
             CloseButtonText = GetResource("C_Close"),
             DefaultButton = FAContentDialogButton.Close
         }.ShowAsync(TopLevel.GetTopLevel(this));

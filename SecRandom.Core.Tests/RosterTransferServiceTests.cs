@@ -30,19 +30,33 @@ public sealed class RosterTransferServiceTests
         var export = await transfer.CreateExportSessionAsync(document, TestContext.Current.CancellationToken);
 
         Assert.True(export.DataFrameCount > 1);
-        Assert.Equal(export.DataFrameCount + 1, export.Frames.Count);
+        Assert.Equal(export.DataFrameCount + 2, export.Frames.Count);
 
         var import = transfer.CreateImportAccumulator();
-        var frameOrder = export.Frames.Take(1).Concat(export.Frames.Skip(1).Reverse());
-        foreach (var frame in frameOrder)
+        var native = transfer.CreateImportAccumulator();
+        async Task<string> Decode(byte[] frame)
         {
             await using var stream = new MemoryStream(frame, writable: false);
-            var text = await transfer.DecodeQrTextAsync(stream, TestContext.Current.CancellationToken);
+            return await transfer.DecodeQrTextAsync(stream, TestContext.Current.CancellationToken)
+                ?? throw new InvalidDataException("Generated QR frame could not be decoded.");
+        }
 
+        var webManifest = await Decode(export.Frames[0]);
+        var nativeManifest = await Decode(export.Frames[1]);
+        Assert.StartsWith("SRQR3M|", webManifest);
+        Assert.StartsWith("SRQR2M|", nativeManifest);
+        Assert.Equal(RosterQrFrameImportResult.Accepted, import.Add(webManifest));
+        Assert.Equal(RosterQrFrameImportResult.Accepted, native.Add(nativeManifest));
+        Assert.Equal(RosterQrFrameImportResult.Duplicate, import.Add(nativeManifest));
+        foreach (var frame in export.Frames.Skip(2).Reverse())
+        {
+            var text = await Decode(frame);
             Assert.Equal(RosterQrFrameImportResult.Accepted, import.Add(text));
+            Assert.Equal(RosterQrFrameImportResult.Accepted, native.Add(text));
         }
 
         Assert.True(import.IsComplete);
+        Assert.Equal(document.Rows, native.GetCompletedDocument().Rows);
         var imported = import.GetCompletedDocument();
         Assert.Equal(document.Version, imported.Version);
         Assert.Equal(document.Kind, imported.Kind);
@@ -142,6 +156,35 @@ public sealed class RosterTransferServiceTests
     }
 
     [Fact]
+    public void WebManifest_RequiresExactVersionAndRosterSubkey()
+    {
+        var version = RosterTransferService.SupportedWebVersion;
+        var fields = "0123456789abcdef0123456789abcdef|Y2xhc3MuanNvbg|128|1|" + new string('A', 64);
+        var root = Encoding.ASCII.GetBytes(OfflineQrApiKey);
+        var child = HMACSHA256.HashData(root, Encoding.UTF8.GetBytes("secrandom-roster-offline-qr/web-key/v3\n" + version));
+        string Manifest(string webVersion, byte[] key)
+        {
+            var body = "secrandom-roster-offline-qr/v3\n" + fields.Replace('|', '\n') + "\n" + webVersion;
+            var tag = Convert.ToBase64String(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(body)))
+                .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            return $"SRQR3M|{fields}|{webVersion}|{tag}";
+        }
+
+        var reader = new RosterTransferService(OfflineQrApiKey).CreateImportAccumulator();
+        Assert.Equal(RosterQrFrameImportResult.VersionMismatch, reader.Add(Manifest("99.0.0", child)));
+        var chunk = "SRQR2D|0123456789abcdef0123456789abcdef|0|0|128|" + new string('A', 64) + "|" +
+                    Convert.ToBase64String(new byte[128]);
+        Assert.Equal(RosterQrFrameImportResult.VersionMismatch, reader.Add(chunk));
+        reader.Reset();
+        Assert.Equal(RosterQrFrameImportResult.Rejected, reader.Add(chunk));
+        Assert.Equal(RosterQrFrameImportResult.Rejected, reader.Add(Manifest(version, root)));
+        Assert.Equal(0, reader.TotalFrames);
+        Assert.Equal(RosterQrFrameImportResult.Accepted, reader.Add(Manifest(version, child)));
+        Assert.Equal(RosterQrFrameImportResult.VersionMismatch, reader.Add(Manifest("99.0.0", child)));
+        Assert.Equal(1, reader.TotalFrames);
+    }
+
+    [Fact]
     public async Task ExampleQr_ContainsTheSpecifiedPayload()
     {
         var transfer = new RosterTransferService(OfflineQrApiKey);
@@ -235,8 +278,21 @@ public sealed class RosterTransferServiceTests
         var wrongKeyImport = new SettingsTransferQrService(new string('B', 43)).CreateImportAccumulator();
         Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, wrongKeyImport.Add(decodedFrames[0]));
 
-        foreach (var frame in decodedFrames)
+        Assert.StartsWith("SRDQR3M|", decodedFrames[0]);
+        Assert.StartsWith("SRDQR2M|", decodedFrames[1]);
+        var web = service.CreateImportAccumulator(web: true);
+        Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, web.Add(decodedFrames[1]));
+        Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, web.Add(WithChangedTag(decodedFrames[0])));
+        Assert.Equal(SettingsTransferQrFrameImportResult.VersionMismatch, web.Add(decodedFrames[0].Replace(RosterTransferService.SupportedWebVersion, "0.0.0")));
+        Assert.Equal(SettingsTransferQrFrameImportResult.Rejected, import.Add(decodedFrames[0]));
+        Assert.Equal(SettingsTransferQrFrameImportResult.Accepted, web.Add(decodedFrames[0]));
+        Assert.Equal(SettingsTransferQrFrameImportResult.Accepted, import.Add(decodedFrames[1]));
+        foreach (var frame in decodedFrames.Skip(2))
+        {
             Assert.Equal(SettingsTransferQrFrameImportResult.Accepted, import.Add(frame));
+            Assert.Equal(SettingsTransferQrFrameImportResult.Accepted, web.Add(frame));
+        }
+        Assert.Equal(package.Content, web.GetCompletedPackage().Content);
 
         var importedPackage = import.GetCompletedPackage();
         Assert.Equal(package.ContentType, importedPackage.ContentType);

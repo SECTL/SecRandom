@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
+using System.IO;
 using FluentAvalonia.UI.Controls;
 using FluentAvalonia.UI.Windowing;
 using SecRandom.Services.Security;
@@ -368,23 +368,33 @@ public partial class FirstRunOobeWindow : FAAppWindow
             await closeAware.OnDrawerClosedAsync();
     }
 
-    private async void ImportSettings_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var path = await PickPathAsync(LR.C_ImportSettingsTitle, "*.json", LR.C_JsonFileType);
-        if (path is not null)
-            await ImportAsync(path, isAllData: false);
-    }
+    private async void ImportSettings_OnClick(object? sender, RoutedEventArgs e) => await PickImportAsync(false);
+    private async void ImportAllData_OnClick(object? sender, RoutedEventArgs e) => await PickImportAsync(true);
 
-    private async void ImportAllData_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var path = await PickPathAsync(LR.C_ImportAllDataTitle, "*.zip", LR.C_ZipFileType);
-        if (path is not null)
-            await ImportAsync(path, isAllData: true);
-    }
-
-    private async Task ImportAsync(string path, bool isAllData)
+    private async Task PickImportAsync(bool all)
     {
         try
+        {
+            if (await ArchiveFiles.ChooseWebSourceAsync(this, all) is not { } web) return;
+            await ArchiveFiles.PickImportAsync(StorageProvider, all, web, path => ImportAsync(path, all, web));
+        }
+        catch (Exception ex)
+        {
+            await ShowDialogAsync(LR.M_ImportFailed, ex is InvalidDataException or System.Text.Json.JsonException
+                ? Langs.SettingsView.Resources.M_ArchiveMismatch : ex.Message);
+        }
+    }
+
+    private async Task ImportAsync(string path, bool isAllData, bool web)
+    {
+        WebArchive? data = null;
+        string content;
+        if (web)
+        {
+            data = await ImportExportService.ReadWebAsync(path, isAllData);
+            content = ArchiveFiles.WebConfirmation(data);
+        }
+        else
         {
             var inspection = isAllData
                 ? await ImportExportService.InspectAllDataAsync(path)
@@ -395,40 +405,26 @@ public partial class FirstRunOobeWindow : FAAppWindow
                 return;
             }
 
-            var confirmed = await new FAContentDialog
-            {
-                Title = LR.C_ImportTitle,
-                Content = string.Format(LR.M_ImportConfirmation, inspection.ProducerVersion, inspection.FileCount),
-                PrimaryButtonText = LR.C_Import,
-                CloseButtonText = LR.C_Cancel,
-                DefaultButton = FAContentDialogButton.Close
-            }.ShowAsync(this);
-            if (confirmed != FAContentDialogResult.Primary)
-                return;
-
-            if (isAllData)
-                await ImportExportService.ImportAllDataAsync(path);
-            else
-                await ImportExportService.ImportSettingsAsync(path);
-
-            ViewModel.RefreshFromConfig();
-            ViewModel.StatusMessage = LR.M_ImportCompleted;
+            content = string.Format(LR.M_ImportConfirmation, inspection.ProducerVersion, inspection.FileCount);
         }
-        catch (Exception ex)
+        var confirmed = await new FAContentDialog
         {
-            await ShowDialogAsync(LR.M_ImportFailed, ex.Message);
-        }
-    }
-
-    private async Task<string?> PickPathAsync(string title, string pattern, string fileType)
-    {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = title,
-            AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(fileType) { Patterns = [pattern] }]
-        });
-        return files.FirstOrDefault()?.TryGetLocalPath();
+            Title = LR.C_ImportTitle,
+            Content = content,
+            PrimaryButtonText = LR.C_Import,
+            CloseButtonText = LR.C_Cancel,
+            DefaultButton = FAContentDialogButton.Close
+        }.ShowAsync(this);
+        if (confirmed != FAContentDialogResult.Primary)
+            return;
+        if (data != null)
+            await ImportExportService.ImportWebAsync(data, isAllData);
+        else if (isAllData)
+            await ImportExportService.ImportAllDataAsync(path);
+        else
+            await ImportExportService.ImportSettingsAsync(path);
+        ViewModel.RefreshFromConfig();
+        ViewModel.StatusMessage = LR.M_ImportCompleted;
     }
 
     private async Task ShowDialogAsync(string title, string content)

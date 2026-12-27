@@ -48,7 +48,7 @@
   <data name="C_ControlTitle" xml:space="preserve"><value>遠隔管理</value></data>
   <data name="C_ControlDescription" xml:space="preserve"><value>有効にすると、この端末は集控ノードとして集控プラットフォームへ接続し、状態の参照、抽選のロック、遠隔からの抽選を受け取れるようになります。スイッチと身元は本機専用の状態ファイルに保存され、設定のインポートで有効になることはありません</value></data>
   <data name="C_ControlRemoteEnabled" xml:space="preserve"><value>リモート制御を許可</value></data>
-  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>このスイッチは本機だけが持つもので、オフの間は集控プラットフォームから何が届いても実行しません</value></data>
+  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>有効にすると集控からこの端末をロックできます。解除にはこの端末でのサインインが必要です。無効にすると遠隔コマンドを受け付けません</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>表示名</value></data>
   <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>集控プラットフォームの端末一覧に表示される名前で、空欄ならホスト名を報告します</value></data>
   <data name="C_ControlPlatform" xml:space="preserve"><value>集控プラットフォーム</value></data>

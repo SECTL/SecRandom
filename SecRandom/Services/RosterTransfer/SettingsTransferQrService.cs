@@ -14,6 +14,7 @@ namespace SecRandom.Services.RosterTransfer;
 public sealed class SettingsTransferQrService
 {
     private const string ManifestPrefix = "SRDQR2M";
+    private const string WebManifestPrefix = "SRDQR3M";
     private const string DataPrefix = "SRDQR2D";
     private const int FramePayloadLength = 128;
     private const int MaximumFrameCount = 4096;
@@ -55,6 +56,15 @@ public sealed class SettingsTransferQrService
             using var generator = new QRCodeGenerator();
             var frameTexts = chunks.Select((chunk, index) => string.Join('|', DataPrefix, sessionId, index,
                 index * FramePayloadLength, compressed.Length, checksum, Convert.ToBase64String(Pad(chunk)))).ToList();
+            // Web readers use the scoped version-bound key. Only native readers use the v2 header.
+            frameTexts.Insert(0, manifest);
+            if (package.ContentType is SyncTransferContentType.Settings or SyncTransferContentType.AllData)
+            {
+                var tag = CreateManifestAuthenticationTag(apiKey, sessionId, contentType, fileName,
+                    compressed.Length, chunks.Count, checksum, web: true);
+                frameTexts.Insert(0, string.Join('|', WebManifestPrefix, sessionId, contentType, fileName,
+                    compressed.Length, chunks.Count, checksum, RosterTransferService.SupportedWebVersion, tag));
+            }
             var version = 0;
             foreach (var text in frameTexts)
             {
@@ -63,9 +73,7 @@ public sealed class SettingsTransferQrService
                 version = Math.Max(version, data.Version);
             }
 
-            var frames = new List<byte[]>(chunks.Count + 1);
-            using (var manifestData = generator.CreateQrCode(manifest, QRCodeGenerator.ECCLevel.M, requestedVersion: version))
-                frames.Add(new PngByteQRCode(manifestData).GetGraphic(8));
+            var frames = new List<byte[]>(frameTexts.Count);
             foreach (var text in frameTexts)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -76,7 +84,7 @@ public sealed class SettingsTransferQrService
         }, cancellationToken);
     }
 
-    public SettingsTransferQrImportAccumulator CreateImportAccumulator() => new(GetAuthenticationKey());
+    public SettingsTransferQrImportAccumulator CreateImportAccumulator(bool web = false) => new(GetAuthenticationKey(), web);
 
     private byte[] GetAuthenticationKey()
     {
@@ -89,11 +97,16 @@ public sealed class SettingsTransferQrService
     }
 
     private static string CreateManifestAuthenticationTag(byte[] key, string sessionId, string contentType,
-        string fileName, int payloadLength, int totalFrames, string checksum)
+        string fileName, int payloadLength, int totalFrames, string checksum, bool web = false)
     {
-        var data = string.Join('\n', "secrandom-offline-qr/v2", sessionId, contentType, fileName,
+        var data = string.Join('\n', web ? "secrandom-offline-qr/v3" : "secrandom-offline-qr/v2", sessionId, contentType, fileName,
             payloadLength.ToString(System.Globalization.CultureInfo.InvariantCulture),
             totalFrames.ToString(System.Globalization.CultureInfo.InvariantCulture), checksum);
+        if (web)
+        {
+            key = RosterTransferService.WebQrKey(key);
+            data += "\n" + RosterTransferService.SupportedWebVersion;
+        }
         return Base64Url(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(data)));
     }
 
@@ -154,7 +167,15 @@ public sealed class SettingsTransferQrService
         private int _rejectedFrames;
         private DateTimeOffset _startedAt;
 
-        internal SettingsTransferQrImportAccumulator(byte[] authenticationKey) => _authenticationKey = authenticationKey;
+        private readonly bool _web;
+        private string? _contentType;
+        private string? _fileName;
+
+        internal SettingsTransferQrImportAccumulator(byte[] authenticationKey, bool web)
+        {
+            _authenticationKey = authenticationKey;
+            _web = web;
+        }
 
         public int AcceptedFrames => _chunks.Count;
         public int TotalFrames => _totalFrames;
@@ -169,6 +190,9 @@ public sealed class SettingsTransferQrService
             if (!TryParse(qrText, out var frame))
             {
                 _rejectedFrames++;
+                if (_web && qrText?.Split('|') is [WebManifestPrefix, _, _, _, _, _, _, var version, _] &&
+                    version != RosterTransferService.SupportedWebVersion)
+                    return SettingsTransferQrFrameImportResult.VersionMismatch;
                 return SettingsTransferQrFrameImportResult.Rejected;
             }
 
@@ -188,6 +212,8 @@ public sealed class SettingsTransferQrService
                 }
 
                 _chunks.Clear();
+                _contentType = frame.ContentType;
+                _fileName = frame.FileName;
                 _sessionId = frame.SessionId;
                 _checksum = frame.Checksum;
                 _payloadLength = frame.PayloadLength;
@@ -225,7 +251,9 @@ public sealed class SettingsTransferQrService
                 throw new InvalidDataException("Offline QR transfer integrity check failed.");
             var envelope = JsonSerializer.Deserialize<OfflineTransferEnvelope>(Decompress(compressed), JsonOptions)
                 ?? throw new InvalidDataException("Offline QR transfer content is invalid.");
-            if (envelope.Version != 1)
+            if (envelope.Version != 1 || (_web && envelope.ContentType is not ("settings" or "all-data")) ||
+                Base64Url(Encoding.UTF8.GetBytes(envelope.ContentType)) != _contentType ||
+                Base64Url(Encoding.UTF8.GetBytes(envelope.FileName)) != _fileName)
                 throw new InvalidDataException("Offline QR transfer content is not supported.");
             SyncTransferLimits.EnsureOfflineQrPayloadSize(envelope.Content.LongLength, "offline QR source file");
             var contentType = envelope.ContentType switch
@@ -238,18 +266,20 @@ public sealed class SettingsTransferQrService
             return new SyncTransferPackage(contentType, envelope.FileName, envelope.Content);
         }
 
-        private static bool TryParse(string? value, out Frame frame)
+        private bool TryParse(string? value, out Frame frame)
         {
             frame = default;
             var parts = value?.Split('|', StringSplitOptions.None);
             if (parts is null || parts.Length < 7 || parts[1].Length != 32)
                 return false;
-            if (parts[0] == ManifestPrefix && parts.Length == 8 && int.TryParse(parts[4], out var length) &&
+            if ((_web ? parts[0] == WebManifestPrefix && parts.Length == 9 && parts[7] == RosterTransferService.SupportedWebVersion
+                    : parts[0] == ManifestPrefix && parts.Length == 8) && int.TryParse(parts[4], out var length) &&
                 int.TryParse(parts[5], out var count) && length is > 0 and <= SyncTransferLimits.MaxOfflineQrPayloadBytes &&
-                count is > 0 and <= MaximumFrameCount && parts[6].Length == 64 && IsBase64Url(parts[7], 43))
+                count is > 0 and <= MaximumFrameCount && count == (length + FramePayloadLength - 1) / FramePayloadLength &&
+                parts[6].Length == 64 && IsBase64Url(parts[^1], 43))
             {
                 frame = new Frame(true, parts[1], 0, length, count, parts[6], null,
-                    parts[2], parts[3], parts[7]);
+                    parts[2], parts[3], parts[^1]);
                 return true;
             }
             if (parts[0] != DataPrefix || parts.Length != 7 || !int.TryParse(parts[2], out var index) ||
@@ -277,11 +307,8 @@ public sealed class SettingsTransferQrService
             if (!TryFromBase64Url(frame.AuthenticationTag!, out var suppliedTag))
                 return false;
 
-            var expectedTag = HMACSHA256.HashData(_authenticationKey,
-                Encoding.UTF8.GetBytes(string.Join('\n', "secrandom-offline-qr/v2", frame.SessionId,
-                    frame.ContentType, frame.FileName,
-                    frame.PayloadLength.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    frame.TotalFrames.ToString(System.Globalization.CultureInfo.InvariantCulture), frame.Checksum)));
+            var expectedTag = FromBase64Url(CreateManifestAuthenticationTag(_authenticationKey, frame.SessionId,
+                frame.ContentType!, frame.FileName!, frame.PayloadLength, frame.TotalFrames, frame.Checksum, _web));
             return CryptographicOperations.FixedTimeEquals(expectedTag, suppliedTag);
         }
 
@@ -309,4 +336,4 @@ public sealed class SettingsTransferQrService
 }
 
 public sealed record SettingsTransferQrExportSession(IReadOnlyList<byte[]> Frames);
-public enum SettingsTransferQrFrameImportResult { Accepted, Duplicate, Rejected }
+public enum SettingsTransferQrFrameImportResult { Accepted, Duplicate, Rejected, VersionMismatch }

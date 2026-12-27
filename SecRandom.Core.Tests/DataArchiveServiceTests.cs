@@ -467,6 +467,123 @@ public sealed class DataArchiveServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task WebAll_ImportsIntoExistingDatabaseAndExportsSharedDataWithNativeBackup()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        provider.GetRequiredService<MainConfigHandler>().Save();
+        var manager = provider.GetRequiredService<IProfileCatalogManager>();
+        Assert.True(manager.CreateStudentList("Class"));
+        Assert.True(manager.ReplaceStudents("Class", [new SecRandom.Shared.Models.Profile.Student { Name = "Original" }]));
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var list = Guid.NewGuid();
+        var member = Guid.NewGuid();
+        var backup = new WebArchive(WebArchive.All, new WebState("light", "ja", false, true,
+            new WebRange(1, 20, false, [2]), "fair", Lists:
+            [new(list, "Class", "fair", "twice", [new(member, "New", "42", "", "A", 1, 1, 1)]),
+             new(Guid.NewGuid(), "Prize", "stock", "once", [new(Guid.NewGuid(), "Book", "", "", "", 5, 0, 0, StockRound: 2)])],
+            Current: list.ToString("D")), [new(Guid.NewGuid(), list, "Class", 1760000000000, [new(member, "New", "42")])]);
+        var path = Path.Combine(_exportDirectory, "web.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(backup, WebArchive.Json));
+        await Assert.ThrowsAsync<InvalidDataException>(() => archive.ReadWebAsync(path, false));
+        Assert.False((await archive.InspectSettingsAsync(path, TestContext.Current.CancellationToken)).IsSupportedV3);
+        var result = await archive.ImportWebAsync(await archive.ReadWebAsync(path, true), true);
+        Assert.True(File.Exists(result.SnapshotPath));
+        Assert.Equal("Original", Assert.Single(manager.LoadStudentList("Class")!.Students).Name);
+        Assert.Equal(member, Assert.Single(manager.LoadStudentList("Class (2)")!.Students).RecordId);
+        Assert.Equal("Book", Assert.Single(manager.LoadPrizeList("Prize")!.Prizes).Name);
+        var progress = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        Assert.Equal(1, progress.GetStudentCounts("Class (2)", "", "")[member.ToString("D")]);
+        Assert.Equal(2, Assert.Single(progress.GetPrizeCounts("Prize")).Value);
+        var destination = Path.Combine(_exportDirectory, "shared.zip");
+        await archive.ExportAllDataAsync(destination, TestContext.Current.CancellationToken);
+        using var zip = ZipFile.OpenRead(destination);
+        Assert.Contains(ReadManifest(zip).Files, file => file.Path == WebArchive.Entry);
+        var data = JsonSerializer.Deserialize<WebArchive>(ReadEntryText(zip.GetEntry(WebArchive.Entry)!), WebArchive.Json)!;
+        data.Validate(true);
+        Assert.Equal(3, data.State.Lists!.Length);
+        var imported = data.State.Lists.Single(l => l.Name == "Class (2)");
+        Assert.Equal("fair", imported.Method);
+        Assert.Equal("twice", imported.Repeat);
+        Assert.Equal(1, imported.Items.Single().Round);
+        Assert.Equal(1, imported.Items.Single().Hits);
+        Assert.Equal(member, Assert.Single(Assert.Single(data.History!).Picks).Id);
+        Assert.Equal([2], data.State.Range.Used);
+        Assert.Equal(2, data.State.Lists.Single(l => l.Name == "Prize").Items.Single().StockRound);
+    }
+
+    [Fact]
+    public async Task WebAll_DuplicateLongNamesRemainPortableOnReexport()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        using var provider = CreateProvider();
+        provider.GetRequiredService<MainConfigHandler>().Save();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var stem = new string('a', 95);
+        var name = stem + "😀abc";
+        WebList CreateList() => new(Guid.NewGuid(), name, "random", "once",
+            [new(Guid.NewGuid(), "One", "", "", "", 1, 0, 0)]);
+        var state = new WebState("auto", "zh", false, true, new WebRange(1, 10, false, []), "random",
+            Lists: [CreateList(), CreateList()], Current: "numbers");
+        await archive.ImportWebAsync(new WebArchive(WebArchive.All, state, []), true);
+        var path = Path.Combine(_exportDirectory, "shared-long.zip");
+        await archive.ExportAllDataAsync(path, TestContext.Current.CancellationToken);
+        using var zip = ZipFile.OpenRead(path);
+        var data = JsonSerializer.Deserialize<WebArchive>(ReadEntryText(zip.GetEntry(WebArchive.Entry)!), WebArchive.Json)!;
+        data.Validate(true);
+        Assert.Contains(data.State.Lists!, l => l.Name == name);
+        Assert.Contains(data.State.Lists!, l => l.Name == stem + " (2)");
+    }
+
+    [Fact]
+    public void WebAll_LegacyListsKeepTheirMethodAndStockProgress()
+    {
+        var path = Path.Combine(_exportDirectory, "legacy-web.json");
+        File.WriteAllText(path, """
+            {"format":"SecRandom-Web/1","history":[],"state":{
+              "theme":"auto","lang":"zh","animate":true,"showCode":true,"defaultFair":true,
+              "range":{"start":1,"end":10,"repeat":false,"used":[]},"current":"numbers",
+              "lists":[{"id":"395ef386-6ad4-45a0-8f1e-432ad69fe1e0","kind":"prizes","name":"Books",
+                "fair":false,"repeat":"once","items":[{"id":"b5580d41-641b-461b-955f-23ccafc4d39e",
+                "name":"Book","code":"","gender":"","group":"","stock":5,"hits":2,"round":2}]}]}}
+            """);
+        var data = WebArchive.Read(path, true);
+        Assert.Equal("fair", data.State.DefaultMethod);
+        var list = Assert.Single(data.State.Lists!);
+        Assert.Equal("stock", list.Method);
+        var member = Assert.Single(list.Items);
+        Assert.Equal(2, member.StockRound);
+        Assert.Equal(0, member.Round);
+    }
+
+    [Fact]
+    public async Task WebSettings_ChecksSourceGuardAndPreservesUnsupportedRanges()
+    {
+        DataStorageLayout.Prepare(_dataRoot);
+        var guard = new RecordingPreImportGuard(false);
+        using var provider = CreateProvider(preImportGuard: guard);
+        var config = provider.GetRequiredService<MainConfigHandler>();
+        config.Save();
+        var archive = provider.GetRequiredService<DataArchiveService>();
+        var path = Path.Combine(_exportDirectory, "client.json");
+        await archive.ExportSettingsAsync(path, TestContext.Current.CancellationToken);
+        var envelope = JsonNode.Parse(File.ReadAllText(path))!;
+        Assert.NotNull(envelope["web"]);
+        await Assert.ThrowsAnyAsync<Exception>(() => archive.ReadWebAsync(path, false));
+        var web = new WebArchive(WebArchive.Settings, new WebState("dark", "en", false, false,
+            new WebRange(-2, 500, true), "weighted"));
+        var before = config.Data.RandomNumberSettings.RollCallRangeStart;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => archive.ImportWebAsync(web, false));
+        Assert.Equal(1, guard.Authorizations);
+        using var allowed = CreateProvider();
+        await allowed.GetRequiredService<DataArchiveService>().ImportWebAsync(web, false);
+        var applied = allowed.GetRequiredService<MainConfigHandler>().Data;
+        Assert.Equal(before, applied.RandomNumberSettings.RollCallRangeStart);
+        Assert.Equal("weighted", WebState.From(applied).DefaultMethod);
+        Assert.Equal("dark", WebState.From(applied).Theme);
+    }
+
+    [Fact]
     public async Task ExportAndImportAllData_CarriesCentralRosterDatabases()
     {
         DataStorageLayout.Prepare(_dataRoot);

@@ -19,6 +19,9 @@ namespace SecRandom.Services.RosterTransfer;
 /// </summary>
 public sealed class RosterTransferService
 {
+    // Match SecRandom-Web/package.json exactly. Native clients retain their independent v2 manifest.
+    public const string SupportedWebVersion = "0.3.1";
+    private const string WebManifestPrefix = "SRQR3M";
     private const string ManifestPrefix = "SRQR2M";
     private const string DataPrefix = "SRQR2D";
     // Keep offline QR modules large enough for a 256 px presentation surface.
@@ -53,38 +56,36 @@ public sealed class RosterTransferService
             var sessionId = Guid.NewGuid().ToString("N");
             var checksum = Convert.ToHexString(SHA256.HashData(compressedPayload));
             var fileName = Base64UrlEncode(Encoding.UTF8.GetBytes(document.FileName));
-            var authenticationTag = CreateManifestAuthenticationTag(authenticationKey, sessionId, fileName,
-                compressedPayload.Length, chunks.Count, checksum);
-            var frames = new List<byte[]>(chunks.Count + 1);
+            var fields = ManifestFields(sessionId, fileName, compressedPayload.Length, chunks.Count, checksum);
+            var webManifest = string.Join('|', WebManifestPrefix, fields, SupportedWebVersion,
+                Base64UrlEncode(ManifestTag(authenticationKey, fields, web: true)));
+            var nativeManifest = string.Join('|', ManifestPrefix, fields,
+                Base64UrlEncode(ManifestTag(authenticationKey, fields, web: false)));
+            var frames = new List<byte[]>(chunks.Count + 2);
             using var generator = new QRCodeGenerator();
-            var manifest = string.Join('|', ManifestPrefix, sessionId,
-                fileName, compressedPayload.Length, chunks.Count, checksum, authenticationTag);
-            var dataContents = new List<string>(chunks.Count);
+            // Both signed manifests describe the same data frames. Include long filenames in sizing.
+            var contents = new List<string>(chunks.Count + 2) { webManifest, nativeManifest };
             for (var index = 0; index < chunks.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                dataContents.Add(string.Join('|', DataPrefix, sessionId,
+                contents.Add(string.Join('|', DataPrefix, sessionId,
                     index.ToString($"D{FrameIndexDigits}", CultureInfo.InvariantCulture),
                     (index * FramePayloadLength).ToString($"D{FrameOffsetDigits}", CultureInfo.InvariantCulture),
                     compressedPayload.Length, checksum, Convert.ToBase64String(PadFrame(chunks[index]))));
             }
 
-            var dataFrameVersion = 0;
-            foreach (var content in dataContents)
+            var frameVersion = 0;
+            foreach (var content in contents)
             {
                 using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M);
-                dataFrameVersion = Math.Max(dataFrameVersion, data.Version);
+                frameVersion = Math.Max(frameVersion, data.Version);
             }
 
-            using (var manifestData = generator.CreateQrCode(manifest, QRCodeGenerator.ECCLevel.M,
-                       requestedVersion: dataFrameVersion))
-                frames.Add(new PngByteQRCode(manifestData).GetGraphic(8));
-
-            foreach (var content in dataContents)
+            foreach (var content in contents)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M,
-                    requestedVersion: dataFrameVersion);
+                    requestedVersion: frameVersion);
                 frames.Add(new PngByteQRCode(data).GetGraphic(8));
             }
 
@@ -148,12 +149,22 @@ public sealed class RosterTransferService
         return Encoding.ASCII.GetBytes(apiKey);
     }
 
-    private static string CreateManifestAuthenticationTag(byte[] key, string sessionId, string fileName,
-        int payloadLength, int totalFrames, string checksum)
+    private static string ManifestFields(string sessionId, string fileName, int payloadLength, int totalFrames,
+        string checksum) => string.Join('|', sessionId, fileName, payloadLength.ToString(CultureInfo.InvariantCulture),
+        totalFrames.ToString(CultureInfo.InvariantCulture), checksum);
+
+    internal static byte[] WebQrKey(byte[] key) => HMACSHA256.HashData(key,
+        Encoding.UTF8.GetBytes("secrandom-roster-offline-qr/web-key/v3\n" + SupportedWebVersion));
+
+    private static byte[] ManifestTag(byte[] key, string fields, bool web)
     {
-        var data = string.Join('\n', "secrandom-roster-offline-qr/v2", sessionId, fileName,
-            payloadLength.ToString(CultureInfo.InvariantCulture), totalFrames.ToString(CultureInfo.InvariantCulture), checksum);
-        return Base64UrlEncode(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(data)));
+        var data = fields.Replace('|', '\n');
+        if (!web)
+            return HMACSHA256.HashData(key, Encoding.UTF8.GetBytes("secrandom-roster-offline-qr/v2\n" + data));
+
+        var subkey = WebQrKey(key);
+        return HMACSHA256.HashData(subkey,
+            Encoding.UTF8.GetBytes("secrandom-roster-offline-qr/v3\n" + data + "\n" + SupportedWebVersion));
     }
 
     private static byte[] Compress(byte[] payload)
@@ -214,6 +225,7 @@ public sealed class RosterTransferService
         private string? _checksum;
         private string? _fileName;
         private string? _sessionId;
+        private string? _incompatibleWebSession;
         private int _payloadLength;
         private int _totalFrames;
         private DateTimeOffset _startedAt;
@@ -237,6 +249,7 @@ public sealed class RosterTransferService
             _checksum = null;
             _fileName = null;
             _sessionId = null;
+            _incompatibleWebSession = null;
             _payloadLength = 0;
             _totalFrames = 0;
             _startedAt = default;
@@ -254,6 +267,13 @@ public sealed class RosterTransferService
 
             if (frame.Kind == RosterQrFrameKind.Manifest)
             {
+                if (frame.WebVersion is not null && frame.WebVersion != SupportedWebVersion)
+                {
+                    _incompatibleWebSession = frame.SessionId;
+                    RejectedFrames++;
+                    return RosterQrFrameImportResult.VersionMismatch;
+                }
+
                 if (frame.AuthenticationTag is null || !VerifyManifestAuthenticationTag(frame))
                 {
                     RejectedFrames++;
@@ -268,6 +288,7 @@ public sealed class RosterTransferService
 
                 _chunks.Clear();
                 _sessionId = frame.SessionId;
+                _incompatibleWebSession = null;
                 _fileName = frame.FileName;
                 _checksum = frame.Checksum;
                 _payloadLength = frame.PayloadLength;
@@ -281,7 +302,10 @@ public sealed class RosterTransferService
                      _payloadLength != frame.PayloadLength || frame.Index >= _totalFrames)
             {
                 RejectedFrames++;
-                return RosterQrFrameImportResult.Rejected;
+                // Keep the update hint visible while this sender cycles through its data frames.
+                return frame.SessionId == _incompatibleWebSession
+                    ? RosterQrFrameImportResult.VersionMismatch
+                    : RosterQrFrameImportResult.Rejected;
             }
 
             if (!_chunks.TryAdd(frame.Index, frame.Chunk!))
@@ -323,14 +347,19 @@ public sealed class RosterTransferService
         {
             frame = default;
             var parts = value?.Split('|', StringSplitOptions.None);
-            if (parts is not { Length: 7 } || parts[1].Length != 32)
+            if (parts is not { Length: 7 or 8 } || parts[1].Length != 32 || !parts[1].All(Uri.IsHexDigit) ||
+                parts[5].Length != 64 || !parts[5].All(Uri.IsHexDigit))
                 return false;
 
-            if (parts[0] == ManifestPrefix && parts.Length == 7 &&
+            var web = parts[0] == WebManifestPrefix;
+            if (parts.Length != (web ? 8 : 7))
+                return false;
+            if ((web || parts[0] == ManifestPrefix) &&
                 int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var manifestPayloadLength) &&
                 int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var manifestTotal) &&
                 manifestPayloadLength is > 0 and <= SyncTransferLimits.MaxOfflineQrPayloadBytes &&
-                manifestTotal is > 0 and <= MaximumFrameCount && IsBase64Url(parts[6], 43))
+                manifestTotal is > 0 and <= MaximumFrameCount && IsBase64Url(parts[^1], 43) &&
+                (!web || manifestTotal == (manifestPayloadLength + FramePayloadLength - 1) / FramePayloadLength))
             {
                 try
                 {
@@ -338,7 +367,7 @@ public sealed class RosterTransferService
                     if (string.IsNullOrWhiteSpace(fileName))
                         return false;
                     frame = new RosterQrFrame(RosterQrFrameKind.Manifest, parts[1], fileName, 0, manifestTotal,
-                        manifestPayloadLength, parts[5], null, parts[2], parts[6]);
+                        manifestPayloadLength, parts[5], null, parts[2], parts[^1], web ? parts[6] : null);
                     return true;
                 }
                 catch (System.FormatException)
@@ -352,7 +381,7 @@ public sealed class RosterTransferService
                 !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var offset) ||
                 !int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var payloadLength) ||
                 index < 0 || offset < 0 || offset >= payloadLength ||
-                payloadLength is <= 0 or > SyncTransferLimits.MaxOfflineQrPayloadBytes || parts[5].Length != 64)
+                payloadLength is <= 0 or > SyncTransferLimits.MaxOfflineQrPayloadBytes)
                 return false;
 
             try
@@ -380,10 +409,9 @@ public sealed class RosterTransferService
             if (!TryFromBase64Url(frame.AuthenticationTag!, out var suppliedTag))
                 return false;
 
-            var expectedTag = HMACSHA256.HashData(_authenticationKey,
-                Encoding.UTF8.GetBytes(string.Join('\n', "secrandom-roster-offline-qr/v2", frame.SessionId,
-                    frame.FileNameToken, frame.PayloadLength.ToString(CultureInfo.InvariantCulture),
-                    frame.TotalFrames.ToString(CultureInfo.InvariantCulture), frame.Checksum)));
+            var fields = ManifestFields(frame.SessionId, frame.FileNameToken!, frame.PayloadLength,
+                frame.TotalFrames, frame.Checksum);
+            var expectedTag = ManifestTag(_authenticationKey, fields, frame.WebVersion is not null);
             return CryptographicOperations.FixedTimeEquals(expectedTag, suppliedTag);
         }
 
@@ -415,7 +443,8 @@ public sealed class RosterTransferService
         string Checksum,
         byte[]? Chunk,
         string? FileNameToken,
-        string? AuthenticationTag);
+        string? AuthenticationTag,
+        string? WebVersion = null);
 
     private enum RosterQrFrameKind
     {
@@ -455,5 +484,6 @@ public enum RosterQrFrameImportResult
 {
     Accepted,
     Duplicate,
-    Rejected
+    Rejected,
+    VersionMismatch
 }

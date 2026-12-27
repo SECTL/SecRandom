@@ -55,7 +55,7 @@
   <data name="C_ControlTitle" xml:space="preserve"><value>集控</value></data>
   <data name="C_ControlDescription" xml:space="preserve"><value>开启后这台设备会作为集控节点连入集控平台，可被远程查看状态、锁定抽取并下发抽取；开关与身份保存在本机自己的状态文件里，导入设置不会替您打开它</value></data>
   <data name="C_ControlRemoteEnabled" xml:space="preserve"><value>允许被远程控制</value></data>
-  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>这是本机自己的开关，关闭后无论集控平台下发什么命令都不会执行</value></data>
+  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>开启后集控端可锁定这台电脑，解锁需在本机登录，关闭后本机不再执行远程指令</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>显示名称</value></data>
   <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>集控平台设备列表里显示的名字；留空则上报主机名</value></data>
   <data name="C_ControlPlatform" xml:space="preserve"><value>集控平台</value></data>

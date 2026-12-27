@@ -155,7 +155,8 @@
   <data name="C_TransferQuickQrTitle" xml:space="preserve"><value>Quick QR transfer</value></data>
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>Offline QR transfer</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>Session-code transfer</value></data>
-  <data name="C_TransferPortalHint" xml:space="preserve"><value>Scan on another device or open SecRandom Sync to receive the transfer</value></data>
+  <data name="C_TransferPortalHint" xml:space="preserve"><value>To receive in the web app, open this address and select the matching import action</value></data>
+  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>Enter the 12-character code shown on the sending device. Keep the sender’s transfer window open</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>Ready to receive a transfer</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>Receiving transfer</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>Waiting for camera to scan QR code</value></data>
@@ -166,7 +167,7 @@
   <data name="M_TransferFailed" xml:space="preserve"><value>Transfer failed: {0}</value></data>
   <data name="M_TransferWrongContent" xml:space="preserve"><value>The received transfer does not match this operation</value></data>
   <data name="C_TransferCopyAddress" xml:space="preserve"><value>Copy address</value></data>
-  <data name="C_TransferOpenMainWebsite" xml:space="preserve"><value>Open main website</value></data>
+  <data name="C_TransferOpenMainWebsite" xml:space="preserve"><value>Open web app</value></data>
   <data name="C_TransferSessionCodeLabel" xml:space="preserve"><value>Session code</value></data>
   <data name="C_TransferFrames" xml:space="preserve"><value>Transfer frames</value></data>
   <data name="C_TransferSpeed" xml:space="preserve"><value>Transfer speed</value></data>
@@ -179,7 +180,7 @@
   <data name="C_TransferReceived" xml:space="preserve"><value>Received / total size</value></data>
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>New / duplicate / invalid</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>Elapsed</value></data>
-  <data name="C_TransferExportHint" xml:space="preserve"><value>Scan the displayed QR code on another device to receive the transfer</value></data>
+  <data name="C_TransferExportHint" xml:space="preserve"><value>Choose Import from client on the receiving device, then scan or enter the session code. Share only with trusted recipients. All data sends the entire ZIP</value></data>
     <data name="Account_NotSignedIn" xml:space="preserve">
         <value>Not signed in</value>
     </data>
@@ -200,4 +201,14 @@
   <data name="Account_CopyEmail" xml:space="preserve"><value>Copy email</value></data>
   <data name="Account_Copied" xml:space="preserve"><value>Copied</value></data>
   <data name="Account_CopyFailed" xml:space="preserve"><value>Copy failed</value></data>
+    <data name="C_FromClient" xml:space="preserve"><value>From client</value></data>
+    <data name="C_FromWeb" xml:space="preserve"><value>From Web</value></data>
+    <data name="M_SelectImportSource" xml:space="preserve"><value>Choose the source. Windows, macOS, Linux, Android and iOS are clients</value></data>
+    <data name="M_WebSettings" xml:space="preserve"><value>A snapshot will be saved before applying Web appearance, language, draw defaults and compatible number settings. Lists and history will be kept</value></data>
+    <data name="M_WebAll" xml:space="preserve"><value>A full snapshot will be saved. Apply shared preferences and add {0} lists? Of {1} rounds, only history for existing lists and progress for the active method transfer. Conflicting lists are renamed. Other local data is kept</value></data>
+    <data name="M_WebRangeSkipped" xml:space="preserve"><value>The number range exceeds client limits (up to 200 nonnegative integers). The local range and progress will be kept</value></data>
+    <data name="M_ArchiveTooLarge" xml:space="preserve"><value>File exceeds {0} MiB</value></data>
+    <data name="M_TransferUseFile" xml:space="preserve"><value>Use a file for larger backups. Online transfers are limited to 1 MiB and offline QR transfers to 300 KiB</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>Check the backup format, source (client or Web) and type (settings or all data)</value></data>
+    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>Client ZIP created. Its size or contents exceed Web support. Send lists separately to the web app</value></data>
 </root>

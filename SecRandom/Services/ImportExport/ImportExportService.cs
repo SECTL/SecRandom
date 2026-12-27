@@ -62,6 +62,9 @@ public sealed class ImportExportService(
         return dataArchiveService.ImportAllDataAsync(sourcePath, cancellationToken);
     }
 
+    Task<WebArchive> IImportExportService.ReadWebAsync(string path, bool all) => dataArchiveService.ReadWebAsync(path, all);
+    Task<ImportResult> IImportExportService.ImportWebAsync(WebArchive data, bool all) => dataArchiveService.ImportWebAsync(data, all);
+
     public string CreateManualBackup(IReadOnlyCollection<string> roots)
     {
         return dataArchiveService.CreateManualBackup(roots);
