@@ -150,10 +150,10 @@ internal static partial class ProfileHistoryDatabase
             currentKeys.Add(key);
             UpsertMember(memberCommand, key, member);
 
-            var hashes = new long[member.Histories.Count];
-            for (var index = 0; index < hashes.Length; index++)
-                hashes[index] = ComputeRowHash(member.Histories[index]);
-            currentRows[key] = [.. hashes];
+            var hashes = new List<long>(member.Histories.Count);
+            foreach (var item in member.Histories)
+                hashes.Add(ComputeRowHash(item));
+            currentRows[key] = hashes;
 
             if (!stored.TryGetValue(key, out var previous))
             {
@@ -162,16 +162,16 @@ internal static partial class ProfileHistoryDatabase
                 continue;
             }
 
-            if (previous.Count != hashes.Length)
+            if (previous.Count > hashes.Count)
             {
-                // 记录条数变了（新增/删除/清空）：按成员重写，成本上限是该成员的记录数而不是整份历史。
+                // 删除或回滚时重建该成员的记录，移除多余的尾行。
                 DeleteMemberRecords(connection, transaction, key);
                 InsertRecords(insertCommand, key, member.Histories, hashes, 0);
                 continue;
             }
 
-            // 条数没变：只更新内容真的变了的行（组改名/移组等），其余一行不动。
-            for (var index = 0; index < hashes.Length; index++)
+            // 追加前仍需检查旧行，同一次保存可能还包含移组、改名或插入。
+            for (var index = 0; index < previous.Count; index++)
             {
                 if (previous[index] == hashes[index])
                     continue;
@@ -179,6 +179,8 @@ internal static partial class ProfileHistoryDatabase
                 UpdateRecord(updateCommand, key, index, member.Histories[index], hashes[index]);
             }
         }
+            if (previous.Count < hashes.Count)
+                InsertRecords(insertCommand, key, member.Histories, hashes, previous.Count);
 
         // Members without record rows still carry counters and must also be removed.
         storedMembers.UnionWith(stored.Keys);
@@ -324,10 +326,8 @@ internal static partial class ProfileHistoryDatabase
             && cached.LastWriteTimeUtc == GetLastWriteTimeUtc(databasePath))
         {
             storedMembers = new HashSet<string>(cached.MemberKeys, StringComparer.Ordinal);
-            return cached.Rows.ToDictionary(
-                pair => pair.Key,
-                pair => new List<long>(pair.Value),
-                StringComparer.Ordinal);
+            // 写入时只读取旧索引，事务成功后才整体替换。
+            return cached.Rows;
         }
 
         var rows = ReadStoredRows(connection, transaction);

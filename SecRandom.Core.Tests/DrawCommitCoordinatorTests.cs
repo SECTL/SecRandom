@@ -85,6 +85,25 @@ public sealed class DrawCommitCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public void SwitchedProfileRejectsStaleStudentCommitBeforeWritingAnything()
+    {
+        using var provider = CreateProvider();
+        var profile = provider.GetRequiredService<IProfileService>();
+        var student = new Student { Name = "Lin", RecordId = Guid.NewGuid() };
+        profile.CurrentStudentList!.Students.Add(student);
+        var original = profile.StudentListConfig!.Name;
+        provider.GetRequiredService<IProfileCatalogManager>().CreateStudentList("other");
+        profile.LoadStudentProfile("other");
+        var commits = provider.GetRequiredService<IDrawCommitService>();
+        Assert.Throws<InvalidOperationException>(() => commits.CommitStudentDraw(
+            new StudentDrawCommit([student], DateTime.Now, 1, original)));
+        Assert.Empty(profile.CurrentStudentHistory!.Students);
+        var temporary = provider.GetRequiredService<IDrawTemporaryRecordService>();
+        Assert.Empty(temporary.GetStudentCounts(original, null, null));
+        Assert.Empty(temporary.GetStudentCounts("other", null, null));
+    }
+
+    [Fact]
     public void StudentCommit_RollsBackTemporaryRecordsAndHistoryWhenHistorySaveFails()
     {
         using var provider = CreateProvider();

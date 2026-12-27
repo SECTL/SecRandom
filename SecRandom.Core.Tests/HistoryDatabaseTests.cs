@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
@@ -82,6 +83,38 @@ public sealed class HistoryDatabaseTests : IDisposable
         Assert.Equal(2, records.Count);
         Assert.Equal("round-2", records[1].DrawRoundId);
         Assert.Equal("期末抽奖", records[0].HistoryGroup);
+    }
+
+    [Fact]
+    public void AppendingAndEditingAnEarlierGroupNeverDeletesExistingRows()
+    {
+        using var provider = CreateProvider();
+        WriteLegacyJson(provider);
+        var handler = CreateHandler(provider);
+        var member = handler.Data.Students.Single();
+        using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+               {
+                   DataSource = ProfileHistoryPaths.DatabasePath(ProfileName, HistoryGroupKind.RollCall),
+                   Pooling = false
+               }.ConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER prevent_rebuild BEFORE DELETE ON records " +
+                                  "BEGIN SELECT RAISE(ABORT, 'unexpected history delete'); END;";
+            command.ExecuteNonQuery();
+        }
+
+        member.Value.Histories.Single().HistoryGroup = "课堂";
+        member.Value.Histories.Add(new HistoryItem
+        {
+            RecordId = member.Key, RecordName = "张三", DrawTime = DateTime.Now, DrawRoundId = "round-2"
+        });
+        handler.Save();
+        var records = Load(provider).Students.Single().Value.Histories;
+        Assert.Equal(2, records.Count);
+        Assert.Equal("课堂", records[0].HistoryGroup);
+        Assert.Equal("round-2", records[1].DrawRoundId);
     }
 
     [Fact]

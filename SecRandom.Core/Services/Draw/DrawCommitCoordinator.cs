@@ -41,7 +41,7 @@ internal sealed class DrawCommitCoordinator(
     IProfileHistoryStore historyStore,
     IDrawTemporaryRecordService temporaryRecordService) : IDrawCommitService
 {
-    private readonly object _gate = new();
+    private readonly object _gate = (historyStore as ProfileHistoryStore)?.CommitGate ?? new();
 
     internal bool ChangeRosterLayout(Func<bool> change)
     {
@@ -128,6 +128,7 @@ internal sealed class DrawCommitCoordinator(
 
         lock (_gate)
         {
+            (historyStore as ProfileHistoryStore)?.EnsureActive(commit.ListName, null);
             var recordCompensation = temporaryRecordService as IDrawTemporaryRecordCompensation;
             object? historySnapshot;
             string? recordSnapshot;
@@ -216,6 +217,8 @@ internal sealed class DrawCommitCoordinator(
             var hasAssignedStudents = commit.AssignedStudents is { Count: > 0 } && commit.GroupWinners is null;
             var hasGroups = commit.GroupWinners is { Count: > 0 };
             var studentListName = commit.StudentListName ?? string.Empty;
+            (historyStore as ProfileHistoryStore)?.EnsureActive(
+                hasAssignedStudents || hasGroups ? studentListName : null, commit.PrizeListName);
             var recordCompensation = temporaryRecordService as IDrawTemporaryRecordCompensation;
             object? prizeHistorySnapshot;
             string? prizeRecordSnapshot;

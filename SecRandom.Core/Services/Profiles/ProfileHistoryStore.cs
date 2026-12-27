@@ -30,6 +30,16 @@ internal sealed class ProfileHistoryStore(
     private PrizeListConfig? PrizeListConfig => ActiveProfile.PrizeListConfig;
     private PrizeHistoryConfig? PrizeHistoryConfig => ActiveProfile.PrizeHistoryConfig;
 
+    // 活动配置切换与提交（含补偿）必须共用同一把锁，不能在快照与落盘之间换班。
+    internal object CommitGate { get; } = new();
+
+    internal void EnsureActive(string? studentList, string? prizeList)
+    {
+        if (studentList is not null && (StudentListConfig?.Name != studentList || StudentHistoryConfig?.Name != studentList) ||
+            prizeList is not null && (PrizeListConfig?.Name != prizeList || PrizeHistoryConfig?.Name != prizeList))
+            throw new InvalidOperationException("抽取期间活动名单已变更，已取消本次记录提交。");
+    }
+
     public void RecordStudentHistory(
         IReadOnlyList<Student> students,
         DateTime now,

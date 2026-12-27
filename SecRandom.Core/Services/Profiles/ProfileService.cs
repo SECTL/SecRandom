@@ -20,6 +20,7 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     private readonly MainConfigHandler _configHandler;
     private readonly ConfigServiceBase _configService;
     private readonly IProfileHistoryStore _historyStore;
+    private readonly object _commitGate;
 
     public ProfileService(
         ILogger<ProfileService> logger,
@@ -31,6 +32,7 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         _configHandler = configHandler;
         _configService = configService;
         _historyStore = historyStore;
+        _commitGate = (historyStore as ProfileHistoryStore)?.CommitGate ?? new();
 
         ProfileMigrations.OnStartup(_configHandler.Data, _logger);
 
@@ -61,6 +63,11 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     public PrizeHistoryConfig? PrizeHistoryConfig { get; private set; }
 
     public void LoadStudentProfile(string name, bool saveCurrent = true)
+    {
+        lock (_commitGate) LoadStudentProfileCore(name, saveCurrent);
+    }
+
+    private void LoadStudentProfileCore(string name, bool saveCurrent)
     {
         // 空名不是"什么都不做"，而是"当前没有名单"：删掉最后一份名单后必须真的把活动档案清空，
         // 否则内存里还留着已删除的名单，随后任何一次保存都会把它写回磁盘。
@@ -95,6 +102,11 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     }
 
     public void LoadPrizeProfile(string name, bool saveCurrent = true)
+    {
+        lock (_commitGate) LoadPrizeProfileCore(name, saveCurrent);
+    }
+
+    private void LoadPrizeProfileCore(string name, bool saveCurrent)
     {
         // 与 LoadStudentProfile 同理：空名代表"当前没有奖品池"，必须清空而不是保留旧档案。
         if (string.IsNullOrWhiteSpace(name))
@@ -133,6 +145,11 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     }
 
     public void SaveProfile()
+    {
+        lock (_commitGate) SaveProfileCore();
+    }
+
+    private void SaveProfileCore()
     {
         try
         {
@@ -190,9 +207,15 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         _historyStore.RecordPrizeHistory(
             prizes, now, requestedCount, drawMethod, drawRoundId, courseName, historyGroup);
 
-    public void ClearCurrentStudentHistory() => _historyStore.ClearStudentHistory();
+    public void ClearCurrentStudentHistory()
+    {
+        lock (_commitGate) _historyStore.ClearStudentHistory();
+    }
 
-    public void ClearCurrentPrizeHistory() => _historyStore.ClearPrizeHistory();
+    public void ClearCurrentPrizeHistory()
+    {
+        lock (_commitGate) _historyStore.ClearPrizeHistory();
+    }
 
     private const string NoListName = "(无名单)";
 
