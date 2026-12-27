@@ -4,17 +4,20 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Avalonia.Threading;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SecRandom.Core.Enums;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services.Messaging;
+using SecRandom.Core.Abstraction.Services.Presentation;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
-using SecRandom.Shared.Models.Profile;
-using SecRandom.Core.Abstraction.Services.Presentation;
+using SecRandom.Core.Services.Draw;
+using SecRandom.Services.Notification;
 using SecRandom.Shared;
-using SecRandom.Services.Draw;
+using NotificationResources = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Services.Integration;
 
@@ -29,6 +32,7 @@ public sealed class IntegrationChannelService(
 {
     internal const string OfficialPackageId = "SecRandom.Integration.Client";
     private const string AppId = "secrandom.app";
+    private const int NotificationAnimationDurationMs = 900;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly object _gate = new();
     private readonly object _saveGate = new();
@@ -42,6 +46,8 @@ public sealed class IntegrationChannelService(
     private readonly HashSet<string> _offlineChannels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, LinkageLeaseRequest> _leases = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _cts = new();
+    private readonly Dictionary<string, Task<bool>> _pendingResults = new(StringComparer.Ordinal);
+    private readonly Func<IntegrationChannel, JsonElement, Task<bool>>? _resultSender;
     private IDisposable? _drawSubscription;
     private Task? _serverTask;
     private Task? _discoveryTask;
@@ -49,11 +55,13 @@ public sealed class IntegrationChannelService(
     private int _discoveryRunning;
 
     internal IntegrationChannelService(IPluginEventBus eventBus, ILogger<IntegrationChannelService> logger,
-        MainConfigHandler configHandler, string discoveryDirectory, string channelsPath)
+        MainConfigHandler configHandler, string discoveryDirectory, string channelsPath,
+        Func<IntegrationChannel, JsonElement, Task<bool>>? resultSender = null)
         : this(eventBus, logger, configHandler)
     {
         _directory = discoveryDirectory;
         _channelsPath = channelsPath;
+        _resultSender = resultSender;
     }
 
     public string HostPipeName { get; } = "SecRandom_Integration_Host_" + Guid.NewGuid().ToString("N")[..16];
@@ -82,7 +90,13 @@ public sealed class IntegrationChannelService(
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        _drawSubscription?.Dispose();
+        _drawSubscription = null;
         _cts.Cancel();
+        Task[] pending;
+        lock (_gate) pending = [.. _pendingResults.Values];
+        try { await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false); }
+        catch (Exception exception) when (exception is OperationCanceledException or TimeoutException) { }
         if (_serverTask is not null)
         {
             try { await _serverTask.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false); }
@@ -93,8 +107,6 @@ public sealed class IntegrationChannelService(
             try { await _discoveryTask.WaitAsync(TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false); }
             catch (Exception exception) when (exception is OperationCanceledException or TimeoutException) { }
         }
-        _drawSubscription?.Dispose();
-        _drawSubscription = null;
         if (_hostManifestPath is not null)
         {
             try { File.Delete(_hostManifestPath); }
@@ -517,79 +529,63 @@ public sealed class IntegrationChannelService(
 
     private void OnDrawCompleted(HostEvents.DrawCompleted completed) => _ = ForwardDrawCompletedAsync(completed);
 
-    private async Task ForwardDrawCompletedAsync(HostEvents.DrawCompleted completed)
+    internal async Task<bool> ForwardDrawCompletedAsync(HostEvents.DrawCompleted completed)
     {
-        if (completed.IsNumberDraw)
-            return;
+        var type = ResolveNotificationSettingsType(completed);
+        if (type is null) return false;
+        var config = configHandler.Data;
+        var basic = config.GetOverrideNotificationSettings(type.Value, OverridableNotificationSettingsType.Basic);
+        var service = config.GetOverrideNotificationSettings(type.Value, OverridableNotificationSettingsType.Service);
+        var result = CreateResult(completed, type.Value, basic, service);
+        if (result is null) return false;
 
-        var settingsType = ResolveNotificationSettingsType(completed);
-        if (settingsType is null)
-            return;
-
-        var basicSettings = configHandler.Data.GetOverrideNotificationSettings(
-            settingsType.Value,
-            OverridableNotificationSettingsType.Basic);
-        var serviceSettings = configHandler.Data.GetOverrideNotificationSettings(
-            settingsType.Value,
-            OverridableNotificationSettingsType.Service);
-        var resultCount = settingsType == NotificationSettingsType.Lottery
-            ? completed.Prizes.Count
-            : completed.Students.Count;
-        if (!serviceSettings.HasIntegrationNotificationTargets || !basicSettings.Enabled
-            || serviceSettings.UseMainWindowWhenExceedThreshold
-            && resultCount > Math.Clamp(serviceSettings.MainWindowDisplayThreshold, 1, 100))
-            return;
-
-        var members = settingsType == NotificationSettingsType.Lottery
-            ? completed.Prizes.Select(prize => new { id = prize.RecordId.ToString("N"), name = prize.Name,
-                gender = (string?)null, group = (string?)null, enabled = prize.Exists, weight = prize.Weight }).ToArray()
-            : completed.Students.Select(student => new { id = student.RecordId.ToString("N"), name = student.Name,
-                gender = (string?)student.Gender, group = (string?)student.Group, enabled = student.Exists, weight = 1d }).ToArray();
-        var result = new
+        var delivered = await SendResultToSelectedChannelsAsync(service, result).ConfigureAwait(false);
+        if (!delivered && !_cts.IsCancellationRequested && service.UseBuiltInOnServiceFailure
+            && !service.UsesBuiltInNotificationService && !service.UsesFullscreenNotificationService)
         {
-            round_id = completed.RoundId,
-            roster_id = settingsType == NotificationSettingsType.Lottery ? completed.PrizeListName : completed.ListName,
-            mode = completed.DrawType switch
-            {
-                DrawType.Random => 0,
-                DrawType.Fair => 1,
-                _ => (int?)null
-            },
-            members,
-            at = new DateTimeOffset(completed.DrawTime).ToUniversalTime(),
-            idempotency_key = completed.RoundId,
-            source_app_id = AppId,
-            roster_kind = settingsType == NotificationSettingsType.Lottery ? 1 : 0
-        };
-
-        await SendResultToSelectedChannelsAsync(serviceSettings, result).ConfigureAwait(false);
+            var names = result.Members.Select(member => member.Name).ToArray();
+            Dispatcher.UIThread.Post(() => IAppHost.TryGetService<NotificationService>()?
+                .ShowIntegrationFallback(type.Value, names, basic, service));
+        }
+        return delivered;
     }
 
-    public Task<bool> SendTestNotificationAsync(
-        NotificationSettingsType settingsType,
-        NotificationChannelSettings serviceSettings)
+    private static IntegrationResult? CreateResult(HostEvents.DrawCompleted completed,
+        NotificationSettingsType type, NotificationChannelSettings basic, NotificationChannelSettings service)
+    {
+        var lottery = type == NotificationSettingsType.Lottery;
+        var count = lottery ? completed.Prizes.Count : completed.Students.Count;
+        if (count == 0 || !service.HasIntegrationNotificationTargets || !basic.Enabled
+            || service.UseMainWindowWhenExceedThreshold && count > Math.Clamp(service.MainWindowDisplayThreshold, 1, 100))
+            return null;
+
+        // 动画仅为展示提示，接收端只拿到本次已提交的结果，不传候选池或中间帧。
+        var members = lottery
+            ? completed.Prizes.Select(p => new IntegrationMember(p.RecordId.ToString("N"),
+                string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name, null, null, p.Exists, p.Weight)).ToArray()
+            : completed.Students.Select(s => new IntegrationMember(s.RecordId.ToString("N"),
+                string.IsNullOrWhiteSpace(s.Name) ? s.Id : s.Name, s.Gender, s.Group, s.Exists, 1)).ToArray();
+        return new IntegrationResult(completed.RoundId,
+            completed.IsNumberDraw ? NumberTickets.RecordScope : lottery ? completed.PrizeListName : completed.ListName,
+            completed.IsNumberDraw ? 0 : completed.DrawType switch { DrawType.Random => 0, DrawType.Fair => 1, _ => null },
+            members, new DateTimeOffset(completed.DrawTime).ToUniversalTime(), completed.RoundId, AppId,
+            lottery ? 1 : 0, basic.Animation ? new IntegrationAnimation(NotificationAnimationDurationMs, completed.IsNumberDraw) : null);
+    }
+
+    internal Task<bool> SendTestNotificationAsync(NotificationSettingsType type, NotificationChannelSettings service,
+        IReadOnlyList<string> names, bool animate)
     {
         var id = "test-" + Guid.NewGuid().ToString("N");
-        var result = new
-        {
-            round_id = id,
-            roster_id = "SecRandom test",
-            mode = (int?)0,
-            members = new[]
-            {
-                new { id = Guid.NewGuid().ToString("N"), name = "SecRandom test", gender = (string?)null,
-                    group = (string?)null, enabled = true, weight = 1d }
-            },
-            at = DateTimeOffset.UtcNow,
-            idempotency_key = id,
-            source_app_id = AppId,
-            roster_kind = settingsType == NotificationSettingsType.Lottery ? 1 : 0
-        };
-
-        return SendResultToSelectedChannelsAsync(serviceSettings, result);
+        var members = names.Select(name => new IntegrationMember(Guid.NewGuid().ToString("N"), name,
+            null, null, true, 1)).ToArray();
+        var result = new IntegrationResult(id, NotificationResources.M_NotificationTestClass, 0, members,
+            DateTimeOffset.UtcNow, id, AppId, type == NotificationSettingsType.Lottery ? 1 : 0,
+            animate ? new IntegrationAnimation(NotificationAnimationDurationMs, false) : null);
+        return SendResultToSelectedChannelsAsync(service, result);
     }
 
-    private async Task<bool> SendResultToSelectedChannelsAsync(NotificationChannelSettings serviceSettings, object result)
+    private async Task<bool> SendResultToSelectedChannelsAsync(NotificationChannelSettings serviceSettings,
+        IntegrationResult result)
     {
         // The legacy selection contains only built-in destinations. Pairing alone never selects a receiver.
         var targets = serviceSettings.EffectiveNotificationServiceTargets.ToHashSet(StringComparer.Ordinal);
@@ -599,28 +595,58 @@ public sealed class IntegrationChannelService(
             return false;
 
         var payload = JsonSerializer.SerializeToElement(result, IntegrationJson.Options);
-        var delivered = false;
-        foreach (var channel in channels)
+        var receipts = await Task.WhenAll(channels.Select(channel => EnqueueResultAsync(channel, payload)))
+            .ConfigureAwait(false);
+        return receipts.Any(accepted => accepted);
+    }
+
+    private async Task<bool> EnqueueResultAsync(IntegrationChannel channel, JsonElement payload)
+    {
+        // 进程模块枚举、程序集验签和管道连接都不能占用抽取线程。同一接收端按提交顺序送达。
+        Task<bool> delivery;
+        lock (_gate)
         {
-            try
+            if (_cts.IsCancellationRequested) return false;
+            var previous = _pendingResults.GetValueOrDefault(channel.AppId);
+            var token = _cts.Token;
+            delivery = Task.Run(async () =>
             {
-                var manifest = ReadManifests().FirstOrDefault(candidate =>
-                    candidate.AppId == channel.AppId && candidate.ProcessId == channel.ProcessId
-                    && candidate.InstanceId == channel.InstanceId && candidate.Endpoint == channel.Endpoint);
-                if (manifest is null || !VerifyOfficialManifest(manifest)
-                    || !HasCapability(manifest.Capabilities, IntegrationProtocol.NotificationResult))
-                    continue;
-
-                delivered |= await SendRequestAsync(manifest, IntegrationProtocol.NotificationResult, payload, _cts.Token)
-                    .ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                logger.LogDebug(exception, "Integration result delivery failed for {AppId}.", channel.AppId);
-            }
+                try
+                {
+                    if (previous is not null) await previous.ConfigureAwait(false);
+                    if (token.IsCancellationRequested) return false;
+                    var send = _resultSender is null
+                        ? VerifyAndSendResultAsync(channel, payload, token)
+                        : _resultSender(channel, payload);
+                    return await send.ConfigureAwait(false);
+                }
+                catch (Exception exception)
+                {
+                    logger.LogDebug(exception, "Integration result delivery failed for {AppId}.", channel.AppId);
+                    return false;
+                }
+            });
+            _pendingResults[channel.AppId] = delivery;
         }
+        try { return await delivery.ConfigureAwait(false); }
+        finally
+        {
+            lock (_gate)
+                if (_pendingResults.GetValueOrDefault(channel.AppId) == delivery)
+                    _pendingResults.Remove(channel.AppId);
+        }
+    }
 
-        return delivered;
+    private Task<bool> VerifyAndSendResultAsync(IntegrationChannel channel, JsonElement payload, CancellationToken token)
+    {
+        var manifest = ReadManifests().FirstOrDefault(candidate =>
+            candidate.AppId == channel.AppId && candidate.ProcessId == channel.ProcessId
+            && candidate.InstanceId == channel.InstanceId && candidate.Endpoint == channel.Endpoint);
+        if (manifest is null || !VerifyOfficialManifest(manifest)
+            || !HasCapability(manifest.Capabilities, IntegrationProtocol.NotificationResult))
+            return Task.FromResult(false);
+
+        return SendRequestAsync(manifest, IntegrationProtocol.NotificationResult, payload, token);
     }
 
     private static async Task<bool> SendRequestAsync(IntegrationManifest manifest, string method, JsonElement? payload,

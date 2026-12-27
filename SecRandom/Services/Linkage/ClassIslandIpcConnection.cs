@@ -6,13 +6,11 @@ using ClassIsland.Shared.IPC.Abstractions.Services;
 using dotnetCampus.Ipc.CompilerServices.GeneratedProxies;
 using dotnetCampus.Ipc.Pipes;
 using Microsoft.Extensions.Logging;
-using SecRandom4Ci.Interface.Services;
 
 namespace SecRandom.Services.Linkage;
 
 /// <summary>
-/// ClassIsland IPC 的唯一连接入口。课程联动与 SecRandom4Ci 通知共用同一条 <see cref="IpcClient"/>，
-/// 避免两个服务各建一条管道并各自订阅广播（issue #274 的 CPU 自激来源之一）。
+/// 课表和档案查询共用一条 ClassIsland IPC 连接。
 /// </summary>
 public sealed class ClassIslandIpcConnection : IDisposable
 {
@@ -20,11 +18,9 @@ public sealed class ClassIslandIpcConnection : IDisposable
     private static readonly TimeSpan JsonRouteReadyDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan IpcCallTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan LessonsWaitTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan NotificationWaitTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan MinRetryDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ReconnectDelay = TimeSpan.FromMilliseconds(500);
-    private static readonly Version MinimumPluginVersion = new(1, 2, 0, 0);
 
     private readonly ILogger<ClassIslandIpcConnection> _logger;
     private readonly SemaphoreSlim _connectionGate = new(1, 1);
@@ -33,7 +29,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
     private IpcClient? _client;
     private IPublicLessonsService? _lessonsService;
     private IPublicProfileService? _profileService;
-    private ISecRandomService? _notificationService;
     private DateTimeOffset _nextConnectAttempt = DateTimeOffset.MinValue;
     private TimeSpan _currentRetryDelay = MinRetryDelay;
     private bool _isDisposed;
@@ -46,17 +41,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
             lock (_stateLock)
             {
                 return _lessonsService;
-            }
-        }
-    }
-
-    public ISecRandomService? NotificationService
-    {
-        get
-        {
-            lock (_stateLock)
-            {
-                return _notificationService;
             }
         }
     }
@@ -97,20 +81,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
     {
         await WaitForLessonsServiceAsync(LessonsWaitTimeout, cancellationToken).ConfigureAwait(false);
         return ProfileService;
-    }
-
-    /// <summary>
-    /// 通知发送路径只等一个很短的窗口：拿不到就立刻走内置回退。等待时间过长会把内置通知
-    /// （以及抽取前就该打开的 QuickDraw 结果窗口）拖到十秒之后。
-    /// </summary>
-    public async Task<ISecRandomService?> GetNotificationServiceAsync(CancellationToken cancellationToken = default)
-    {
-        var service = NotificationService;
-        if (service is not null)
-            return service;
-
-        await WaitForLessonsServiceAsync(NotificationWaitTimeout, cancellationToken).ConfigureAwait(false);
-        return NotificationService;
     }
 
     private async Task<IPublicLessonsService?> WaitForLessonsServiceAsync(
@@ -228,31 +198,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
                     .ConfigureAwait(false);
                 var lessonsWork = lessonsProbe.Success;
 
-                // SecRandom4Ci 插件为可选依赖，但必须通过版本门槛（旧插件不满足通知契约）
-                ISecRandomService? notification = null;
-                try
-                {
-                    notification = client.Provider.CreateIpcProxy<ISecRandomService>(client.PeerProxy);
-                    var aliveProbe = await TryInvokeWithTimeoutAsync(notification.IsAlive, IpcCallTimeout)
-                        .ConfigureAwait(false);
-                    var versionProbe = await TryInvokeWithTimeoutAsync(notification.GetPluginVersion, IpcCallTimeout)
-                        .ConfigureAwait(false);
-                    var isAlive = aliveProbe.Success ? aliveProbe.Value : null;
-                    var pluginVersion = versionProbe.Success ? versionProbe.Value : null;
-                    if (!IsNotificationServiceUsable(isAlive, pluginVersion))
-                    {
-                        _logger.LogDebug(
-                            "SecRandom4Ci 插件不可用或版本低于 {MinimumPluginVersion}：IsAlive={IsAlive}，版本={PluginVersion}。",
-                            MinimumPluginVersion, isAlive, pluginVersion);
-                        notification = null;
-                    }
-                }
-                catch (Exception exception)
-                {
-                    _logger.LogDebug(exception, "获取 SecRandom4Ci 通知服务失败。");
-                    notification = null;
-                }
-
                 if (!lessonsWork)
                 {
                     _logger.LogDebug("ClassIsland IPC 连接成功但课程服务不可用。");
@@ -266,20 +211,11 @@ public sealed class ClassIslandIpcConnection : IDisposable
                     _client = client;
                     _lessonsService = lessons;
                     _profileService = profile;
-                    _notificationService = notification;
                 }
                 NextConnectAttempt = DateTimeOffset.MinValue;
                 _currentRetryDelay = MinRetryDelay;
 
-                if (notification is not null)
-                {
-                    _logger.LogInformation("已连接到 ClassIsland IPC：管道={PipeName}，SecRandom4Ci 插件可用。", IpcClient.PipeName);
-                }
-                else
-                {
-                    _logger.LogInformation("已连接到 ClassIsland IPC：管道={PipeName}，仅课程联动可用（未安装 SecRandom4Ci 插件）。", IpcClient.PipeName);
-                }
-
+                _logger.LogInformation("已连接到 ClassIsland 课表服务：管道={PipeName}。", IpcClient.PipeName);
                 StateChanged?.Invoke(this, EventArgs.Empty);
                 return true;
             }
@@ -296,14 +232,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
             _connectionGate.Release();
         }
     }
-
-    /// <summary>
-    /// 通知服务是否可用：插件必须自报存活，并且版本不低于通知契约的最低要求。
-    /// </summary>
-    internal static bool IsNotificationServiceUsable(string? isAlive, Version? pluginVersion)
-        => string.Equals(isAlive, "Yes", StringComparison.Ordinal)
-           && pluginVersion is not null
-           && pluginVersion >= MinimumPluginVersion;
 
     /// <summary>
     /// 同步 IPC 调用不能无限等待：ClassIsland 卡住时按超时返回失败，让调用方走“不可用”分支。
@@ -365,7 +293,6 @@ public sealed class ClassIslandIpcConnection : IDisposable
             _client = null;
             _lessonsService = null;
             _profileService = null;
-            _notificationService = null;
         }
         DisposeClient(client);
     }

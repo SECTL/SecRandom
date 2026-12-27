@@ -12,6 +12,21 @@ internal static class IntegrationProtocol
     public const string Name = "secrandom.integration.v1";
 }
 
+internal sealed record IntegrationAnimation(
+    [property: JsonPropertyName("duration_ms")] int DurationMs,
+    [property: JsonPropertyName("number_draw")] bool NumberDraw);
+
+internal sealed record IntegrationMember(string Id, string Name, string? Gender, string? Group, bool Enabled, double Weight);
+
+internal sealed record IntegrationResult(
+    [property: JsonPropertyName("round_id")] string RoundId,
+    [property: JsonPropertyName("roster_id")] string RosterId,
+    int? Mode, IReadOnlyList<IntegrationMember> Members, DateTimeOffset At,
+    [property: JsonPropertyName("idempotency_key")] string IdempotencyKey,
+    [property: JsonPropertyName("source_app_id")] string SourceAppId,
+    [property: JsonPropertyName("roster_kind")] int RosterKind,
+    IntegrationAnimation? Animation);
+
 internal sealed record IntegrationManifest(
     [property: JsonPropertyName("app_id")] string AppId,
     [property: JsonPropertyName("display_name")] string DisplayName,

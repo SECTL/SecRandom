@@ -132,10 +132,6 @@ public class NotificationSettingsConfigTests
         Assert.Equal(0, settings.NotificationServiceType);
     }
 
-    /// <summary>
-    ///     渠道值 3 是后加的全屏渠道：0/1/2 的既有语义（内置浮窗 / ClassIsland / 同时使用）绝不能位移，
-    ///     否则升级读旧配置会把用户的渠道静默换成另一个。
-    /// </summary>
     [Fact]
     public void NotificationChannelSettings_FullscreenServiceTypeKeepsLegacyValues()
     {
@@ -149,14 +145,7 @@ public class NotificationSettingsConfigTests
         NotificationChannelSettings builtIn = new() { NotificationServiceType = 0 };
         Assert.False(builtIn.UsesFullscreenNotificationService);
 
-        NotificationChannelSettings classIsland = new() { NotificationServiceType = 1 };
-        Assert.False(classIsland.UsesFullscreenNotificationService);
-        Assert.True(classIsland.UsesExternalNotificationService);
-
-        NotificationChannelSettings both = new() { NotificationServiceType = 2 };
-        Assert.False(both.UsesFullscreenNotificationService);
-        Assert.True(both.UsesBuiltInNotificationService);
-        Assert.True(both.UsesExternalNotificationService);
+        Assert.False(builtIn.UsesExternalNotificationService);
     }
 
     [Fact]
@@ -224,8 +213,8 @@ public class NotificationSettingsConfigTests
     public void MainConfigModel_UsesPerChannelNotificationServiceOverride()
     {
         MainConfigModel settings = new();
-        settings.NotificationSettings.Default.NotificationServiceType = 1;
-        settings.NotificationSettings.QuickDraw.NotificationServiceType = 2;
+        settings.NotificationSettings.Default.NotificationServiceType = 0;
+        settings.NotificationSettings.QuickDraw.NotificationServiceType = 3;
 
         Assert.Same(
             settings.NotificationSettings.Default,
@@ -240,7 +229,7 @@ public class NotificationSettingsConfigTests
             settings.GetOverrideNotificationSettings(
                 NotificationSettingsType.QuickDraw,
                 OverridableNotificationSettingsType.Service));
-        Assert.Equal(2, settings.GetOverrideNotificationSettings(
+        Assert.Equal(3, settings.GetOverrideNotificationSettings(
             NotificationSettingsType.QuickDraw,
             OverridableNotificationSettingsType.Service).NotificationServiceType);
     }
@@ -304,7 +293,7 @@ public class NotificationSettingsConfigTests
         Assert.False(settings.GetOverrideNotificationSettings(
             NotificationSettingsType.QuickDraw,
             OverridableNotificationSettingsType.Basic).Enabled);
-        Assert.Equal(1, settings.GetOverrideNotificationSettings(
+        Assert.Equal(0, settings.GetOverrideNotificationSettings(
             NotificationSettingsType.RollCall,
             OverridableNotificationSettingsType.Service).NotificationServiceType);
     }
@@ -372,7 +361,7 @@ public class NotificationSettingsConfigTests
         settings.NotificationSettings.RollCall.DisplayDuration = 11;
         settings.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings = true;
         settings.NotificationSettings.QuickDraw.HorizontalOffset = 42;
-        settings.NotificationSettings.RollCall.NotificationServiceType = 2;
+        settings.NotificationSettings.RollCall.NotificationServiceType = 3;
 
         string json = JsonSerializer.Serialize(settings, ConfigServiceBase.JsonOptions);
         MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions);
@@ -385,7 +374,7 @@ public class NotificationSettingsConfigTests
         Assert.Equal(11, restored.NotificationSettings.RollCall.DisplayDuration);
         Assert.True(restored.NotificationSettings.QuickDraw.OverrideNotificationWindowSettings);
         Assert.Equal(42, restored.NotificationSettings.QuickDraw.HorizontalOffset);
-        Assert.Equal(2, restored.NotificationSettings.RollCall.NotificationServiceType);
+        Assert.Equal(3, restored.NotificationSettings.RollCall.NotificationServiceType);
     }
 
     [Fact]
@@ -458,8 +447,9 @@ public class NotificationSettingsConfigTests
 
     [Theory]
     [InlineData(0, true, false)]
-    [InlineData(1, false, true)]
-    [InlineData(2, true, true)]
+    [InlineData(1, true, false)]
+    [InlineData(2, true, false)]
+    [InlineData(3, false, false)]
     public void NotificationChannelSettings_ExposesUnifiedServiceSelection(
         int serviceType,
         bool usesBuiltIn,
@@ -469,5 +459,18 @@ public class NotificationSettingsConfigTests
 
         Assert.Equal(usesBuiltIn, settings.UsesBuiltInNotificationService);
         Assert.Equal(usesExternal, settings.UsesExternalNotificationService);
+    }
+
+    [Theory]
+    [InlineData("external.classisland", "builtin.floating")]
+    [InlineData("external.classisland,integration.notification:SecRandom.CI", "integration.notification:SecRandom.CI")]
+    [InlineData("builtin.fullscreen,external.classisland,builtin.floating", "builtin.fullscreen,builtin.floating")]
+    [InlineData("", "")]
+    public void RemovesOnlyRetiredDirectChannel(string saved, string expected)
+    {
+        var json = JsonSerializer.Serialize(new { notification_service_targets = saved.Split(',', StringSplitOptions.RemoveEmptyEntries) });
+        var settings = JsonSerializer.Deserialize<NotificationChannelSettings>(json, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal(expected.Split(',', StringSplitOptions.RemoveEmptyEntries), settings.EffectiveNotificationServiceTargets);
+        Assert.DoesNotContain("external.classisland", JsonSerializer.Serialize(settings, ConfigServiceBase.JsonOptions));
     }
 }

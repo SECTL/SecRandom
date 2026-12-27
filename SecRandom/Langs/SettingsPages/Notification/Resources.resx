@@ -31,7 +31,7 @@
     <value>通知动画</value>
   </data>
   <data name="S_Default_Animation_D" xml:space="preserve">
-    <value>显示通知时播放进入和退出动画</value>
+    <value>播放通知动画。支持动画的联动应用会先滚动，再显示本轮全部结果。</value>
   </data>
   <data name="S_Default_DisplayDuration" xml:space="preserve">
     <value>通知显示时长</value>
@@ -105,12 +105,6 @@
   <data name="O_NotificationService_SecRandom" xml:space="preserve">
     <value>SecRandom 浮窗通知</value>
   </data>
-  <data name="O_NotificationService_ClassIsland" xml:space="preserve">
-    <value>ClassIsland</value>
-  </data>
-  <data name="O_NotificationService_Both" xml:space="preserve">
-    <value>同时使用（ClassIsland + 浮窗通知）</value>
-  </data>
   <data name="S_FloatingWindow" xml:space="preserve">
     <value>内置通知浮窗</value>
   </data>
@@ -148,7 +142,7 @@
     <value>通知渠道</value>
   </data>
   <data name="S_Common_NotificationServiceType_D" xml:space="preserve">
-    <value>可同时选择多个渠道，抽取结果会发送到所选渠道</value>
+    <value>可多选。请在抽取或闪抽通知设置中启用对应的通知。</value>
   </data>
   <data name="C_NotificationServiceTargets" xml:space="preserve">
     <value>选择通知渠道</value>
@@ -471,7 +465,7 @@
     <value>预览</value>
   </data>
   <data name="S_Common_Test" xml:space="preserve"><value>测试通知</value></data>
-  <data name="S_Common_Test_D" xml:space="preserve"><value>使用当前通知渠道显示一条示例结果，不会执行真实抽取</value></data>
+  <data name="S_Common_Test_D" xml:space="preserve"><value>向所有勾选的通知渠道发送相同的示例结果，不会执行真实抽取</value></data>
   <data name="S_FloatingWindow_Preview" xml:space="preserve"><value>浮窗通知预览</value></data>
   <data name="S_FloatingWindow_Preview_D" xml:space="preserve"><value>使用当前浮窗设置显示一条示例结果，不会执行真实抽取</value></data>
   <data name="C_FloatingWindowPreview" xml:space="preserve"><value>显示预览</value></data>

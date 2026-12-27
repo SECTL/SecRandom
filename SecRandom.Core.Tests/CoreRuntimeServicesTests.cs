@@ -87,7 +87,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         var original = SharedFileReader.ReadAllText(path);
         var saved = 0;
         handler.Saved += (_, _) => saved++;
-        handler.Data.NotificationSettings.Default.NotificationServiceTargets = [NotificationChannelSettings.ClassIslandTarget];
+        handler.Data.NotificationSettings.Default.NotificationServiceTargets = [NotificationChannelSettings.GetIntegrationNotificationTarget("notify")];
 
         using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
@@ -100,7 +100,7 @@ public sealed class CoreRuntimeServicesTests : IDisposable
         Assert.True(handler.TrySave());
         Assert.Equal(1, saved);
         handler.Reload();
-        Assert.Equal([NotificationChannelSettings.ClassIslandTarget], handler.Data.NotificationSettings.Default.NotificationServiceTargets);
+        Assert.Equal([NotificationChannelSettings.GetIntegrationNotificationTarget("notify")], handler.Data.NotificationSettings.Default.NotificationServiceTargets);
     }
 
     [Fact]

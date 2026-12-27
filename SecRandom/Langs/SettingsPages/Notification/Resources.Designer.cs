@@ -71,24 +71,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 同时使用.
-        /// </summary>
-        public static string O_NotificationService_Both {
-            get {
-                return ResourceManager.GetString("O_NotificationService_Both", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to ClassIsland.
-        /// </summary>
-        public static string O_NotificationService_ClassIsland {
-            get {
-                return ResourceManager.GetString("O_NotificationService_ClassIsland", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to SecRandom 内置通知.
         /// </summary>
         public static string O_NotificationService_SecRandom {
@@ -326,7 +308,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 选择使用 SecRandom 内置通知、ClassIsland 通知或同时使用。.
+        ///   Looks up a localized string similar to 可多选。请在抽取或闪抽通知设置中启用对应的通知。.
         /// </summary>
         public static string S_Common_NotificationServiceType_D {
             get {
@@ -371,7 +353,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 显示通知时播放进入和退出动画。.
+        ///   Looks up a localized string similar to 播放通知动画。支持动画的联动应用会先滚动，再显示本轮全部结果。.
         /// </summary>
         public static string S_Default_Animation_D {
             get {

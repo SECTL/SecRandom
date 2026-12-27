@@ -209,7 +209,7 @@ public sealed class FullscreenNotificationPresenter
                 return;
 
             // 动画落定之后才开始倒计时。秒数不再来自全屏自己的设置，而是通知渠道那份
-            // "通知显示时长"（与浮窗、ClassIsland 共用同一个值），0 = 不自动关闭。
+            // "通知显示时长"（与浮窗共用同一个值），0 = 不自动关闭。
             window.StartCountdown(autoCloseSecondsOverride ?? ResolveChannelDisplaySeconds(kind));
         }
         catch (OperationCanceledException)
@@ -331,7 +331,7 @@ public sealed class FullscreenNotificationPresenter
 
     /// <summary>
     ///     倒计时秒数取自通知渠道自己的"通知显示时长"（<see cref="NotificationChannelSettings.DisplayDuration" />），
-    ///     和浮窗、ClassIsland 用的是同一个值；全屏渠道刻意不再拥有独立时长设置，避免两处时长互相打架。
+    ///     和浮窗用的是同一个值；全屏渠道刻意不再拥有独立时长设置，避免两处时长互相打架。
     /// </summary>
     private int ResolveChannelDisplaySeconds(NotificationSettingsType kind)
     {

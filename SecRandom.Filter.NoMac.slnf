@@ -18,7 +18,6 @@
       "SecRandom.Platforms\\SecRandom.Platforms.csproj",
       "SecRandom.PluginSdk\\SecRandom.PluginSdk.csproj",
       "SecRandom.Shared\\SecRandom.Shared.csproj",
-      "SecRandom4Ci.Interface\\SecRandom4Ci.Interface.csproj",
       "SecRandom\\SecRandom.csproj"
     ]
   }

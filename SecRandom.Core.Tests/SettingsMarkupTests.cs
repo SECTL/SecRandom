@@ -282,10 +282,8 @@ public class SettingsMarkupTests
         string source = GetAutomaticNotificationQueueSource();
         int enabledCheck = source.IndexOf("if (!basicSettings.Enabled)", StringComparison.Ordinal);
         int builtInDelivery = source.IndexOf("ShowBuiltIn(", StringComparison.Ordinal);
-        int externalDelivery = source.IndexOf("SendToClassIslandAsync(", StringComparison.Ordinal);
 
         Assert.True(enabledCheck >= 0 && builtInDelivery > enabledCheck);
-        Assert.True(externalDelivery > enabledCheck);
         Assert.Matches(@"if \(!basicSettings\.Enabled\)\s*return;", source[enabledCheck..builtInDelivery]);
     }
 

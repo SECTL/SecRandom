@@ -76,7 +76,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
         nameof(NotificationServiceFailureFallbackDescription),
         "S_Common_NotificationServiceFailureFallback_D");
     public bool UsesExternalNotificationServiceOnly => ChannelSettings.UsesExternalNotificationService
-        && !ChannelSettings.UsesBuiltInNotificationService;
+        && !ChannelSettings.UsesBuiltInNotificationService && !ChannelSettings.UsesFullscreenNotificationService;
     public virtual string DisplayDurationTitle => Text(nameof(DisplayDurationTitle), "S_Default_DisplayDuration");
     public virtual string DisplayDurationDescription => Text(nameof(DisplayDurationDescription), "S_Default_DisplayDuration_D");
     public virtual string UseMainWindowWhenExceedThresholdTitle => Text(nameof(UseMainWindowWhenExceedThresholdTitle), "S_Default_UseMainWindowWhenExceedThreshold");
@@ -84,7 +84,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
     public virtual string MainWindowDisplayThresholdTitle => Text(nameof(MainWindowDisplayThresholdTitle), "S_Default_MainWindowDisplayThreshold");
     public virtual string MainWindowDisplayThresholdDescription => Text(nameof(MainWindowDisplayThresholdDescription), "S_Default_MainWindowDisplayThreshold_D");
     public virtual string TestTitle => Text("Test notification", "S_Common_Test");
-    public virtual string TestDescription => Text("Show a sample result using this notification channel", "S_Common_Test_D");
+    public virtual string TestDescription => LR.S_Common_Test_D;
     public virtual string TestButtonText => Text("Show test", "C_TestNotification");
 
     private MainConfigHandler ConfigHandler { get; } = IAppHost.GetService<MainConfigHandler>();
@@ -104,10 +104,6 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
                 NotificationChannelSettings.FullscreenTarget,
                 Text("Fullscreen notification", "O_NotificationService_Fullscreen")));
         }
-
-        options.Add(new NotificationServiceOption(
-            NotificationChannelSettings.ClassIslandTarget,
-            Text("ClassIsland", "O_NotificationService_ClassIsland")));
 
         options.AddRange(IAppHost.TryGetService<IntegrationChannelService>()?.Channels
             .Where(channel => channel.SupportsNotificationResults)

@@ -49,11 +49,6 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
     /// <summary>
     ///     全屏结果通知渠道的外观、文案、动画与倒计时设置。
     /// </summary>
-    /// <remarks>
-    ///     全屏渠道是**独立的第四种渠道值**（<c>NotificationServiceType == 3</c>），
-    ///     与内置浮窗、ClassIsland 平级且互斥；这里的设置只服务全屏窗口自己，
-    ///     不会改变 QuickDraw 浮窗的任何行为。
-    /// </remarks>
     [AllowNull]
     public FullscreenNotificationSettings Fullscreen
     {
@@ -112,7 +107,6 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
 public partial class NotificationChannelSettings : ObservableObject, IJsonOnDeserialized, IJsonOnDeserializing
 {
     public const string BuiltInFloatingTarget = "builtin.floating";
-    public const string ClassIslandTarget = "external.classisland";
     public const string FullscreenTarget = "builtin.fullscreen";
     public const string IntegrationNotificationTargetPrefix = "integration.notification:";
 
@@ -221,9 +215,8 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
         get => _notificationServiceType;
         set
         {
-            // 0=内置浮窗、1=ClassIsland、2=同时使用（内置+ClassIsland）、3=全屏。
-            // 值 3 是追加值，0/1/2 的含义逐字节不变；越界值仍回落 0。
-            if (!SetProperty(ref _notificationServiceType, value is >= 0 and <= 3 ? value : 0))
+            // 旧值 1、2 含已移除的直连渠道，不能借此自动授权另一个接收端。
+            if (!SetProperty(ref _notificationServiceType, value == 3 ? 3 : 0))
                 return;
 
             OnPropertyChanged(nameof(EffectiveNotificationServiceTargets));
@@ -235,7 +228,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
 
     [JsonIgnore]
     public IReadOnlyList<string> EffectiveNotificationServiceTargets =>
-        NotificationServiceTargets ?? GetLegacyNotificationServiceTargets(NotificationServiceType);
+        NotificationServiceTargets ?? (NotificationServiceType == 3 ? [FullscreenTarget] : [BuiltInFloatingTarget]);
 
     public static string GetIntegrationNotificationTarget(string appId) =>
         IntegrationNotificationTargetPrefix + appId;
@@ -260,7 +253,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     public bool UsesBuiltInNotificationService => HasNotificationServiceTarget(BuiltInFloatingTarget);
 
     [JsonIgnore]
-    public bool UsesExternalNotificationService => HasNotificationServiceTarget(ClassIslandTarget);
+    public bool UsesExternalNotificationService => HasIntegrationNotificationTargets;
 
     /// <summary>
     ///     是否在通知目标列表中选择全屏结果渠道；新配置可以同时选择其他目标。
@@ -279,29 +272,9 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
         return false;
     }
 
-    private static IReadOnlyList<string> GetLegacyNotificationServiceTargets(int serviceType) => serviceType switch
-    {
-        1 => [ClassIslandTarget],
-        2 => [BuiltInFloatingTarget, ClassIslandTarget],
-        3 => [FullscreenTarget],
-        _ => [BuiltInFloatingTarget]
-    };
-
     partial void OnNotificationServiceTargetsChanged(List<string>? value)
     {
-        var targets = value ?? [];
-        var legacyType = targets.Count switch
-        {
-            1 when targets[0] == ClassIslandTarget => 1,
-            1 when targets[0] == FullscreenTarget => 3,
-            2 when targets.Contains(BuiltInFloatingTarget) && targets.Contains(ClassIslandTarget) => 2,
-            _ => 0
-        };
-        if (_notificationServiceType != legacyType)
-        {
-            _notificationServiceType = legacyType;
-        }
-
+        _notificationServiceType = value is [FullscreenTarget] ? 3 : 0;
         OnPropertyChanged(nameof(EffectiveNotificationServiceTargets));
         OnPropertyChanged(nameof(HasIntegrationNotificationTargets));
         OnPropertyChanged(nameof(UsesBuiltInNotificationService));

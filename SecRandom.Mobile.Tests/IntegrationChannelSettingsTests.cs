@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -13,26 +14,147 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Controls;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Models.UI;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.Messaging;
+using SecRandom.Services.Draw;
 using SecRandom.Services.Integration;
 using SecRandom.Services.Linkage;
+using SecRandom.Services.Notification;
 using SecRandom.ViewModels;
+using SecRandom.ViewModels.MainPages;
 using SecRandom.Views;
+using SecRandom.Views.MainPages;
 using SecRandom.Views.SettingsPages.Linkage;
 using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Personalized;
+using NotificationResources = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Mobile.Tests;
 
 public sealed class IntegrationChannelSettingsTests
 {
+    [AvaloniaTheory]
+    [InlineData("default", ResultContent.Image)]
+    [InlineData("rollCall", ResultContent.Number)]
+    [InlineData("quickDraw", ResultContent.Name)]
+    public async Task ShowTestSendsTheSameTwoResultsToBothWindowsAndEverySelectedReceiver(
+        string pageName, ResultContent fullscreenContent)
+    {
+        var received = new List<(string App, JsonElement Payload)>();
+        var bothReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var scope = new SettingsScope((channel, payload) =>
+        {
+            lock (received)
+            {
+                received.Add((channel.AppId, payload));
+                if (received.Count == 2) bothReceived.TrySetResult();
+            }
+            return Task.FromResult(true);
+        });
+        await scope.StartAsync();
+        var settings = IAppHost.GetService<MainConfigHandler>().Data.NotificationSettings;
+        settings.Default.AdaptiveForeground = false;
+        settings.Fullscreen.ContentOverride = new ResultContentOverride(true, fullscreenContent);
+        settings.Fullscreen.AnimationStyle = FullscreenAnimationStyle.Typewriter;
+        settings.Fullscreen.ShowText = true;
+        settings.QuickDraw.OverrideServiceSettings = true;
+        settings.QuickDraw.NotificationServiceTargets = [];
+        settings.RollCall.OverrideServiceSettings = false;
+        settings.RollCall.NotificationServiceTargets = [];
+        settings.RollCall.Enabled = settings.QuickDraw.Enabled = false;
+        var selection = pageName == "quickDraw" ? settings.QuickDraw : settings.Default;
+        selection.Enabled = false;
+        selection.MainWindowDisplayThreshold = 1;
+        selection.UseMainWindowWhenExceedThreshold = true;
+        selection.NotificationServiceTargets = [NotificationChannelSettings.BuiltInFloatingTarget,
+            NotificationChannelSettings.FullscreenTarget,
+            NotificationChannelSettings.GetIntegrationNotificationTarget("notify"),
+            NotificationChannelSettings.GetIntegrationNotificationTarget("dual")];
+        NotificationChannelSettingsPageBase page = pageName switch
+        {
+            "rollCall" => new RollCallNotificationSettingsPage(),
+            "quickDraw" => new QuickDrawNotificationSettingsPage(),
+            _ => new DefaultNotificationSettingsPage()
+        };
+        scope.Show(page);
+        var opened = new List<FullscreenNotificationWindow>();
+        using var subscription = Window.WindowOpenedEvent.AddClassHandler<FullscreenNotificationWindow>(
+            (window, _) => opened.Add(window));
+        try
+        {
+            var button = Assert.Single(page.GetVisualDescendants().OfType<Button>(),
+                b => b.Name is "TutDefaultTest" or "TutChannelTest");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            await bothReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            string[] expected = [NotificationResources.M_NotificationTestStudent1, NotificationResources.M_NotificationTestStudent2];
+            Assert.Equal(expected, IAppHost.GetService<QuickDrawPageViewModel>().ResultItems.Select(i => i.DisplayText));
+            var host = Assert.Single(opened).FindControl<Panel>("ResultHost")!;
+            var text = Assert.IsType<TextBlock>(Assert.Single(host.Children));
+            Assert.Equal(expected, text.Inlines!.OfType<Run>().Select(r => r.Text).Where(s => !string.IsNullOrWhiteSpace(s)));
+            Assert.Equal(["dual", "notify"], received.Select(r => r.App).Order());
+            Assert.Equal(received[0].Payload.GetRawText(), received[1].Payload.GetRawText());
+            var result = received[0].Payload.Deserialize<IntegrationResult>(IntegrationJson.Options)!;
+            Assert.StartsWith("test-", result.RoundId);
+            Assert.Equal(NotificationResources.M_NotificationTestClass, result.RosterId);
+            Assert.Equal(expected, result.Members.Select(m => m.Name));
+        }
+        finally
+        {
+            App.HideQuickDrawNotificationWindow();
+            foreach (var window in opened) window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TestDeliverySkipsUnselectedAndDisabledReceiversAndContinuesAfterFailure()
+    {
+        var received = new List<string>();
+        var bothReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slowReceiver = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var scope = new SettingsScope((channel, _) =>
+        {
+            lock (received)
+            {
+                received.Add(channel.AppId);
+                if (received.Count == 2) bothReceived.TrySetResult();
+            }
+            return channel.AppId == "dual" ? slowReceiver.Task : Task.FromResult(true);
+        });
+        await scope.StartAsync();
+        var notifications = IAppHost.GetService<NotificationService>();
+        var settings = new NotificationChannelSettings { UseBuiltInOnServiceFailure = false };
+        var notify = NotificationChannelSettings.GetIntegrationNotificationTarget("notify");
+        var dual = NotificationChannelSettings.GetIntegrationNotificationTarget("dual");
+        settings.NotificationServiceTargets = [notify];
+        Assert.True(await notifications.ShowTestNotificationAsync(NotificationSettingsType.RollCall, settings));
+        Assert.Equal(["notify"], received);
+        received.Clear();
+        settings.NotificationServiceTargets = [dual, notify, notify, NotificationChannelSettings.GetIntegrationNotificationTarget("button")];
+        var delivery = notifications.ShowTestNotificationAsync(NotificationSettingsType.RollCall, settings);
+        // 第二个渠道已经收到了测试，不需要等第一个渠道超时。
+        await bothReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["dual", "notify"], received.Order());
+        slowReceiver.SetException(new IOException());
+        Assert.True(await delivery);
+        received.Clear();
+        Assert.True(scope.Service.SetEnabled("notify", false));
+        settings.NotificationServiceTargets = [notify];
+        Assert.False(await notifications.ShowTestNotificationAsync(NotificationSettingsType.RollCall, settings));
+        settings.NotificationServiceTargets = [];
+        Assert.False(await notifications.ShowTestNotificationAsync(NotificationSettingsType.RollCall, settings));
+        Assert.Empty(received);
+    }
+
     [AvaloniaTheory]
     [InlineData("default")]
     [InlineData("rollCall")]
@@ -54,6 +176,7 @@ public sealed class IntegrationChannelSettingsTests
         var dual = NotificationChannelSettings.GetIntegrationNotificationTarget("dual");
         Assert.Equal([dual, notify], page.NotificationServiceOptions.Select(o => o.Id)
             .Where(id => id.StartsWith(NotificationChannelSettings.IntegrationNotificationTargetPrefix)));
+        Assert.DoesNotContain(page.NotificationServiceOptions, o => o.Id == "external.classisland");
         var saves = scope.Store.SaveCount;
         box.IsDropDownOpen = true;
         Dispatcher.UIThread.RunJobs();
@@ -99,7 +222,7 @@ public sealed class IntegrationChannelSettingsTests
         var messages = new List<ToastMessage>();
         page.AddHandler(AppToastAdorner.ShowToastEvent, (_, args) => messages.Add(args.Message));
         var box = Assert.Single(page.GetVisualDescendants().OfType<MultiComboBox>());
-        var option = page.NotificationServiceOptions.Single(o => o.Id == NotificationChannelSettings.ClassIslandTarget);
+        var option = page.NotificationServiceOptions.Single(o => o.Id == NotificationChannelSettings.GetIntegrationNotificationTarget("notify"));
         var saves = scope.Store.SaveCount;
         var saved = 0;
         IAppHost.GetService<MainConfigHandler>().Saved += (_, _) => saved++;
@@ -132,7 +255,7 @@ public sealed class IntegrationChannelSettingsTests
         var settings = Assert.IsType<OverridableNotificationChannelSettings>(page.ChannelSettings);
         var saves = scope.Store.SaveCount;
 
-        settings.NotificationServiceType = 1;
+        settings.NotificationServiceTargets = [NotificationChannelSettings.GetIntegrationNotificationTarget("notify")];
         Assert.True(page.UsesExternalNotificationServiceOnly);
         Assert.Equal(saves + 1, scope.Store.SaveCount);
         Assert.False(settings.OverrideBasicSettings);
@@ -231,7 +354,7 @@ public sealed class IntegrationChannelSettingsTests
         public TestConfigService Store { get; } = new(new MainConfigModel());
         public IntegrationChannelService Service { get; }
 
-        public SettingsScope()
+        public SettingsScope(Func<IntegrationChannel, JsonElement, Task<bool>>? resultSender = null)
         {
             var resources = Application.Current!.Resources;
             if (!resources.TryGetResource(typeof(MultiComboBox), null, out _))
@@ -248,10 +371,15 @@ public sealed class IntegrationChannelSettingsTests
             ];
             File.WriteAllText(path, JsonSerializer.Serialize(channels, IntegrationJson.Options));
             Service = new IntegrationChannelService(new PluginEventBus(), NullLogger<IntegrationChannelService>.Instance,
-                handler, Path.Combine(_root.FullName, "discovery"), path);
+                handler, Path.Combine(_root.FullName, "discovery"), path, resultSender);
             var features = new FeatureRuntimeSnapshot([StartupFeatureCatalog.Integrations, StartupFeatureCatalog.FullscreenNotifications]);
             _provider = new ServiceCollection().AddSingleton(handler).AddSingleton(new ViewModelBase(handler))
                 .AddSingleton(features).AddSingleton<IFeatureAvailabilityService, TestFeatures>()
+                .AddLogging().AddSingleton<NotificationService>().AddSingleton<FullscreenNotificationPresenter>()
+                .AddSingleton(_ => new DrawAudioService(null, NullLogger<DrawAudioService>.Instance))
+                .AddSingleton(sp => new QuickDrawPageViewModel(handler, null!, null!, sp.GetRequiredService<DrawAudioService>(),
+                    NullLogger<QuickDrawPageViewModel>.Instance, null!, null!, null!))
+                .AddTransient<QuickDrawPage>()
                 .AddSingleton(new CourseLinkageService(handler, NullLogger<CourseLinkageService>.Instance, features))
                 .AddSingleton(Service).BuildServiceProvider();
             IAppHost.Host = new TestHost(_provider);

@@ -95,6 +95,13 @@ public partial class NotificationChannelSettings
 
     void IJsonOnDeserialized.OnDeserialized()
     {
+        // 保留显式勾选的 SDK 渠道。旧直连是唯一目标时沿用本地浮窗，空选仍为空选。
+        if (NotificationServiceTargets is { } targets && targets.Contains("external.classisland"))
+        {
+            var remaining = targets.Where(id => id != "external.classisland").ToList();
+            NotificationServiceTargets = remaining.Count == 0 ? [BuiltInFloatingTarget] : remaining;
+        }
+
         if (!_hasDisplayDuration && _legacyAutoCloseTime is { } legacyAutoCloseTime)
             DisplayDuration = Math.Clamp(legacyAutoCloseTime, 1, 60);
 

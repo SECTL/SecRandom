@@ -1,21 +1,15 @@
 using Avalonia.Threading;
-using ClassIsland.Shared.IPC;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
-using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Mobile;
 using SecRandom.Platforms;
-using SecRandom.Services.Linkage;
 using SecRandom.Services.Integration;
 using SecRandom.Shared.Models.Profile;
-using SecRandom4Ci.Interface.Enums;
-using SecRandom4Ci.Interface.Models;
-using SecRandom4Ci.Interface.Services;
 using ProfileStudent = SecRandom.Shared.Models.Profile.Student;
 using NotificationResources = SecRandom.Langs.SettingsPages.Notification.Resources;
 
@@ -23,23 +17,17 @@ namespace SecRandom.Services.Notification;
 
 public sealed class NotificationService : IDisposable
 {
-    private static readonly TimeSpan InvocationTimeout = TimeSpan.FromSeconds(1);
-
     private readonly MainConfigHandler _configHandler;
     private readonly ILogger<NotificationService> _logger;
-    private readonly ClassIslandIpcConnection _ipcConnection;
     private readonly FeatureRuntimeSnapshot? _features;
-    private readonly CryptoRandomSource _previewRandom = new();
-    private readonly SemaphoreSlim _sendGate = new(1, 1);
     private bool _quickDrawBuiltInPreviewActive;
     private bool _isDisposed;
 
-    public NotificationService(MainConfigHandler configHandler, ILogger<NotificationService> logger, ClassIslandIpcConnection ipcConnection,
+    public NotificationService(MainConfigHandler configHandler, ILogger<NotificationService> logger,
         FeatureRuntimeSnapshot? features = null)
     {
         _configHandler = configHandler;
         _logger = logger;
-        _ipcConnection = ipcConnection;
         _features = features;
     }
 
@@ -50,78 +38,8 @@ public sealed class NotificationService : IDisposable
         bool suppressPresentation = false,
         IReadOnlyList<FullscreenResultItem>? presentation = null)
     {
-        Queue(
-            type,
-            className,
-            students.Select(CreateStudentItem).ToList(),
-            students.Select(student => DisplayValue(student.Name, student.Id)).ToList(),
+        Queue(type, students.Select(student => DisplayValue(student.Name, student.Id)).ToList(),
             suppressPresentation, presentation ?? FullscreenNotificationComposer.MapStudents(students, sourceKey: className));
-    }
-
-    public Task BeginClassIslandAnimationAsync(
-        NotificationSettingsType type,
-        string className,
-        IReadOnlyCollection<ProfileStudent> candidates,
-        int drawCount)
-    {
-        if (_isDisposed || _configHandler.Data.SimpleModeEnabled)
-            return Task.CompletedTask;
-
-        var config = _configHandler.Data;
-        var basicSettings = config.GetOverrideNotificationSettings(type, OverridableNotificationSettingsType.Basic);
-        var serviceSettings = config.GetOverrideNotificationSettings(type, OverridableNotificationSettingsType.Service);
-        if (!basicSettings.Enabled || !basicSettings.Animation || !serviceSettings.UsesExternalNotificationService)
-            return Task.CompletedTask;
-
-        var selectedCandidates = DrawPreviewItems(candidates, drawCount);
-        return SendToClassIslandAsync(
-            new NotificationData
-            {
-                ClassName = className,
-                Items = selectedCandidates.Select(CreateStudentItem).ToList(),
-                DrawCount = selectedCandidates.Count,
-                DisplayDuration = Math.Clamp(serviceSettings.DisplayDuration, 1, 60),
-                Animation = true,
-                ResultType = GetPartialResultType(type)
-            },
-            builtInFallback: null);
-    }
-
-    public Task BeginClassIslandLotteryAnimationAsync(
-        string className,
-        IReadOnlyCollection<Prize> candidates,
-        int drawCount)
-    {
-        if (_isDisposed || _configHandler.Data.SimpleModeEnabled)
-            return Task.CompletedTask;
-
-        var config = _configHandler.Data;
-        var basicSettings = config.GetOverrideNotificationSettings(
-            NotificationSettingsType.Lottery,
-            OverridableNotificationSettingsType.Basic);
-        var serviceSettings = config.GetOverrideNotificationSettings(
-            NotificationSettingsType.Lottery,
-            OverridableNotificationSettingsType.Service);
-        if (!basicSettings.Enabled || !basicSettings.Animation || !serviceSettings.UsesExternalNotificationService)
-            return Task.CompletedTask;
-
-        var selectedPrizes = DrawLotteryPreviewItems(candidates, drawCount);
-        return SendToClassIslandAsync(
-            new NotificationData
-            {
-                ClassName = className,
-                Items = selectedPrizes.Select(prize => new NotificationItem
-                {
-                    IsLottery = true,
-                    LotteryName = DisplayValue(prize.Name, prize.Id),
-                    Exists = prize.Exists
-                }).ToList(),
-                DrawCount = selectedPrizes.Count,
-                DisplayDuration = Math.Clamp(serviceSettings.DisplayDuration, 1, 60),
-                Animation = true,
-                ResultType = ResultType.PartialLottery
-            },
-            builtInFallback: null);
     }
 
     public void QueueLottery(
@@ -132,35 +50,17 @@ public sealed class NotificationService : IDisposable
         bool suppressPresentation = false,
         IReadOnlyList<FullscreenResultItem>? presentation = null)
     {
-        List<NotificationItem> items = [];
-        List<string> displayItems = [];
-        for (var index = 0; index < prizes.Count; index++)
-        {
-            var prize = prizes[index];
-            var student = index < assignedStudents.Count ? assignedStudents[index] : null;
-            var prizeName = DisplayValue(prize.Name, prize.Id);
-            items.Add(new NotificationItem
-            {
-                IsLottery = true,
-                LotteryName = prizeName,
-                StudentId = student is null ? 0 : ParseStudentId(student.Id),
-                StudentName = student is null ? string.Empty : DisplayValue(student.Name, student.Id),
-                Exists = prize.Exists && (student?.Exists ?? true)
-            });
-            displayItems.Add(formattedResults is not null && index < formattedResults.Count
-                ? formattedResults[index] : prizeName);
-        }
-
-        Queue(NotificationSettingsType.Lottery, className, items, displayItems, suppressPresentation,
+        var displayItems = prizes.Select((prize, index) => formattedResults is not null && index < formattedResults.Count
+            ? formattedResults[index] : DisplayValue(prize.Name, prize.Id)).ToArray();
+        Queue(NotificationSettingsType.Lottery, displayItems, suppressPresentation,
             presentation ?? FullscreenNotificationComposer.MapPrizes(prizes, assignedStudents, sourceKey: className));
     }
 
-    /// <summary>多名单整体提交后只通知一次；外部协议没有列和名单标识，不向它发送本地快照。</summary>
+    /// <summary>多名单整体提交后仅在本地展示一次，不发送名单快照。</summary>
     public void QueueColumns(IReadOnlyList<FullscreenResultItem> results, bool suppressPresentation = false)
     {
-        if (results.Count == 0) return;
-        Queue(NotificationSettingsType.RollCall, string.Empty, [], results.Select(x => x.DisplayText).ToArray(),
-            suppressPresentation, results, localOnly: true);
+        Queue(NotificationSettingsType.RollCall, results.Select(x => x.DisplayText).ToArray(),
+            suppressPresentation, results);
     }
 
     public async Task<bool> BeginBuiltInNotificationPresentationAsync(NotificationSettingsType type)
@@ -172,10 +72,6 @@ public sealed class NotificationService : IDisposable
             return false;
 
         var config = _configHandler.Data;
-        var serviceSettings = config.GetOverrideNotificationSettings(
-            type,
-            OverridableNotificationSettingsType.Service);
-
         var windowSettings = config.GetOverrideNotificationSettings(
             type,
             OverridableNotificationSettingsType.NotificationWindow);
@@ -193,7 +89,7 @@ public sealed class NotificationService : IDisposable
         if (_isDisposed)
             return false;
 
-        var (items, displayItems) = CreateTestNotification(NotificationSettingsType.QuickDraw);
+        var displayItems = CreateTestNotification(NotificationSettingsType.QuickDraw);
         ShowBuiltIn(
             NotificationSettingsType.QuickDraw,
             displayItems,
@@ -202,12 +98,11 @@ public sealed class NotificationService : IDisposable
             windowSettings,
             preserveQuickDrawResult: false,
             showPreview: true);
-        return items.Count > 0;
+        return true;
     }
 
     /// <summary>
-    ///     按通知渠道当前选择的后端显示一次测试通知。测试绕过启用开关与数量阈值，
-    ///     但保留服务类型、动画、时长、失败回落和全屏外观等用户配置。
+    ///     所有选中渠道共用同一组示例，绕过自动通知开关和数量阈值，不触发抽取。
     /// </summary>
     public async Task<bool> ShowTestNotificationAsync(
         NotificationSettingsType type,
@@ -226,82 +121,44 @@ public sealed class NotificationService : IDisposable
         var windowSettings = settingsOverride ?? config.GetOverrideNotificationSettings(
             type,
             OverridableNotificationSettingsType.NotificationWindow);
-        var (items, displayItems) = CreateTestNotification(type);
+        var displayItems = CreateTestNotification(type);
         var delivered = false;
 
-        // 全屏是独立后端。预览使用固定的 3 秒倒计时，不改写渠道真实时长。
-        if (serviceSettings.UsesFullscreenNotificationService && CanUseFullscreen)
+        if (serviceSettings.UsesFullscreenNotificationService && CanUseFullscreen
+            && TryGetFullscreenPresenter() is { } presenter)
         {
-            var presenter = TryGetFullscreenPresenter();
-            if (presenter is not null)
-            {
-                var fullscreenItems = items.Select(static item => item.IsLottery
-                        ? new FullscreenResultItem(item.LotteryName, null)
-                        : new FullscreenResultItem(item.StudentName, item.StudentId.ToString()))
-                    .ToList();
-                var fullscreenResults = fullscreenItems.Take(1).ToList();
-                var seed = FullscreenNotificationComposer.CreateSeed(
-                    type,
-                    fullscreenItems,
-                    fullscreenItems.Count,
-                    fullscreenItems.Count,
-                    null);
-                var snapshot = FullscreenNotificationComposer.CreatePreviewSnapshot(
-                    type,
-                    fullscreenResults,
-                    fullscreenItems,
-                    fullscreenItems.Count,
-                    fullscreenItems.Count - fullscreenResults.Count);
-                presenter.Begin(type, seed);
-                presenter.Complete(type, snapshot, autoCloseSecondsOverride: 3);
-                delivered = true;
-            }
+            // 跨渠道测试只传示例文字，避免纯图片、仅编号或文案模板改写测试内容。
+            var items = displayItems.Select(text => new FullscreenResultItem(text)).ToArray();
+            var seed = new FullscreenPresentationSeed(type, items, items.Length, items.Length);
+            var snapshot = new FullscreenResultSnapshot(type, items, items, items.Length, 0,
+                null, null, null, DateTimeOffset.Now, FullscreenTextTemplate.ResultPlaceholder, false, null);
+            presenter.Begin(type, seed);
+            presenter.Complete(type, snapshot, autoCloseSecondsOverride: 3, animate: basicSettings.Animation);
+            delivered = true;
         }
+
+        void ShowFloatingTest() => ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings,
+            preserveQuickDrawResult: false, showPreview: true);
 
         // 移动端没有全屏窗口时，沿用正式通知链路的浮窗降级行为。
         if (serviceSettings.UsesBuiltInNotificationService
             || serviceSettings.UsesFullscreenNotificationService && !CanUseFullscreen)
         {
-            ShowBuiltIn(
-                type,
-                displayItems,
-                basicSettings,
-                serviceSettings,
-                windowSettings,
-                preserveQuickDrawResult: false,
-                showPreview: true);
+            ShowFloatingTest();
             delivered = true;
         }
 
-        if (serviceSettings.UsesExternalNotificationService)
+        if (serviceSettings.HasIntegrationNotificationTargets)
         {
-            var notification = new NotificationData
+            var integration = IAppHost.TryGetService<IntegrationChannelService>();
+            if (integration is not null)
+                delivered |= await integration.SendTestNotificationAsync(type, serviceSettings, displayItems, basicSettings.Animation);
+            if (!delivered && serviceSettings.UseBuiltInOnServiceFailure)
             {
-                ClassName = TestText("SecRandom test", "M_NotificationTestClass"),
-                Items = items,
-                DrawCount = items.Count,
-                DisplayDuration = Math.Clamp(serviceSettings.DisplayDuration, 1, 60),
-                Animation = basicSettings.Animation,
-                ResultType = GetResultType(type)
-            };
-            Action? builtInFallback = serviceSettings.UseBuiltInOnServiceFailure
-                && !serviceSettings.UsesBuiltInNotificationService
-                ? () => ShowBuiltIn(
-                    type,
-                    displayItems,
-                    basicSettings,
-                    serviceSettings,
-                    windowSettings,
-                    preserveQuickDrawResult: false,
-                    showPreview: true)
-                : null;
-            _ = Task.Run(() => SendToClassIslandAsync(notification, builtInFallback));
-            delivered = true;
+                ShowFloatingTest();
+                delivered = true;
+            }
         }
-
-        if (serviceSettings.HasIntegrationNotificationTargets
-            && IAppHost.TryGetService<IntegrationChannelService>() is { } integration)
-            delivered |= await integration.SendTestNotificationAsync(type, serviceSettings).ConfigureAwait(false);
 
         return delivered;
     }
@@ -433,12 +290,9 @@ public sealed class NotificationService : IDisposable
 
     private void Queue(
         NotificationSettingsType type,
-        string className,
-        IReadOnlyCollection<NotificationItem> items,
         IReadOnlyCollection<string> displayItems,
         bool suppressPresentation = false,
-        IReadOnlyList<FullscreenResultItem>? presentation = null,
-        bool localOnly = false)
+        IReadOnlyList<FullscreenResultItem>? presentation = null)
     {
         // 简洁模式隐藏了通知设置页，通知按默认设置关闭，这里直接返回
         if (_isDisposed || _configHandler.Data.SimpleModeEnabled || displayItems.Count == 0)
@@ -484,27 +338,14 @@ public sealed class NotificationService : IDisposable
                 preserveQuickDrawResult: true, showPreview, animate: !suppressPresentation,
                 suppressPresentation: suppressPresentation, presentation: projected, content: content);
         }
+    }
 
-        if (!localOnly && serviceSettings.UsesExternalNotificationService)
-        {
-            var notification = new NotificationData
-            {
-                ClassName = className,
-                Items = items.ToList(),
-                DrawCount = items.Count,
-                DisplayDuration = Math.Clamp(serviceSettings.DisplayDuration, 1, 60),
-                Animation = basicSettings.Animation,
-                ResultType = GetResultType(type)
-            };
-            Action? builtInFallback = serviceSettings.UsesExternalNotificationService
-                && !serviceSettings.UsesBuiltInNotificationService
-                && serviceSettings.UseBuiltInOnServiceFailure
-                ? () => ShowBuiltIn(type, displayItems, basicSettings, serviceSettings, windowSettings,
-                    preserveQuickDrawResult: false, showPreview: true, animate: !suppressPresentation,
-                    suppressPresentation: suppressPresentation, presentation: projected, content: content)
-                : null;
-            _ = Task.Run(() => SendToClassIslandAsync(notification, builtInFallback));
-        }
+    internal void ShowIntegrationFallback(NotificationSettingsType type, IReadOnlyList<string> items,
+        NotificationChannelSettings basicSettings, NotificationChannelSettings serviceSettings)
+    {
+        var window = _configHandler.Data.GetOverrideNotificationSettings(type, OverridableNotificationSettingsType.NotificationWindow);
+        ShowBuiltIn(type, items, basicSettings, serviceSettings, window,
+            preserveQuickDrawResult: false, showPreview: true);
     }
 
     private void ShowBuiltIn(
@@ -587,186 +428,10 @@ public sealed class NotificationService : IDisposable
             showPreview: showPreview);
     }
 
-    private async Task SendToClassIslandAsync(NotificationData notification, Action? builtInFallback)
-    {
-        await _sendGate.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if (_isDisposed)
-                return;
-
-            var service = await _ipcConnection.GetNotificationServiceAsync().ConfigureAwait(false);
-            if (service is null)
-            {
-                builtInFallback?.Invoke();
-                return;
-            }
-
-            string? isAlive = null;
-            try
-            {
-                isAlive = await InvokeClassIslandAsync(service.IsAlive).ConfigureAwait(false);
-            }
-            catch (AggregateException aggEx) when (aggEx.InnerExceptions.Count == 1)
-            {
-                _logger.LogDebug(aggEx.InnerExceptions[0], "SecRandom4Ci 通知服务 IsAlive 调用失败。");
-            }
-            catch (dotnetCampus.Ipc.Exceptions.IpcPeerConnectionBrokenException)
-            {
-                // Peer disconnected during IsAlive check
-            }
-            catch (Exception exception)
-            {
-                _logger.LogDebug(exception, "SecRandom4Ci 通知服务 IsAlive 调用失败。");
-            }
-
-            if (!string.Equals(isAlive, "Yes", StringComparison.Ordinal))
-            {
-                _logger.LogDebug("SecRandom4Ci 通知服务未响应。");
-                builtInFallback?.Invoke();
-                return;
-            }
-
-            try
-            {
-                await InvokeClassIslandAsync(() => service.ShowNotification(notification)).ConfigureAwait(false);
-            }
-            catch (AggregateException aggEx) when (aggEx.InnerExceptions.Count == 1)
-            {
-                _logger.LogDebug(aggEx.InnerExceptions[0], "通过 SecRandom4Ci 插件发送 ClassIsland 通知失败。");
-                builtInFallback?.Invoke();
-            }
-            catch (dotnetCampus.Ipc.Exceptions.IpcPeerConnectionBrokenException)
-            {
-                // Peer disconnected during notification - trigger fallback silently
-                builtInFallback?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "通过 SecRandom4Ci 插件发送 ClassIsland 通知失败。");
-                builtInFallback?.Invoke();
-            }
-        }
-        finally
-        {
-            _sendGate.Release();
-        }
-    }
-
-    /// <summary>
-    /// SecRandom4Ci 的代理方法是同步 IPC 调用，ClassIsland 卡住时不能无限等待。
-    /// </summary>
-    private static Task<T> InvokeClassIslandAsync<T>(Func<T> invoke)
-        => Task.Run(invoke).WaitAsync(InvocationTimeout);
-
-    private static Task InvokeClassIslandAsync(Action invoke)
-        => Task.Run(invoke).WaitAsync(InvocationTimeout);
-
-    private static NotificationItem CreateStudentItem(ProfileStudent student)
-    {
-        return new NotificationItem
-        {
-            StudentId = ParseStudentId(student.Id),
-            StudentName = DisplayValue(student.Name, student.Id),
-            Exists = student.Exists
-        };
-    }
-
-    private List<ProfileStudent> DrawPreviewItems(IReadOnlyCollection<ProfileStudent> candidates, int drawCount)
-    {
-        return DrawPreviewItems(candidates.ToList(), drawCount);
-    }
-
-    private List<Prize> DrawLotteryPreviewItems(IReadOnlyCollection<Prize> candidates, int drawCount)
-    {
-        var inventory = candidates
-            .Where(prize => prize.Exists)
-            .SelectMany(prize => Enumerable.Repeat(prize, Math.Max(prize.Count, 1)))
-            .ToList();
-        return DrawPreviewItems(inventory, drawCount);
-    }
-
-    private List<T> DrawPreviewItems<T>(List<T> candidates, int drawCount)
-    {
-        if (candidates.Count == 0)
-            return [];
-
-        var count = Math.Clamp(drawCount, 1, candidates.Count);
-        for (var index = 0; index < count; index++)
-        {
-            var selectedIndex = index + _previewRandom.NextInt32(candidates.Count - index);
-            (candidates[index], candidates[selectedIndex]) = (candidates[selectedIndex], candidates[index]);
-        }
-
-        return candidates.Take(count).ToList();
-    }
-
-    private static ResultType GetResultType(NotificationSettingsType type)
-    {
-        return type switch
-        {
-            NotificationSettingsType.RollCall => ResultType.FinishedRollCall,
-            NotificationSettingsType.QuickDraw => ResultType.FinishedQuickDraw,
-            NotificationSettingsType.Lottery => ResultType.FinishedLottery,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
-    }
-
-    private static ResultType GetPartialResultType(NotificationSettingsType type)
-    {
-        return type switch
-        {
-            NotificationSettingsType.RollCall => ResultType.PartialRollCall,
-            NotificationSettingsType.QuickDraw => ResultType.PartialQuickDraw,
-            NotificationSettingsType.Lottery => ResultType.PartialLottery,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
-    }
-
-    private static (List<NotificationItem> Items, List<string> DisplayItems) CreateTestNotification(
-        NotificationSettingsType type)
-    {
-        if (type == NotificationSettingsType.Lottery)
-        {
-            var prizes = new[]
-            {
-                TestText("Test prize 1", "M_NotificationTestPrize1"),
-                TestText("Test prize 2", "M_NotificationTestPrize2")
-            };
-            return (
-                prizes.Select(prize => new NotificationItem
-                    {
-                        IsLottery = true,
-                        LotteryName = prize,
-                        Exists = true
-                    })
-                    .ToList(),
-                prizes.ToList());
-        }
-
-        var students = new[]
-        {
-            (Id: 1001, Name: TestText("Test student 1", "M_NotificationTestStudent1")),
-            (Id: 1002, Name: TestText("Test student 2", "M_NotificationTestStudent2"))
-        };
-        return (
-            students.Select(student => new NotificationItem
-                {
-                    StudentId = student.Id,
-                    StudentName = student.Name,
-                    Exists = true
-                })
-                .ToList(),
-            students.Select(student => student.Name).ToList());
-    }
-
-    private static string TestText(string fallback, string key)
-        => NotificationResources.ResourceManager.GetString(key, NotificationResources.Culture) ?? fallback;
-
-    private static int ParseStudentId(string value)
-    {
-        return int.TryParse(value, out var studentId) ? studentId : 0;
-    }
+    private static string[] CreateTestNotification(NotificationSettingsType type) =>
+        type == NotificationSettingsType.Lottery
+            ? [NotificationResources.M_NotificationTestPrize1, NotificationResources.M_NotificationTestPrize2]
+            : [NotificationResources.M_NotificationTestStudent1, NotificationResources.M_NotificationTestStudent2];
 
     private static string DisplayValue(string primary, string fallback)
     {
