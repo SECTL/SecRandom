@@ -106,5 +106,47 @@ namespace SecRandom.Langs.SettingsPages.Personalized.SoundEffects {
                 return ResourceManager.GetString("M_DeleteEffectFailed", resourceCulture);
             }
         }
+
+        public static string C_Market => ResourceManager.GetString("C_Market", resourceCulture);
+
+        public static string C_Search => ResourceManager.GetString("C_Search", resourceCulture);
+
+        public static string C_Themes => ResourceManager.GetString("C_Themes", resourceCulture);
+
+        public static string C_Refresh => ResourceManager.GetString("C_Refresh", resourceCulture);
+
+        public static string C_Download => ResourceManager.GetString("C_Download", resourceCulture);
+
+        public static string C_Update => ResourceManager.GetString("C_Update", resourceCulture);
+
+        public static string C_Bind => ResourceManager.GetString("C_Bind", resourceCulture);
+
+        public static string C_Apply => ResourceManager.GetString("C_Apply", resourceCulture);
+
+        public static string C_Confirm => ResourceManager.GetString("C_Confirm", resourceCulture);
+
+        public static string C_Target => ResourceManager.GetString("C_Target", resourceCulture);
+
+        public static string C_Sample => ResourceManager.GetString("C_Sample", resourceCulture);
+
+        public static string C_Time => ResourceManager.GetString("C_Time", resourceCulture);
+
+        public static string M_Loading => ResourceManager.GetString("M_Loading", resourceCulture);
+
+        public static string M_Network => ResourceManager.GetString("M_Network", resourceCulture);
+
+        public static string M_Invalid => ResourceManager.GetString("M_Invalid", resourceCulture);
+
+        public static string M_NoSounds => ResourceManager.GetString("M_NoSounds", resourceCulture);
+
+        public static string M_Confirm => ResourceManager.GetString("M_Confirm", resourceCulture);
+
+        public static string M_Applied => ResourceManager.GetString("M_Applied", resourceCulture);
+
+        public static string M_AppliedOff => ResourceManager.GetString("M_AppliedOff", resourceCulture);
+
+        public static string M_Installed => ResourceManager.GetString("M_Installed", resourceCulture);
+
+        public static string M_SaveFailed => ResourceManager.GetString("M_SaveFailed", resourceCulture);
     }
 }

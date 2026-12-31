@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             xmlns:audio="clr-namespace:SecRandom.Langs.SettingsPages.Personalized.Music"
+             xmlns:common="clr-namespace:SecRandom.Langs.Common"
+             xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Personalized.SoundEffects"
+             xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Personalized"
+             x:Class="SecRandom.Views.SettingsPages.Personalized.SoundMarketDrawer"
+             x:DataType="local:SoundMarketDrawer"
+             Width="468" MaxWidth="{Binding Bounds.Width, RelativeSource={RelativeSource AncestorType=sr:DrawerHost}, FallbackValue=468}">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*" RowSpacing="14">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+            <TextBlock Text="{x:Static lr:Resources.C_Market}" FontSize="22"
+                       FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button x:Name="RefreshButton" Grid.Column="1" Click="Refresh_OnClick"
+                    ToolTip.Tip="{x:Static lr:Resources.C_Refresh}" AutomationProperties.Name="{x:Static lr:Resources.C_Refresh}">
+                <sr:FluentIcon Glyph="{sr:Fi ArrowClockwiseFilled}" />
+            </Button>
+            <Button Grid.Column="2" Classes="silentClick" Click="Stop_OnClick" Content="{x:Static audio:Resources.C_Stop}" />
+            <Button Grid.Column="3" Click="Close_OnClick" ToolTip.Tip="{x:Static common:Resources.C_Close}"
+                    AutomationProperties.Name="{x:Static common:Resources.C_Close}">
+                <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" />
+            </Button>
+        </Grid>
+        <Grid x:Name="Tools" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="SearchBox" PlaceholderText="{x:Static lr:Resources.C_Search}" AutomationProperties.Name="{x:Static lr:Resources.C_Search}"
+                     TextChanged="SearchBox_OnTextChanged" />
+            <ComboBox x:Name="FilterBox" Grid.Column="1" MinWidth="94" MaxWidth="168"
+                      AutomationProperties.Name="{x:Static common:Resources.C_MarketFilter}"
+                      SelectionChanged="FilterBox_OnSelectionChanged" />
+        </Grid>
+        <ScrollViewer x:Name="ListScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Packs" Margin="0,0,10,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:SoundMarketCard">
+                        <Border Margin="0,0,0,12" CornerRadius="10" ClipToBounds="True" BorderThickness="1"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                            <StackPanel Margin="14,12" Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Version}" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                                <TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Stats}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Choices}"
+                                              SelectedIndex="{Binding Selection, Mode=TwoWay}"
+                                              AutomationProperties.Name="{Binding ChoiceLabel}" />
+                                    <Button Grid.Column="1" Classes="silentClick" IsEnabled="{Binding Compatible}"
+                                            Content="{x:Static audio:Resources.C_Preview}" CommandParameter="{Binding}" Click="Preview_OnClick" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Button Content="{Binding DownloadLabel}" IsEnabled="{Binding CanDownload}"
+                                            Classes="silentClick" CommandParameter="{Binding}" Click="Get_OnClick" />
+                                    <Button Grid.Column="1" Content="{Binding ApplyLabel}" IsEnabled="{Binding Compatible}"
+                                            Classes="accent silentClick" CommandParameter="{Binding}" Click="Apply_OnClick" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="16" Spacing="12">
+            <TextBlock x:Name="Status" TextWrapping="Wrap" TextAlignment="Center" FontWeight="SemiBold" />
+            <ProgressBar x:Name="DownloadBar" MaxWidth="280" Height="5" Maximum="100" IsVisible="False" />
+            <TextBlock x:Name="Transfer" TextAlignment="Center" IsVisible="False" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Button x:Name="RetryButton" Content="{x:Static common:Resources.C_MarketRetry}" HorizontalAlignment="Center"
+                    IsVisible="False" Click="Refresh_OnClick" />
+        </StackPanel>
+    </Grid>
+</UserControl>

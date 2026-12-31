@@ -42,7 +42,11 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
     }
 
     // 手动播放和试听也共享音效音量，但不受自动触发开关影响。
-    public Task<bool> PlayEffectAsync(string id)
+    public Task<bool> PlayEffectAsync(string id) => PlayEffectAsync(id, null);
+
+    internal Task<bool> PreviewEffectAsync(byte[] wav) => PlayEffectAsync("market", wav);
+
+    private Task<bool> PlayEffectAsync(string id, byte[]? preview)
     {
         if (!SupportsEffects || musicLibrary is null || IsSimpleModeEnabled()) return Task.FromResult(false);
         var volume = musicLibrary.EffectSettings.Volume;
@@ -57,7 +61,7 @@ public sealed class DrawAudioService(MusicLibraryService? musicLibrary, ILogger<
                     // 连按时跳过已被下一次点击替代的请求，不触碰音乐和淡出会话。
                     if (_isDisposed) return false;
                     if (request != _effectRequest) return true;
-                    var stream = musicLibrary.OpenEffect(id);
+                    var stream = preview is null ? musicLibrary.OpenEffect(id) : new MemoryStream(preview, writable: false);
                     if (stream is null) return false;
                     var handle = _backend.Create(stream, volume / 100f, false);
                     var session = new PlaybackSession(PlaybackKind.Effect, handle);

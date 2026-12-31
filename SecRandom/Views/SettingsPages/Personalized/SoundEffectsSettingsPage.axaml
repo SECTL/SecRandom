@@ -15,9 +15,13 @@
                                    Description="{x:Static lm:Resources.S_Effects_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi MusicNote2Filled}}">
                 <fa:FASettingsExpander.Footer>
-                    <Button x:Name="ImportEffect" Click="ImportEffect_OnClick">
-                        <sr:IconText Text="{x:Static effects:Resources.C_ImportEffect}" Glyph="{sr:Fi AddFilled}" />
-                    </Button>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="SoundMarket" Content="{x:Static effects:Resources.C_Market}" Margin="0,0,6,0"
+                                Click="SoundMarket_OnClick" />
+                        <Button x:Name="ImportEffect" Click="ImportEffect_OnClick">
+                            <sr:IconText Text="{x:Static effects:Resources.C_ImportEffect}" Glyph="{sr:Fi AddFilled}" />
+                        </Button>
+                    </WrapPanel>
                 </fa:FASettingsExpander.Footer>
                 <fa:FASettingsExpanderItem>
                     <fa:FASettingsExpanderItem.Content>

@@ -85,6 +85,8 @@ jobs:
       SECRANDOM_PLUGIN_MARKET_API_KEY: ${{ secrets.SECRANDOM_PLUGIN_MARKET_API_KEY }}
       SECRANDOM_ANIMATION_MARKET_API_KEY: ${{ secrets.SECRANDOM_ANIMATION_MARKET_API_KEY }}
       SECRANDOM_ANIMATION_MARKET_KEY: ${{ secrets.SECRANDOM_ANIMATION_MARKET_KEY }}
+      SECRANDOM_SOUND_MARKET_API_KEY: ${{ secrets.SECRANDOM_SOUND_MARKET_API_KEY }}
+      SECRANDOM_SOUND_MARKET_KEY: ${{ secrets.SECRANDOM_SOUND_MARKET_KEY }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,7 +102,7 @@ jobs:
       - name: Validate embedded API key secrets
         shell: pwsh
         run: |
-          foreach ($name in @('SECRANDOM_SYNC_API_KEY', 'SECRANDOM_VERIFY_API_KEY', 'SECRANDOM_OFFLINE_QR_API_KEY', 'SECRANDOM_ROSTER_MARKET_KEY', 'SECRANDOM_PLUGIN_MARKET_API_KEY', 'SECRANDOM_ANIMATION_MARKET_API_KEY', 'SECRANDOM_ANIMATION_MARKET_KEY')) {
+          foreach ($name in @('SECRANDOM_SYNC_API_KEY', 'SECRANDOM_VERIFY_API_KEY', 'SECRANDOM_OFFLINE_QR_API_KEY', 'SECRANDOM_ROSTER_MARKET_KEY', 'SECRANDOM_PLUGIN_MARKET_API_KEY', 'SECRANDOM_ANIMATION_MARKET_API_KEY', 'SECRANDOM_ANIMATION_MARKET_KEY', 'SECRANDOM_SOUND_MARKET_API_KEY', 'SECRANDOM_SOUND_MARKET_KEY')) {
             $value = [Environment]::GetEnvironmentVariable($name)
             if ([string]::IsNullOrWhiteSpace($value)) { throw "Missing GitHub Actions secret: $name" }
             if ($value -notmatch '^[A-Za-z0-9_-]{43,128}$') { throw "$name must be a 43-128 character base64url key." }

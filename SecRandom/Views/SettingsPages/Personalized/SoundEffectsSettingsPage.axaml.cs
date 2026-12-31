@@ -41,6 +41,12 @@ public partial class SoundEffectsSettingsPage : UserControl
         DeleteEffect.IsEnabled = EffectPicker.SelectedItem is MusicSelection item && System.IO.Path.HasExtension(item.Id);
     }
 
+    private void SoundMarket_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (SettingsView.Current is not { IsPreviewMode: false } settings || !DrawAudio.SupportsEffects) return;
+        settings.OpenDrawer(new SoundMarketDrawer(IAppHost.GetService<SoundMarketService>(), Library, DrawAudio, RefreshEffects));
+    }
+
     private async void ImportEffect_OnClick(object? sender, RoutedEventArgs e)
     {
         try

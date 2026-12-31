@@ -16,7 +16,7 @@ internal sealed class AnimationMarketService(HttpClient httpClient)
     private static readonly Uri Endpoint = new("https://secrandom.sectl.cn/_secrandom/animations/official.sam");
     internal const string PublicKey = "Xet+hZ1KXDgBqpZdG1RNZi9BYuRUO5Ewz5aC8UMzk6I=";
     private const int MaxBytes = MarketCatalog.MaxBytes;
-    internal MarketCatalog Catalog { get; } = new(httpClient, true, PublicKey);
+    internal MarketCatalog Catalog { get; } = new(httpClient, MarketKind.Animation, PublicKey);
 
     internal async Task<OfficialAnimation> DownloadAsync(MarketItem item, string host, IProgress<MarketProgress> progress,
         CancellationToken token)

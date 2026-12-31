@@ -12,4 +12,25 @@
   <data name="M_DeleteEffect" xml:space="preserve"><value>删除音效</value></data>
   <data name="M_DeleteEffectContent" xml:space="preserve"><value>删除“{0}”后，使用它的操作将不再播放音效，相关悬浮窗按钮会停用</value></data>
   <data name="M_DeleteEffectFailed" xml:space="preserve"><value>无法删除该音效</value></data>
+  <data name="C_Market" xml:space="preserve"><value>音效市场</value></data>
+  <data name="C_Search" xml:space="preserve"><value>搜索音效、主题或作者</value></data>
+  <data name="C_Themes" xml:space="preserve"><value>主题包</value></data>
+  <data name="C_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="C_Download" xml:space="preserve"><value>下载</value></data>
+  <data name="C_Update" xml:space="preserve"><value>下载新版</value></data>
+  <data name="C_Bind" xml:space="preserve"><value>绑定</value></data>
+  <data name="C_Apply" xml:space="preserve"><value>应用整套</value></data>
+  <data name="C_Confirm" xml:space="preserve"><value>确认应用</value></data>
+  <data name="C_Target" xml:space="preserve"><value>绑定到</value></data>
+  <data name="C_Sample" xml:space="preserve"><value>选择试听音效</value></data>
+  <data name="C_Time" xml:space="preserve"><value>{0:0.##} 秒</value></data>
+  <data name="M_Loading" xml:space="preserve"><value>正在获取音效目录</value></data>
+  <data name="M_Network" xml:space="preserve"><value>无法获取音效，请检查网络后重试</value></data>
+  <data name="M_Invalid" xml:space="preserve"><value>音效资源验证失败，请刷新后重试</value></data>
+  <data name="M_NoSounds" xml:space="preserve"><value>没有匹配的音效</value></data>
+  <data name="M_Confirm" xml:space="preserve"><value>将替换以下绑定，音量和自动播放开关保持不变</value></data>
+  <data name="M_Applied" xml:space="preserve"><value>已更新音效绑定</value></data>
+  <data name="M_AppliedOff" xml:space="preserve"><value>已绑定，需在音频库开启「自动播放音效」才会自动播放</value></data>
+  <data name="M_Installed" xml:space="preserve"><value>已下载到音效库</value></data>
+  <data name="M_SaveFailed" xml:space="preserve"><value>无法保存音效或绑定，请检查磁盘空间和同名文件</value></data>
 </root>

@@ -10,7 +10,13 @@ internal static class ApiEndpointKeys
     public static string? PluginMarketApi => Get("SecRandomPluginMarketApiKey", "SECRANDOM_PLUGIN_MARKET_API_KEY");
     public static string? AnimationMarketApi => Get("SecRandomAnimationMarketApiKey", "SECRANDOM_ANIMATION_MARKET_API_KEY");
     public static string? AnimationMarket => Get("SecRandomAnimationMarketKey", "SECRANDOM_ANIMATION_MARKET_KEY");
+    public static string? SoundMarketApi => Get("SecRandomSoundMarketApiKey", "SECRANDOM_SOUND_MARKET_API_KEY");
+    public static string? SoundMarket => Get("SecRandomSoundMarketKey", "SECRANDOM_SOUND_MARKET_KEY");
     public static string? RosterMarket => Get("SecRandomRosterMarketKey", "SECRANDOM_ROSTER_MARKET_KEY");
+
+    internal static string RequireMarketKey(string? value) => value is not null &&
+        System.Text.RegularExpressions.Regex.IsMatch(value, @"\A[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]\z")
+        ? value : throw new InvalidOperationException("Missing or invalid market key");
 
     private static string? Get(string metadataName, string environmentName)
     {

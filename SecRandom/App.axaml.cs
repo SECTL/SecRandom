@@ -1805,6 +1805,14 @@ public partial class App : Application
                         });
                     services.AddSingleton<FullscreenNotificationPresenter>();
                 }
+                if (!isMobile && featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
+                {
+                    services.AddHttpClient<SoundMarketService>()
+                        .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler
+                        {
+                            AllowAutoRedirect = false, UseCookies = false
+                        });
+                }
                 services.AddSingleton(serviceProvider => new MusicLibraryService(
                     serviceProvider.GetRequiredService<MainConfigHandler>(),
                     serviceProvider.GetRequiredService<ILogger<MusicLibraryService>>(),

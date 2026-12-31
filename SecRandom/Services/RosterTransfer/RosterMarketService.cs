@@ -40,7 +40,7 @@ internal sealed class RosterMarketService(HttpClient httpClient)
     private const string PublicKey = "BdE6y+XOrhzd494cGLcdipCLwmzCSHosqxUt/xCx3KQ=";
     private static readonly Uri Endpoint = new("https://secrandom.sectl.cn/market/official.srm");
     private const int MaxBytes = MarketCatalog.MaxBytes;
-    internal MarketCatalog Catalog { get; } = new(httpClient, false, PublicKey);
+    internal MarketCatalog Catalog { get; } = new(httpClient, MarketKind.Roster, PublicKey);
 
     internal async Task<OfficialRoster> DownloadAsync(MarketItem item, string host, IProgress<MarketProgress> progress,
         CancellationToken token)
