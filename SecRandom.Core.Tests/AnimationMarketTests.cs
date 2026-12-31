@@ -34,7 +34,7 @@ public sealed class AnimationMarketTests
         using var client = new HttpClient(new SiteResponse(bytes));
         var market = new AnimationMarketService(client);
         var entries = await market.FetchAsync(token);
-        Assert.Equal(["blossom", "gilded", "ink", "orbit", "whale"],
+        Assert.Equal(["chalk", "flap", "period", "roll"],
             entries.Select(p => p.Theme.Id.Split('.').Last()).Order(StringComparer.Ordinal));
         var dir = Directory.CreateTempSubdirectory("sr-animation-market-");
         try
