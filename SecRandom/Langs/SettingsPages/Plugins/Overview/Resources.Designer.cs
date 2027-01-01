@@ -44,7 +44,6 @@ namespace SecRandom.Langs.SettingsPages.Plugins.Overview
         public static string C_ImportPlugin => ResourceManager.GetString("C_ImportPlugin", resourceCulture);
         public static string C_Refresh => ResourceManager.GetString("C_Refresh", resourceCulture);
         public static string C_OpenPluginsFolder => ResourceManager.GetString("C_OpenPluginsFolder", resourceCulture);
-        public static string C_MoreOptions => ResourceManager.GetString("C_MoreOptions", resourceCulture);
         public static string C_SearchPlugin => ResourceManager.GetString("C_SearchPlugin", resourceCulture);
         public static string C_NoPluginSelected => ResourceManager.GetString("C_NoPluginSelected", resourceCulture);
         public static string C_OverviewEmptyTitle => ResourceManager.GetString("C_OverviewEmptyTitle", resourceCulture);
@@ -81,7 +80,6 @@ namespace SecRandom.Langs.SettingsPages.Plugins.Overview
         public static string M_IndexInvalid => ResourceManager.GetString("M_IndexInvalid", resourceCulture);
         public static string M_IndexSignatureInvalid => ResourceManager.GetString("M_IndexSignatureInvalid", resourceCulture);
         public static string M_PublicKeyInvalid => ResourceManager.GetString("M_PublicKeyInvalid", resourceCulture);
-        public static string M_DownloadUrlMissing => ResourceManager.GetString("M_DownloadUrlMissing", resourceCulture);
         public static string M_PackageHashMismatch => ResourceManager.GetString("M_PackageHashMismatch", resourceCulture);
         public static string M_DependencyMissing => ResourceManager.GetString("M_DependencyMissing", resourceCulture);
         public static string M_DependencyCycle => ResourceManager.GetString("M_DependencyCycle", resourceCulture);

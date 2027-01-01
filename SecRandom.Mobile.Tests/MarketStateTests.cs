@@ -1,13 +1,23 @@
 using System.Net;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using SecRandom.Core.Abstraction;
+using SecRandom.Platforms;
+using SecRandom.Platforms.Abstractions;
+using SecRandom.PluginSdk;
 using SecRandom.Services.Configuration;
+using SecRandom.Services.Desktop;
 using SecRandom.Services.Plugins;
+using SecRandom.Shared.Models.Plugins;
 using SecRandom.Views.SettingsPages;
+using SecRandom.Views.SettingsPages.Plugins;
 
 namespace SecRandom.Mobile.Tests;
 
@@ -85,6 +95,84 @@ public sealed class MarketStateTests
     }
 
     [AvaloniaFact]
+    public async Task PluginMarketOpensFirstAndRefreshesOnReentryWithoutOverlappingRequests()
+    {
+        var previous = IAppHost.Host;
+        const string keyName = "SECRANDOM_PLUGIN_MARKET_API_KEY";
+        var previousKey = Environment.GetEnvironmentVariable(keyName);
+        var site = new PendingIndex();
+        using var client = new HttpClient(site);
+        using var host = new HostBuilder().ConfigureServices(services => services.AddLogging()
+            .AddSingleton<IPluginManager, PluginManager>()
+            .AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance)
+            .AddSingleton<IExternalLauncher, ExternalLauncher>()
+            .AddSingleton(client).AddSingleton<PluginMarketService>()).Build();
+        var window = new Window { Width = 960, Height = 620 };
+        try
+        {
+            IAppHost.Host = host;
+            Environment.SetEnvironmentVariable(keyName, "test-only");
+            var page = new PluginsSettingsPage();
+            window.Content = page;
+            Assert.Equal(0, site.Requests);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var tabs = page.FindControl<TabStrip>("TutPluginsSidebar")!;
+            Assert.Equal(0, tabs.SelectedIndex);
+            Assert.Equal(PluginOverviewFilter.Market, page.Filter);
+            Assert.Equal(1, site.Requests);
+            Assert.True(page.IsMarketRefreshing);
+            Assert.False(page.IsPluginListEmpty);
+
+            tabs.SelectedIndex = 1;
+            Assert.Equal(PluginOverviewFilter.Installed, page.Filter);
+            Assert.False(page.IsMarketRefreshing);
+            Assert.True(page.IsPluginListEmpty);
+            tabs.SelectedIndex = 0;
+            Assert.True(page.IsMarketRefreshing);
+            Assert.Equal(1, site.Requests);
+
+            site.First.SetResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            for (var i = 0; i < 100 && page.IsMarketRefreshing; i++) await Task.Delay(10);
+            Assert.False(page.IsMarketRefreshing);
+            Assert.True(page.IsPluginListEmpty);
+            tabs.SelectedIndex = 1;
+            Assert.Equal(1, site.Requests);
+            tabs.SelectedIndex = 0;
+            Assert.Equal(2, site.Requests);
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            Environment.SetEnvironmentVariable(keyName, previousKey);
+        }
+    }
+
+    private sealed class PendingIndex : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+        public TaskCompletionSource<HttpResponseMessage> First { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            ++Requests == 1 ? First.Task : Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    }
+
+    [AvaloniaFact]
+    public void PluginMarketIgnoresMissingInvalidAndExternalIcons()
+    {
+        using var client = new HttpClient(new Denied());
+        var market = new PluginMarketService(NullLogger<PluginMarketService>.Instance, client, new PluginManager());
+        foreach (var url in new[] { null, "https://example.org/icon.png", "data:image/png;base64,!", "data:image/png;base64,AAAA" })
+        {
+            var entry = new PluginCatalogEntry { Id = "example", IconUrl = url };
+            var item = PluginMarketItem.FromEntry(entry, new Dictionary<string, string>(), market);
+            Assert.Null(item.Icon);
+            Assert.Equal(entry.Id, item.Id);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task SignedSiteIndexContainsOnlyHideSecRandomAndRejectsChangedBytes()
     {
         var root = Environment.GetEnvironmentVariable("SECRANDOM_TEST_MARKET_ROOT");
@@ -96,6 +184,9 @@ public sealed class MarketStateTests
         var entry = Assert.Single(market.Entries);
         Assert.Equal("secrandom.hidesecrandom", entry.Id);
         Assert.Equal("1.1.0", entry.Version);
+        Assert.StartsWith("data:image/png;base64,", entry.IconUrl);
+        var item = PluginMarketItem.FromEntry(entry, new Dictionary<string, string>(), market);
+        Assert.NotNull(item.Icon);
         var path = Path.Combine(root, "plugins", entry.Id + ".srpx");
         var manifest = PluginManager.ReadLocalPackage(path).Manifest;
         Assert.Equal(entry.Id, manifest.Id);

@@ -32,9 +32,6 @@
   <data name="C_OpenPluginsFolder" xml:space="preserve">
     <value>打开插件目录</value>
   </data>
-  <data name="C_MoreOptions" xml:space="preserve">
-    <value>更多选项</value>
-  </data>
   <data name="C_SearchPlugin" xml:space="preserve">
     <value>搜索插件</value>
   </data>
@@ -129,7 +126,7 @@
     <value>卸载插件</value>
   </data>
   <data name="M_UninstallConfirm" xml:space="preserve">
-    <value>卸载后将在下次启动时移除该插件，插件配置目录会保留，确认卸载</value>
+    <value>确定卸载此插件吗？下次启动时会移除插件并保留配置目录</value>
   </data>
   <data name="M_UninstallFailed" xml:space="preserve">
     <value>插件卸载失败：{0}</value>
@@ -142,9 +139,6 @@
   </data>
   <data name="M_PublicKeyInvalid" xml:space="preserve">
     <value>插件市场公钥无效</value>
-  </data>
-  <data name="M_DownloadUrlMissing" xml:space="preserve">
-    <value>插件 {0} 未提供下载地址</value>
   </data>
   <data name="M_PackageHashMismatch" xml:space="preserve">
     <value>插件包 SHA-256 校验失败：期望 {0}，实际 {1}</value>
@@ -165,7 +159,7 @@
     <value>不兼容</value>
   </data>
   <data name="C_CatalogRefreshHint" xml:space="preserve">
-    <value>点击刷新按钮从官方市场加载插件列表</value>
+    <value>如果列表未加载，请点击刷新重试</value>
   </data>
   <data name="C_Dependencies" xml:space="preserve">
     <value>依赖：{0}</value>
@@ -183,8 +177,8 @@
 <data name="C_InstallPermissionsHint" xml:space="preserve"><value>权限由插件自行声明，只用于自我约束，不是安全边界</value></data>
 <data name="M_InstallSourceTitle" xml:space="preserve"><value>来源</value></data>
 <data name="M_InstallDependencyList" xml:space="preserve"><value>将同时安装或更新以下依赖：</value></data>
-<data name="M_InstallLocalSource" xml:space="preserve"><value>本地文件 · 信息由插件包提供，未经插件市场验证，请确认文件来源</value></data>
-<data name="M_InstallMarketSource" xml:space="preserve"><value>插件市场 · 市场索引签名已验证，安装时会校验插件包完整性，但这不代表插件一定安全</value></data>
+<data name="M_InstallLocalSource" xml:space="preserve"><value>本地文件 | 插件信息由安装包提供，未经插件市场验证，请确认文件来源</value></data>
+<data name="M_InstallMarketSource" xml:space="preserve"><value>插件市场 | 市场索引签名已验证，安装时会校验插件包完整性，但这不代表插件一定安全</value></data>
 <data name="M_InstallSecurityTitle" xml:space="preserve"><value>安全提示</value></data>
 <data name="M_InstallSecurityRisk" xml:space="preserve"><value>插件可以在 SecRandom 中执行代码，并可能访问您的文件和网络</value></data>
 <data name="M_InstallSecurityAdvice" xml:space="preserve"><value>请仅安装来自您信任的开发者和来源的插件</value></data>

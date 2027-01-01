@@ -31,7 +31,7 @@ public partial class PluginInstallConfirmView : UserControl
         SourceDescription = request.FromMarket ? LR.M_InstallMarketSource : LR.M_InstallLocalSource;
         Dependencies = request.Dependencies.Select(dependency => new PluginInstallDependencyRow(
             ValueOrUnknown(string.IsNullOrWhiteSpace(dependency.Name) ? dependency.Id : dependency.Name),
-            string.Join(" · ", new[]
+            string.Join(" | ", new[]
                 {
                     ValueOrUnknown(dependency.Id),
                     string.Format(LR.C_VersionWithValue, ValueOrUnknown(dependency.Version)),
@@ -93,7 +93,7 @@ public sealed record PluginInstallRequest(
         new(manifest.Name, manifest.Id, manifest.Version, manifest.Author, false, [], manifest.Permissions);
 }
 
-/// <summary>依赖行：名称加一行"标识 · 版本 · 作者"的次要信息。</summary>
+/// <summary>依赖行：名称下方显示标识、版本和作者。</summary>
 public sealed record PluginInstallDependencyRow(string Name, string Meta);
 
 /// <summary>权限胶囊。</summary>

@@ -18,6 +18,7 @@ using SecRandom.PluginSdk;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.Plugins;
 using SecRandom.Shared.Models.Plugins;
+using SkiaSharp;
 using LR = SecRandom.Langs.SettingsPages.Plugins.Overview.Resources;
 
 namespace SecRandom.Views.SettingsPages.Plugins;
@@ -31,8 +32,7 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
     private readonly ObservableCollection<PluginListItemBase> _pluginList = [];
     private PluginListItemBase? _selectedItem;
     private string _searchText = string.Empty;
-    private PluginOverviewFilter _filter = PluginOverviewFilter.Installed;
-    private bool _isMarketLoaded;
+    private PluginOverviewFilter _filter = PluginOverviewFilter.Market;
     private bool _isMarketRefreshing;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
 
@@ -46,13 +46,14 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
 
     public ObservableCollection<PluginFilterChip> FilterChips { get; } =
     [
-        new(PluginOverviewFilter.Installed, LR.C_FilterInstalled),
-        new(PluginOverviewFilter.Market, LR.C_FilterMarket)
+        new(PluginOverviewFilter.Market, LR.C_FilterMarket),
+        new(PluginOverviewFilter.Installed, LR.C_FilterInstalled)
     ];
 
     public int VisiblePluginCount => PluginList.Count;
     public string VisiblePluginCountText => string.Format(LR.C_PluginCount, VisiblePluginCount);
-    public bool IsPluginListEmpty => PluginList.Count == 0;
+    public bool IsMarketRefreshing => Filter == PluginOverviewFilter.Market && _isMarketRefreshing;
+    public bool IsPluginListEmpty => PluginList.Count == 0 && !IsMarketRefreshing;
 
     public string EmptyTitle => Filter == PluginOverviewFilter.Market
         ? LR.C_CatalogEmpty
@@ -80,12 +81,11 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
             if (!SetField(ref _filter, value))
                 return;
 
-            ApplyFilterAndSelection(SelectedItem?.Id, BuildListForCurrentFilter());
             OnPropertyChanged(nameof(SelectedFilterChip));
             OnPropertyChanged(nameof(EmptyTitle));
             OnPropertyChanged(nameof(EmptyHint));
-            if (value == PluginOverviewFilter.Market && !_isMarketLoaded)
-                _ = RefreshMarketAsync();
+            OnPropertyChanged(nameof(IsMarketRefreshing));
+            EnterFilter();
         }
     }
 
@@ -176,10 +176,12 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
         }
     }
 
-    private void OnLoaded(object? sender, RoutedEventArgs e)
+    private void OnLoaded(object? sender, RoutedEventArgs e) => EnterFilter();
+
+    private void EnterFilter()
     {
         RefreshPlugins(SelectedItem?.Id);
-        if (Filter == PluginOverviewFilter.Market && !_isMarketLoaded)
+        if (IsLoaded && Filter == PluginOverviewFilter.Market)
             _ = RefreshMarketAsync();
     }
 
@@ -196,24 +198,30 @@ public partial class PluginsSettingsPage : UserControl, INotifyPropertyChanged
         if (_isMarketRefreshing)
             return;
 
-        _isMarketRefreshing = true;
-        _isMarketLoaded = true;
-        OnPropertyChanged(nameof(CanRunMarketAction));
+        SetMarketRefreshing(true);
         try
         {
             await _marketService.RefreshAsync(CancellationToken.None);
         }
         catch (Exception exception)
         {
-            this.ShowErrorToast(string.Format(LR.M_CatalogRefreshFailed, exception.Message));
+            if (IsLoaded && Filter == PluginOverviewFilter.Market)
+                this.ShowErrorToast(string.Format(LR.M_CatalogRefreshFailed, exception.Message));
         }
         finally
         {
-            _isMarketRefreshing = false;
-            OnPropertyChanged(nameof(CanRunMarketAction));
-            if (Filter == PluginOverviewFilter.Market)
-                ApplyFilterAndSelection(SelectedItem?.Id, BuildMarketItems());
+            SetMarketRefreshing(false);
+            if (IsLoaded && Filter == PluginOverviewFilter.Market)
+                RefreshPlugins(SelectedItem?.Id);
         }
+    }
+
+    private void SetMarketRefreshing(bool refreshing)
+    {
+        _isMarketRefreshing = refreshing;
+        OnPropertyChanged(nameof(IsMarketRefreshing));
+        OnPropertyChanged(nameof(IsPluginListEmpty));
+        OnPropertyChanged(nameof(CanRunMarketAction));
     }
 
     private IReadOnlyList<PluginMarketItem> BuildMarketItems()
@@ -594,8 +602,32 @@ public sealed class PluginMarketItem : PluginListItemBase
             IsCompatible = PluginMarketService.IsCompatible(entry, GlobalConstants.Version),
             DependencyText = string.Join(", ", entry.Dependencies.Select(dependency => dependency.Id)),
             ReadmeText = BuildReadme(entry),
-            Icon = null
+            Icon = LoadMarketIcon(entry.IconUrl)
         };
+    }
+
+    private static IImage? LoadMarketIcon(string? url)
+    {
+        const string prefix = "data:image/png;base64,";
+        if (url is null || url.Length > 128 * 1024 || !url.StartsWith(prefix, StringComparison.Ordinal))
+            return null;
+
+        try
+        {
+            var bytes = Convert.FromBase64String(url[prefix.Length..]);
+            using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false));
+            if (codec is null || codec.EncodedFormat != SKEncodedImageFormat.Png || codec.FrameCount > 1
+                || codec.Info.Width is < 1 or > 128 || codec.Info.Height is < 1 or > 128)
+                return null;
+
+            using var stream = new MemoryStream(bytes, writable: false);
+            return new Bitmap(stream);
+        }
+        catch (Exception)
+        {
+            // 图标不可用时保留插件条目，界面显示默认插头图标。
+            return null;
+        }
     }
 
     private static bool IsNewer(string candidate, string current)

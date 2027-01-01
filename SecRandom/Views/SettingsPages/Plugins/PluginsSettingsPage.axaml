@@ -29,7 +29,7 @@
                         <TabStrip x:Name="TutPluginsSidebar" Grid.Column="0"
                                   Classes="compact"
                                   ItemsSource="{Binding FilterChips}"
-                                  SelectedItem="{Binding SelectedFilterChip}">
+                                  SelectedItem="{Binding SelectedFilterChip, Mode=TwoWay}">
                             <TabStrip.ItemTemplate>
                                 <DataTemplate x:DataType="local:PluginFilterChip">
                                     <TextBlock FontWeight="SemiBold"
@@ -40,6 +40,7 @@
 
                         <Button Grid.Column="1"
                                 Theme="{StaticResource TransparentButton}"
+                                IsEnabled="{Binding !IsMarketRefreshing}"
                                 ToolTip.Tip="{x:Static lp:Resources.C_Refresh}"
                                 Click="RefreshButton_OnClick">
                             <sr:FluentIcon Glyph="{sr:Fi ArrowClockwiseFilled}" />
@@ -61,6 +62,9 @@
                     </Grid>
 
                     <Separator Grid.Row="2" Margin="-8 1" />
+                    <ProgressBar Grid.Row="2" Height="2" Margin="-8 0"
+                                 IsVisible="{Binding IsMarketRefreshing}"
+                                 IsIndeterminate="{Binding IsMarketRefreshing}" />
 
                     <TextBlock Grid.Row="3" VerticalAlignment="Center"
                                FontSize="18"
