@@ -308,6 +308,99 @@ public sealed partial class MultiListDrawServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task TagsRestrictGroupsAndMembersWithoutStartingANewRoundOrClearingOtherEntries()
+    {
+        var first = AddStudents("tagged");
+        var other = AddStudents("untagged");
+        Assert.True(_catalog.ReplaceStudents(first.Name, [
+            new Student { Name = "match", Group = "A", Gender = "F", Tags = "签到，摄影" },
+            new Student { Name = "partial", Group = "A", Gender = "F", Tags = "摄影组" },
+            new Student { Name = "other", Group = "B", Gender = "M", Tags = "摄影" }
+        ]));
+        var token = TestContext.Current.CancellationToken;
+        var members = DrawColumnSelection.Create([first, other], "A", "F", tag: "摄影");
+        Assert.Equal([1, 2], members.Select(column => _service.Remaining(column, "")));
+        Assert.Equal("match", Assert.Single(_service.Preview(members[0], "").Students).Name);
+        Assert.Empty(await _service.DrawSelectedAsync(members, 2, "", token));
+        var result = await _service.DrawSelectedAsync(members, 1, "", token);
+        Assert.Equal("match", Assert.Single(result[0].Students).Name);
+        Assert.Single(result[1].Students);
+        Assert.Empty(await _service.DrawSelectedAsync(DrawColumnSelection.Create([first], tag: "签到"), 1, "", token));
+        Assert.Equal(2, _service.Remaining(first));
+        var partial = DrawColumnSelection.Create([first], tag: "摄影组");
+        Assert.Single(await _service.DrawSelectedAsync(partial, 1, "", token));
+        _service.Reset(members[0]);
+        Assert.Equal(1, _service.Remaining(members[0], ""));
+        Assert.Equal(0, _service.Remaining(partial[0], ""));
+
+        var groups = DrawColumnSelection.Create([first], gender: "F", drawGroups: true, tag: "摄影");
+        Assert.Equal("match", Assert.Single(_service.Preview(groups[0], "").Students).Name);
+        Assert.Equal("match", Assert.Single((await _service.DrawSelectedAsync(groups, 1, "", token))[0].Students).Name);
+        Assert.Equal(0, _service.Remaining(groups[0], ""));
+        _service.Reset(groups[0]);
+        Assert.Equal(1, _service.Remaining(groups[0], ""));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExhaustingOneTagKeepsTheCurrentOrchestrationRound(bool weighted)
+    {
+        var key = weighted ? AddPrizes("tagged") : AddStudents("tagged");
+        if (weighted)
+        {
+            _rules.Save(key, _rules.Get(key) with { AlgorithmId = "builtin.weighted", Repeat = DrawMode.NoRepeat });
+            Assert.True(_catalog.ReplacePrizes(key.Name, [new Prize { Name = "yes", Tags = "red" }, new Prize { Name = "other" }]));
+        }
+        else
+            Assert.True(_catalog.ReplaceStudents(key.Name, [new Student { Name = "yes", Tags = "red" }, new Student { Name = "other" }]));
+        _rules.Save(key, _rules.Get(key) with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId });
+        var store = _provider.GetRequiredService<IOrchestrationStore>();
+        var profile = new OrchestrationProfile
+        {
+            Id = OrchestrationStore.NewId(), Name = "rounds", SourceListName = key.Name, RoundCount = 2, IsActive = true,
+            Target = weighted ? OrchestrationTarget.Lottery : OrchestrationTarget.RollCall,
+            Members = weighted
+                ? _catalog.LoadPrizeList(key.Name)!.Prizes.Select(p => new OrchestrationMember { RecordId = p.RecordId, Name = p.Name }).ToList()
+                : _catalog.LoadStudentList(key.Name)!.Students.Select(s => new OrchestrationMember { RecordId = s.RecordId, Name = s.Name }).ToList()
+        };
+        store.Save(profile);
+        var selection = DrawColumnSelection.Create([key], tag: "red");
+        var result = Assert.Single(await _service.DrawSelectedAsync(selection, 1, "", TestContext.Current.CancellationToken));
+        Assert.Equal("yes", weighted ? Assert.Single(result.Prizes).Name : Assert.Single(result.Students).Name);
+        Assert.Equal(1, store.GetRuntime(profile).Round);
+        Assert.Equal(0, _service.Remaining(selection[0], ""));
+        Assert.Equal(1, _service.Remaining(key));
+    }
+
+    [Fact]
+    public async Task TagLimitsFirstStockColumnAndRestoresOnlyMatchingInventory()
+    {
+        var stock = AddPrizes("prizes");
+        var members = AddStudents("prizes");
+        Assert.True(_catalog.ReplacePrizes(stock.Name, [
+            new Prize { Name = "Book", Count = 2, Tags = "gift / book" },
+            new Prize { Name = "Pen", Count = 1, Tags = "pen" }
+        ]));
+        var token = TestContext.Current.CancellationToken;
+        var pens = DrawColumnSelection.Create([stock, members], tag: "pen");
+        Assert.Equal([1, 2], pens.Select(column => _service.Remaining(column, "")));
+        Assert.Equal("Pen", Assert.Single(_service.Preview(pens[0], "").Prizes).Name);
+        Assert.Empty(await _service.DrawSelectedAsync(pens, 2, "", token));
+        var result = await _service.DrawSelectedAsync(pens, 1, "", token);
+        Assert.Equal("Pen", Assert.Single(result[0].Prizes).Name);
+        Assert.Single(result[1].Students);
+        Assert.Empty(await _service.DrawSelectedAsync(pens, 1, "", token));
+        var books = DrawColumnSelection.Create([stock], tag: "book");
+        Assert.Equal(2, _service.Remaining(books[0], ""));
+        Assert.Single(await _service.DrawSelectedAsync(books, 1, "", token));
+        _service.Reset(pens[0]);
+        Assert.Equal(1, _service.Remaining(pens[0], ""));
+        Assert.Equal(1, _service.Remaining(books[0], ""));
+        Assert.Equal(2, _service.Remaining(stock));
+    }
+
+    [Fact]
     public async Task StockFirstUsesItsRecordGroupWithoutFilteringTheFollowingRoster()
     {
         var stock = AddPrizes("same");

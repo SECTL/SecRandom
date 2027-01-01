@@ -111,12 +111,15 @@ public static partial class CoreRuntimeServiceCollectionExtensions
     public void ClearStudentMembers(string listName, IEnumerable<string> recordIds) =>
         RemoveEntries(listName, recordIds, state => state.Scopes.GetValueOrDefault(ListScopeKey)?.Records);
 
+    public void ClearPrizeMembers(string listName, IEnumerable<string> recordIds) =>
+        RemoveEntries(listName, recordIds, state => state.Scopes.GetValueOrDefault(PrizeScopeKey)?.Records, isPrize: true);
+
     private void RemoveEntries<T>(string listName, IEnumerable<string> keys,
-        Func<TemporaryRecordState, Dictionary<string, T>?> select)
+        Func<TemporaryRecordState, Dictionary<string, T>?> select, bool isPrize = false)
     {
         lock (_gate)
         {
-            var state = LoadStudentState(listName);
+            var state = isPrize ? LoadPrizeState(listName) : LoadStudentState(listName);
             if (select(state) is not { } entries)
                 return;
             var changed = false;
@@ -125,7 +128,8 @@ public static partial class CoreRuntimeServiceCollectionExtensions
             if (!changed)
                 return;
             state.UpdatedAt = DateTimeOffset.Now;
-            SaveStudentState(listName, state);
+            if (isPrize) SavePrizeState(listName, state);
+            else SaveStudentState(listName, state);
         }
     }
 

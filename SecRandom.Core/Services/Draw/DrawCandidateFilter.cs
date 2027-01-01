@@ -1,5 +1,6 @@
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.SubConfigs.Picking;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Core.Services.Draw;
@@ -15,6 +16,12 @@ public static class DrawCandidateFilter
 
     internal static bool UsesPrizeWeights(LotterySettingsConfig settings) =>
         settings.DrawType == LotteryDrawType.Pan && LotteryAlgorithmRegistry.IsBuiltIn(settings.AlgorithmId);
+
+    internal static bool MatchesTag(string? tags, string tag) =>
+        tag.Length == 0 || RosterImportParser.SplitTags(tags).Contains(tag, StringComparer.Ordinal);
+
+    internal static bool MatchesScope(Student student, string groupScope, string genderScope, string tag) =>
+        MatchesScope(student, groupScope, genderScope) && MatchesTag(student.Tags, tag);
 
     public static bool MatchesScope(Student student, string groupScope, string genderScope)
     {

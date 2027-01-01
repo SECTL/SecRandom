@@ -99,6 +99,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private int _numberRangeEnd = 50;
     [ObservableProperty] private string _selectedGroup = AllGroupsOption;
     [ObservableProperty] private string _selectedGender = AllGendersOption;
+    [ObservableProperty] private DrawTagChoice _selectedTag = DrawTagChoice.All;
     [ObservableProperty] private string _selectedHistoryGroup = DefaultHistoryGroupOption;
     [ObservableProperty] private int _drawCount = 1;
     [ObservableProperty] private string _statusText = SR.M_Ready;
@@ -186,6 +187,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     public ObservableCollection<string> StudentListNames { get; } = [];
     public ObservableCollection<string> GroupOptions { get; } = [AllGroupsOption];
     public ObservableCollection<string> GenderOptions { get; } = [AllGendersOption];
+    public IReadOnlyList<DrawTagChoice> TagOptions { get; private set; } = [DrawTagChoice.All];
     public ObservableCollection<string> HistoryGroupOptions { get; } = [DefaultHistoryGroupOption];
     public ObservableCollection<RollCallResultItem> ResultItems { get; } = [];
     public ObservableCollection<RollCallRemainingItem> RemainingItems { get; } = [];
@@ -236,6 +238,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     private DrawListKey? FirstList => UsesColumns ? _columns[0]
         : RosterSelection.IsUsable(SelectedStudentListName) ? new DrawListKey(SelectedStudentListName, false) : null;
     public bool IsGenderSelectorVisible => MoreSettings.RollCallGenderSelector && FirstList is { IsPrize: false };
+    public bool IsTagSelectorVisible => MoreSettings.RollCallTagSelector && FirstList is not null && TagOptions.Count > 1;
     public bool IsGroupSelectorVisible => MoreSettings.RollCallRangeSelector && FirstList is { IsPrize: false };
 
     /// <summary>数字模式没有「剩余名单」可看，按钮随隐藏。</summary>
@@ -244,7 +247,8 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     public bool CanDecreaseCount => DrawCount > 1;
     public bool CanIncreaseCount => DrawCount < MaximumDrawCount;
     public bool CanEditDrawSettings => !IsDrawing && !_isDrawCommandRunning;
-    private bool HasFilter => !IsNumberMode && (CurrentGroupScope.Length != 0 || CurrentGenderScope.Length != 0);
+    private bool HasFilter => !IsNumberMode && (CurrentGroupScope.Length != 0 || CurrentGenderScope.Length != 0
+        || CurrentTagScope.Length != 0);
     private bool CanSupplement => !UsesColumns && !IsNumberMode && !IsGroupDraw && !HasFilter && RemainingCount > 0
         && _selectedRepeat == DrawMode.NoRepeat;
     private bool NeedsSupplement => DrawCount > RemainingCount && CanSupplement;
@@ -305,6 +309,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         : _profileCatalogManager.LoadStudentList(list.Name);
     private bool IsGroupDraw => SelectedGroup == DrawGroupsOption && IsGroupSelectorVisible;
     private string CurrentGroupScope => SelectedGroup == AllGroupsOption || IsGroupDraw ? string.Empty : SelectedGroup ?? string.Empty;
+    private string CurrentTagScope => IsTagSelectorVisible ? SelectedTag?.Value ?? string.Empty : string.Empty;
     private string CurrentGenderScope => SelectedGender == AllGendersOption ? string.Empty : SelectedGender ?? string.Empty;
 
     /// <summary>
@@ -401,6 +406,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     partial void OnSelectedGenderChanged(string value)
+    {
+        _displayWeightCache = null;
+        RefreshCounts();
+    }
+
+    partial void OnSelectedTagChanged(DrawTagChoice value)
     {
         _displayWeightCache = null;
         RefreshCounts();
@@ -505,7 +516,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (IsNumberMode)
             _rollCallDrawService.ResetNumbers(behavior);
         else
-            _rollCallDrawService.Reset(CurrentGroupScope, CurrentGenderScope, IsGroupDraw, SelectedStudentListName);
+            _rollCallDrawService.Reset(CurrentGroupScope, CurrentGenderScope, IsGroupDraw, SelectedStudentListName, CurrentTagScope);
         ClearPresentation();
         StatusText = HasFilter ? SR.ResourceManager.GetString("M_FilterReset", SR.Culture)! : SR.M_ResetDone;
         if (showToast)
@@ -619,7 +630,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             var courseName = _linkageDrawCoordinator.GetCourseName();
             var request = new RollCallDrawRequest(
                 SelectedStudentListName, CurrentGroupScope, CurrentGenderScope, count, courseName, historyGroup, IsGroupDraw)
-                { NextRoundStart = split };
+                { NextRoundStart = split, Tag = CurrentTagScope };
             var previewTask = DrawTaskObserver.ObservePreviewAsync(
                 ShowPreviewAsync(presentationCandidates, count, MusicSettings.AnimationMusic, allowManualStop), _logger, "roll-call");
             var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => _rollCallDrawService.DrawAsync(request));
@@ -985,6 +996,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         ReturnToSingleList();
+        SelectedTag = DrawTagChoice.All;
         SelectedGender = request.Gender ?? AllGendersOption;
         SelectedGroup = request.Group ?? AllGroupsOption;
         RefreshCounts();
@@ -1178,7 +1190,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             OnPropertyChanged(nameof(IsControlPanelOnLeft));
             OnPropertyChanged(nameof(IsControlPanelOnRight));
             OnPropertyChanged(nameof(ControlPanelContentAlignment));
-            // 三个选择器（分组/性别/剩余名单）的显隐开关与数字模式是"与"的关系，开关变化要重算。
+            if (!MoreSettings.RollCallTagSelector) SelectedTag = DrawTagChoice.All;
+            OnPropertyChanged(nameof(IsTagSelectorVisible));
             OnPropertyChanged(nameof(IsGenderSelectorVisible));
             OnPropertyChanged(nameof(IsGroupSelectorVisible));
             OnPropertyChanged(nameof(IsRemainingListButtonVisible));
@@ -1557,7 +1570,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         var changed = (UsesColumns || leavingColumns) && first != _filterSource;
         var group = changed || (leavingColumns && !IsGroupSelectorVisible) ? AllGroupsOption : SelectedGroup;
         var gender = changed || (leavingColumns && !IsGenderSelectorVisible) ? AllGendersOption : SelectedGender;
+        var tag = first == _filterSource ? CurrentTagScope : string.Empty;
         var students = GetVisibleStudents().ToList();
+        var tags = first is { IsPrize: true } stock
+            ? _multiListDraw!.GetStockTags(stock.Name)
+            : students.Select(student => student.Tags);
         // 两侧面板清空下拉项时会短暂回写空值，不能据此重算可抽数量或丢失仍有效的筛选。
         _isRefreshingFilters = true;
         try
@@ -1567,6 +1584,16 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(s => s.Group));
             GroupOptions.Insert(1, DrawGroupsOption);
             ReplaceOptions(GenderOptions, AllGendersOption, students.Select(s => s.Gender));
+            DrawTagChoice[] options = [DrawTagChoice.All, .. tags.SelectMany(RosterImportParser.SplitTags)
+                .Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.CurrentCulture)
+                .Select(value => new DrawTagChoice(value))];
+            if (!TagOptions.SequenceEqual(options))
+            {
+                TagOptions = options;
+                OnPropertyChanged(nameof(TagOptions));
+            }
+            SelectedTag = TagOptions.FirstOrDefault(option => option.Value == tag) ?? DrawTagChoice.All;
+            OnPropertyChanged(nameof(IsTagSelectorVisible));
             SelectedGroup = GroupOptions.Contains(group) ? group : AllGroupsOption;
             SelectedGender = GenderOptions.Contains(gender) ? gender : AllGendersOption;
             RefreshHistoryGroupOptions();
@@ -1718,7 +1745,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     {
         // 剩余计数和预览取自同一快照，只有整轮耗尽才需要重读。
         var pool = RefreshCounts();
-        if (RemainingCount > 0 || TotalCount <= 0) return pool;
+        if (RemainingCount > 0 || TotalCount <= 0 || HasFilter) return pool;
         var reset = IsNumberMode
             ? _rollCallDrawService.ResetNumbersIfExhausted(NumberRangeStart, NumberRangeEnd)
             : _rollCallDrawService.ResetIfExhausted(
@@ -1752,7 +1779,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (!IsGroupDraw)
             return candidates;
 
-        var groups = GroupDrawCandidates.Build(GetVisibleStudents(), CurrentGenderScope)
+        var tag = CurrentTagScope;
+        var groups = GroupDrawCandidates.Build(GetVisibleStudents().Where(s => DrawCandidateFilter.MatchesTag(s.Tags, tag)), CurrentGenderScope)
             .ToDictionary(group => group.Name, StringComparer.Ordinal);
         var random = new CryptoRandomSource();
         return candidates.Select(candidate =>
@@ -1765,8 +1793,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     private RollCallDrawSnapshot GetPageSnapshot() =>
-        _rollCallDrawService.GetDrawSnapshot(
-            CurrentGroupScope, CurrentGenderScope, IsGroupDraw, _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName);
+        _rollCallDrawService.GetDrawSnapshot(CurrentGroupScope, CurrentGenderScope, IsGroupDraw,
+            _linkageDrawCoordinator.GetCourseName(), SelectedStudentListName, CurrentTagScope);
 
     public void ResetForCourseLinkage()
     {

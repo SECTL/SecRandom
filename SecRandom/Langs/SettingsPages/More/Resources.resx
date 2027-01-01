@@ -138,4 +138,6 @@
   <data name="C_ManageShortcuts" xml:space="preserve">
     <value>管理快捷键</value>
   </data>
+  <data name="C_RollCallTagSelector" xml:space="preserve"><value>标签选择</value></data>
+    <data name="C_RollCallTagSelector_D" xml:space="preserve"><value>在抽取页按标签筛选名单条目</value></data>
 </root>

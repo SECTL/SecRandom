@@ -12,7 +12,7 @@ public sealed class DrawControlPanel : StackPanel
     private static readonly DrawPanelItem[] ActionsFirstOrder =
     [
         DrawPanelItem.Reset, DrawPanelItem.Quantity, DrawPanelItem.Start,
-        DrawPanelItem.List, DrawPanelItem.Range, DrawPanelItem.Gender, DrawPanelItem.HistoryGroup,
+        DrawPanelItem.List, DrawPanelItem.Range, DrawPanelItem.Gender, DrawPanelItem.Tag, DrawPanelItem.HistoryGroup,
         DrawPanelItem.Remaining, DrawPanelItem.Summary
     ];
 

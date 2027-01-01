@@ -13,21 +13,21 @@
   <data name="O_AllGroups" xml:space="preserve"><value>すべてのメンバーから抽選</value></data>
   <data name="O_AllGenders" xml:space="preserve"><value>すべての性別</value></data>
   <data name="M_Ready" xml:space="preserve"><value>準備完了</value></data>
-  <data name="M_ResetDone" xml:space="preserve"><value>今回の抽選をリセットしました。履歴は保持されます</value></data>
-  <data name="M_AutoResetDone" xml:space="preserve"><value>今回の抽選が終了し、次のラウンドに進みました</value></data>
-  <data name="M_FilterReset" xml:space="preserve"><value>絞り込み範囲のみリセットしました。履歴は保持されます</value></data>
-  <data name="M_RoundSplit" xml:space="preserve"><value>残りの {0} 件に加え、次のラウンドから {1} 件を重複なく抽選します</value></data>
-  <data name="M_Insufficient" xml:space="preserve"><value>残り {0} 件のため {1} 件を抽選できません。数を減らすか、条件を変更するか、リセットしてください</value></data>
+  <data name="M_ResetDone" xml:space="preserve"><value>履歴を残して今回の進捗をリセットしました</value></data>
+  <data name="M_AutoResetDone" xml:space="preserve"><value>すべての項目を抽選し、次の回に進みました</value></data>
+  <data name="M_FilterReset" xml:space="preserve"><value>絞り込んだ範囲の進捗だけをリセットし、他の進捗と履歴は保持しました</value></data>
+  <data name="M_RoundSplit" xml:space="preserve"><value>今回の残り {0} 件に加え、重複しないよう次の回から {1} 件を抽選します</value></data>
+  <data name="M_Insufficient" xml:space="preserve"><value>残り {0} 件では {1} 件を抽選できないため、件数を減らすか、絞り込みを変えるか、今回の進捗をリセットしてください</value></data>
   <data name="M_NoStudents" xml:space="preserve"><value>現在の条件に一致する項目がありません</value></data>
   <data name="M_NoRemainingStudents" xml:space="preserve"><value>現在の条件に一致する項目は残っていません</value></data>
   <data name="M_DrawnCountFormat" xml:space="preserve"><value>{0} 件を抽選しました</value></data>
   <data name="M_CountSummaryFormat" xml:space="preserve"><value>合計：{0} | 残り：{1}</value></data>
   <data name="M_NoCandidates" xml:space="preserve"><value>抽選できる項目がありません</value></data>
   <data name="M_NoEligibleCandidates" xml:space="preserve"><value>重みの条件を満たす項目がありません</value></data>
-  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>残りの項目が足りません。ラウンドをリセットするか、絞り込み条件を変更してください</value></data>
+  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>残りの項目が足りないため、絞り込みを変えるか今回の進捗をリセットしてください</value></data>
   <data name="M_InvalidWeight" xml:space="preserve"><value>重みの設定が無効です</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>抽選に失敗しました</value></data>
-  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>抽選が許可されませんでした。認証を完了してもう一度お試しください</value></data>
+  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>抽選には認証が必要なため、認証後にもう一度お試しください</value></data>
   <data name="M_DrawLocked" xml:space="preserve"><value>抽選は制御コンソールによってロックされています</value></data>
   <data name="M_ResultSeparator" xml:space="preserve"><value>、</value></data>
   <data name="O_HistoryGroup" xml:space="preserve"><value>記録グループ</value></data>
@@ -42,14 +42,15 @@
   <data name="C_MultiList" xml:space="preserve"><value>複数リストで抽選</value></data>
   <data name="C_ApplyLists" xml:space="preserve"><value>決定</value></data>
   <data name="C_ManageLists" xml:space="preserve"><value>リスト管理</value></data>
-  <data name="M_PickLists" xml:space="preserve"><value>左のハンドルでどのリストも並べ替えられます。チェックしたリストから上から順に 1 件ずつ抽選し、絞り込みはチェックした一番上のリストにのみ適用されます</value></data>
+  <data name="M_PickLists" xml:space="preserve"><value>未選択のリストも左のハンドルで並べ替えられます&#10;選んだリストから上から順に 1 件ずつ抽選し、絞り込みは選択中の先頭のリストだけに適用します</value></data>
   <data name="M_ListCount" xml:space="preserve"><value>{0}リスト</value></data>
   <data name="M_SelectedLists" xml:space="preserve"><value>{0} 件のリストを選択</value></data>
-  <data name="M_MissingImages" xml:space="preserve"><value>画像のない候補が {0} 件あります。選ばれた場合は代替画像を表示します</value></data>
+  <data name="M_MissingImages" xml:space="preserve"><value>画像がない {0} 件の項目が選ばれた場合は代替画像を表示します</value></data>
   <data name="M_AvailableGroups" xml:space="preserve"><value>残り {0} 組</value></data>
   <data name="M_LimitedList" xml:space="preserve"><value>「{0}」の残りは {1} 件で、{2} 組に足りません</value></data>
   <data name="M_ResetLists" xml:space="preserve"><value>以下のリストの進捗をリセットしますか？在庫を使用するリストは初期在庫に戻り、抽選履歴は保持されます&#10;&#10;{0}</value></data>
-  <data name="M_SameName" xml:space="preserve"><value>{0}（{1}）</value></data>
-  <data name="M_EmptyList" xml:space="preserve"><value>抽出できる項目がありません。項目を追加するか別のリストを選択してください</value></data>
-  <data name="M_Drawing" xml:space="preserve"><value>抽出中…</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>抽選できる項目がないため、項目を追加するか別のリストを選んでください</value></data>
+  <data name="M_Drawing" xml:space="preserve"><value>抽選中…</value></data>
+  <data name="C_Tag" xml:space="preserve"><value>タグ</value></data>
+  <data name="O_AllTags" xml:space="preserve"><value>すべてのタグ</value></data>
 </root>

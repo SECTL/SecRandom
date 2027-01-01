@@ -448,19 +448,21 @@ public sealed class FeatureConfigurationSettingsPageTests
             IAppHost.Host = new TestHost(provider);
             App.IsDesktop = true;
             var page = new MoreSettingsPage();
-            page.FindControl<FASettingsExpander>("S_RollCallControls")!.IsExpanded = true;
+            var controls = page.FindControl<FASettingsExpander>("S_RollCallControls")!;
+            controls.IsExpanded = true;
             window = new Window { Content = page, Width = 780, Height = 940 };
             window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/TouchDragThumb.axaml")));
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var rows = page.FindControl<StackPanel>("ControlRows")!.Children;
-            var layout = page.FindControl<ComboBox>("LayoutPicker")!;
+            var layout = Assert.IsType<ComboBox>(controls.Footer);
+            Assert.Same(layout, page.FindControl<ComboBox>("S_DrawPanelLayout"));
             Assert.Equal(2, layout.ItemCount);
             Assert.Equal(0, layout.SelectedIndex);
+            var rows = page.FindControl<StackPanel>("ControlRows")!.Children;
             DrawPanelItem[] defaults =
             [
                 DrawPanelItem.Reset, DrawPanelItem.Quantity, DrawPanelItem.Start,
-                DrawPanelItem.List, DrawPanelItem.Range, DrawPanelItem.Gender, DrawPanelItem.HistoryGroup,
+                DrawPanelItem.List, DrawPanelItem.Range, DrawPanelItem.Gender, DrawPanelItem.Tag, DrawPanelItem.HistoryGroup,
                 DrawPanelItem.Remaining, DrawPanelItem.Summary
             ];
             Assert.Equal(defaults, rows.Select(DrawControlPanel.GetSlot));
@@ -489,9 +491,14 @@ public sealed class FeatureConfigurationSettingsPageTests
             Dispatcher.UIThread.RunJobs();
             Assert.Same(reset, rows[3]);
             Assert.Equal(settings.CustomDrawPanelOrder, rows.Select(DrawControlPanel.GetSlot));
+
+            controls.IsExpanded = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(layout.IsEffectivelyVisible);
             layout.SelectedIndex = 0;
             Assert.Same(reset, rows[0]);
             layout.SelectedIndex = 1;
+            Assert.False(controls.IsExpanded);
             Assert.Same(reset, rows[3]);
             Assert.False(toggle.IsChecked);
             Assert.True(service.SaveCount > 0);

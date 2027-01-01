@@ -21,4 +21,6 @@
   <data name="C_ManageShortcuts" xml:space="preserve">
     <value>Manage shortcuts</value>
   </data>
+  <data name="C_RollCallTagSelector" xml:space="preserve"><value>Tag selector</value></data>
+    <data name="C_RollCallTagSelector_D" xml:space="preserve"><value>Filter list entries by tag on the Draw page</value></data>
 </root>

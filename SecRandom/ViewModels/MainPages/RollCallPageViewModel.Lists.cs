@@ -23,6 +23,13 @@ public sealed record DrawChoice(string Label, DrawListKey? Key)
     public override string ToString() => Label;
 }
 
+public sealed record DrawTagChoice(string Value)
+{
+    public static DrawTagChoice All { get; } = new("");
+    public override string ToString() => Value.Length == 0 ? SR.O_AllTags
+        : Value == SR.O_AllTags ? $"「{Value}」" : Value;
+}
+
 public sealed record DrawResultCell(string Header, RollCallResultItem Item);
 
 public sealed partial class RollCallPageViewModel
@@ -154,7 +161,7 @@ public sealed partial class RollCallPageViewModel
     private DrawColumnSelection[] CaptureColumns(IReadOnlyList<DrawListKey> keys) =>
         keys[0] != _filterSource ? DrawColumnSelection.Create(keys)
         : DrawColumnSelection.Create(keys, IsGroupSelectorVisible ? CurrentGroupScope : "",
-            IsGenderSelectorVisible ? CurrentGenderScope : "", CurrentHistoryGroup, IsGroupDraw);
+            IsGenderSelectorVisible ? CurrentGenderScope : "", CurrentHistoryGroup, IsGroupDraw, CurrentTagScope);
 
     private void RefreshColumnCounts(bool resetExhausted)
     {
@@ -164,10 +171,10 @@ public sealed partial class RollCallPageViewModel
             var course = _linkageDrawCoordinator.GetCourseName();
             if (!IsMultiList)
             {
-                var snapshot = _multiListDraw!.GetStockSnapshot(_columns[0], course);
-                if (resetExhausted && snapshot.RemainingCount == 0 &&
-                    _multiListDraw.ResetIfExhausted(new DrawColumnSelection(_columns[0]), course))
-                    snapshot = _multiListDraw.GetStockSnapshot(_columns[0], course);
+                var column = CaptureColumns(_columns)[0];
+                var snapshot = _multiListDraw!.GetStockSnapshot(column, course);
+                if (resetExhausted && snapshot.RemainingCount == 0 && _multiListDraw.ResetIfExhausted(column, course))
+                    snapshot = _multiListDraw.GetStockSnapshot(column, course);
                 TotalCount = snapshot.TotalCount;
                 RemainingCount = snapshot.RemainingCount;
                 _limitingList = Label(_columns[0]);
@@ -211,7 +218,7 @@ public sealed partial class RollCallPageViewModel
         if (!await AuthorizeColumnsAsync(keys, true) || App.Current?.GetRootWindow() is not { } owner) return;
         var labels = keys.Select(Label).ToArray();
         var first = columns[0];
-        var filters = new[] { first.DrawGroups ? DrawGroupsOption : first.Group, first.Gender };
+        var filters = new[] { first.DrawGroups ? DrawGroupsOption : first.Group, first.Gender, first.Tag };
         if (filters.Any(value => value.Length > 0))
             labels[0] += " (" + string.Join(SR.M_ResultSeparator, filters.Where(value => value.Length > 0)) + ")";
         var dialog = new FAContentDialog

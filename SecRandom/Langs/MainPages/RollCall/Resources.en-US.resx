@@ -37,7 +37,7 @@
      <value>, </value>
   </data>
   <data name="M_RepeatLimitExhausted" xml:space="preserve">
-     <value>Not enough entries remain. Reset the round or adjust the filters</value>
+     <value>Change the filters or reset this round to make more entries available</value>
   </data>
   <data name="M_InvalidWeight" xml:space="preserve">
      <value>Invalid weight settings</value>
@@ -58,10 +58,10 @@
      <value>Ready</value>
   </data>
   <data name="M_ResetDone" xml:space="preserve">
-     <value>Round reset. History kept</value>
+     <value>Reset this round and kept all history</value>
   </data>
   <data name="M_AutoResetDone" xml:space="preserve">
-     <value>Round complete. A new round has started</value>
+     <value>Started the next round after drawing all entries</value>
   </data>
   <data name="M_NoEligibleCandidates" xml:space="preserve">
      <value>No entries meet the weighting criteria</value>
@@ -70,7 +70,7 @@
      <value>Draw failed</value>
   </data>
   <data name="M_DrawAuthorizationDenied" xml:space="preserve">
-     <value>Drawing was not authorized. Complete verification and try again</value>
+     <value>Complete verification to authorize the draw and try again</value>
   </data>
   <data name="M_DrawLocked" xml:space="preserve">
      <value>Drawing is locked by the control console</value>
@@ -112,22 +112,23 @@
      <value>End</value>
   </data>
   <data name="O_DrawGroups" xml:space="preserve"><value>Draw by group</value></data>
-  <data name="M_FilterReset" xml:space="preserve"><value>Only the filtered selection was reset. History kept</value></data>
-  <data name="M_RoundSplit" xml:space="preserve"><value>This round has {0} left. Another {1} will be drawn from the next round without duplicates</value></data>
-  <data name="M_Insufficient" xml:space="preserve"><value>Only {0} remaining for a draw of {1}. Reduce the count, change filters or reset the round</value></data>
+  <data name="M_FilterReset" xml:space="preserve"><value>Reset progress for the current filter only, keeping all history</value></data>
+  <data name="M_RoundSplit" xml:space="preserve"><value>Draw the remaining {0} entries plus {1} from the next round without duplicates</value></data>
+  <data name="M_Insufficient" xml:space="preserve"><value>Only {0} of {1} requested entries are available — reduce the count, change filters or reset the round</value></data>
   <data name="Page_Draw" xml:space="preserve"><value>Draw</value></data>
   <data name="C_MultiSelect" xml:space="preserve"><value>Multi-select</value></data>
   <data name="C_MultiList" xml:space="preserve"><value>Draw from multiple lists</value></data>
   <data name="C_ApplyLists" xml:space="preserve"><value>Apply</value></data>
   <data name="C_ManageLists" xml:space="preserve"><value>Manage lists</value></data>
-  <data name="M_PickLists" xml:space="preserve"><value>Drag a handle to reorder any list. Each set draws one entry per checked list, from top to bottom. Filters apply only to the top checked list</value></data>
+  <data name="M_PickLists" xml:space="preserve"><value>Drag the handle on the left to reorder any list, even if unchecked&#10;Draw one entry per checked list from top to bottom, with filters applied only to the first checked list</value></data>
   <data name="M_ListCount" xml:space="preserve"><value>{0} lists</value></data>
   <data name="M_SelectedLists" xml:space="preserve"><value>{0} lists selected</value></data>
-  <data name="M_MissingImages" xml:space="preserve"><value>Entries without images: {0}. A placeholder will appear if selected</value></data>
+  <data name="M_MissingImages" xml:space="preserve"><value>A placeholder will appear if any of the {0} entries without images are drawn</value></data>
   <data name="M_AvailableGroups" xml:space="preserve"><value>{0} sets available</value></data>
   <data name="M_LimitedList" xml:space="preserve"><value>Only {1} left in “{0}”, not enough for {2} sets</value></data>
-  <data name="M_ResetLists" xml:space="preserve"><value>Reset this round for the following lists? Stock will be restored where applicable. Draw history will be kept&#10;&#10;{0}</value></data>
-  <data name="M_SameName" xml:space="preserve"><value>{0} ({1})</value></data>
-  <data name="M_EmptyList" xml:space="preserve"><value>This list has no available entries. Add entries or choose another list</value></data>
+  <data name="M_ResetLists" xml:space="preserve"><value>Reset the current round for these lists? This restores stock where applicable and keeps draw history&#10;&#10;{0}</value></data>
+  <data name="M_EmptyList" xml:space="preserve"><value>Add entries to this empty list or choose another list to draw from</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>Drawing…</value></data>
+  <data name="C_Tag" xml:space="preserve"><value>Tag</value></data>
+  <data name="O_AllTags" xml:space="preserve"><value>All tags</value></data>
 </root>

@@ -27,19 +27,6 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="S_DrawPanelLayout"
-                                   IsVisible="{Binding UseDesktopUI}"
-                                   Header="{x:Static lsp:Resources.S_DrawPanelLayout}"
-                                   Description="{x:Static lsp:Resources.S_DrawPanelLayout_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi AppsListFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <ComboBox x:Name="LayoutPicker" SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}">
-                        <ComboBoxItem Content="{x:Static lsp:Resources.O_ActionsFirst}" />
-                        <ComboBoxItem Content="{x:Static lsp:Resources.O_Custom}" />
-                    </ComboBox>
-                </fa:FASettingsExpander.Footer>
-            </fa:FASettingsExpander>
-
             <fa:FASettingsExpander x:Name="S_RollCallPanelPosition"
                                    Header="{x:Static lsp:Resources.S_RollCallPanelPosition}"
                                    Description="{x:Static lsp:Resources.S_RollCallPanelPosition_D}"
@@ -57,6 +44,15 @@
                                    Description="{x:Static lsp:Resources.S_RollCallControls_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi AppsListFilled}}"
                                    IsVisible="{Binding UseDesktopUI}">
+                <fa:FASettingsExpander.Footer>
+                    <ComboBox x:Name="S_DrawPanelLayout"
+                              AutomationProperties.Name="{x:Static lsp:Resources.S_DrawPanelLayout}"
+                              ToolTip.Tip="{x:Static lsp:Resources.S_DrawPanelLayout_D}"
+                              SelectedIndex="{Binding LayoutIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_ActionsFirst}" />
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_Custom}" />
+                    </ComboBox>
+                </fa:FASettingsExpander.Footer>
                 <fa:FASettingsExpanderItem HorizontalContentAlignment="Stretch">
                     <StackPanel x:Name="ControlRows" Spacing="4" Margin="0,4">
                         <local:DrawControlRow x:Name="C_RollCallListSelector" draw:DrawControlPanel.Slot="List"
@@ -68,6 +64,9 @@
                         <local:DrawControlRow x:Name="C_RollCallGenderSelector" draw:DrawControlPanel.Slot="Gender"
                                               Title="{x:Static lsp:Resources.C_RollCallGenderSelector}" Glyph="{sr:Fi PersonFilled}"
                                               IsChecked="{Binding Settings.RollCallGenderSelector, Mode=TwoWay}" />
+                        <local:DrawControlRow x:Name="C_RollCallTagSelector" draw:DrawControlPanel.Slot="Tag"
+                                              Title="{x:Static lsp:Resources.C_RollCallTagSelector}" Glyph="{sr:Fi TagFilled}"
+                                              IsChecked="{Binding Settings.RollCallTagSelector, Mode=TwoWay}" />
                         <local:DrawControlRow x:Name="C_RollCallHistoryGroupSelector" draw:DrawControlPanel.Slot="HistoryGroup"
                                               Title="{x:Static lsp:Resources.C_RollCallHistoryGroupSelector}" Glyph="{sr:Fi HistoryFilled}"
                                               IsChecked="{Binding Settings.RollCallHistoryGroupSelector, Mode=TwoWay}" />

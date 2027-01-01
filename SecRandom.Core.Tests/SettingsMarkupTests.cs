@@ -78,7 +78,7 @@ public class SettingsMarkupTests
         string[] checkboxKeys =
         [
             "RollCallResetButton", "RollCallQuantityControl", "RollCallStartButton", "RollCallListSelector",
-            "RollCallRangeSelector", "RollCallGenderSelector", "RollCallRemainingButton", "RollCallQuantityLabel",
+            "RollCallRangeSelector", "RollCallGenderSelector", "RollCallTagSelector", "RollCallRemainingButton", "RollCallQuantityLabel",
             "RollCallHistoryGroupSelector"
         ];
 

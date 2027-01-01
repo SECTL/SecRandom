@@ -26,6 +26,12 @@
                         <Style Selector="local|DrawControlPanel > ComboBox">
                             <Setter Property="Width" Value="180" />
                             <Setter Property="Height" Value="{DynamicResource SizeBase}" />
+                            <Setter Property="ItemTemplate">
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" TextAlignment="Center" />
+                                </DataTemplate>
+                            </Setter>
                         </Style>
                     </local:DrawControlPanel.Styles>
 
@@ -132,19 +138,17 @@
                     </StackPanel>
                     <ComboBox x:Name="TutRollCallGroup" local:DrawControlPanel.Slot="Range" IsVisible="{Binding IsGroupSelectorVisible}"
                               HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
-                              ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
+                              ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" />
                     <ComboBox x:Name="TutRollCallGender" local:DrawControlPanel.Slot="Gender" IsVisible="{Binding IsGenderSelectorVisible}"
                               HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
-                              ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
+                              ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}" />
+                    <ComboBox x:Name="TutRollCallTag" local:DrawControlPanel.Slot="Tag" IsVisible="{Binding IsTagSelectorVisible}"
+                              HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
+                              AutomationProperties.Name="{x:Static langs:Resources.C_Tag}"
+                              ItemsSource="{Binding TagOptions}" SelectedItem="{Binding SelectedTag}" />
                     <ComboBox x:Name="TutRollCallHistoryGroup" local:DrawControlPanel.Slot="HistoryGroup" IsVisible="{Binding IsHistoryGroupSelectorVisible}"
                               HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
-                              ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
+                              ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}" />
                     <Button local:DrawControlPanel.Slot="Remaining" Classes="drawRemaining" Content="{x:Static langs:Resources.C_ShowRemainingList}"
                             HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                             IsVisible="{Binding IsRemainingListButtonVisible}"

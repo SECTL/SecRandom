@@ -159,6 +159,12 @@ namespace SecRandom.Langs.SettingsPages.More {
             }
         }
         
+        public static string C_RollCallTagSelector {
+            get {
+                return ResourceManager.GetString("C_RollCallTagSelector", resourceCulture);
+            }
+        }
+
         public static string C_RollCallGenderSelector {
             get {
                 return ResourceManager.GetString("C_RollCallGenderSelector", resourceCulture);
@@ -324,5 +330,7 @@ namespace SecRandom.Langs.SettingsPages.More {
                 return ResourceManager.GetString("M_ClearOverview_Advice", resourceCulture);
             }
         }
+
+        public static string C_RollCallTagSelector_D => ResourceManager.GetString("C_RollCallTagSelector_D", resourceCulture);
     }
 }

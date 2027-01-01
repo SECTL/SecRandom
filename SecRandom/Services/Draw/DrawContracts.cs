@@ -23,6 +23,8 @@ public sealed record RollCallDrawSnapshot(
 public sealed record RollCallDrawRequest(string ListName, string Group, string Gender, int Count, string CourseName,
     string? HistoryGroup = null, bool DrawGroups = false)
 {
+    internal string Tag { get; init; } = string.Empty;
+
     // Only the page which previewed this boundary may opt into a second proof.
     public int? NextRoundStart { get; init; }
 }

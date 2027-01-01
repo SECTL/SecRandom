@@ -49,7 +49,10 @@ public sealed record LotteryDrawRequest(
     int Count,
     string CourseName,
     string? HistoryGroup = null,
-    bool DrawGroups = false);
+    bool DrawGroups = false)
+{
+    internal string Tag { get; init; } = string.Empty;
+}
 
 public sealed record LotteryDrawResult(
     IReadOnlyList<Prize> Prizes,
@@ -124,18 +127,18 @@ public sealed class LotteryDrawService(
     }
 
     internal LotteryDrawSnapshot GetDrawSnapshot(string studentListName, string group, string gender, string courseName,
-        string prizePoolName, bool includeProgress = false)
+        string prizePoolName, bool includeProgress = false, string tag = "")
     {
-        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName, includeProgress: includeProgress); }
+        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName, includeProgress: includeProgress, tag: tag); }
         catch (DrawProgressReadException) { return new([], [], [], [], [], [], []); }
     }
 
     internal LotteryDrawSnapshot ReadSnapshot(string studentListName, string group, string gender, string courseName,
-        string prizePoolName, bool includeOptions = false, bool includeProgress = false)
+        string prizePoolName, bool includeOptions = false, bool includeProgress = false, string tag = "")
     {
         using var scope = rules?.Use(new DrawListKey(prizePoolName, true));
         using var recipients = UseStudentRules(studentListName);
-        var prizes = GetPoolPrizes(prizePoolName);
+        var prizes = GetPoolPrizes(prizePoolName, tag);
         var settings = configHandler.Data.EffectiveLotterySettings;
         var counts = temporaryRecords.GetPrizeCounts(prizePoolName);
         var roster = GetRosterStudents(studentListName);
@@ -158,7 +161,7 @@ public sealed class LotteryDrawService(
             DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat)).OrderForList().ToArray();
         var inventory = settings.DrawType == LotteryDrawType.Count;
         var selection = profile is null ? null : OrchestrationSelection.Resolve(profile, orchestrationStore!,
-            remaining.Select(p => p.RecordId), counts, allowAdvance: true, inventory: inventory);
+            remaining.Select(p => p.RecordId), counts, allowAdvance: tag.Length == 0, inventory: inventory);
         var deferred = selection is not null && inventory && remaining.Any(p => !selection.Eligible.Contains(p.RecordId)
             && (!profile!.Rules.Exclude || profile.FindMember(p.RecordId)?.IsExcluded != true));
         if (selection is not null) remaining = remaining.Where(p => selection.Eligible.Contains(p.RecordId)).ToArray();
@@ -262,7 +265,8 @@ public sealed class LotteryDrawService(
         var prizePoolName = string.IsNullOrWhiteSpace(request.PrizePoolName) ? GetPrizePoolName() : request.PrizePoolName;
         LotteryDrawSnapshot snapshot;
         using (DrawExecutionTrace.Measure("lottery.snapshot"))
-            snapshot = GetDrawSnapshot(request.StudentListName, request.Group, request.Gender, request.CourseName, prizePoolName);
+            snapshot = GetDrawSnapshot(request.StudentListName, request.Group, request.Gender, request.CourseName,
+                prizePoolName, tag: request.Tag);
         if (snapshot.RemainingCount == 0)
             return default;
         var count = Math.Min(request.Count, snapshot.RemainingCount);
@@ -405,7 +409,7 @@ public sealed class LotteryDrawService(
                     PublishProof(assignedOutcome);
             }
             // 实物库存耗尽时等明确重置再推进，避免重置时跳过一轮。延后项尚有库存时只推进编排。
-            if (snapshot.ActiveOrchestration is { } selection)
+            if (request.Tag.Length == 0 && snapshot.ActiveOrchestration is { } selection)
             {
                 var inventory = commit.PrizeDrawMethod == (int)LotteryDrawType.Count;
                 var exhausted = count >= snapshot.RemainingCount && (!inventory || snapshot.HasDeferredStock);
@@ -792,12 +796,12 @@ public sealed class LotteryDrawService(
             .ToArray();
     }
 
-    internal Prize[] GetPoolPrizes(string prizePoolName)
+    internal Prize[] GetPoolPrizes(string prizePoolName, string tag = "")
     {
         var pool = prizePoolName == profileService.PrizeListConfig?.Name
             ? profileService.CurrentPrizeList
             : string.IsNullOrWhiteSpace(prizePoolName) ? null : profileCatalogManager.LoadPrizeList(prizePoolName);
-        return (pool?.Prizes ?? []).Where(prize => prize.IsCandidate).ToArray();
+        return (pool?.Prizes ?? []).Where(prize => prize.IsCandidate && DrawCandidateFilter.MatchesTag(prize.Tags, tag)).ToArray();
     }
 
     public IReadOnlyList<GroupDrawCandidates.Group> GetEligibleGroups(string gender, string courseName = "",

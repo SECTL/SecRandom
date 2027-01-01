@@ -97,7 +97,7 @@ public sealed class DrawListSelectionTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var panel = page.GetVisualDescendants().OfType<DrawControlPanel>().Single(p => p.IsEffectivelyVisible);
-            ComboBox Selector(string name) => panel.Children.OfType<ComboBox>().Single(c => c.Name == name);
+            ComboBox Selector(string name) => panel.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == name);
             var group = Selector("TutRollCallGroup");
             var gender = Selector("TutRollCallGender");
             var recordGroup = Selector("TutRollCallHistoryGroup");
@@ -186,6 +186,114 @@ public sealed class DrawListSelectionTests
     }
 
     [AvaloniaFact]
+    public async Task TagSelectorFiltersEachListByWholeTagsAndClearsWhenHiddenOrSwitchingSources()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.DrawTag-");
+        var previous = IAppHost.Host;
+        Window? window = null;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.DefaultDrawSettings.Animation = AnimationMode.NoAnimation;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var people = new DrawListKey("Class", false);
+            var stock = new DrawListKey("Class", true);
+            Assert.True(rules.Create(people, rules.GetDefaults(false) with { AlgorithmId = "builtin.random", Repeat = DrawMode.NoRepeat }));
+            Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+            Assert.True(catalog.ReplaceStudents(people.Name, [
+                new Student { Name = "Alice", Tags = "Blue、Red Blue" },
+                new Student { Name = "Brian", Tags = "Bluebird" },
+                new Student { Name = "Carol", Tags = "Red" },
+                new Student { Name = "Daniel", Tags = "Hidden", Exists = false }
+            ]));
+            Assert.True(catalog.ReplacePrizes(stock.Name, [
+                new Prize { Name = "Pen", Tags = "Blue", Count = 2 },
+                new Prize { Name = "Book", Tags = "Paper", Count = 1 }
+            ]));
+            config.DefaultDrawList = people;
+            var page = new RollCallPage();
+            var vm = page.ViewModel;
+            window = new Window { Content = page, Width = 1000, Height = 720 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var panel = page.GetVisualDescendants().OfType<DrawControlPanel>().Single(p => p.IsEffectivelyVisible);
+            var tag = Assert.IsType<ComboBox>(panel.Children.Single(c => DrawControlPanel.GetSlot(c) == DrawPanelItem.Tag));
+            var remaining = panel.Children.Single(c => DrawControlPanel.GetSlot(c) == DrawPanelItem.Remaining);
+            Assert.False(tag.IsEffectivelyVisible);
+            Assert.False(remaining.IsEffectivelyVisible);
+
+            config.EffectiveMoreSettings.RollCallTagSelector = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(tag.IsEffectivelyVisible);
+            Assert.False(remaining.IsEffectivelyVisible);
+            config.EffectiveMoreSettings.RollCallRemainingButton = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(remaining.IsEffectivelyVisible);
+            Assert.Equal(DrawTagChoice.All, tag.SelectedItem);
+            static void AssertCenteredLabel(Control owner, string label)
+            {
+                var text = Assert.Single(owner.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == label);
+                Assert.Equal(HorizontalAlignment.Center, text.HorizontalAlignment);
+                Assert.Equal(VerticalAlignment.Center, text.VerticalAlignment);
+                Assert.Equal(Avalonia.Media.TextAlignment.Center, text.TextAlignment);
+            }
+
+            AssertCenteredLabel(tag, DrawTagChoice.All.ToString());
+            tag.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            var option = Assert.IsType<ComboBoxItem>(tag.ContainerFromIndex(1));
+            AssertCenteredLabel(option, vm.TagOptions[1].ToString());
+            tag.IsDropDownOpen = false;
+            Assert.Equal(4, vm.TagOptions.Count);
+            Assert.DoesNotContain(vm.TagOptions, item => item.Value == "Hidden");
+            tag.SelectedItem = vm.TagOptions.Single(item => item.Value == "Blue");
+            Dispatcher.UIThread.RunJobs();
+            AssertCenteredLabel(tag, "Blue");
+            Assert.Equal(1, vm.RemainingCount);
+            Assert.Equal("Alice", Assert.Single(vm.RemainingItems).Name);
+            vm.SelectLists([people, stock]);
+            vm.RefreshAfterProfileChange();
+            Assert.Equal("Blue", vm.SelectedTag.Value);
+            Assert.Equal(1, vm.RemainingCount);
+            vm.SelectLists([people]);
+            await vm.ToggleDrawFromShortcutAsync();
+            Assert.Equal("Alice", Assert.Single(vm.LastResultStudents).Name);
+            Assert.Equal(0, vm.RemainingCount);
+            Assert.False(vm.CanStartDraw);
+            config.EffectiveMoreSettings.RollCallTagSelector = false;
+            Assert.False(tag.IsEffectivelyVisible);
+            Assert.Equal(2, vm.RemainingCount);
+            config.EffectiveMoreSettings.RollCallTagSelector = true;
+            Assert.Equal(DrawTagChoice.All, tag.SelectedItem);
+            tag.SelectedItem = vm.TagOptions.Single(item => item.Value == "Blue");
+            vm.SelectLists([stock]);
+            Assert.Equal(DrawTagChoice.All, tag.SelectedItem);
+            Assert.Equal(3, vm.RemainingCount);
+            tag.SelectedItem = vm.TagOptions.Single(item => item.Value == "Paper");
+            Assert.Equal("Book", Assert.Single(vm.RemainingItems).Name);
+            await vm.ToggleDrawFromShortcutAsync();
+            Assert.Equal("Book", Assert.Single(vm.ResultItems).Name);
+            Assert.Equal(0, vm.RemainingCount);
+            tag.SelectedItem = DrawTagChoice.All;
+            Assert.Equal(2, vm.RemainingCount);
+            vm.SelectedChoice = vm.Choices.Single(item => item.Key is null);
+            Assert.False(tag.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
     public void PhoneDrawKeepsResultAreaWhenRotatingAndRestoresStackedControls()
     {
         var root = Directory.CreateTempSubdirectory("SecRandom.PhoneDrawLayout-");
@@ -238,6 +346,7 @@ public sealed class DrawListSelectionTests
             var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
             config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
             config.EffectiveMoreSettings.RollCallHistoryGroupSelector = true;
+            config.EffectiveMoreSettings.RollCallTagSelector = true;
             var rules = host.Services.GetRequiredService<RosterRuleService>();
             var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
             var first = new DrawListKey("Class", false);
@@ -245,7 +354,7 @@ public sealed class DrawListSelectionTests
             Assert.True(rules.Create(first, rules.GetDefaults(false)));
             Assert.True(rules.Create(second, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
             Assert.True(catalog.ReplaceStudents(first.Name, [
-                new Student { Name = "Alice", Group = "Blue", Gender = "F" },
+                new Student { Name = "Alice", Group = "Blue", Gender = "F", Tags = "Lead" },
                 new Student { Name = "Brian", Group = "Red", Gender = "M" }
             ]));
             Assert.True(catalog.ReplacePrizes(second.Name, [new Prize { Name = "Book", Count = 3 }]));
@@ -262,8 +371,10 @@ public sealed class DrawListSelectionTests
             Dispatcher.UIThread.RunJobs();
             var selectors = Assert.IsType<ScrollViewer>(flyout.Content).GetVisualDescendants().OfType<ComboBox>()
                 .Where(c => c.IsEffectivelyVisible).ToArray();
-            Assert.Equal(3, selectors.Length);
+            Assert.Equal(4, selectors.Length);
             Assert.Equal(2, vm.RemainingCount);
+            selectors.Single(c => c.ItemsSource == vm.TagOptions).SelectedItem = vm.TagOptions.Single(t => t.Value == "Lead");
+            Assert.Equal(1, vm.RemainingCount);
             selectors.Single(c => c.ItemsSource == vm.GroupOptions).SelectedItem = "Blue";
             Assert.Equal(1, vm.RemainingCount);
             selectors.Single(c => c.ItemsSource == vm.GenderOptions).SelectedItem = "M";

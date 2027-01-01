@@ -108,9 +108,14 @@
                                     <sr:Field Grid.Row="0" Grid.Column="1" IsVisible="{Binding IsGenderSelectorVisible}" Label="{x:Static langs:Resources.S_Gender}">
                                         <ComboBox ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding SelectedGender}" />
                                     </sr:Field>
-                                    <sr:Field Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsHistoryGroupSelectorVisible}" Label="{x:Static roll:Resources.O_HistoryGroup}">
-                                        <ComboBox ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}" />
-                                    </sr:Field>
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="8">
+                                        <sr:Field IsVisible="{Binding IsTagSelectorVisible}" Label="{x:Static roll:Resources.C_Tag}">
+                                            <ComboBox ItemsSource="{Binding TagOptions}" SelectedItem="{Binding SelectedTag}" />
+                                        </sr:Field>
+                                        <sr:Field IsVisible="{Binding IsHistoryGroupSelectorVisible}" Label="{x:Static roll:Resources.O_HistoryGroup}">
+                                            <ComboBox ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}" />
+                                        </sr:Field>
+                                    </StackPanel>
                                     <Button Grid.Row="2" Grid.ColumnSpan="2" Content="{x:Static roll:Resources.C_Reset}"
                                             Command="{Binding ResetDrawHistoryCommand}" />
                                     <Button Grid.Row="3" Grid.Column="0" Content="{x:Static langs:Resources.C_ManageStudentList}"

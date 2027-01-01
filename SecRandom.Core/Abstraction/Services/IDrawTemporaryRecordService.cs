@@ -27,6 +27,7 @@ public interface IDrawTemporaryRecordService
     /// without deleting the file
     /// </summary>
     void ResetPrizeList(string listName);
+    void ClearPrizeMembers(string listName, IEnumerable<string> recordIds) => throw new NotSupportedException();
     void ClearPrizeList(string listName);
     void ClearPrizeListOnce(string listName);
 

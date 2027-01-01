@@ -17,13 +17,13 @@ public sealed record DrawColumn(DrawListKey List, IReadOnlyList<Student> Student
 
 // 按结果列的显示顺序冻结整批条件。即使首列没有成员字段，也不能把筛选顺延到下一列。
 internal readonly record struct DrawColumnSelection(DrawListKey List, string Group = "", string Gender = "",
-    string? HistoryGroup = null, bool DrawGroups = false)
+    string? HistoryGroup = null, bool DrawGroups = false, string Tag = "")
 {
     internal static DrawColumnSelection[] Create(IReadOnlyList<DrawListKey> lists, string group = "",
-        string gender = "", string? historyGroup = null, bool drawGroups = false) =>
+        string gender = "", string? historyGroup = null, bool drawGroups = false, string tag = "") =>
         lists.Select((list, index) => index != 0 ? new DrawColumnSelection(list)
-            : list.IsPrize ? new DrawColumnSelection(list, HistoryGroup: historyGroup)
-            : new DrawColumnSelection(list, drawGroups ? "" : group, gender, historyGroup, drawGroups)).ToArray();
+            : list.IsPrize ? new DrawColumnSelection(list, HistoryGroup: historyGroup, Tag: tag)
+            : new DrawColumnSelection(list, drawGroups ? "" : group, gender, historyGroup, drawGroups, tag)).ToArray();
 }
 
 // Verification still belongs to the regular channel. A pending column may neither change history nor
@@ -51,16 +51,19 @@ public sealed class MultiListDrawService(
 
     public int Remaining(DrawListKey list) => Remaining(list, string.Empty);
 
-    internal LotteryDrawSnapshot GetStockSnapshot(DrawListKey list, string courseName) =>
-        lottery.GetDrawSnapshot("", "", "", courseName, list.Name);
+    internal IEnumerable<string> GetStockTags(string listName) =>
+        lottery.GetPoolPrizes(listName).Select(prize => prize.Tags);
+
+    internal LotteryDrawSnapshot GetStockSnapshot(DrawColumnSelection column, string courseName) =>
+        lottery.GetDrawSnapshot("", "", "", courseName, column.List.Name, tag: column.Tag);
 
     private RollCallDrawSnapshot GetMemberSnapshot(DrawColumnSelection column, string courseName) =>
-        rollCall.GetDrawSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name);
+        rollCall.GetDrawSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name, column.Tag);
 
     public int Remaining(DrawListKey list, string courseName) => Remaining(new DrawColumnSelection(list), courseName);
 
     internal int Remaining(DrawColumnSelection column, string courseName) => column.List.IsPrize
-        ? GetStockSnapshot(column.List, courseName).RemainingCount
+        ? GetStockSnapshot(column, courseName).RemainingCount
         : GetMemberSnapshot(column, courseName).RemainingCount;
 
     public DrawColumn Preview(DrawListKey list, string courseName = "") => Preview(new DrawColumnSelection(list), courseName);
@@ -68,13 +71,13 @@ public sealed class MultiListDrawService(
     internal DrawColumn Preview(DrawColumnSelection column, string courseName)
     {
         if (column.List.IsPrize)
-            return new(column.List, [], GetStockSnapshot(column.List, courseName).Remaining);
+            return new(column.List, [], GetStockSnapshot(column, courseName).Remaining);
         if (!column.DrawGroups)
             return new(column.List, GetMemberSnapshot(column, courseName).Remaining, []);
 
         // 每个候选组只展示一名符合本次条件的成员，避免人数多的组在预览里出现得更频繁。
         var random = new CryptoRandomSource();
-        var groups = rollCall.GetEligibleGroups(column.List.Name, column.Gender, courseName);
+        var groups = rollCall.GetEligibleGroups(column.List.Name, column.Gender, courseName, column.Tag);
         var representatives = groups.Select(group => GroupDrawCandidates.SampleMember(group, random)!).ToArray();
         return new(column.List, representatives, []) { IsGroupDraw = true };
     }
@@ -95,9 +98,10 @@ public sealed class MultiListDrawService(
     }
 
     // 数量库存耗尽时仍须手工确认重置，沿用各通道自己的规则。
-    internal bool ResetIfExhausted(DrawColumnSelection column, string courseName) => column.List.IsPrize
-        ? lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, column.List.Name)
-        : rollCall.ResetIfExhausted(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name);
+    internal bool ResetIfExhausted(DrawColumnSelection column, string courseName) =>
+        column.Tag.Length == 0 && (column.List.IsPrize
+            ? lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, column.List.Name)
+            : rollCall.ResetIfExhausted(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name));
 
     private bool CanDraw(DrawColumnSelection column, int count, string courseName)
     {
@@ -105,8 +109,8 @@ public sealed class MultiListDrawService(
         PrepareList(list);
         // 预检必须抛出进度读取错误。只有实际开始新一轮时才需要重读。
         int ReadRemaining() => list.IsPrize
-            ? lottery.ReadSnapshot("", "", "", courseName, list.Name).RemainingCount
-            : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, list.Name).RemainingCount;
+            ? lottery.ReadSnapshot("", "", "", courseName, list.Name, tag: column.Tag).RemainingCount
+            : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, list.Name, tag: column.Tag).RemainingCount;
         var available = ReadRemaining();
         if (available == 0 && ResetIfExhausted(column, courseName)) available = ReadRemaining();
         return available >= count;
@@ -119,10 +123,13 @@ public sealed class MultiListDrawService(
         var list = column.List;
         if (!Exists(list))
             return;
-        if (list.IsPrize)
+        if (!list.IsPrize)
+            rollCall.Reset(column.Group, column.Gender, column.DrawGroups, list.Name, column.Tag);
+        else if (column.Tag.Length == 0)
             lottery.Reset("", "", "", prizePoolName: list.Name);
         else
-            rollCall.Reset(column.Group, column.Gender, column.DrawGroups, list.Name);
+            temporaryRecords.ClearPrizeMembers(list.Name, lottery.GetPoolPrizes(list.Name, column.Tag)
+                .Select(prize => ProfileRecordIdentity.EnsureRecordId(prize)));
     }
 
     public Task<IReadOnlyList<DrawColumn>> DrawAsync(IReadOnlyList<DrawListKey> lists, int count,
@@ -174,7 +181,8 @@ public sealed class MultiListDrawService(
                 var pending = new PendingDrawColumn(roundId, now);
                 if (list.IsPrize)
                 {
-                    var request = new LotteryDrawRequest(list.Name, "", "", "", count, courseName, column.HistoryGroup);
+                    var request = new LotteryDrawRequest(list.Name, "", "", "", count, courseName, column.HistoryGroup)
+                        { Tag = column.Tag };
                     var attempt = await lottery.TryDrawAsync(request, cancellationToken, pending).ConfigureAwait(false);
                     if (attempt.Result is not { } result || result.Prizes.Count != count)
                         return [];
@@ -186,7 +194,7 @@ public sealed class MultiListDrawService(
                 else
                 {
                     var request = new RollCallDrawRequest(list.Name, column.Group, column.Gender, count, courseName,
-                        column.HistoryGroup, column.DrawGroups);
+                        column.HistoryGroup, column.DrawGroups) { Tag = column.Tag };
                     var result = await rollCall.DrawCoreAsync(request, pending, cancellationToken).ConfigureAwait(false);
                     if (result is null || result.Students.Count != count)
                         return [];

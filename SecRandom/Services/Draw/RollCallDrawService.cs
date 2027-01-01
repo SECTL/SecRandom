@@ -56,21 +56,22 @@ public sealed class RollCallDrawService(
     }
 
     // 预览、计数与抽取不需要重建下拉框，公开快照仍返回完整选项。
-    internal RollCallDrawSnapshot GetDrawSnapshot(string group, string gender, bool drawGroups, string courseName, string listName)
+    internal RollCallDrawSnapshot GetDrawSnapshot(string group, string gender, bool drawGroups, string courseName,
+        string listName, string tag = "")
     {
-        try { return ReadSnapshot(group, gender, drawGroups, courseName, listName); }
+        try { return ReadSnapshot(group, gender, drawGroups, courseName, listName, tag: tag); }
         catch (DrawProgressReadException) { return new([], [], [], [], []); }
     }
 
     internal RollCallDrawSnapshot ReadSnapshot(string group, string gender, bool drawGroups, string courseName, string listName,
-        bool includeOptions = false)
+        bool includeOptions = false, string tag = "")
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         var students = ResolveList(listName)?.Students ?? [];
         IReadOnlyList<string> Values(Func<Student, string> selector) => !includeOptions ? [] : students.Where(s => s.IsCandidate)
             .Select(selector).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim())
             .Distinct(StringComparer.CurrentCulture).OrderBy(value => value, StringComparer.CurrentCulture).ToArray();
-        var candidates = students.Where(student => DrawCandidateFilter.MatchesScope(student, group, gender))
+        var candidates = students.Where(student => DrawCandidateFilter.MatchesScope(student, group, gender, tag))
             .OrderForList().ToArray();
         // 插件候选集过滤器在"谁可能被抽到"这一层生效：预览与真正抽签共用同一份候选集，
         // 抽取证明与历史因此也只覆盖过滤后的范围。
@@ -96,7 +97,7 @@ public sealed class RollCallDrawService(
         var threshold = DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat);
         var counts = temporaryRecords.GetStudentCounts(listName, gender, group);
         var selection = profile is null ? null : OrchestrationSelection.Resolve(profile, orchestrationStore!,
-            candidates.Select(s => s.RecordId), counts, group.Length == 0 && gender.Length == 0);
+            candidates.Select(s => s.RecordId), counts, group.Length == 0 && gender.Length == 0 && tag.Length == 0);
         var remaining = DrawCandidateFilter.FilterEligibleStudents(candidates, group, gender, counts, threshold,
             student => selection is null || selection.Eligible.Contains(student.RecordId)).OrderForList().ToArray();
         return new RollCallDrawSnapshot(
@@ -178,7 +179,7 @@ public sealed class RollCallDrawService(
             return await DrawGroupsAsync(request, pending, cancellationToken).ConfigureAwait(false);
         RollCallDrawSnapshot snapshot;
         using (DrawExecutionTrace.Measure("roll-call.snapshot"))
-            snapshot = GetDrawSnapshot(request.Group, request.Gender, false, request.CourseName, request.ListName);
+            snapshot = GetDrawSnapshot(request.Group, request.Gender, false, request.CourseName, request.ListName, request.Tag);
         if (snapshot.RemainingCount == 0 || request.Count > snapshot.TotalCount)
             return null;
         // 本次抽取和预览使用同一份编排名单。仅缺少名单时恢复保存的抽样算法和重复规则。
@@ -186,7 +187,7 @@ public sealed class RollCallDrawService(
             ? configHandler.Data.UseSampledFallback(isPrize: false) : null;
         var count = Math.Min(request.Count, snapshot.RemainingCount);
         if (request.NextRoundStart is not null && (request.NextRoundStart != snapshot.RemainingCount
-            || request.Count <= snapshot.RemainingCount || request.Group.Length != 0 || request.Gender.Length != 0
+            || request.Count <= snapshot.RemainingCount || request.Group.Length != 0 || request.Gender.Length != 0 || request.Tag.Length != 0
             || configHandler.Data.EffectiveRollCallSettings.DrawMode != DrawMode.NoRepeat))
             return null;
 
@@ -308,7 +309,7 @@ public sealed class RollCallDrawService(
             PublishProof(outcome);
             if (supplement is not null)
                 PublishProof(supplement);
-            if (plan is not null && request.Group.Length == 0 && request.Gender.Length == 0)
+            if (plan is not null && request.Group.Length == 0 && request.Gender.Length == 0 && request.Tag.Length == 0)
             {
                 var exhausted = count >= plan.Order.Count;
                 snapshot.ActiveOrchestration!.Complete(orchestrationStore!, exhausted);
@@ -336,10 +337,11 @@ public sealed class RollCallDrawService(
         }
     }
 
-    internal IReadOnlyList<GroupDrawCandidates.Group> GetEligibleGroups(string listName, string gender, string courseName)
+    internal IReadOnlyList<GroupDrawCandidates.Group> GetEligibleGroups(string listName, string gender, string courseName,
+        string tag = "")
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
-        var members = GetDrawSnapshot("", gender, false, courseName, listName).Candidates;
+        var members = GetDrawSnapshot("", gender, false, courseName, listName, tag).Candidates;
         return members.Count == 0 ? [] : FilterEligibleGroups(GroupDrawCandidates.Build(members, gender), listName);
     }
 
@@ -348,7 +350,7 @@ public sealed class RollCallDrawService(
     {
         using var drawTrace = DrawExecutionTrace.BeginIfMissing(logger, "roll-call-group");
         var settings = configHandler.Data.EffectiveRollCallSettings;
-        var eligible = GetEligibleGroups(request.ListName, request.Gender, request.CourseName);
+        var eligible = GetEligibleGroups(request.ListName, request.Gender, request.CourseName, request.Tag);
         if (request.Count > eligible.Count)
             return null;
         VerificationDrawOutcome<Student>? outcome;
@@ -410,14 +412,16 @@ public sealed class RollCallDrawService(
         }
     }
 
-    public void Reset(string group, string gender, bool drawGroups = false, string? listName = null)
+    public void Reset(string group, string gender, bool drawGroups = false, string? listName = null) =>
+        Reset(group, gender, drawGroups, listName ?? GetListName(), "");
+
+    internal void Reset(string group, string gender, bool drawGroups, string listName, string tag)
     {
-        listName ??= GetListName();
         using var scope = rules?.Use(new DrawListKey(listName, false));
-        if (group.Length != 0 || gender.Length != 0)
+        if (group.Length != 0 || gender.Length != 0 || tag.Length != 0)
         {
             var members = (ResolveList(listName)?.Students ?? [])
-                .Where(s => DrawCandidateFilter.MatchesScope(s, group, gender)).ToArray();
+                .Where(s => DrawCandidateFilter.MatchesScope(s, group, gender, tag)).ToArray();
             if (drawGroups)
                 temporaryRecords.ClearGroupMembers(listName, GroupDrawCandidates.Build(members).Select(g => g.Name));
             else

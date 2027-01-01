@@ -20,7 +20,8 @@ public enum DrawPanelItem
     Start = 5,
     Remaining = 6,
     Reset = 7,
-    Summary = 8
+    Summary = 8,
+    Tag = 9
 }
 
 public partial class MoreSettingsConfig : ObservableObject
@@ -44,8 +45,9 @@ public partial class MoreSettingsConfig : ObservableObject
     [ObservableProperty] private bool _rollCallListSelector = true;
     [ObservableProperty] private bool _rollCallRangeSelector = true;
     [ObservableProperty] private bool _rollCallGenderSelector = true;
+    [ObservableProperty] private bool _rollCallTagSelector;
     [ObservableProperty] private bool _rollCallHistoryGroupSelector;
-    [ObservableProperty] private bool _rollCallRemainingButton = true;
+    [ObservableProperty] private bool _rollCallRemainingButton;
     [ObservableProperty] private bool _rollCallQuantityLabel = true;
     [ObservableProperty] private bool _lotteryStudentListSelector = true;
     [ObservableProperty] private bool _enableShortcut = false;
