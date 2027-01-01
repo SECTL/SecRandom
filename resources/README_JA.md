@@ -4,11 +4,9 @@
 
 # SecRandom
 
-**点呼・抽選・授業連携を支える、授業向けオープンソース抽選ツール。**
+**クロスプラットフォーム対応のオープンソース抽選ソフト**
 
 [![GitHub Issues](https://img.shields.io/github/issues-search/SECTL/SecRandom?query=is%3Aopen&style=for-the-badge&color=00b4ab&logo=github&label=Issues)](https://github.com/SECTL/SecRandom/issues)
-[![Latest Release](https://img.shields.io/github/v/release/SECTL/SecRandom?style=for-the-badge&color=00b4ab&label=Latest%20Release)](https://github.com/SECTL/SecRandom/releases/latest)
-[![Pre-release](https://img.shields.io/github/v/release/SECTL/SecRandom?include_prereleases&style=for-the-badge&label=Pre-release)](https://github.com/SECTL/SecRandom/releases)
 [![Last Update](https://img.shields.io/github/last-commit/SECTL/SecRandom?style=for-the-badge&color=00b4ab&label=Last%20Update)](https://github.com/SECTL/SecRandom/commits/master)
 [![Downloads](https://img.shields.io/github/downloads/SECTL/SecRandom/total?style=for-the-badge&color=00b4ab&label=Downloads)](https://github.com/SECTL/SecRandom/releases)
 
@@ -25,9 +23,9 @@
 
 ## SecRandom
 
-SecRandom は、授業のためのオープンソース抽選・インタラクションツールです。点呼、クイック抽選、賞品抽選、乱数抽選に対応し、ランダム・公平・編成による抽選、名簿管理、履歴、結果の検証、授業連携を組み合わせて、日々の授業から公開授業やクラス活動まで活用できます。
+SecRandom はオープンソースの抽選ソフトです。リストから人や役割、物品を選んだり、指定した範囲から乱数を抽出したりできます。抽選ルールはリストごとに設定できます。
 
-![教室のパソコンとスマートフォンの「リモート抽選」に表示された同じ抽選結果](ScreenShots/preview-ja.webp)
+![パソコンとスマートフォンの「リモート抽選」に表示された同じ抽選結果](ScreenShots/preview-ja.webp)
 
 デモでは[思拓创联（SECTL）全 25 人のサンプル名簿](sectl-team.csv)と[メンバーのニックネームと画像](ScreenShots/sectl-team.webp)を使用しています。主開発者は黎泽懿_Aionfluxです。
 
@@ -35,30 +33,28 @@ SecRandom は、授業のためのオープンソース抽選・インタラク�
 
 - [GitHub Releases](https://github.com/SECTL/SecRandom/releases) または [公式ダウンロードページ](https://sectl.cn/download/SecRandom) から入手できます。インストール方法と対応アーキテクチャは各リリースの説明をご確認ください。
 - デスクトップ版は Windows・macOS・Linux、モバイル版は Android・iOS 向けにビルドされています。画面や機能はプラットフォームによって異なります。提供状況は各リリースをご確認ください。
-- アプリを開き、設定の名簿管理で学生名簿を追加またはインポートして、点呼画面で名簿を選んで抽選を始めます。賞品リストを作成した抽選や、指定範囲からの乱数抽選もできます。
+- 「設定 → リスト管理」でリストを作成またはインポートします。「抽選」画面でリストと件数を選び、「開始」を押します。
 - [Web 版](https://sr.sectl.cn/)でも抽選できます。詳しい使い方は [公式ドキュメント](https://secrandom.sectl.cn/doc/overview.html) をご覧ください。
 
 ## 主な機能
 
-[v3.3.0](https://secrandom.sectl.cn/en/updates/) では、点呼と賞品抽選が「抽選」画面にまとまり、複数の名簿から組み合わせを抽選できるようになる予定です。
+### 抽選とクイック抽選
 
-### 授業での抽選
+- **リストからの抽選**　リストを一つ選ぶか、「複数選択」で複数のリストから同時に抽選します。たとえば、ボランティアと役割のリストを選ぶと、結果カードごとに一人と一つの役割がペアで表示されます。
+- **クイック抽選**　デスクトップ版ではフローティングウィンドウからすぐに抽選できます。
+- **抽選ルール**　ランダム抽選や履歴に基づく公平抽選を選べます。在庫数や重みに応じた抽選、事前に決めた順序での抽選にも対応し、重複の可否も設定できます。
 
-- **点呼とクイック抽選**: 授業中に学生を選出できます。デスクトップ版ではフローティングウィンドウから素早く操作できます。
-- **賞品抽選と乱数**: 賞品リストと在庫を管理して抽選するほか、指定した範囲から乱数を選べます。
-- **抽選方式**: ランダム、公平、編成から選び、重複ルールを設定できます。公平抽選は履歴回数や抽選間隔などに基づいて重みを調整します。編成抽選は事前に設定したルールや順序に従い、公開授業やデモなどに利用できます。
+### リスト・履歴・結果表示
 
-### 名簿・履歴・演出
-
-- 複数の学生名簿と賞品リストを管理できます。デスクトップ版では `.xlsx`、`.xls`、`.csv` の列対応付けとプレビューを含むインポートに対応します。
-- 点呼と賞品抽選の履歴を確認、グループ化、エクスポートできます。安定した内部識別子でメンバーと記録を関連付けます。乱数抽選は別途集計され、名簿の履歴には記録されません。
-- デスクトップ版ではアニメーション、音声、音楽、フローティング通知、全画面表示などを授業に合わせて設定できます。
+- 複数のリストを管理できます。デスクトップ版では `.xlsx`、`.xls`、`.csv` ファイルの列を対応付け、プレビューしてからインポートできます。
+- 抽選履歴の確認、グループ分け、エクスポートができます。固定の内部 ID で各項目と記録を関連付けます。乱数抽選は別に集計され、リストの履歴には残りません。
+- デスクトップ版ではアニメーション、音声、音楽を設定し、結果をフローティング通知や全画面通知で表示できます。
 - Windows、Linux、macOS の全画面通知にアニメーションテーマを追加できます。[アニメーションマーケット](https://secrandom.sectl.cn/en/animations/)でプレビューするか、[サンプル](https://github.com/SECTL/SecRandom-AnimationPacks)を参考に作成してください。
 
-### 授業連携と拡張
+### 連携と拡張
 
-- デスクトップ版では時間割や ClassIsland と連携し、授業に応じて名簿や賞品リストを切り替えられます。フローティングウィンドウからよく使う操作にもアクセスできます。
-- 教室のパソコンを[集中管理](https://secrandom.sectl.cn/control/)に接続し、遠隔操作を有効にします。スマートフォンの[リモート抽選](ScreenShots/ja-jp/remote.webp)で拠点、学年、クラス、名簿を選び、担当端末がオンラインであることを確認して抽選すると、スマートフォンにも結果が届きます。
+- デスクトップ版では時間割や ClassIsland と連携し、授業に応じてリストを切り替えられます。
+- パソコンを[集中管理](https://secrandom.sectl.cn/control/)に接続し、遠隔操作を有効にします。スマートフォンの[リモート抽選](ScreenShots/ja-jp/remote.webp)で拠点、学年、クラス、リストを選び、担当端末がオンラインであることを確認して抽選すると、スマートフォンにも結果が届きます。
 - デスクトップ版はプラグイン、連携 SDK、自動化インターフェースを備え、機能の拡張や他のアプリとの接続に対応します。
 
 ### データとセキュリティ
@@ -72,7 +68,7 @@ SecRandom は、授業のためのオープンソース抽選・インタラク�
 
 デスクトップ版では抽選証明を保存し、ローカルで検証・再生できます。オフライン証明はバックグラウンドでサーバー認証と第三者タイムスタンプを要求できますが、ネットワーク障害によって認証が遅延または失敗することがあります。サーバーが抽選のロックに参加するオンライン立会いも選択できます。利用可能な機能と検証方法はアプリ内の説明をご確認ください。
 
-証明は記録された過程の確認に役立ちますが、抽選前の名簿が真正・完全で絞り込まれていないことや、事前にオフラインで繰り返し試行していないことは証明できません。名簿、ルール、授業の運用管理は引き続き必要です。
+証明は記録された過程の確認に役立ちますが、抽選前の名簿が真正・完全で絞り込まれていないことや、事前にオフラインで繰り返し試行していないことは証明できません。リストやルール、運用手順の管理は引き続き必要です。
 
 ## 技術の変遷
 
@@ -80,7 +76,7 @@ SecRandom は、授業のためのオープンソース抽選・インタラク�
 | --- | --- | --- |
 | v1 | Python + PyQt5 + qfluentwidgets | 初代デスクトップ実装 |
 | v2 | Python + PySide6 + qfluentwidgets | Qt スタックの進化 |
-| **v3** | **C# + Avalonia + FluentAvalonia** | デスクトップとモバイル向けに、抽選・検証・授業連携を継続的に発展 |
+| **v3** | **C# + Avalonia + FluentAvalonia** | デスクトップとモバイルに対応 |
 
 ## ライセンスと第三者通知
 
