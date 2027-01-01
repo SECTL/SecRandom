@@ -10,7 +10,7 @@
     <value>リモート制御を許可</value>
   </data>
   <data name="S_RemoteControl_Enabled_D">
-    <value>遠隔抽選やシステムの画面ロックを許可します。ロックの解除にはこの端末でのサインインが必要です</value>
+    <value>遠隔抽選や画面のロックを許可し、ロックの解除にはこの端末でのサインインを求めます</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>表示名</value>
@@ -28,7 +28,7 @@
     <value>抽選ロック</value>
   </data>
   <data name="S_RemoteControl_DrawLocked_D">
-    <value>コンソール設定です。ロック中は抽選不可</value>
+    <value>管理画面でロックされている間は抽選できません</value>
   </data>
   <data name="C_Reconnect">
     <value>今すぐ再接続</value>
@@ -58,31 +58,31 @@
     <value>所属グループ ID が未入力です</value>
   </data>
   <data name="M_Detail_InvalidRequest">
-    <value>リクエスト形式が不正です。クライアント側の問題です</value>
+    <value>クライアントからの要求の形式が正しくありません</value>
   </data>
   <data name="M_Detail_Unauthorized">
-    <value>サーバーが本機のノード認証情報を拒否しました。ノードチャンネルが本プラットフォームの Bearer トークンを受け付けるか確認してください</value>
+    <value>端末の認証が拒否されたため、サーバー側でノード用の Bearer 認証とこのプラットフォームが許可されているか確認してください</value>
   </data>
   <data name="M_Detail_EndpointInvalid">
     <value>ノードチャンネル URL が無効です</value>
   </data>
   <data name="S_ControlPlatform">
-    <value>集控プラットフォーム</value>
+    <value>遠隔管理プラットフォーム</value>
   </data>
   <data name="S_ConnectionStatus">
     <value>接続と状態</value>
   </data>
   <data name="S_OpenControlPlane">
-    <value>集控プラットフォーム</value>
+    <value>管理画面を開く</value>
   </data>
   <data name="S_OpenControlPlane_D">
-    <value>設定済みの集控プラットフォームを開く</value>
+    <value>この端末で使用する遠隔管理プラットフォームをブラウザーで開きます</value>
   </data>
   <data name="C_OpenControlPlane_Official">
-    <value>SecRandom 集控プラットフォームを開く</value>
+    <value>SecRandom 遠隔管理プラットフォームを開く</value>
   </data>
   <data name="C_OpenControlPlane_ThirdParty">
-    <value>サードパーティ運用の集控プラットフォームを開く</value>
+    <value>サードパーティ運用の遠隔管理プラットフォームを開く</value>
   </data>
   <data name="S_RemoteDrawPage">
     <value>メイン画面にリモート抽選ページを表示</value>
@@ -91,10 +91,10 @@
     <value>メイン画面にリモート抽選を表示</value>
   </data>
   <data name="S_NodeEnrollment">
-    <value>地点コード接続</value>
+    <value>拠点コード接続</value>
   </data>
   <data name="S_NodeEnrollment_D">
-    <value>地点 ID とペアリングコードを入力</value>
+    <value>拠点 ID とペアリングコードを入力</value>
   </data>
   <data name="C_Enroll">
     <value>接続</value>
@@ -103,7 +103,7 @@
     <value>アカウント接続に切替</value>
   </data>
   <data name="C_SwitchToPairCode" xml:space="preserve">
-    <value>地点コード接続に切替</value>
+    <value>拠点コード接続に切替</value>
   </data>
   <data name="C_ClearEnrollment">
     <value>接続を解除</value>
@@ -121,19 +121,19 @@
     <value>接続に失敗しました：{0}</value>
   </data>
   <data name="M_Detail_NotEnrolled">
-    <value>自建集控に未接続です。上のカードでコンソールが発行した接続コードを入力してください</value>
+    <value>この端末を接続するには、登録欄に拠点 ID とペアリングコードを入力してください</value>
   </data>
   <data name="M_Detail_EnrollmentRejected" xml:space="preserve">
-    <value>サーバーがこの端末の接入トークンを拒否しました。上の接入カードで接入し直してください</value>
+    <value>端末の認証情報が無効なため、一度接続を解除して再登録してください</value>
   </data>
   <data name="S_Enrollment">
-    <value>集控接続</value>
+    <value>遠隔管理への接続</value>
   </data>
   <data name="S_Enrollment_SiteId_Ph">
     <value>SC-A1B2C3</value>
   </data>
   <data name="S_Enrollment_SiteId_D">
-    <value>管理者が発行した地点 ID</value>
+    <value>管理者が発行した拠点 ID</value>
   </data>
   <data name="S_Enrollment_PairingCode_Ph">
     <value>ABCD-7KQ2</value>
@@ -145,10 +145,7 @@
     <value>接続済み</value>
   </data>
   <data name="S_Enrolled_D">
-    <value>本機は端末認証情報を保持しています。別の地点へ接続するには先に解除してください</value>
-  </data>
-  <data name="S_Enrollment_Site">
-    <value>地点</value>
+    <value>端末の認証情報を保存済みのため、別の拠点に接続する前に現在の接続を解除してください</value>
   </data>
   <data name="S_Enrollment_Device">
     <value>本機</value>
@@ -160,13 +157,13 @@
     <value>クラス</value>
   </data>
   <data name="S_Enrollment_Class_D">
-    <value>学年とクラスを選択。変更前に解除</value>
+    <value>学年とクラスを選び、変更する場合は先に現在のクラスとの連携を解除してください</value>
   </data>
   <data name="S_Enrollment_Class_Ph">
     <value>クラスを選択</value>
   </data>
   <data name="S_Enrollment_Class_ClearFirst">
-    <value>クラスが紐付いています。変更するには先に「クラスを解除」を押してください</value>
+    <value>別のクラスに変更するには、先に現在のクラスとの連携を解除してください</value>
   </data>
   <data name="S_Enrollment_CurrentClass">
     <value>現在のクラス</value>
@@ -181,25 +178,25 @@
     <value>{0} に接続しました</value>
   </data>
   <data name="M_Enroll_UnknownSite">
-    <value>不明な地点</value>
+    <value>不明な拠点</value>
   </data>
   <data name="M_Enroll_Class_Saved">
     <value>クラスを保存しました</value>
   </data>
   <data name="M_Enroll_Class_Cleared">
-    <value>クラスの紐付けを解除しました。学年とクラスを選び直してください</value>
+    <value>クラスとの連携を解除したので、学年とクラスを選び直してください</value>
   </data>
   <data name="M_Enroll_Class_NeedBoth">
     <value>学年とクラスの両方を選んでから保存してください</value>
   </data>
   <data name="M_Enroll_Unenrolled">
-    <value>集控から本機を削除しました。サーバー側の接続記録も削除済みです</value>
+    <value>サーバーの登録情報を削除し、この端末の遠隔管理を解除しました</value>
   </data>
   <data name="M_Enroll_Unenroll_LocalOnly">
-    <value>サーバーには本機の接続記録が残っていません。ローカルの資格情報を削除しました</value>
+    <value>サーバーに登録情報が残っていなかったため、この端末の認証情報を削除しました</value>
   </data>
   <data name="M_Enroll_Err_Unenroll">
-    <value>接続の解除に失敗しました。サーバーが確認できません。ネットワークを確認して再試行してください</value>
+    <value>サーバーで登録解除を確認できないため、ネットワーク接続を確認してから再試行してください</value>
   </data>
   <data name="M_Enroll_Class_None">
     <value>クラスを紐付けない設定にしました</value>
@@ -208,52 +205,52 @@
     <value>クラス未選択</value>
   </data>
   <data name="M_Enroll_Err_SiteNotFound">
-    <value>地点 ID が存在しません。コンソールに表示された地点番号を確認してください</value>
+    <value>指定した拠点 ID が見つからないため、管理画面の ID を確認してください</value>
   </data>
   <data name="M_Enroll_Err_CodeNotFound">
-    <value>ペアリングコードが違います。入力し直してください</value>
+    <value>ペアリングコードが正しくないため、もう一度入力してください</value>
   </data>
   <data name="M_Enroll_Err_SiteMismatch">
-    <value>このペアリングコードはその地点のものではありません</value>
+    <value>このペアリングコードはその拠点のものではありません</value>
   </data>
   <data name="M_Enroll_Err_CodeExpired">
-    <value>ペアリングコードの有効期限が切れました。管理者に再発行を依頼してください</value>
+    <value>ペアリングコードの有効期限が切れたため、管理者に再発行を依頼してください</value>
   </data>
   <data name="M_Enroll_Err_CodeUsed">
-    <value>ペアリングコードの利用回数を使い切りました。管理者に再発行を依頼してください</value>
+    <value>ペアリングコードの使用回数が上限に達したため、管理者に再発行を依頼してください</value>
   </data>
   <data name="M_Enroll_Err_Revoked">
-    <value>ペアリングコードは失効しました。管理者に再発行を依頼してください</value>
+    <value>ペアリングコードが失効したため、管理者に再発行を依頼してください</value>
   </data>
   <data name="M_Enroll_Err_Platform">
     <value>このペアリングコードでは SecRandom に接続できません</value>
   </data>
   <data name="M_Enroll_Err_Conflict">
-    <value>このコンピューターはすでに「{0}」に接続されています。先にそちらで解除してください</value>
+    <value>この端末は「{0}」に登録済みのため、先にそちらで登録を解除してください</value>
   </data>
   <data name="M_Enroll_Err_TooMany">
-    <value>試行が多すぎます。しばらくしてから再試行してください</value>
+    <value>試行回数が多すぎるため、しばらくしてから再試行してください</value>
   </data>
   <data name="M_Enroll_Err_Invalid">
-    <value>リクエスト形式が不正です。地点 ID とペアリングコードを確認してください</value>
+    <value>入力形式が正しくないため、拠点 ID とペアリングコードを確認してください</value>
   </data>
   <data name="M_Enroll_Err_Network">
-    <value>集控サーバーに接続できません。ネットワークとコントロールプレーンのアドレスを確認してください</value>
+    <value>遠隔管理サーバーに接続できないため、ネットワークと接続先アドレスを確認してください</value>
   </data>
   <data name="M_Enroll_Err_Assign">
-    <value>クラスの保存に失敗しました。後でもう一度お試しください</value>
+    <value>クラスを保存できなかったため、しばらくしてから再試行してください</value>
   </data>
   <data name="M_Enroll_Err_Tree">
-    <value>学年・クラスの読み込みに失敗しました。端末が接続済みか確認してください</value>
+    <value>学年とクラスを取得できないため、端末が登録されているか確認してください</value>
   </data>
   <data name="M_Enroll_Err_NoCredential">
-    <value>本機に利用できる端末認証情報がありません。もう一度接続してください</value>
+    <value>有効な端末認証情報がないため、もう一度登録してください</value>
   </data>
   <data name="M_Detail_ProtocolTooOld">
-    <value>サーバーのプロトコルが古すぎます。集控サーバーを更新してください</value>
+    <value>プロトコルが古いため、管理サーバーを更新してください</value>
   </data>
   <data name="Broadcast_Title">
-    <value>集控放送</value>
+    <value>遠隔管理からのお知らせ</value>
   </data>
   <data name="Broadcast_Countdown">
     <value>{0} 秒後に自動で閉じます</value>
@@ -286,28 +283,25 @@
     <value>アカウントで「{0}」に接続しました</value>
   </data>
   <data name="M_Account_AlreadyEnrolled" xml:space="preserve">
-    <value>この端末はその拠点に登録済みです。Web コンソールで端末をリセットしてから再接続してください</value>
+    <value>この拠点に登録済みのため、ウェブ管理画面で端末をリセットしてから再登録してください</value>
   </data>
   <data name="M_Account_NoSite" xml:space="preserve">
     <value>このアカウントには管理できる拠点がありません</value>
   </data>
   <data name="M_Account_NotSignedIn" xml:space="preserve">
-    <value>アカウントが未サインインか、セッションの有効期限が切れています。再度サインインしてください</value>
+    <value>現在ログインしていないかセッションが切れたため、もう一度ログインしてください</value>
   </data>
   <data name="M_Account_DeviceConflict" xml:space="preserve">
-    <value>この端末は別の拠点に接続済みです。先に Web コンソールで削除してください</value>
-  </data>
-  <data name="M_Account_RateLimited" xml:space="preserve">
-    <value>試行回数が多すぎます。しばらくしてから再試行してください</value>
+    <value>別の拠点に登録済みのため、まずウェブ管理画面で端末を削除してください</value>
   </data>
   <data name="M_Account_Forbidden" xml:space="preserve">
     <value>このアカウントにはその拠点で端末を接続する権限がありません</value>
   </data>
   <data name="M_Account_Err_Network" xml:space="preserve">
-    <value>ネットワークに接続できません。通信状況を確認して再試行してください</value>
+    <value>接続できないため、ネットワークを確認してから再試行してください</value>
   </data>
   <data name="M_Account_Err_Generic" xml:space="preserve">
-    <value>アカウント接続に失敗しました。しばらくしてから再試行してください</value>
+    <value>アカウントで登録できなかったため、しばらくしてから再試行してください</value>
   </data>
   <data name="M_Account_Err_Code" xml:space="preserve">
     <value>アカウント接続に失敗しました：{0}</value>

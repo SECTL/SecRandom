@@ -91,6 +91,29 @@ public sealed class ControlSettingsLabelsTests
             $"可写字段只有 {writableDescribed}/{writable.Count} 个带说明");
     }
 
+    [Theory]
+    [InlineData("general.backup.auto_backup_max_mi_b")]
+    [InlineData("general.backup.roster_history_enabled")]
+    [InlineData("general.backup.roster_history_max_count")]
+    [InlineData("linkage.restrict_when_unavailable")]
+    [InlineData("update.update_source")]
+    [InlineData("more.roll_call_tag_selector")]
+    public void 控制台设置沿用三语标题与简短说明(string path)
+    {
+        var fields = new[] { "zh-CN", "en-US", "ja-JP" }
+            .Select(locale => ControlSettingsCatalog.Describe(new MainConfigModel(), locale)
+                .SelectMany(category => category.Fields).Single(field => field.Path == path))
+            .ToArray();
+
+        Assert.Distinct(fields.Select(field => field.Label));
+        Assert.Distinct(fields.Select(field => field.Description));
+        foreach (var field in fields)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(field.Description));
+            Assert.DoesNotMatch(LocalizationHygieneTests.FullStop, field.Description);
+        }
+    }
+
     [Fact]
     public void 文案_按设备当前的界面语言取词()
     {

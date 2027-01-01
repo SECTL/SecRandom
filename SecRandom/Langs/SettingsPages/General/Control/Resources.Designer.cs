@@ -427,8 +427,6 @@ namespace SecRandom.Langs.SettingsPages.General.Control {
 
         public static string S_Enrolled_D => ResourceManager.GetString("S_Enrolled_D", resourceCulture);
 
-        public static string S_Enrollment_Site => ResourceManager.GetString("S_Enrollment_Site", resourceCulture);
-
         public static string S_Enrollment_Device => ResourceManager.GetString("S_Enrollment_Device", resourceCulture);
 
         public static string S_Enrollment_Grade => ResourceManager.GetString("S_Enrollment_Grade", resourceCulture);
@@ -524,8 +522,6 @@ namespace SecRandom.Langs.SettingsPages.General.Control {
         public static string M_Account_NotSignedIn => ResourceManager.GetString("M_Account_NotSignedIn", resourceCulture);
 
         public static string M_Account_DeviceConflict => ResourceManager.GetString("M_Account_DeviceConflict", resourceCulture);
-
-        public static string M_Account_RateLimited => ResourceManager.GetString("M_Account_RateLimited", resourceCulture);
 
         public static string M_Account_Forbidden => ResourceManager.GetString("M_Account_Forbidden", resourceCulture);
 

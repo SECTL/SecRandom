@@ -70,6 +70,8 @@ public class GuidePackContractTests
                 : topic.Localizations.GetValueOrDefault(language);
             Assert.True(!string.IsNullOrWhiteSpace(copy?.Title) && !string.IsNullOrWhiteSpace(copy.Text),
                 $"{topic.Id} 缺少 {language} 章节标题或简介");
+            Assert.False(LocalizationHygieneTests.FullStop.IsMatch(copy.Text),
+                $"{topic.Id} 的 {language} 章节简介含句号：{copy.Text}");
         }
 
         foreach (var (path, step) in Steps)

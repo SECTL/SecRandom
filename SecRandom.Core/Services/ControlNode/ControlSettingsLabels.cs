@@ -252,6 +252,10 @@ public static class ControlSettingsLabels
         ["auto_backup_enabled"] = R(Backup, "S_AutoBackup"),
         ["auto_backup_interval_days"] = R(Backup, "S_AutoBackup_IntervalDays"),
         ["auto_backup_max_count"] = R(Backup, "S_AutoBackup_MaxCount"),
+        ["auto_backup_max_mi_b"] = R(Backup, "S_AutoBackup_MaxMiB"),
+        ["roster_history_enabled"] = R(Backup, "S_RosterHistory"),
+        ["roster_history_max_count"] = R(Backup, "S_RosterHistory_MaxCount"),
+        ["include_animations"] = R(Backup, "S_Includes_Animations"),
         ["include_config"] = R(Backup, "S_Includes_Config"),
         ["include_list"] = R(Backup, "S_Includes_List"),
         ["include_history"] = R(Backup, "S_Includes_History"),
@@ -460,6 +464,7 @@ public static class ControlSettingsLabels
 
         // ---------------- 联动
         ["data_source"] = R(Linkage, "S_External_DataSource"),
+        ["restrict_when_unavailable"] = R(Linkage, "S_External_RestrictWhenUnavailable"),
         ["instant_draw_disable"] = R(Linkage, "S_External_InstantDrawDisable"),
         ["verification_required"] = R(Linkage, "S_External_VerificationRequired"),
         ["hide_floating_window_on_class_end"] = R(Linkage, "S_ClassTime_HideFloatingWindow"),
@@ -489,7 +494,7 @@ public static class ControlSettingsLabels
         ["omni_tts_model"] = R(Voice, "S_OmniTts_Model"),
         ["omni_tts_voice_id"] = R(Voice, "S_OmniTts_Voice"),
         ["omni_tts_instructions"] = R(Voice, "S_OmniTts_Instructions"),
-        ["mi_mo_voice_design_prompt"] = R(MiMo, "S_MiMoVoiceDesignPrompt"),
+        ["mi_mo_voice_design_prompt"] = R(MiMo, "S_MiMoVoiceDesignPrompt", MiMo, "S_MiMoVoiceDesign_D"),
         ["mi_mo_voice_clone_reference_hash"] = L(
             "音色克隆参考音频", "Voice clone reference", "音色クローンの参照音声",
             "已配置参考音频的哈希；音频本身只保存在本机私有目录，不写入设置也不备份", "Hash of the configured reference audio; the audio itself stays in a private local directory and is never written to settings or backups", "設定済み参照音声のハッシュ。音声ファイル自体は端末内の非公開ディレクトリにのみ保存され、設定やバックアップには含まれません"),
@@ -504,6 +509,7 @@ public static class ControlSettingsLabels
         // ---------------- 更新
         ["auto_update_mode"] = R(Update, "S_Strategy_AutoUpdateMode"),
         ["update_channel"] = R(Update, "S_Strategy_Channel"),
+        ["update_source"] = R(Update, "S_Strategy_Source"),
         ["update_mode_version"] = L(
             "更新模式格式版本", "Update mode format version", "更新モード形式のバージョン",
             "记录旧配置使用过的更新模式格式，仅用于升级时的兼容判断", "Records which update-mode format an older configuration used, only for upgrade compatibility", "旧設定が使っていた更新モード形式の記録で、アップグレード時の互換判定にのみ使われます"),
@@ -549,6 +555,7 @@ public static class ControlSettingsLabels
         ["roll_call_quantity_label"] = L(
             "数量标签", "Draw count label", "件数ラベル",
             "在抽取页显示当前抽取数量", "Shows the current draw count on the draw page", "抽選ページに現在の抽選件数を表示します"),
+        ["roll_call_tag_selector"] = R(More, "C_RollCallTagSelector"),
         ["roll_call_list_selector"] = L(
             "名单选择", "List selector", "リスト選択",
             "在抽取页显示名单选择器", "Shows the list selector on the draw page", "抽選ページにリスト選択を表示します"),

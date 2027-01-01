@@ -178,12 +178,11 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
     [ObservableProperty] private string _enrollmentSourceText = string.Empty;
 
     /// <summary>
-    ///     已接入卡的一行详情：地点 · 本机 · 接入方式。
+    ///     已接入卡的一行详情：地点、本机和接入方式。
     /// </summary>
     /// <remarks>
     ///     已接入是只读信息，拆成三条设置行会把卡片撑成一张表、每行七十几像素；
     ///     串成一行后整张卡只占一条，和「显示名称」「集控平台」那些行同一高度。
-    ///     分隔符用「·」而不是逗号，读起来是三段独立信息。
     /// </remarks>
     public string EnrollmentDetailText
     {
@@ -198,7 +197,7 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
                 parts.Add(EnrollmentSourceText);
 
             // 记录读不出来时三个字段都是空：退回那句状态文案，别留一行空白。
-            return parts.Count == 0 ? EnrollmentStatusText : string.Join(" · ", parts);
+            return parts.Count == 0 ? EnrollmentStatusText : string.Join(" | ", parts);
         }
     }
 
@@ -997,7 +996,7 @@ public sealed partial class ControlSettingsPageViewModel : ViewModelBase, IDispo
         "device_already_enrolled" => LR.M_Account_AlreadyEnrolled,
         "device_conflict" => LR.M_Account_DeviceConflict,
         "site_not_found" or "class_not_found" => LR.M_Account_NoSite,
-        "too_many_requests" => LR.M_Account_RateLimited,
+        "too_many_requests" => LR.M_Enroll_Err_TooMany,
         "forbidden" => LR.M_Account_Forbidden,
         "network_error" => LR.M_Account_Err_Network,
         null or "" => LR.M_Account_Err_Generic,

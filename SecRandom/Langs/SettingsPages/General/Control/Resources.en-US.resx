@@ -10,7 +10,7 @@
     <value>Allow remote control</value>
   </data>
   <data name="S_RemoteControl_Enabled_D">
-    <value>Allow remote draws and system screen locking, which requires signing in on this computer to unlock</value>
+    <value>Allow remote draws and screen locking, with local sign-in required to unlock this device</value>
   </data>
   <data name="S_RemoteControl_DisplayName">
     <value>Display name</value>
@@ -28,7 +28,7 @@
     <value>Draw lock</value>
   </data>
   <data name="S_RemoteControl_DrawLocked_D">
-    <value>Set by the console; drawing is disabled while locked</value>
+    <value>Draws are unavailable while the console keeps them locked</value>
   </data>
   <data name="C_Reconnect">
     <value>Reconnect now</value>
@@ -58,10 +58,10 @@
     <value>No group ID has been entered yet</value>
   </data>
   <data name="M_Detail_InvalidRequest">
-    <value>Malformed request, which is a client problem</value>
+    <value>The client sent a malformed request</value>
   </data>
   <data name="M_Detail_Unauthorized">
-    <value>The service rejected this node credential; check that the node channel accepts bearer tokens from this platform</value>
+    <value>Check that the node channel accepts Bearer authentication and this platform before reconnecting</value>
   </data>
   <data name="M_Detail_EndpointInvalid">
     <value>The node channel URL is invalid</value>
@@ -73,10 +73,10 @@
     <value>Connection and state</value>
   </data>
   <data name="S_OpenControlPlane">
-    <value>Control platform</value>
+    <value>Open console</value>
   </data>
   <data name="S_OpenControlPlane_D">
-    <value>Open the configured control platform</value>
+    <value>Open this device’s control platform in your browser</value>
   </data>
   <data name="C_OpenControlPlane_Official">
     <value>Open SecRandom control platform</value>
@@ -121,10 +121,10 @@
     <value>Enrollment failed: {0}</value>
   </data>
   <data name="M_Detail_NotEnrolled">
-    <value>Not enrolled with a self-hosted control node yet. Fill in the enrollment code issued by your console in the card above</value>
+    <value>Enter the site ID and pairing code under Enrollment to connect this device</value>
   </data>
   <data name="M_Detail_EnrollmentRejected" xml:space="preserve">
-    <value>The server rejected this machine's enrollment token. Re-enroll in the enrollment card above</value>
+    <value>Disconnect and enroll this device again to renew its invalid credentials</value>
   </data>
   <data name="S_Enrollment">
     <value>Control enrollment</value>
@@ -145,10 +145,7 @@
     <value>Enrolled</value>
   </data>
   <data name="S_Enrolled_D">
-    <value>This device holds a device credential; disconnect before enrolling in another site</value>
-  </data>
-  <data name="S_Enrollment_Site">
-    <value>Site</value>
+    <value>This device is enrolled and must be disconnected before joining another site</value>
   </data>
   <data name="S_Enrollment_Device">
     <value>Device</value>
@@ -160,13 +157,13 @@
     <value>Class</value>
   </data>
   <data name="S_Enrollment_Class_D">
-    <value>Choose a grade and class; unbind before switching</value>
+    <value>Choose a grade and class, unlinking the current class first if you’re switching</value>
   </data>
   <data name="S_Enrollment_Class_Ph">
     <value>Choose a class</value>
   </data>
   <data name="S_Enrollment_Class_ClearFirst">
-    <value>A class is bound; click "Unbind class" before switching</value>
+    <value>Unlink the current class before selecting a different one</value>
   </data>
   <data name="S_Enrollment_CurrentClass">
     <value>Current class</value>
@@ -199,7 +196,7 @@
     <value>The server no longer has a record for this device; local credentials were cleared</value>
   </data>
   <data name="M_Enroll_Err_Unenroll">
-    <value>Could not clear enrollment: the server did not confirm. Check the network and retry</value>
+    <value>The server did not confirm removal, so check your connection and try again</value>
   </data>
   <data name="M_Enroll_Class_None">
     <value>Class binding cleared</value>
@@ -211,7 +208,7 @@
     <value>That site ID does not exist; check the site number shown in the console</value>
   </data>
   <data name="M_Enroll_Err_CodeNotFound">
-    <value>The pairing code is incorrect; enter it again</value>
+    <value>Check the pairing code and enter it again</value>
   </data>
   <data name="M_Enroll_Err_SiteMismatch">
     <value>This pairing code does not belong to that site</value>
@@ -229,10 +226,10 @@
     <value>This pairing code does not allow enrolling SecRandom</value>
   </data>
   <data name="M_Enroll_Err_Conflict">
-    <value>This computer is already enrolled in {0}; disconnect it there first</value>
+    <value>Disconnect this computer from “{0}” before enrolling it here</value>
   </data>
   <data name="M_Enroll_Err_TooMany">
-    <value>Too many attempts; try again later</value>
+    <value>Too many attempts — try again later</value>
   </data>
   <data name="M_Enroll_Err_Invalid">
     <value>Malformed request; check the site ID and pairing code</value>
@@ -250,7 +247,7 @@
     <value>No device credential is available; enroll again</value>
   </data>
   <data name="M_Detail_ProtocolTooOld">
-    <value>The control server protocol is too old; upgrade the server</value>
+    <value>Update the control server to a supported protocol version</value>
   </data>
   <data name="Broadcast_Title">
     <value>Control broadcast</value>
@@ -286,28 +283,25 @@
     <value>Enrolled into "{0}" with your account</value>
   </data>
   <data name="M_Account_AlreadyEnrolled" xml:space="preserve">
-    <value>This computer is already enrolled in that site. Reset the device in the web console, then try again</value>
+    <value>Reset this computer in the web console before enrolling it again at the same site</value>
   </data>
   <data name="M_Account_NoSite" xml:space="preserve">
     <value>This account has no site you can manage</value>
   </data>
   <data name="M_Account_NotSignedIn" xml:space="preserve">
-    <value>Your account is not signed in or the session has expired. Sign in again</value>
+    <value>Sign in again because your session is missing or has expired</value>
   </data>
   <data name="M_Account_DeviceConflict" xml:space="preserve">
-    <value>This computer is enrolled in another site. Remove it in the web console first</value>
-  </data>
-  <data name="M_Account_RateLimited" xml:space="preserve">
-    <value>Too many attempts. Try again later</value>
+    <value>Remove this computer from its current site in the web console before enrolling it here</value>
   </data>
   <data name="M_Account_Forbidden" xml:space="preserve">
     <value>This account cannot enroll devices in that site</value>
   </data>
   <data name="M_Account_Err_Network" xml:space="preserve">
-    <value>Network unavailable. Check your connection and try again</value>
+    <value>Check your network connection and try again</value>
   </data>
   <data name="M_Account_Err_Generic" xml:space="preserve">
-    <value>Account enrollment failed. Try again later</value>
+    <value>Account enrollment failed — try again later</value>
   </data>
   <data name="M_Account_Err_Code" xml:space="preserve">
     <value>Account enrollment failed: {0}</value>
