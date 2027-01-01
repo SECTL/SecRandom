@@ -6,7 +6,7 @@
              x:Class="SecRandom.Views.SettingsPages.ListManagement.RosterRuleEditor"
              x:DataType="local:RosterRuleEditor">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="440">
-        <StackPanel Spacing="12" MaxWidth="380" MinWidth="240" Margin="0,0,8,2">
+        <StackPanel x:Name="RuleForm" Spacing="12" MaxWidth="380" MinWidth="240" Margin="0,0,8,2">
             <StackPanel Spacing="4">
                 <TextBlock Text="{x:Static lp:Resources.S_Orchestration_Name}" />
                 <TextBox x:Name="ListNameBox" PlaceholderText="{x:Static lr:Resources.M_ListNamePlaceholder}"

@@ -22,7 +22,6 @@
   <data name="C_TransferRecords"><value>记录数</value></data>
   <data name="C_TransferSession"><value>会话</value></data>
   <data name="C_TransferStatus"><value>状态</value></data>
-  <data name="C_ImportSource"><value>导入方式</value></data>
   <data name="C_QrImport"><value>二维码导入</value></data>
   <data name="C_QrImportReady"><value>等待摄像头扫描二维码</value></data>
   <data name="C_QrImporting"><value>正在接收二维码数据</value></data>
@@ -47,9 +46,9 @@
   <data name="C_SelectImportSource"><value>选择导入方式</value></data>
   <data name="C_SelectExportMode"><value>选择导出方式</value></data>
   <data name="C_CopySessionCode"><value>复制会话码</value></data>
-  <data name="C_SessionCodeHint"><value>输入 12 位字母或数字，输入完成后自动验证</value></data>
+  <data name="C_SessionCodeHint"><value>输入 12 位字母或数字，填完后自动验证</value></data>
   <data name="C_SessionCodeVerifying"><value>正在验证会话码</value></data>
-  <data name="C_SessionCodeLoaded"><value>已接收 {0} 条记录，可以导入</value></data>
+  <data name="C_SessionCodeLoaded"><value>已收到 {0} 条名单记录，可以导入</value></data>
   <data name="M_SessionCodeInvalid"><value>会话码无效或已过期：{0}</value></data>
   <data name="M_QuickQrInvalid"><value>扫码快速导入失败：{0}</value></data>
   <data name="C_TransferFramesPerSecond"><value>{0:F1} 帧/秒</value></data>
@@ -78,10 +77,10 @@
   <data name="M_RegionEmpty"><value>当前导入区域内没有可导入的数据行，请调整导入区域</value></data>
   <data name="M_HeaderRowNotDetected"><value>未能自动识别表头行，已按第一行处理，请手动确认</value></data>
   <data name="C_RosterVersions" xml:space="preserve"><value>修改记录</value></data>
-  <data name="C_RosterVersions_D" xml:space="preserve"><value>名单 · {0}</value></data>
+  <data name="C_RosterVersions_D" xml:space="preserve"><value>名单 {0}</value></data>
   <data name="C_RosterSearch"><value>搜索名称、编号或版本</value></data>
   <data name="C_RosterCurrent"><value>当前版本</value></data>
-  <data name="C_RosterDisabled"><value>已暂停记录新的修改，仍可查看和恢复已保存的版本</value></data>
+  <data name="C_RosterDisabled"><value>已停止记录新的修改，仍可查看和恢复已保存的版本</value></data>
   <data name="C_RosterLoading"><value>正在加载修改记录…</value></data>
   <data name="C_RosterEmpty"><value>这份名单还没有修改记录</value></data>
   <data name="C_RosterNoMatches"><value>没有找到匹配的修改记录</value></data>
@@ -100,10 +99,6 @@
   <data name="M_RosterRestoreFailed"><value>无法恢复此版本，请刷新修改记录后重试</value></data>
   <data name="M_RosterRestored"><value>名单已恢复，抽取历史已保留</value></data>
   <data name="M_RosterReloadFailed"><value>名单已恢复，但显示未更新，请重新打开名单</value></data>
-  <data name="C_RosterVersionTime" xml:space="preserve"><value>时间</value></data>
-  <data name="C_RosterVersionSource" xml:space="preserve"><value>来源</value></data>
-  <data name="C_RosterVersionSummary" xml:space="preserve"><value>修改摘要</value></data>
-  <data name="C_RosterVersionOperation" xml:space="preserve"><value>操作</value></data>
   <data name="C_RosterSource_ManualEdit" xml:space="preserve"><value>手动编辑</value></data>
   <data name="C_RosterSource_Import" xml:space="preserve"><value>导入名单</value></data>
   <data name="C_RosterSource_RemoteSync" xml:space="preserve"><value>集控同步</value></data>
@@ -122,7 +117,6 @@
   <data name="C_RosterDetailRemoved" xml:space="preserve"><value>删除</value></data>
   <data name="C_RosterDetailModified" xml:space="preserve"><value>修改</value></data>
   <data name="C_RosterDetailField" xml:space="preserve"><value>{0}：{1} → {2}</value></data>
-  <data name="C_RosterDetailListSettings" xml:space="preserve"><value>名单附属设置</value></data>
   <data name="C_RosterField_Id" xml:space="preserve"><value>编号</value></data>
   <data name="C_RosterField_Name" xml:space="preserve"><value>名称</value></data>
   <data name="C_RosterField_Gender" xml:space="preserve"><value>性别</value></data>
@@ -139,17 +133,29 @@
 <data name="C_RuleGroupFields"><value>分组与性别</value></data>
 <data name="C_ReorderList"><value>拖动调整名单顺序</value></data>
 <data name="C_RuleStockFields"><value>数量与权重</value></data>
-<data name="C_RuleToStock"><value>原有分组和性别会保留，未设置的数量和权重默认为 1</value></data>
-<data name="C_RuleToGroups"><value>保存后可编辑分组和性别，原有数量和权重会保留</value></data>
-<data name="C_RuleOrchestratedMembers"><value>编排抽取（成员名单）</value></data>
-<data name="C_RuleOrchestratedInventory"><value>编排抽取（库存名单）</value></data>
+<data name="C_RuleToStock"><value>保留分组和性别，未设置的数量和权重默认为 1</value></data>
+<data name="C_RuleToGroups"><value>保存后可编辑分组和性别，已有数量和权重会保留</value></data>
 <data name="C_RuleRepeat"><value>重复规则</value></data>
 <data name="C_RuleInventory"><value>按库存抽取</value></data>
 <data name="C_RuleWeighted"><value>加权抽取</value></data>
-<data name="C_RuleEnableInventory"><value>当前无法创建使用库存或权重的名单</value></data>
-<data name="C_RuleInventoryHint"><value>保存后编辑条目的「数量」，每抽中一次消耗 1 份，库存用完后不再抽中</value></data>
-<data name="C_RuleWeightHint"><value>保存后编辑条目的「权重」，权重越高越容易被抽中</value></data>
-<data name="C_RuleOrderHint"><value>在「编排管理」中为这份名单设置并启用抽取顺序</value></data>
+<data name="C_RuleInventoryHint"><value>保存后可在表格里修改「数量」，每抽中一次消耗 1 份，用完后不再参与抽取</value></data>
+<data name="C_RuleWeightHint"><value>保存后可在表格里修改「权重」，权重越高越容易被抽中</value></data>
+<data name="C_RuleOrder"><value>顺序抽取</value></data>
+<data name="C_RuleGuarantee"><value>必中抽取</value></data>
+<data name="C_RuleDefer"><value>延后抽取</value></data>
+<data name="C_RuleExclude"><value>排斥抽取</value></data>
+<data name="C_RuleLegacy"><value>旧版组合规则</value></data>
+<data name="C_RulePosition"><value>顺序</value></data>
+<data name="C_RuleMultiplier"><value>权重倍数</value></data>
+<data name="C_RuleResetOrder"><value>恢复名单顺序</value></data>
+<data name="C_RuleOrderHint_D"><value>每轮按「顺序」列的位次抽取，未排位的条目按名单原顺序排在最后</value></data>
+<data name="C_RuleGuaranteeHint_D"><value>每轮先按勾选顺序抽取「本轮必中」的条目，再随机抽取其余条目</value></data>
+<data name="C_RuleDeferHint_D"><value>勾选「本轮延后」可让条目跳过所选轮次，轮数可在表格上方设置</value></data>
+<data name="C_RuleExcludeHint_D"><value>勾选「不参加」后，该条目将跳过所有轮次</value></data>
+<data name="C_RuleLegacyHint_D"><value>当前沿用旧版组合规则，切换后仅使用新选的抽取方式</value></data>
+<data name="C_RuleCopyConfirm_D"><value>用当前轮的顺序覆盖其他轮的顺序？</value></data>
+<data name="C_RuleClearConfirm_D"><value>恢复本轮的名单顺序？</value></data>
+<data name="C_RuleShuffleConfirm_D"><value>重新随机排列本轮的全部条目？</value></data>
 <data name="M_RuleSaved"><value>已保存名单设置</value></data>
 <data name="M_RuleSaveFailed"><value>无法保存名单，请刷新后重试</value></data>
 <data name="C_Market"><value>名单市场</value></data>

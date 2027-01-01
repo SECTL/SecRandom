@@ -33,7 +33,7 @@ using LR = SecRandom.Langs.SettingsPages.ListManagement.RollCallList.Resources;
 
 namespace SecRandom.Views.SettingsPages.ListManagement;
 
-[PageInfo("settings.listManagement.rollCallList", FluentIcons.PeopleListFilled, "settings.listManagement")]
+[PageInfo("settings.listManagement.rollCallList", FluentIcons.PeopleListFilled)]
 public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChanged
 {
     private readonly RosterRuleService _rules = IAppHost.GetService<RosterRuleService>();
@@ -57,6 +57,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
     {
         DataContext = this;
         InitializeComponent();
+        MemberGrid.CellEditEnded += OrderFieldEdited;
         RefreshLists(null);
         Loaded += (_, _) =>
         {
@@ -146,9 +147,14 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
     {
         CurrentChoice = choice;
         if (IsInventory && _inventoryTable == null)
+        {
             InventoryHost.Content = _inventoryTable = new LotteryListSettingsPage(embedded: true);
+            _inventoryTable.EntriesChanged += RefreshRuleColumns;
+            _inventoryTable.EntryGrid.CellEditEnded += OrderFieldEdited;
+        }
         _inventoryTable?.SetEmbeddedList(IsInventory ? choice!.Key.Name : string.Empty);
         SelectedStudentList = SelectedStudentListName.Length == 0 ? null : _catalogManager.LoadStudentList(SelectedStudentListName);
+        ConfigureColumns();
         OnPropertyChanged(nameof(CurrentChoice));
         OnPropertyChanged(nameof(IsInventory));
         OnPropertyChanged(nameof(AddItemLabel));
@@ -334,6 +340,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         student.Tags = tags.Value;
         SaveSelectedStudentList();
         OnPropertyChanged(nameof(SelectedStudentList));
+        RefreshRuleColumns();
     }
 
     private async void DeleteStudentButton_OnClick(object? sender, RoutedEventArgs e)
@@ -372,6 +379,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
 
         SaveSelectedStudentList();
         OnPropertyChanged(nameof(SelectedStudentList));
+        RefreshRuleColumns();
         _logger.LogInformation("已删除点名名单成员：名单={ListName}，记录={RecordId}，前移编号人数={ShiftedCount}。",
             SelectedStudentListName, student.RecordId, shiftedCount);
         this.ShowSuccessToast(shiftedCount > 0
@@ -660,6 +668,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         var shouldOfferHistoryClear = ShouldOfferStudentHistoryClear(SelectedStudentList);
         var student = new Student
         {
+            RecordId = Guid.NewGuid(),
             Id = id,
             Name = draft.Name,
             Gender = draft.Gender,
@@ -681,6 +690,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
 
         SaveSelectedStudentList();
         OnPropertyChanged(nameof(SelectedStudentList));
+        RefreshRuleColumns();
         var listName = SelectedStudentListName;
         if (shouldOfferHistoryClear && await ConfirmClearStudentHistoryAsync(listName, blockedSummary))
             await IAppHost.GetService<ISecurityService>().AuthorizeAsync(SecurityOperation.ClearHistory, () =>
@@ -839,6 +849,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
 
         SelectedStudentList = _catalogManager.LoadStudentList(SelectedStudentListName);
         OnPropertyChanged(nameof(SelectedStudentList));
+        RefreshRuleColumns();
         SettingsView.Current?.CloseDrawer();
         _logger.LogInformation("已导入点名名单：目标名单={ListName}，导入数量={Count}。", SelectedStudentListName, students.Count);
         this.ShowSuccessToast(string.Format(LR.M_ImportSuccess, students.Count, SelectedStudentListName));

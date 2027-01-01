@@ -634,7 +634,7 @@ public sealed class DrawListSelectionTests
     }
 
     [AvaloniaFact]
-    public void DrawDefaultsKeepTheChosenOrchestrationLayoutWhenReopeningSettings()
+    public void DrawDefaultsKeepEachIndependentMethodWhenReopeningSettings()
     {
         var root = Directory.CreateTempSubdirectory("SecRandom.RosterDefaults-");
         var previous = IAppHost.Host;
@@ -647,15 +647,13 @@ public sealed class DrawListSelectionTests
             var service = host.Services.GetRequiredService<RosterRuleService>();
             window.Show();
             var picker = OpenPage();
-            foreach (var stock in new[] { true, false })
+            foreach (var id in new[] { DrawModeCatalog.OrderId, DrawModeCatalog.GuaranteeId,
+                         DrawModeCatalog.ExcludeId, DrawModeCatalog.DeferId })
             {
-                picker.SelectedItem = picker.ItemsSource!.Cast<RosterRuleEditor.Method>()
-                    .Single(item => item.Id == DrawModeCatalog.OrchestratedOptionId && item.IsPrize == stock);
-                Assert.Equal(stock, service.GetNewListDefaults().UsePrizeOrchestration);
+                picker.SelectedItem = picker.ItemsSource!.Cast<RosterRuleEditor.Method>().Single(item => item.Id == id);
+                Assert.Equal(id, service.GetNewListDefaults().AlgorithmId);
                 picker = OpenPage();
-                var selected = Assert.IsType<RosterRuleEditor.Method>(picker.SelectedItem);
-                Assert.Equal(DrawModeCatalog.OrchestratedOptionId, selected.Id);
-                Assert.Equal(stock, selected.IsPrize);
+                Assert.Equal(id, Assert.IsType<RosterRuleEditor.Method>(picker.SelectedItem).Id);
             }
 
             ComboBox OpenPage()
@@ -676,7 +674,7 @@ public sealed class DrawListSelectionTests
     }
 
     [AvaloniaFact]
-    public async Task EditingMemberListEnablesStockFieldsAndPrizeOrchestrationWithoutLegacyLottery()
+    public async Task EditingMethodsChangesVisibleRosterColumnsAndKeepsHiddenFields()
     {
         var root = Directory.CreateTempSubdirectory("SecRandom.RosterMethod-");
         var previous = IAppHost.Host;
@@ -700,6 +698,10 @@ public sealed class DrawListSelectionTests
             Dispatcher.UIThread.RunJobs();
             await ChangeMethod(people, stock, "builtin.inventory");
             var inventory = page.GetVisualDescendants().OfType<LotteryListSettingsPage>().Single();
+            var weightLabel = SecRandom.Langs.SettingsPages.ListManagement.LotteryList.Resources.C_Weight;
+            var countLabel = SecRandom.Langs.SettingsPages.ListManagement.LotteryList.Resources.C_Count;
+            Assert.True(inventory.EntryGrid.Columns.Single(c => Equals(c.Header, countLabel)).IsVisible);
+            Assert.False(inventory.EntryGrid.Columns.Single(c => Equals(c.Header, weightLabel)).IsVisible);
             var prize = Assert.Single(inventory.SelectedPrizeList!.Prizes);
             Assert.Equal(("Book", 1, 1d), (prize.Name, prize.Count, prize.Weight));
             prize.Count = 4;
@@ -707,14 +709,45 @@ public sealed class DrawListSelectionTests
             await ChangeMethod(stock, stock, "builtin.weighted");
             var saved = Assert.Single(catalog.LoadPrizeList(stock.Name)!.Prizes);
             Assert.Equal((4, 2d), (saved.Count, saved.Weight));
-            var profile = new OrchestrationProfile { Name = "Plan", Id = Guid.NewGuid().ToString("N"),
-                Target = OrchestrationTarget.Lottery, SourceListName = stock.Name };
-            var drawer = new OrchestrationEditorDrawer(profile, _ => { });
-            Assert.Equal(stock, drawer.SelectedSourceList?.Key);
-            host.Services.GetRequiredService<IOrchestrationStore>().Save(profile);
-            Assert.True(new OrchestrationSettingsPage().CanSwitchChannel);
+            Assert.True(inventory.EntryGrid.Columns.Single(c => Equals(c.Header, weightLabel)).IsVisible);
+            Assert.False(inventory.EntryGrid.Columns.Single(c => Equals(c.Header, countLabel)).IsVisible);
+            await ChangeMethod(stock, stock, DrawModeCatalog.DeferId);
+            Assert.Contains(inventory.EntryGrid.Columns, c => c.IsVisible && Equals(c.Header,
+                SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleDefer));
+            Assert.DoesNotContain(inventory.EntryGrid.Columns, c => c.IsVisible &&
+                (Equals(c.Header, weightLabel) || Equals(c.Header, countLabel)));
             await ChangeMethod(stock, people, "builtin.fair");
             Assert.Equal("A", Assert.Single(page.SelectedStudentList!.Students).Group);
+
+            await ChangeMethod(people, people, DrawModeCatalog.GuaranteeId);
+            var grid = page.FindControl<DataGrid>("MemberGrid")!;
+            Assert.Contains(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleGuarantee));
+            var box = grid.GetVisualDescendants().OfType<CheckBox>().Single(c =>
+                Avalonia.Automation.AutomationProperties.GetName(c) == SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleGuarantee);
+            box.IsChecked = true;
+            box.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(prize.RecordId, Assert.Single(rules.GetSchedule(people)!.Round(1).Guaranteed));
+            await ChangeMethod(people, people, DrawModeCatalog.OrderId);
+            Assert.DoesNotContain(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleGuarantee));
+            Assert.Contains(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer.RosterTransferText.Get("C_RulePosition")));
+            page.FindControl<ComboBox>("RoundCountPicker")!.SelectedItem = 3;
+            Assert.Equal(3, rules.GetSchedule(people)!.RoundCount);
+            await ChangeMethod(people, people, DrawModeCatalog.DeferId);
+            page.FindControl<ComboBox>("RoundPicker")!.SelectedItem = 2;
+            Dispatcher.UIThread.RunJobs();
+            var defer = grid.GetVisualDescendants().OfType<CheckBox>().Single(c =>
+                Avalonia.Automation.AutomationProperties.GetName(c) == SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleDefer);
+            defer.IsChecked = true;
+            defer.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Empty(rules.GetSchedule(people)!.Round(1).Skipped);
+            Assert.Equal(prize.RecordId, Assert.Single(rules.GetSchedule(people)!.Round(2).Skipped));
+            await ChangeMethod(people, people, DrawModeCatalog.ExcludeId);
+            Assert.False(page.FindControl<WrapPanel>("RoundFields")!.IsVisible);
+            Assert.Contains(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleExclude));
+            Assert.DoesNotContain(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleDefer));
+            await ChangeMethod(people, stock, "builtin.inventory");
+            Assert.Equal((4, 2d), (inventory.SelectedPrizeList!.Prizes[0].Count, inventory.SelectedPrizeList.Prizes[0].Weight));
+            Assert.Equal(prize.RecordId, Assert.Single(rules.GetSchedule(stock)!.Round(1).Guaranteed));
 
             async Task ChangeMethod(DrawListKey before, DrawListKey after, string id)
             {

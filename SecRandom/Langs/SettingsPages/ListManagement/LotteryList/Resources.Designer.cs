@@ -454,12 +454,6 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.LotteryList {
             }
         }
         
-        public static string M_DeleteListContent {
-            get {
-                return ResourceManager.GetString("M_DeleteListContent", resourceCulture);
-            }
-        }
-        
         public static string M_DeleteListPrimary {
             get {
                 return ResourceManager.GetString("M_DeleteListPrimary", resourceCulture);
@@ -562,93 +556,9 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.LotteryList {
             }
         }
         
-        public static string C_ExportTitle {
-            get {
-                return ResourceManager.GetString("C_ExportTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_FileExport {
-            get {
-                return ResourceManager.GetString("C_FileExport", resourceCulture);
-            }
-        }
-        
-        public static string C_ExportToFile {
-            get {
-                return ResourceManager.GetString("C_ExportToFile", resourceCulture);
-            }
-        }
-        
-        public static string C_ExportSupportedFormats {
-            get {
-                return ResourceManager.GetString("C_ExportSupportedFormats", resourceCulture);
-            }
-        }
-        
-        public static string C_QrExport {
-            get {
-                return ResourceManager.GetString("C_QrExport", resourceCulture);
-            }
-        }
-        
-        public static string C_ExportToDevices {
-            get {
-                return ResourceManager.GetString("C_ExportToDevices", resourceCulture);
-            }
-        }
-        
-        public static string C_StopQrExport {
-            get {
-                return ResourceManager.GetString("C_StopQrExport", resourceCulture);
-            }
-        }
-        
-        public static string C_QrIdleHint {
-            get {
-                return ResourceManager.GetString("C_QrIdleHint", resourceCulture);
-            }
-        }
-        
-        public static string C_QrIdle {
-            get {
-                return ResourceManager.GetString("C_QrIdle", resourceCulture);
-            }
-        }
-        
-        public static string C_QrGenerating {
-            get {
-                return ResourceManager.GetString("C_QrGenerating", resourceCulture);
-            }
-        }
-        
-        public static string C_QrExporting {
-            get {
-                return ResourceManager.GetString("C_QrExporting", resourceCulture);
-            }
-        }
-        
-        public static string C_QrStopped {
-            get {
-                return ResourceManager.GetString("C_QrStopped", resourceCulture);
-            }
-        }
-        
-        public static string C_FileExported {
-            get {
-                return ResourceManager.GetString("C_FileExported", resourceCulture);
-            }
-        }
-        
         public static string M_QrTransferFailed {
             get {
                 return ResourceManager.GetString("M_QrTransferFailed", resourceCulture);
-            }
-        }
-        
-        public static string C_TransferFrames {
-            get {
-                return ResourceManager.GetString("C_TransferFrames", resourceCulture);
             }
         }
         
@@ -658,33 +568,9 @@ namespace SecRandom.Langs.SettingsPages.ListManagement.LotteryList {
             }
         }
         
-        public static string C_TransferSize {
-            get {
-                return ResourceManager.GetString("C_TransferSize", resourceCulture);
-            }
-        }
-        
-        public static string C_TransferRecords {
-            get {
-                return ResourceManager.GetString("C_TransferRecords", resourceCulture);
-            }
-        }
-        
         public static string C_TransferSession {
             get {
                 return ResourceManager.GetString("C_TransferSession", resourceCulture);
-            }
-        }
-        
-        public static string C_TransferStatus {
-            get {
-                return ResourceManager.GetString("C_TransferStatus", resourceCulture);
-            }
-        }
-        
-        public static string C_ImportSource {
-            get {
-                return ResourceManager.GetString("C_ImportSource", resourceCulture);
             }
         }
         

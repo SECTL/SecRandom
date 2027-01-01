@@ -5,9 +5,8 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title" xml:space="preserve"><value>抽取验证</value></data>
-  <data name="S_Verification" xml:space="preserve"><value>可验证抽取</value></data>
   <data name="C_WitnessNoticeTitle" xml:space="preserve"><value>服务端验证</value></data>
-  <data name="M_WitnessModeNotice" xml:space="preserve"><value>普通模式在本地立即抽取，断网时仍可使用并保存本地可重放证明；联网后会为新证明后台提交服务端重放验证，并申请第三方时间戳（只发送证明摘要，不发送名单或抽取内容）；历史证明不会自动补传，可联网后手动上传到验证网站；证明还会承诺抽取时所用名单的记录映射摘要，抽取之后再改名单同样会被发现；但它不证明抽取之前的本地程序、随机种子或名单未被改动，也不能排除抽取前先筛选名单再抽取</value></data>
+  <data name="M_WitnessModeNotice" xml:space="preserve"><value>普通模式在本机抽取并保存可重放的证明，断网也能使用&#10;联网时，新证明会在后台提交给服务器重放验证，并申请第三方时间戳，时间戳服务只接收证明摘要，不接收名单或抽取内容&#10;历史证明不会自动补传，可手动上传到验证网站&#10;证明中的名单记录映射摘要能帮助发现抽取后对名单的改动，但无法证明抽取前的程序、随机种子或名单未经修改，也无法排除事先筛选</value></data>
   <data name="S_VerificationMode" xml:space="preserve"><value>可验证抽取模式</value></data>
   <data name="S_VerificationMode_D" xml:space="preserve"><value>普通模式可离线在本地立即抽取并在联网后手动验证；正式公证模式由服务端锁定候选池、生成随机材料并计算最终结果</value></data>
   <data name="O_VerificationMode_Local" xml:space="preserve"><value>普通模式</value></data>
@@ -16,16 +15,8 @@
   <data name="C_ModeConfirmSwitch" xml:space="preserve"><value>我已阅读并切换</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="C_ModeReadConfirm" xml:space="preserve"><value>我已阅读并理解上述限制</value></data>
-  <data name="M_ModeConfirmLocal" xml:space="preserve"><value>普通模式会立即在本地抽取，断网时仍可完成抽取并保存本地可重放证明；联网时，应用只为新完成的普通抽取在后台向 fair.sectl.cn 提交一次重放签名请求，并向第三方时间戳服务申请时间戳（只发送证明摘要，不发送名单或抽取内容）；离线保存或失败的历史证明不会自动补传，可在联网后手动上传到验证网站
-
-证明会记录抽取时名单中「记录 ID → 名称/编号/分组」对应关系的摘要，抽取后修改名单、将结果改指向其他条目也能被发现
-
-它不能证明抽取之前的本地程序、真实名单或随机种子未被修改，也不能排除抽取前反复试验后再选结果，或在抽取前先筛选名单</value></data>
-  <data name="M_ModeConfirmFormal" xml:space="preserve"><value>正式公证模式会先把本次匿名候选池、权重和规则锁定到 fair.sectl.cn；随后由服务端生成随机材料、计算最终结果并保存不可变官方证明
-
-网络波动、断网、服务不可用、设备故障或其他不可抗力导致未取得服务端完结证明时，本次正式公证不会生成本地替代结果，也不会自动改用普通模式；服务端确认锁定后，候选池、权重、规则、随机材料和结果均不能在流程中替换、补抽或重算；任何新的抽取只能作为另一笔独立公证
-
-它能防止本地抽取代码、随机种子、结果文件在已锁定流程中被替换，但仍不能证明现实名单本身完整真实，或候选池在提交前未被人为筛选</value></data>
+  <data name="M_ModeConfirmLocal" xml:space="preserve"><value>普通模式会立即在本地抽取，断网时仍可完成抽取并保存本地可重放证明&#10;联网时，应用只为新完成的普通抽取在后台向 fair.sectl.cn 提交一次重放签名请求，并向第三方时间戳服务申请时间戳（只发送证明摘要，不发送名单或抽取内容）&#10;离线保存或失败的历史证明不会自动补传，可在联网后手动上传到验证网站&#10;&#10;证明会记录抽取时名单中「记录 ID → 名称/编号/分组」对应关系的摘要，抽取后修改名单、将结果改指向其他条目也能被发现&#10;&#10;它不能证明抽取之前的本地程序、真实名单或随机种子未被修改，也不能排除抽取前反复试验后再选结果，或在抽取前先筛选名单</value></data>
+  <data name="M_ModeConfirmFormal" xml:space="preserve"><value>正式公证模式会先把本次匿名候选池、权重和规则锁定到 fair.sectl.cn&#10;随后由服务端生成随机材料、计算最终结果并保存不可变官方证明&#10;&#10;网络波动、断网、服务不可用、设备故障或其他不可抗力导致未取得服务端完结证明时，本次正式公证不会生成本地替代结果，也不会自动改用普通模式&#10;服务端确认锁定后，候选池、权重、规则、随机材料和结果均不能在流程中替换、补抽或重算&#10;任何新的抽取只能作为另一笔独立公证&#10;&#10;它能防止本地抽取代码、随机种子、结果文件在已锁定流程中被替换，但仍不能证明现实名单本身完整真实，或候选池在提交前未被人为筛选</value></data>
   <data name="C_OpenVerificationWebsite" xml:space="preserve"><value>打开验证网站</value></data>
   <data name="S_LocalProofStorageLimit" xml:space="preserve"><value>本地证明存储上限</value></data>
    <data name="S_LocalProofStorageLimit_D" xml:space="preserve"><value>每次生成新证明后，超过此上限时会自动删除最早的证明文件；默认 64 MB</value></data>
@@ -69,7 +60,7 @@
   
   
   <data name="M_ProofQueueTimestampFailed" xml:space="preserve"><value>时间戳未完成 {0} 项</value></data>
-  <data name="M_FormalNotarizationUnsupportedForOrchestration" xml:space="preserve"><value>正式公示暂不支持编排抽取，请切换为随机或公平抽取后重试</value></data>
+  <data name="M_FormalNotarizationUnsupportedForOrchestration" xml:space="preserve"><value>正式公证暂不支持顺序、必中、延后、排斥和旧版组合规则，请改用随机或公平抽取</value></data>
   <data name="M_FormalNotarizationRosterMissing" xml:space="preserve"><value>正式公示需要与当前抽取名单匹配的名单摘要</value></data>
   <data name="M_FormalNotarizationAlgorithmUnsupported" xml:space="preserve"><value>当前算法版本尚未登记为可正式公示算法</value></data>
   

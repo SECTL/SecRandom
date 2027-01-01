@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -25,6 +26,8 @@ using SecRandom.Core.Models.SubConfigs.General;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services;
+using SecRandom.Core.Attributes;
+using SecRandom.Core.Extensions;
 using SecRandom.Core.Extensions.Registry;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.FeatureConfiguration;
@@ -46,6 +49,8 @@ using SecRandom.Shared.Models.Ipc;
 using SecRandom.ViewModels;
 using SecRandom.Views;
 using SecRandom.Views.MainPages;
+using SecRandom.Views.SettingsPages;
+using SecRandom.Views.SettingsPages.ListManagement;
 using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Picking;
 using SecRandom.Views.SettingsPages.More;
@@ -57,6 +62,20 @@ namespace SecRandom.Mobile.Tests;
 
 public sealed class FeatureConfigurationSettingsPageTests
 {
+    [AvaloniaFact]
+    public void ListManagementOpensDirectlyFromOneTopLevelItem()
+    {
+        var lists = typeof(RollCallListSettingsPage).GetCustomAttribute<PageInfo>()!;
+        var legacy = typeof(LotteryListSettingsPage).GetCustomAttribute<PageInfo>()!;
+        Assert.Null(lists.GroupId);
+        Assert.Equal("settings.listManagement.rollCallList", lists.Id);
+
+        var items = new[] { lists, legacy }.ToNavigationViewItems([]);
+        var item = Assert.IsType<FANavigationViewItem>(Assert.Single(items));
+        Assert.Same(lists, item.Tag);
+        Assert.Empty(item.MenuItems);
+    }
+
     [AvaloniaTheory]
     [InlineData(false, 0)]
     [InlineData(true, 2)]

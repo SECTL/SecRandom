@@ -112,6 +112,9 @@ public sealed class OrchestrationRules
 /// </remarks>
 public sealed class OrchestrationProfile
 {
+    [JsonIgnore]
+    internal string? RosterMethod { get; init; }
+
     public const int MaxRounds = 10;
 
     /// <summary>2 = 五名单（排斥/权重/延后/顺序/必中）；1 是只有排除/延后/定序/权重字段的旧格式。</summary>
@@ -294,8 +297,7 @@ public sealed class OrchestrationRound
     ///     the current remainder.
     /// </summary>
     /// <remarks>
-    ///     Members missing from the queue still take part; the weighted fill seats them behind it, so a partial
-    ///     queue is a preference, not a filter.
+    ///     Unassigned entries follow the queue in list order. Only legacy combinations use a weighted fill.
     /// </remarks>
     public List<Guid> Order { get; set; } = [];
 
@@ -303,9 +305,8 @@ public sealed class OrchestrationRound
     public List<Guid> Skipped { get; set; } = [];
 
     /// <summary>
-    ///     Record ids that must come out first this round (必中). The group is ordered by the effective weight, so
-    ///     a weight still decides who of the guaranteed five goes first, and then by the order they were added.
-    ///     Mutually exclusive with <see cref="Order" /> at the switch level.
+    ///     Record ids that must come out first this round (必中). Guaranteed draws follow selection order.
+    ///     Legacy combinations sort by effective weight with selection order as the tie breaker.
     /// </summary>
     public List<Guid> Guaranteed { get; set; } = [];
 

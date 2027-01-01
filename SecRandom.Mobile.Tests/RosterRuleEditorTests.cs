@@ -59,6 +59,43 @@ public sealed class RosterRuleEditorTests
     }
 
     [AvaloniaFact]
+    public void EditingListKeepsDialogWidthWhenRuleFieldsChange()
+    {
+        var editor = new RosterRuleEditor();
+        var list = new DrawListKey("A", false);
+        var dialog = editor.Configure(list, list.Name, [list], Defaults(false), Defaults);
+        var window = new Window { Width = 900, Height = 760 };
+        try
+        {
+            window.Show();
+            _ = dialog.ShowAsync(window);
+            Dispatcher.UIThread.RunJobs();
+            var width = editor.Bounds.Width;
+            Assert.True(width >= 380);
+            var repeat = editor.FindControl<ComboBox>("RepeatPicker")!;
+            repeat.SelectedIndex = (int)DrawMode.HalfRepeat;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(width, editor.Bounds.Width);
+            repeat.SelectedIndex = (int)DrawMode.NoRepeat;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(width, editor.Bounds.Width);
+
+            var methods = editor.FindControl<ListBox>("AlgorithmPicker")!;
+            for (var i = 0; i < methods.ItemCount; i++)
+            {
+                methods.SelectedIndex = i;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(width, editor.Bounds.Width);
+            }
+        }
+        finally
+        {
+            dialog.Hide();
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void ExistingMemberListCanPickInventoryAndWeightDirectlyInACompactWindow()
     {
         var editor = new RosterRuleEditor();
@@ -71,12 +108,13 @@ public sealed class RosterRuleEditorTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var picker = editor.FindControl<ListBox>("AlgorithmPicker")!;
-            var choices = picker.ItemsSource!.Cast<RosterRuleEditor.Method>().Take(6).ToArray();
+            var choices = picker.ItemsSource!.Cast<RosterRuleEditor.Method>().Take(8).ToArray();
             Assert.Equal(new[] { "builtin.random", "builtin.fair", "builtin.inventory", "builtin.weighted",
-                DrawModeCatalog.OrchestratedOptionId, DrawModeCatalog.OrchestratedOptionId }, choices.Select(item => item.Id));
-            var items = Enumerable.Range(0, 6).Select(index => Assert.IsType<ListBoxItem>(picker.ContainerFromIndex(index))).ToArray();
+                DrawModeCatalog.OrderId, DrawModeCatalog.GuaranteeId, DrawModeCatalog.DeferId, DrawModeCatalog.ExcludeId }, choices.Select(item => item.Id));
+            var items = Enumerable.Range(0, 8).Select(index => Assert.IsType<ListBoxItem>(picker.ContainerFromIndex(index))).ToArray();
             Assert.True(items[2].Bounds.Left < items[3].Bounds.Left);
             Assert.Equal(items[2].Bounds.Top, items[3].Bounds.Top);
+            Assert.InRange(picker.TranslatePoint(new Point(picker.Bounds.Width, 0), window)!.Value.X, 1, window.Width);
             foreach (var (item, choice) in items.Zip(choices))
             {
                 Assert.InRange(item.TranslatePoint(new Point(0, item.Bounds.Height), window)!.Value.Y, 1, window.Height);
@@ -110,7 +148,7 @@ public sealed class RosterRuleEditorTests
     }
 
     [AvaloniaFact]
-    public void ExistingListSwitchesFieldsAndKeepsRepeatPolicyWhenReturningToOrchestration()
+    public void ExistingListSwitchesFieldsAndKeepsRepeatPolicyWhenReturningToOrder()
     {
         var editor = new RosterRuleEditor();
         var old = Defaults(true) with { AlgorithmId = "builtin.weighted", Repeat = DrawMode.HalfRepeat, HalfRepeat = 6 };
@@ -127,8 +165,8 @@ public sealed class RosterRuleEditorTests
             Assert.Equal(((RosterRuleEditor.Method)methods.SelectedItem!).IsPrize, editor.Draft.Key.IsPrize);
             Assert.Equal(6, editor.Draft.Rules.HalfRepeat);
         }
-        methods.SelectedItem = choices.Last(method => method.Id == DrawModeCatalog.OrchestratedOptionId);
-        Assert.Equal(DrawModeCatalog.OrchestratedOptionId, editor.Draft.Rules.AlgorithmId);
+        methods.SelectedItem = choices.Last(method => method.Id == DrawModeCatalog.OrderId);
+        Assert.Equal(DrawModeCatalog.OrderId, editor.Draft.Rules.AlgorithmId);
         Assert.True(editor.Draft.Key.IsPrize);
         Assert.Equal(DrawMode.HalfRepeat, editor.Draft.Rules.Repeat);
         Assert.Equal(6, editor.Draft.Rules.HalfRepeat);
@@ -139,7 +177,7 @@ public sealed class RosterRuleEditorTests
     [InlineData(false)]
     public void NewListUsesTheSelectedOrchestrationLayoutAndExistingListsUseTheirOwnKey(bool stock)
     {
-        var rules = Defaults(false) with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId, UsePrizeOrchestration = stock };
+        var rules = Defaults(false) with { AlgorithmId = DrawModeCatalog.OrderId, UsePrizeOrchestration = stock };
         var editor = new RosterRuleEditor();
         editor.Configure(null, "Plan", [], rules, Defaults);
         Assert.Equal(stock, editor.Draft.Key.IsPrize);

@@ -38,7 +38,7 @@ public static class VerificationWireCodec
     ///         declaration) keep replaying under their own branch.
     ///     </para>
     /// </remarks>
-    public const string AlgorithmEngineVersion = "3.6.0";
+    public const string AlgorithmEngineVersion = "3.7.0";
 
     /// <summary>Returns the generation every proof and formal request is stamped with.</summary>
     public static string GetEngineVersion() => AlgorithmEngineVersion;

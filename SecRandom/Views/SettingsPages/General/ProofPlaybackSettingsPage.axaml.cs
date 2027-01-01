@@ -9,6 +9,8 @@ using Avalonia.Interactivity;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 using SecRandom.Core.Icons;
 using SecRandom.Services.Desktop;
 using SecRandom.Services.Verification;
@@ -209,7 +211,14 @@ public sealed record ProofPlaybackTableRow(DateOnly Date, ProofPlaybackSummary D
         VerificationDrawKind.Number => LR.O_ProofPlaybackNumber,
         _ => LR.O_ProofPlaybackDraw
     };
-    public string AlgorithmLabel => GetAlgorithmLabel(Document.AlgorithmProfile, Document.AlgorithmId);
+    public string AlgorithmLabel => Document.RosterMethod switch
+    {
+        DrawModeCatalog.OrderId => RosterTransferText.Get("C_RuleOrder"),
+        DrawModeCatalog.GuaranteeId => RosterTransferText.Get("C_RuleGuarantee"),
+        DrawModeCatalog.DeferId => RosterTransferText.Get("C_RuleDefer"),
+        DrawModeCatalog.ExcludeId => RosterTransferText.Get("C_RuleExclude"),
+        _ => GetAlgorithmLabel(Document.AlgorithmProfile, Document.AlgorithmId)
+    };
     public int CandidateCount => Document.CandidateCount;
     public int ResultCount => Document.ResultCount;
     public string ProofIdText => Document.ProofId.ToString("N");

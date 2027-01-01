@@ -157,7 +157,7 @@ public partial class DefaultDrawSettingsPage : UserControl
                 GroupMemberDisplayMode.GroupAndMemberWithDash ? 1 : 0;
 
             var rules = IAppHost.GetService<RosterRuleService>().GetNewListDefaults();
-            var methods = RosterRuleEditor.Methods().ToList();
+            var methods = RosterRuleEditor.Methods(rules.UsePrizeOrchestration).ToList();
             var method = methods.FirstOrDefault(item => item.Matches(rules));
             if (method is null)
             {
@@ -215,7 +215,7 @@ public partial class DefaultDrawSettingsPage : UserControl
     private void UpdateRuleVisibility(string id)
     {
         S_ListRules_Fair.IsVisible = id == "builtin.fair";
-        S_ListRules_Repeat.IsVisible = id is not ("builtin.inventory" or DrawModeCatalog.OrchestratedOptionId);
+        S_ListRules_Repeat.IsVisible = id != "builtin.inventory" && !DrawModeCatalog.IsScheduled(id);
         S_ListRules_Limit.IsVisible = S_ListRules_Repeat.IsVisible && RepeatPicker.SelectedIndex == (int)DrawMode.HalfRepeat;
     }
 
@@ -232,7 +232,7 @@ public partial class DefaultDrawSettingsPage : UserControl
         var rules = new RosterRules(method.Id, repeat, limit, (FairDrawMode)FairPicker.SelectedIndex,
             (ClearRecordMode)ResetPicker.SelectedIndex)
         {
-            UsePrizeOrchestration = method.Id == DrawModeCatalog.OrchestratedOptionId && method.IsPrize
+            UsePrizeOrchestration = DrawModeCatalog.IsScheduled(method.Id) && method.IsPrize
         };
         if (ViewModel.Config.NewListDefaults == rules) return;
         ViewModel.Config.NewListDefaults = rules;

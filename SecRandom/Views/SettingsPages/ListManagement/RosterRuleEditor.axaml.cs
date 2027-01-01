@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Enums.Configs;
@@ -22,7 +23,7 @@ public partial class RosterRuleEditor : UserControl
         public bool Matches(RosterRules rules, bool? sourceIsPrize = null) =>
             string.Equals(Id, rules.AlgorithmId, StringComparison.OrdinalIgnoreCase) &&
             (sourceIsPrize.HasValue ? IsPrize == sourceIsPrize :
-                Id != DrawModeCatalog.OrchestratedOptionId || IsPrize == rules.UsePrizeOrchestration);
+                !DrawModeCatalog.IsScheduled(Id) || IsPrize == rules.UsePrizeOrchestration);
 
         public override string ToString() => Label;
     }
@@ -33,6 +34,14 @@ public partial class RosterRuleEditor : UserControl
     {
         DataContext = this;
         InitializeComponent();
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // 预留表单完整宽度，避免切换规则时对话框左右跳动。窄窗口仍按实际可用空间布局。
+        var formWidth = RuleForm.MaxWidth + RuleForm.Margin.Left + RuleForm.Margin.Right;
+        var width = Math.Min(availableSize.Width, formWidth);
+        return base.MeasureOverride(availableSize.WithWidth(width)).WithWidth(width);
     }
 
     internal static async Task<(DrawListKey Key, RosterRules Rules)?> ShowAsync(
@@ -64,7 +73,9 @@ public partial class RosterRuleEditor : UserControl
         var taken = lists.ToList();
         if (existing is { } original) taken.Remove(original);
         var sourceIsPrize = existing?.IsPrize ?? templateIsPrize;
-        var methods = Methods().ToList();
+        var methods = Methods(sourceIsPrize ?? initial.UsePrizeOrchestration).ToList();
+        if (existing is { } saved && initial.AlgorithmId == DrawModeCatalog.OrchestratedOptionId)
+            methods.Add(new(initial.AlgorithmId, RosterTransferText.Get("C_RuleLegacy"), saved.IsPrize));
         // 编辑旧名单时，即使对应插件未加载也不把保存的算法替换为第一项。
         var selected = methods.FindIndex(item => item.Matches(initial, sourceIsPrize));
         if (selected < 0 && existing is { } current)
@@ -108,11 +119,15 @@ public partial class RosterRuleEditor : UserControl
             NameError.IsVisible = error != null;
             dialog.IsPrimaryButtonEnabled = error == null;
             FairRow.IsVisible = method.Id == "builtin.fair";
-            RepeatRow.IsVisible = method.Id is not ("builtin.inventory" or DrawModeCatalog.OrchestratedOptionId);
+            RepeatRow.IsVisible = method.Id != "builtin.inventory" && !DrawModeCatalog.IsScheduled(method.Id);
             ThresholdRow.IsVisible = RepeatRow.IsVisible && RepeatPicker.SelectedIndex == (int)DrawMode.HalfRepeat;
             var hint = method.Id switch
             {
-                DrawModeCatalog.OrchestratedOptionId => RosterTransferText.Get("C_RuleOrderHint"),
+                DrawModeCatalog.OrderId => RosterTransferText.Get("C_RuleOrderHint_D"),
+                DrawModeCatalog.GuaranteeId => RosterTransferText.Get("C_RuleGuaranteeHint_D"),
+                DrawModeCatalog.DeferId => RosterTransferText.Get("C_RuleDeferHint_D"),
+                DrawModeCatalog.ExcludeId => RosterTransferText.Get("C_RuleExcludeHint_D"),
+                DrawModeCatalog.OrchestratedOptionId => RosterTransferText.Get("C_RuleLegacyHint_D"),
                 "builtin.inventory" => RosterTransferText.Get("C_RuleInventoryHint"),
                 "builtin.weighted" => RosterTransferText.Get("C_RuleWeightHint"),
                 _ => string.Empty
@@ -130,14 +145,16 @@ public partial class RosterRuleEditor : UserControl
     private string ListName => ListNameBox.Text?.Trim() ?? string.Empty;
     private Method SelectedMethod => (Method)AlgorithmPicker.SelectedItem!;
 
-    internal static IEnumerable<Method> Methods()
+    internal static IEnumerable<Method> Methods(bool isPrize = false)
     {
         yield return new("builtin.random", PickingResources.O_AlgorithmRandom, false);
         yield return new("builtin.fair", PickingResources.O_AlgorithmFair, false);
         yield return new("builtin.inventory", RosterTransferText.Get("C_RuleInventory"), true);
         yield return new("builtin.weighted", RosterTransferText.Get("C_RuleWeighted"), true);
-        yield return new(DrawModeCatalog.OrchestratedOptionId, RosterTransferText.Get("C_RuleOrchestratedMembers"), false);
-        yield return new(DrawModeCatalog.OrchestratedOptionId, RosterTransferText.Get("C_RuleOrchestratedInventory"), true);
+        yield return new(DrawModeCatalog.OrderId, RosterTransferText.Get("C_RuleOrder"), isPrize);
+        yield return new(DrawModeCatalog.GuaranteeId, RosterTransferText.Get("C_RuleGuarantee"), isPrize);
+        yield return new(DrawModeCatalog.DeferId, RosterTransferText.Get("C_RuleDefer"), isPrize);
+        yield return new(DrawModeCatalog.ExcludeId, RosterTransferText.Get("C_RuleExclude"), isPrize);
         foreach (var entry in RollCallAlgorithmRegistryService.RegisteredAlgorithms.Where(a => !a.Id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)))
             yield return new(entry.Id, entry.Name, false);
         foreach (var entry in LotteryAlgorithmRegistryService.RegisteredAlgorithms.Where(a => !a.Id.StartsWith("builtin.", StringComparison.OrdinalIgnoreCase)))

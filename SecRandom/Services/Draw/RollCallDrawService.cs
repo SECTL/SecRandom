@@ -90,7 +90,7 @@ public sealed class RollCallDrawService(
 
         var settings = configHandler.Data.EffectiveRollCallSettings;
         var profile = settings.DrawMode == DrawMode.Orchestrated && orchestrationScheduler is not null
-            ? orchestrationStore?.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault()
+            ? OrchestrationSelection.ForList(configHandler.Data.EffectiveRollCallSettings, orchestrationStore, new(listName, false))
             : null;
         var mode = profile is null ? DrawModeSelection.ResolveRepeatPolicy(settings) : DrawMode.Orchestrated;
         var threshold = DrawRepeatPolicy.ResolveThreshold(mode, settings.HalfRepeat);
@@ -205,7 +205,8 @@ public sealed class RollCallDrawService(
                     DrawProofExportContext.ForStudents(request.ListName, request.Group, request.Gender, request.CourseName),
                     courseName: request.CourseName,
                     historyGroup: request.HistoryGroup,
-                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                    cancellationToken: cancellationToken,
+                    rosterMethod: snapshot.ActiveOrchestration!.Profile.RosterMethod).ConfigureAwait(false);
             }
             else
             {
@@ -428,7 +429,7 @@ public sealed class RollCallDrawService(
             && configHandler.Data.EffectiveRollCallSettings.DrawMode == DrawMode.Orchestrated
             && orchestrationStore is not null)
         {
-            var profile = orchestrationStore.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault();
+            var profile = OrchestrationSelection.ForList(configHandler.Data.EffectiveRollCallSettings, orchestrationStore, new(listName, false));
             if (profile is not null)
                 orchestrationStore.SaveRuntime(AdvanceRuntime(profile, orchestrationStore.GetRuntime(profile)));
         }

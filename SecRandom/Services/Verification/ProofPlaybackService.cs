@@ -59,7 +59,10 @@ public sealed record ProofPlaybackSummary(
     string AlgorithmProfile,
     string AlgorithmId,
     int CandidateCount,
-    int ResultCount);
+    int ResultCount)
+{
+    internal string? RosterMethod { get; init; }
+}
 
 public sealed record ProofPlaybackDateGroup(DateOnly Date, IReadOnlyList<ProofPlaybackSummary> Documents)
 {
@@ -173,13 +176,25 @@ public sealed class ProofPlaybackService(
 
             return new ProofPlaybackSummary(path, proof.CreatedAtUtc, proof.ProofId, decoded.Input.Kind,
                 proof.Context?.AlgorithmProfile ?? string.Empty, proof.AlgorithmId,
-                decoded.Input.Candidates.Count, decoded.Result.Winners.Count);
+                decoded.Input.Candidates.Count, decoded.Result.Winners.Count)
+            {
+                RosterMethod = decoded.Input.SamplingMode == VerificationSamplingMode.SequentialOrder
+                    ? ReadRosterMethod(proof.AuditPayload) : null
+            };
         }
         catch (Exception exception)
         {
             logger.LogWarning(exception, "读取证明摘要失败：文件={Path}。", path);
             return null;
         }
+    }
+
+    private static string? ReadRosterMethod(string payload)
+    {
+        using var audit = JsonDocument.Parse(WitnessClient.FromBase64Url(payload));
+        return audit.RootElement.TryGetProperty("fairness", out var fairness) &&
+               fairness.TryGetProperty("orchestration", out var rules) && rules.TryGetProperty("method", out var method)
+            ? method.GetString() : null;
     }
 
     private static bool ValidateWitnessBinding(DrawProof proof, byte[] payload, byte[] auditPayload)

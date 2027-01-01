@@ -607,13 +607,14 @@ public class SettingsMarkupTests
     }
 
     [Fact]
-    public void OrchestrationSwitchChangesOnlyTheSourceRosterAlgorithm()
+    public void ScheduleControlsBelongToTheListManager()
     {
-        string source = File.ReadAllText(GetRepositoryPath(
-            "SecRandom/Views/SettingsPages/Picking/OrchestrationSettingsPage.axaml.cs"));
-        Assert.Contains("\"settings.listManagement\"", source, StringComparison.Ordinal);
-        Assert.Contains("with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId }", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("DrawModeSelection.SelectOrchestrated", source, StringComparison.Ordinal);
+        var app = File.ReadAllText(GetRepositoryPath("SecRandom/App.axaml.cs"));
+        Assert.DoesNotContain("AddSettingsPage<Orchestration", app, StringComparison.Ordinal);
+        var source = File.ReadAllText(GetRepositoryPath(
+            "SecRandom/Views/SettingsPages/ListManagement/RollCallListSettingsPage.axaml"));
+        foreach (var control in new[] { "RoundPicker", "RoundCountPicker", "OrderActions", "MemberGrid" })
+            Assert.Contains($"x:Name=\"{control}\"", source, StringComparison.Ordinal);
     }
 
     [Fact]

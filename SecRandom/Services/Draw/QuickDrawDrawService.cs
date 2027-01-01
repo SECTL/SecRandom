@@ -91,7 +91,7 @@ public sealed class QuickDrawDrawService(
         if (configHandler.Data.EffectiveQuickDrawSettings.DrawMode == DrawMode.Orchestrated
             && orchestrationStore is not null)
         {
-            var profile = orchestrationStore.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault();
+            var profile = OrchestrationSelection.ForList(configHandler.Data.EffectiveQuickDrawSettings, orchestrationStore, new(listName, false));
             if (profile is not null)
                 orchestrationStore.SaveRuntime(AdvanceRuntime(profile, orchestrationStore.GetRuntime(profile)));
         }
@@ -150,7 +150,7 @@ public sealed class QuickDrawDrawService(
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         return configHandler.Data.EffectiveQuickDrawSettings.DrawMode == DrawMode.Orchestrated && orchestrationScheduler is not null
-            ? orchestrationStore?.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault() : null;
+            ? OrchestrationSelection.ForList(configHandler.Data.EffectiveQuickDrawSettings, orchestrationStore, new(listName, false)) : null;
     }
 
     internal RollCallNumberSnapshot GetNumbersForDraw()
@@ -234,7 +234,8 @@ public sealed class QuickDrawDrawService(
                     courseName: request.CourseName,
                     historyGroup: request.HistoryGroup,
                     cancellationToken: cancellationToken,
-                    channel: "quick-draw").ConfigureAwait(false);
+                    channel: "quick-draw",
+                    rosterMethod: plan.Profile.RosterMethod).ConfigureAwait(false);
             }
             else
             {
@@ -372,7 +373,7 @@ public sealed class QuickDrawDrawService(
             || orchestrationScheduler is null)
             return null;
 
-        var profile = orchestrationStore.FindActive(OrchestrationTarget.RollCall, listName).FirstOrDefault();
+        var profile = OrchestrationSelection.ForList(configHandler.Data.EffectiveQuickDrawSettings, orchestrationStore, new(listName, false));
         if (profile is null)
             return null;
 

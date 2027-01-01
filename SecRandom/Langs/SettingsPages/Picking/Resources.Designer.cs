@@ -9,8 +9,7 @@
 
 namespace SecRandom.Langs.SettingsPages.Picking {
     using System;
-    
-    
+
     /// <summary>
     ///   A strongly-typed resource class, for looking up localized strings, etc.
     /// </summary>
@@ -47,7 +46,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         public static string S_ListRules_Limit => ResourceManager.GetString("S_ListRules_Limit", resourceCulture);
         public static string S_ListRules_Reset => ResourceManager.GetString("S_ListRules_Reset", resourceCulture);
         public static string C_BatchAvatarList => ResourceManager.GetString("C_BatchAvatarList", resourceCulture);
-        public static string M_Orchestration_RulesUnavailable => ResourceManager.GetString("M_Orchestration_RulesUnavailable", resourceCulture);
         public static string S_LotteryGroupMember => ResourceManager.GetString("S_LotteryGroupMember", resourceCulture);
         public static string S_LotteryGroupMember_D => ResourceManager.GetString("S_LotteryGroupMember_D", resourceCulture);
         public static string S_GroupMemberDisplay => ResourceManager.GetString("S_GroupMemberDisplay", resourceCulture);
@@ -408,29 +406,11 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 抽奖抽取设置.
-        /// </summary>
-        public static string Page_Lottery {
-            get {
-                return ResourceManager.GetString("Page_Lottery", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 闪抽抽取设置.
         /// </summary>
         public static string Page_QuickDraw {
             get {
                 return ResourceManager.GetString("Page_QuickDraw", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 点名抽取设置.
-        /// </summary>
-        public static string Page_RollCall {
-            get {
-                return ResourceManager.GetString("Page_RollCall", resourceCulture);
             }
         }
         
@@ -847,10 +827,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
                 return ResourceManager.GetString("S_LotteryDrawType", resourceCulture);
             }
         }
-        public static string S_LotteryAlgorithm => ResourceManager.GetString("S_LotteryAlgorithm", resourceCulture);
-        public static string S_LotteryAlgorithm_D => ResourceManager.GetString("S_LotteryAlgorithm_D", resourceCulture);
-        public static string S_RollCallAlgorithm => ResourceManager.GetString("S_RollCallAlgorithm", resourceCulture);
-        public static string S_QuickDrawAlgorithm => ResourceManager.GetString("S_QuickDrawAlgorithm", resourceCulture);
         public static string O_AlgorithmFair => ResourceManager.GetString("O_AlgorithmFair", resourceCulture);
         public static string O_AlgorithmRandom => ResourceManager.GetString("O_AlgorithmRandom", resourceCulture);
         public static string O_AlgorithmInventory => ResourceManager.GetString("O_AlgorithmInventory", resourceCulture);
@@ -987,47 +963,11 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 抽奖名单.
-        /// </summary>
-        public static string C_BatchAvatarPrize {
-            get {
-                return ResourceManager.GetString("C_BatchAvatarPrize", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 记录.
         /// </summary>
         public static string C_BatchAvatarRecord {
             get {
                 return ResourceManager.GetString("C_BatchAvatarRecord", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 点名名单.
-        /// </summary>
-        public static string C_BatchAvatarRoster {
-            get {
-                return ResourceManager.GetString("C_BatchAvatarRoster", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 指定点名名单.
-        /// </summary>
-        public static string C_BatchAvatarTargetRoster {
-            get {
-                return ResourceManager.GetString("C_BatchAvatarTargetRoster", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 指定抽奖名单.
-        /// </summary>
-        public static string C_BatchAvatarTargetPrize {
-            get {
-                return ResourceManager.GetString("C_BatchAvatarTargetPrize", resourceCulture);
             }
         }
         
@@ -1073,24 +1013,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         public static string C_SetAvatarViaRoster_D {
             get {
                 return ResourceManager.GetString("C_SetAvatarViaRoster_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 设置抽奖名单头像.
-        /// </summary>
-        public static string C_SetAvatarViaPrize {
-            get {
-                return ResourceManager.GetString("C_SetAvatarViaPrize", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 前往抽奖名单页面，用奖品附加设置「展示图片」设置奖品图片.
-        /// </summary>
-        public static string C_SetAvatarViaPrize_D {
-            get {
-                return ResourceManager.GetString("C_SetAvatarViaPrize_D", resourceCulture);
             }
         }
         
@@ -1271,24 +1193,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         public static string C_LotteryShowRandomFormatDirectSeparators {
             get {
                 return ResourceManager.GetString("C_LotteryShowRandomFormatDirectSeparators", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 音乐淡入淡出.
-        /// </summary>
-        public static string S_MusicFadeInOut {
-            get {
-                return ResourceManager.GetString("S_MusicFadeInOut", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 音乐音量.
-        /// </summary>
-        public static string S_MusicVolume {
-            get {
-                return ResourceManager.GetString("S_MusicVolume", resourceCulture);
             }
         }
         
@@ -1678,8 +1582,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
             }
         }
 
-        
-
         /// <summary>
         ///   Looks up a localized string similar to 随机数抽取.
         /// </summary>
@@ -1713,23 +1615,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         public static string S_RandomNumber_RollCallRange_D {
             get {
                 return ResourceManager.GetString("S_RandomNumber_RollCallRange_D", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to 抽奖默认范围.
-        /// </summary>
-        public static string S_RandomNumber_LotteryRange {
-            get {
-                return ResourceManager.GetString("S_RandomNumber_LotteryRange", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 打开抽奖页时默认使用的数字范围，起点不小于 0，跨度最多 200.
-        /// </summary>
-        public static string S_RandomNumber_LotteryRange_D {
-            get {
-                return ResourceManager.GetString("S_RandomNumber_LotteryRange_D", resourceCulture);
             }
         }
         /// <summary>
@@ -1786,91 +1671,11 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Page_Orchestration.
-        /// </summary>
-        public static string Page_Orchestration {
-            get {
-                return ResourceManager.GetString("Page_Orchestration", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_List_D.
-        /// </summary>
-        public static string S_Orchestration_List_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_List_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_New.
-        /// </summary>
-        public static string C_Orchestration_New {
-            get {
-                return ResourceManager.GetString("C_Orchestration_New", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Sync.
-        /// </summary>
-        public static string C_Orchestration_Sync {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Sync", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Delete.
-        /// </summary>
-        public static string C_Orchestration_Delete {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Delete", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Target.
-        /// </summary>
-        public static string S_Orchestration_Target {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Target", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Source.
-        /// </summary>
-        public static string S_Orchestration_Source {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Source", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to S_Orchestration_Name.
         /// </summary>
         public static string S_Orchestration_Name {
             get {
                 return ResourceManager.GetString("S_Orchestration_Name", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Create.
-        /// </summary>
-        public static string C_Orchestration_Create {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Create", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Cancel.
-        /// </summary>
-        public static string C_Orchestration_Cancel {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Cancel", resourceCulture);
             }
         }
 
@@ -1893,612 +1698,11 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Round_D.
-        /// </summary>
-        public static string S_Orchestration_Round_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Round_D", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Empty.
-        /// </summary>
-        public static string C_Orchestration_Empty {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Empty", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Empty_D.
-        /// </summary>
-        public static string C_Orchestration_Empty_D {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Empty_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Enable.
-        /// </summary>
-        public static string C_Orchestration_Enable {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Enable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Disable.
-        /// </summary>
-        public static string C_Orchestration_Disable {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Disable", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to O_Orchestration_TargetRollCall.
-        /// </summary>
-        public static string O_Orchestration_TargetRollCall {
-            get {
-                return ResourceManager.GetString("O_Orchestration_TargetRollCall", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to O_Orchestration_TargetLottery.
-        /// </summary>
-        public static string O_Orchestration_TargetLottery {
-            get {
-                return ResourceManager.GetString("O_Orchestration_TargetLottery", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Active.
-        /// </summary>
-        public static string C_Orchestration_Active {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Active", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_SourceMissing.
-        /// </summary>
-        public static string C_Orchestration_SourceMissing {
-            get {
-                return ResourceManager.GetString("C_Orchestration_SourceMissing", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ProfileNew.
-        /// </summary>
-        public static string S_Orchestration_ProfileNew {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ProfileNew", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ProfileEdit.
-        /// </summary>
-        public static string S_Orchestration_ProfileEdit {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ProfileEdit", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_Save.
-        /// </summary>
-        public static string C_Orchestration_Save {
-            get {
-                return ResourceManager.GetString("C_Orchestration_Save", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_SourceRequired.
-        /// </summary>
-        public static string M_Orchestration_SourceRequired {
-            get {
-                return ResourceManager.GetString("M_Orchestration_SourceRequired", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_NoSource.
-        /// </summary>
-        public static string M_Orchestration_NoSource {
-            get {
-                return ResourceManager.GetString("M_Orchestration_NoSource", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_DeleteTitle.
-        /// </summary>
-        public static string M_Orchestration_DeleteTitle {
-            get {
-                return ResourceManager.GetString("M_Orchestration_DeleteTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_DeleteContent.
-        /// </summary>
-        public static string M_Orchestration_DeleteContent {
-            get {
-                return ResourceManager.GetString("M_Orchestration_DeleteContent", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_DeletePrimary.
-        /// </summary>
-        public static string M_Orchestration_DeletePrimary {
-            get {
-                return ResourceManager.GetString("M_Orchestration_DeletePrimary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_Created.
-        /// </summary>
-        public static string M_Orchestration_Created {
-            get {
-                return ResourceManager.GetString("M_Orchestration_Created", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_Saved.
-        /// </summary>
-        public static string M_Orchestration_Saved {
-            get {
-                return ResourceManager.GetString("M_Orchestration_Saved", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_Deleted.
-        /// </summary>
-        public static string M_Orchestration_Deleted {
-            get {
-                return ResourceManager.GetString("M_Orchestration_Deleted", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Lists.
-        /// </summary>
-        public static string S_Orchestration_Lists {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Lists", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_ProfileSettings.
-        /// </summary>
-        public static string C_Orchestration_ProfileSettings {
-            get {
-                return ResourceManager.GetString("C_Orchestration_ProfileSettings", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Name_D.
-        /// </summary>
-        public static string S_Orchestration_Name_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Name_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Source_D.
-        /// </summary>
-        public static string S_Orchestration_Source_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Source_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Sync_D.
-        /// </summary>
-        public static string S_Orchestration_Sync_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Sync_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to S_Orchestration_Progress.
         /// </summary>
         public static string S_Orchestration_Progress {
             get {
                 return ResourceManager.GetString("S_Orchestration_Progress", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Weight_D.
-        /// </summary>
-        public static string S_Orchestration_Weight_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Weight_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ChannelRollCall.
-        /// </summary>
-        public static string S_Orchestration_ChannelRollCall {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ChannelRollCall", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ChannelLottery.
-        /// </summary>
-        public static string S_Orchestration_ChannelLottery {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ChannelLottery", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ChannelOn.
-        /// </summary>
-        public static string S_Orchestration_ChannelOn {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ChannelOn", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ChannelOff.
-        /// </summary>
-        public static string S_Orchestration_ChannelOff {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ChannelOff", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_ProfileInactive.
-        /// </summary>
-        public static string S_Orchestration_ProfileInactive {
-            get {
-                return ResourceManager.GetString("S_Orchestration_ProfileInactive", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_UseOrchestrated.
-        /// </summary>
-        public static string C_Orchestration_UseOrchestrated {
-            get {
-                return ResourceManager.GetString("C_Orchestration_UseOrchestrated", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_ChannelSwitched.
-        /// </summary>
-        public static string M_Orchestration_ChannelSwitched {
-            get {
-                return ResourceManager.GetString("M_Orchestration_ChannelSwitched", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_ActiveChanged.
-        /// </summary>
-        public static string M_Orchestration_ActiveChanged {
-            get {
-                return ResourceManager.GetString("M_Orchestration_ActiveChanged", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Orchestration_Synced.
-        /// </summary>
-        public static string M_Orchestration_Synced {
-            get {
-                return ResourceManager.GetString("M_Orchestration_Synced", resourceCulture);
-            }
-        }
-
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_SectionLists.
-        /// </summary>
-        public static string S_Orchestration_SectionLists {
-            get {
-                return ResourceManager.GetString("S_Orchestration_SectionLists", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_SectionLists_D.
-        /// </summary>
-        public static string S_Orchestration_SectionLists_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_SectionLists_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Exclude.
-        /// </summary>
-        public static string S_Orchestration_Exclude {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Exclude", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Exclude_D.
-        /// </summary>
-        public static string S_Orchestration_Exclude_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Exclude_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Weight.
-        /// </summary>
-        public static string S_Orchestration_Weight {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Weight", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Defer.
-        /// </summary>
-        public static string S_Orchestration_Defer {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Defer", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Defer_D.
-        /// </summary>
-        public static string S_Orchestration_Defer_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Defer_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Order.
-        /// </summary>
-        public static string S_Orchestration_Order {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Order", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Order_D.
-        /// </summary>
-        public static string S_Orchestration_Order_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Order_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Guarantee.
-        /// </summary>
-        public static string S_Orchestration_Guarantee {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Guarantee", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Guarantee_D.
-        /// </summary>
-        public static string S_Orchestration_Guarantee_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Guarantee_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_RuleOpen.
-        /// </summary>
-        public static string C_Orchestration_RuleOpen {
-            get {
-                return ResourceManager.GetString("C_Orchestration_RuleOpen", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_RuleOff.
-        /// </summary>
-        public static string C_Orchestration_RuleOff {
-            get {
-                return ResourceManager.GetString("C_Orchestration_RuleOff", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_ProfileSummary.
-        /// </summary>
-        public static string C_Orchestration_ProfileSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_ProfileSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_ExcludeSummary.
-        /// </summary>
-        public static string C_Orchestration_ExcludeSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_ExcludeSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_WeightSummary.
-        /// </summary>
-        public static string C_Orchestration_WeightSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_WeightSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_DeferSummary.
-        /// </summary>
-        public static string C_Orchestration_DeferSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_DeferSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_OrderSummary.
-        /// </summary>
-        public static string C_Orchestration_OrderSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_OrderSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_OrderSummaryEmpty.
-        /// </summary>
-        public static string C_Orchestration_OrderSummaryEmpty {
-            get {
-                return ResourceManager.GetString("C_Orchestration_OrderSummaryEmpty", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Orchestration_GuaranteeSummary.
-        /// </summary>
-        public static string C_Orchestration_GuaranteeSummary {
-            get {
-                return ResourceManager.GetString("C_Orchestration_GuaranteeSummary", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_SectionEnabled.
-        /// </summary>
-        public static string S_Orchestration_SectionEnabled {
-            get {
-                return ResourceManager.GetString("S_Orchestration_SectionEnabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules.
-        /// </summary>
-        public static string S_Orchestration_Rules {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_Exclude_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_Exclude_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_Exclude_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_Weight_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_Weight_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_Weight_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_Defer_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_Defer_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_Defer_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_Order_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_Order_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_Order_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Orchestration_Rules_Guarantee_D.
-        /// </summary>
-        public static string S_Orchestration_Rules_Guarantee_D {
-            get {
-                return ResourceManager.GetString("S_Orchestration_Rules_Guarantee_D", resourceCulture);
-            }
-        }
-
-        
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Rule_Round.
-        /// </summary>
-        public static string S_Rule_Round {
-            get {
-                return ResourceManager.GetString("S_Rule_Round", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Rule_Disabled.
-        /// </summary>
-        public static string S_Rule_Disabled {
-            get {
-                return ResourceManager.GetString("S_Rule_Disabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to S_Rule_Count.
-        /// </summary>
-        public static string S_Rule_Count {
-            get {
-                return ResourceManager.GetString("S_Rule_Count", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_Search.
-        /// </summary>
-        public static string C_Rule_Search {
-            get {
-                return ResourceManager.GetString("C_Rule_Search", resourceCulture);
             }
         }
 
@@ -2521,141 +1725,6 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ClearList.
-        /// </summary>
-        public static string C_Rule_ClearList {
-            get {
-                return ResourceManager.GetString("C_Rule_ClearList", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_MoveUp.
-        /// </summary>
-        public static string C_Rule_MoveUp {
-            get {
-                return ResourceManager.GetString("C_Rule_MoveUp", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_MoveDown.
-        /// </summary>
-        public static string C_Rule_MoveDown {
-            get {
-                return ResourceManager.GetString("C_Rule_MoveDown", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_WeightWatermark.
-        /// </summary>
-        public static string C_Rule_WeightWatermark {
-            get {
-                return ResourceManager.GetString("C_Rule_WeightWatermark", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NoMembers.
-        /// </summary>
-        public static string C_Rule_NoMembers {
-            get {
-                return ResourceManager.GetString("C_Rule_NoMembers", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NoProfile.
-        /// </summary>
-        public static string C_Rule_NoProfile {
-            get {
-                return ResourceManager.GetString("C_Rule_NoProfile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_Profile.
-        /// </summary>
-        public static string C_Rule_Profile {
-            get {
-                return ResourceManager.GetString("C_Rule_Profile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NoProfile_D.
-        /// </summary>
-        public static string C_Rule_NoProfile_D {
-            get {
-                return ResourceManager.GetString("C_Rule_NoProfile_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NoMembers_D.
-        /// </summary>
-        public static string C_Rule_NoMembers_D {
-            get {
-                return ResourceManager.GetString("C_Rule_NoMembers_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NoMatch_D.
-        /// </summary>
-        public static string C_Rule_NoMatch_D {
-            get {
-                return ResourceManager.GetString("C_Rule_NoMatch_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ExcludeHint_D.
-        /// </summary>
-        public static string C_Rule_ExcludeHint_D {
-            get {
-                return ResourceManager.GetString("C_Rule_ExcludeHint_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_WeightHint_D.
-        /// </summary>
-        public static string C_Rule_WeightHint_D {
-            get {
-                return ResourceManager.GetString("C_Rule_WeightHint_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_DeferHint_D.
-        /// </summary>
-        public static string C_Rule_DeferHint_D {
-            get {
-                return ResourceManager.GetString("C_Rule_DeferHint_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_OrderHint_D.
-        /// </summary>
-        public static string C_Rule_OrderHint_D {
-            get {
-                return ResourceManager.GetString("C_Rule_OrderHint_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_GuaranteeHint_D.
-        /// </summary>
-        public static string C_Rule_GuaranteeHint_D {
-            get {
-                return ResourceManager.GetString("C_Rule_GuaranteeHint_D", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to C_Rule_ToggleExclude.
         /// </summary>
         public static string C_Rule_ToggleExclude {
@@ -2674,101 +1743,11 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ToggleOrder.
-        /// </summary>
-        public static string C_Rule_ToggleOrder {
-            get {
-                return ResourceManager.GetString("C_Rule_ToggleOrder", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to C_Rule_ToggleGuarantee.
         /// </summary>
         public static string C_Rule_ToggleGuarantee {
             get {
                 return ResourceManager.GetString("C_Rule_ToggleGuarantee", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ExcludeNote.
-        /// </summary>
-        public static string C_Rule_ExcludeNote {
-            get {
-                return ResourceManager.GetString("C_Rule_ExcludeNote", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NotInQueue.
-        /// </summary>
-        public static string C_Rule_NotInQueue {
-            get {
-                return ResourceManager.GetString("C_Rule_NotInQueue", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_NotGuaranteed.
-        /// </summary>
-        public static string C_Rule_NotGuaranteed {
-            get {
-                return ResourceManager.GetString("C_Rule_NotGuaranteed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_Shuffled.
-        /// </summary>
-        public static string M_Rule_Shuffled {
-            get {
-                return ResourceManager.GetString("M_Rule_Shuffled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_OrderCopied.
-        /// </summary>
-        public static string M_Rule_OrderCopied {
-            get {
-                return ResourceManager.GetString("M_Rule_OrderCopied", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_Cleared.
-        /// </summary>
-        public static string M_Rule_Cleared {
-            get {
-                return ResourceManager.GetString("M_Rule_Cleared", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ConflictTitle.
-        /// </summary>
-        public static string M_Rule_ConflictTitle {
-            get {
-                return ResourceManager.GetString("M_Rule_ConflictTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ConflictContent.
-        /// </summary>
-        public static string M_Rule_ConflictContent {
-            get {
-                return ResourceManager.GetString("M_Rule_ConflictContent", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ConflictRound.
-        /// </summary>
-        public static string M_Rule_ConflictRound {
-            get {
-                return ResourceManager.GetString("M_Rule_ConflictRound", resourceCulture);
             }
         }
 
@@ -2780,60 +1759,5 @@ namespace SecRandom.Langs.SettingsPages.Picking {
                 return ResourceManager.GetString("C_Rule_Continue", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ConflictSwitchTitle.
-        /// </summary>
-        public static string M_Rule_ConflictSwitchTitle {
-            get {
-                return ResourceManager.GetString("M_Rule_ConflictSwitchTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ConflictSwitchContent.
-        /// </summary>
-        public static string M_Rule_ConflictSwitchContent {
-            get {
-                return ResourceManager.GetString("M_Rule_ConflictSwitchContent", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ReplaceOrder.
-        /// </summary>
-        public static string C_Rule_ReplaceOrder {
-            get {
-                return ResourceManager.GetString("C_Rule_ReplaceOrder", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_ShuffleConflict.
-        /// </summary>
-        public static string M_Rule_ShuffleConflict {
-            get {
-                return ResourceManager.GetString("M_Rule_ShuffleConflict", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to M_Rule_CopyConflict.
-        /// </summary>
-        public static string M_Rule_CopyConflict {
-            get {
-                return ResourceManager.GetString("M_Rule_CopyConflict", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to C_Rule_ConflictJoin.
-        /// </summary>
-        public static string C_Rule_ConflictJoin {
-            get {
-                return ResourceManager.GetString("C_Rule_ConflictJoin", resourceCulture);
-            }
-        }
-
     }
 }

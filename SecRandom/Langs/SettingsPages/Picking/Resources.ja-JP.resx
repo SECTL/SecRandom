@@ -13,7 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="C_ManageLists" xml:space="preserve"><value>名簿を管理</value></data>
-  <data name="M_Orchestration_RulesUnavailable" xml:space="preserve"><value>参照名簿の抽選ルールにアクセスできません、名簿が存在するか確認してください</value></data>
   <data name="S_DrawDefaults" xml:space="preserve"><value>抽選の既定設定</value></data>
   <data name="S_ListRules_Method" xml:space="preserve"><value>抽選方法</value></data>
   <data name="S_ListRules_Fair" xml:space="preserve"><value>公平抽選の方針</value></data>
@@ -26,14 +25,8 @@
   <data name="Page_Default" xml:space="preserve">
     <value>抽選</value>
   </data>
-  <data name="Page_RollCall" xml:space="preserve">
-    <value>抽選</value>
-  </data>
   <data name="Page_QuickDraw" xml:space="preserve">
     <value>クイック抽選設定</value>
-  </data>
-  <data name="Page_Lottery" xml:space="preserve">
-    <value>抽選</value>
   </data>
   <data name="Section_Draw" xml:space="preserve">
     <value>抽選設定</value>
@@ -84,7 +77,7 @@
     <value>公平抽選の方針</value>
   </data>
   <data name="S_FairDrawMode_D" xml:space="preserve">
-    <value>どちらも対象の全項目が一度ずつ選ばれるまで重複しません。その後、均等優先では平均回数を基準に候補を絞り、ランダム優先では選ばれた回数が少ない項目ほど当たりやすくなります。</value>
+    <value>対象を全て一度ずつ抽選した後、「均等優先」では平均回数で候補を絞り、「ランダム優先」では当選回数が少ない項目ほど選ばれやすくなります</value>
   </data>
   <data name="O_FairDrawModeUniform" xml:space="preserve">
     <value>均等優先</value>
@@ -368,12 +361,6 @@
   <data name="S_ResultMusic_D" xml:space="preserve">
     <value>抽選結果の表示時に再生する音楽</value>
   </data>
-  <data name="S_MusicVolume" xml:space="preserve">
-    <value>音楽の音量</value>
-  </data>
-  <data name="S_MusicFadeInOut" xml:space="preserve">
-    <value>音楽のフェード</value>
-  </data>
   <data name="S_AnimationMusicVolume" xml:space="preserve">
     <value>アニメーション音楽の音量</value>
   </data>
@@ -437,18 +424,6 @@
   <data name="C_BatchAvatarChooseDirectory" xml:space="preserve">
     <value>ディレクトリを選択</value>
   </data>
-  <data name="C_BatchAvatarRoster" xml:space="preserve">
-    <value>リスト</value>
-  </data>
-  <data name="C_BatchAvatarTargetRoster" xml:space="preserve">
-    <value>対象リスト</value>
-  </data>
-  <data name="C_BatchAvatarTargetPrize" xml:space="preserve">
-    <value>対象リスト</value>
-  </data>
-  <data name="C_BatchAvatarPrize" xml:space="preserve">
-    <value>リスト</value>
-  </data>
   <data name="C_BatchAvatarChooseFile" xml:space="preserve">
     <value>外部ファイルを再選択</value>
   </data>
@@ -488,12 +463,6 @@
   <data name="C_SetAvatarViaRoster_D" xml:space="preserve">
     <value>リスト管理の追加設定で各項目に画像を追加します</value>
   </data>
-  <data name="C_SetAvatarViaPrize" xml:space="preserve">
-    <value>リストの画像を設定</value>
-  </data>
-  <data name="C_SetAvatarViaPrize_D" xml:space="preserve">
-    <value>リスト管理の追加設定で各項目に画像を追加します</value>
-  </data>
   <data name="S_RollCallHistoryGroup" xml:space="preserve">
     <value>既定の記録グループ</value>
   </data>
@@ -510,7 +479,7 @@
     <value>記録グループ</value>
   </data>
   <data name="S_QuickDrawHistoryGroup_D" xml:space="preserve">
-    <value>グループを選ぶとクイック抽選はそのグループの履歴だけで重みを計算し、今回の記録もそのグループにのみ書き込みます、既定の記録グループなら未分類の記録だけを数えます</value>
+    <value>クイック抽選では選んだグループの履歴だけで重みを計算し、結果もそのグループに記録します&#10;「既定の記録グループ」では未分類の履歴だけを集計します</value>
   </data>
   <data name="O_HistoryGroupDefault" xml:space="preserve">
     <value>既定の記録グループ</value>
@@ -528,12 +497,6 @@
   <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve">
     <value>抽選とクイック抽選で使用する乱数の範囲</value>
   </data>
-  <data name="S_RandomNumber_LotteryRange" xml:space="preserve">
-    <value>既定の数値範囲</value>
-  </data>
-  <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve">
-    <value>乱数の抽選で使用する既定の数値範囲</value>
-  </data>
   <data name="C_RandomNumber_To" xml:space="preserve">
     <value>から</value>
   </data>
@@ -549,35 +512,8 @@
   <data name="O_RandomNumber_ResetTemporaryAndStatistics" xml:space="preserve">
     <value>抽選済みの数字と乱数統計</value>
   </data>
-  <data name="Page_Orchestration" xml:space="preserve">
-    <value>編成管理</value>
-  </data>
-  <data name="S_Orchestration_List_D" xml:space="preserve">
-    <value>各編成は1つの参照名簿に対応します</value>
-  </data>
-  <data name="C_Orchestration_New" xml:space="preserve">
-    <value>新規</value>
-  </data>
-  <data name="C_Orchestration_Sync" xml:space="preserve">
-    <value>名簿を同期</value>
-  </data>
-  <data name="C_Orchestration_Delete" xml:space="preserve">
-    <value>削除</value>
-  </data>
-  <data name="S_Orchestration_Target" xml:space="preserve">
-    <value>リストの項目設定</value>
-  </data>
-  <data name="S_Orchestration_Source" xml:space="preserve">
-    <value>参照名簿</value>
-  </data>
   <data name="S_Orchestration_Name" xml:space="preserve">
     <value>名簿名</value>
-  </data>
-  <data name="C_Orchestration_Create" xml:space="preserve">
-    <value>作成</value>
-  </data>
-  <data name="C_Orchestration_Cancel" xml:space="preserve">
-    <value>キャンセル</value>
   </data>
   <data name="S_Orchestration_Round" xml:space="preserve">
     <value>ラウンド</value>
@@ -585,209 +521,8 @@
   <data name="S_Orchestration_RoundCount" xml:space="preserve">
     <value>ラウンド数</value>
   </data>
-  <data name="S_Orchestration_Round_D" xml:space="preserve">
-    <value>各ラウンドでは対象の項目を 1 回ずつ抽選し、すべて選ぶかリセットすると次のラウンドに進みます（最大 10 ラウンド）</value>
-  </data>
-  <data name="C_Orchestration_Empty" xml:space="preserve">
-    <value>編成名簿はまだありません</value>
-  </data>
-  <data name="C_Orchestration_Empty_D" xml:space="preserve">
-    <value>編成の作成時に参照リストを選ぶと項目が自動で取り込まれます</value>
-  </data>
-  <data name="C_Orchestration_Enable" xml:space="preserve">
-    <value>有効化</value>
-  </data>
-  <data name="C_Orchestration_Disable" xml:space="preserve">
-    <value>無効化</value>
-  </data>
-  <data name="O_Orchestration_TargetRollCall" xml:space="preserve">
-    <value>グループ・性別</value>
-  </data>
-  <data name="O_Orchestration_TargetLottery" xml:space="preserve">
-    <value>数量・重み</value>
-  </data>
-  <data name="C_Orchestration_Active" xml:space="preserve">
-    <value>有効</value>
-  </data>
-  <data name="C_Orchestration_SourceMissing" xml:space="preserve">
-    <value>参照名簿に存在しません</value>
-  </data>
-<data name="S_Orchestration_Lists" xml:space="preserve">
-    <value>編成名簿</value>
-  </data>
-  <data name="C_Orchestration_ProfileSettings" xml:space="preserve">
-    <value>名簿設定</value>
-  </data>
-  <data name="C_Orchestration_Save" xml:space="preserve">
-    <value>保存</value>
-  </data>
-  <data name="S_Orchestration_ProfileNew" xml:space="preserve">
-    <value>編成名簿を作成</value>
-  </data>
-  <data name="S_Orchestration_ProfileEdit" xml:space="preserve">
-    <value>編成名簿を編集</value>
-  </data>
-  <data name="S_Orchestration_Name_D" xml:space="preserve">
-    <value>空欄の場合は参照名簿の名前を使います</value>
-  </data>
-  <data name="S_Orchestration_Source_D" xml:space="preserve">
-    <value>参照リストを変更しても既存の項目は削除されず、新しいリストにない項目には印が付きます</value>
-  </data>
-  <data name="S_Orchestration_Sync_D" xml:space="preserve">
-    <value>参照リストから不足している項目を追加し、既存の並びは維持します</value>
-  </data>
   <data name="S_Orchestration_Progress" xml:space="preserve">
     <value>抽選は第 {0} ラウンドまで進んでいます</value>
-  </data>
-  <data name="M_Orchestration_NoSource" xml:space="preserve">
-    <value>先に名簿管理で名簿を作成してください</value>
-  </data>
-  <data name="M_Orchestration_DeleteTitle" xml:space="preserve">
-    <value>編成名簿を削除</value>
-  </data>
-  <data name="M_Orchestration_DeleteContent" xml:space="preserve">
-    <value>編成名簿「{0}」とその並びをすべて削除します。元に戻せません</value>
-  </data>
-  <data name="M_Orchestration_DeletePrimary" xml:space="preserve">
-    <value>削除</value>
-  </data>
-  <data name="M_Orchestration_Created" xml:space="preserve">
-    <value>編成名簿「{0}」を作成しました</value>
-  </data>
-  <data name="M_Orchestration_Saved" xml:space="preserve">
-    <value>編成名簿「{0}」を保存しました</value>
-  </data>
-  <data name="M_Orchestration_Deleted" xml:space="preserve">
-    <value>編成名簿「{0}」を削除しました</value>
-  </data>
-  <data name="M_Orchestration_SourceRequired" xml:space="preserve">
-    <value>先に参照名簿を選択してください</value>
-  </data>
-  <data name="S_Orchestration_Weight_D" xml:space="preserve">
-    <value>順位が未定のときの重みの倍率、入力欄から離れると反映されます</value>
-  </data>
-  <data name="S_Orchestration_ChannelRollCall" xml:space="preserve">
-    <value>参照リストの抽選方法</value>
-  </data>
-  <data name="S_Orchestration_ChannelLottery" xml:space="preserve">
-    <value>参照リストの抽選方法</value>
-  </data>
-  <data name="S_Orchestration_ChannelOn" xml:space="preserve">
-    <value>編成抽選が選択されています</value>
-  </data>
-  <data name="S_Orchestration_ChannelOff" xml:space="preserve">
-    <value>編成抽選を選択しないと、この編成は適用されません</value>
-  </data>
-  <data name="S_Orchestration_ProfileInactive" xml:space="preserve">
-    <value>この名簿はまだ有効になっていないため、抽選には使われません</value>
-  </data>
-  <data name="C_Orchestration_UseOrchestrated" xml:space="preserve">
-    <value>編成抽選に切り替える</value>
-  </data>
-  <data name="M_Orchestration_ChannelSwitched" xml:space="preserve">
-    <value>参照名簿を編成抽選に切り替えました</value>
-  </data>
-  <data name="M_Orchestration_ActiveChanged" xml:space="preserve">
-    <value>編成リスト「{1}」を{0}にしました</value>
-  </data>
-  <data name="M_Orchestration_Synced" xml:space="preserve">
-    <value>参照リスト「{0}」を同期しました</value>
-  </data>
-  <data name="S_Orchestration_SectionLists" xml:space="preserve">
-    <value>5つのリスト</value>
-  </data>
-  <data name="S_Orchestration_SectionLists_D" xml:space="preserve">
-    <value>各リストは1つの役割だけを持ち、それぞれの設定ページで編集します</value>
-  </data>
-  <data name="S_Orchestration_Exclude" xml:space="preserve">
-    <value>除外リスト</value>
-  </data>
-  <data name="S_Orchestration_Exclude_D" xml:space="preserve">
-    <value>このリストの項目は編成の全ラウンドで抽選対象外になります</value>
-  </data>
-  <data name="S_Orchestration_Weight" xml:space="preserve">
-    <value>重みリスト</value>
-  </data>
-  <data name="S_Orchestration_Defer" xml:space="preserve">
-    <value>後回しリスト</value>
-  </data>
-  <data name="S_Orchestration_Defer_D" xml:space="preserve">
-    <value>このラウンドだけ該当する項目を抽選対象から外します</value>
-  </data>
-  <data name="S_Orchestration_Order" xml:space="preserve">
-    <value>順番リスト</value>
-  </data>
-  <data name="S_Orchestration_Order_D" xml:space="preserve">
-    <value>このラウンドでは順番に抽選し、選ばれた項目は列から外れます</value>
-  </data>
-  <data name="S_Orchestration_Guarantee" xml:space="preserve">
-    <value>必中リスト</value>
-  </data>
-  <data name="S_Orchestration_Guarantee_D" xml:space="preserve">
-    <value>このラウンドでは必中リストの項目を先に抽選します</value>
-  </data>
-  <data name="C_Orchestration_RuleOpen" xml:space="preserve">
-    <value>設定</value>
-  </data>
-  <data name="C_Orchestration_RuleOff" xml:space="preserve">
-    <value>オフ</value>
-  </data>
-  <data name="C_Orchestration_ProfileSummary" xml:space="preserve">
-    <value>{0} | {1} | {2} 件</value>
-  </data>
-  <data name="C_Orchestration_ExcludeSummary" xml:space="preserve">
-    <value>除外：{0} 件 | 除外なし：{1} 件</value>
-  </data>
-  <data name="C_Orchestration_WeightSummary" xml:space="preserve">
-    <value>重みを手動設定した項目：{0} 件</value>
-  </data>
-  <data name="C_Orchestration_DeferSummary" xml:space="preserve">
-    <value>このラウンドでスキップ：{0} 件</value>
-  </data>
-  <data name="C_Orchestration_OrderSummary" xml:space="preserve">
-    <value>このラウンドの列：{0} 件</value>
-  </data>
-  <data name="C_Orchestration_OrderSummaryEmpty" xml:space="preserve">
-    <value>この回は未設定のため重みで抽選</value>
-  </data>
-  <data name="C_Orchestration_GuaranteeSummary" xml:space="preserve">
-    <value>このラウンドの必中項目：{0} 件</value>
-  </data>
-  <data name="S_Orchestration_SectionEnabled" xml:space="preserve">
-    <value>リストの有効化</value>
-  </data>
-  <data name="S_Orchestration_Rules" xml:space="preserve">
-    <value>リストのスイッチ</value>
-  </data>
-  <data name="S_Orchestration_Rules_D" xml:space="preserve">
-    <value>オフにしたリストは内容を保持しますが、抽選では読まれません</value>
-  </data>
-  <data name="S_Orchestration_Rules_Exclude_D" xml:space="preserve">
-    <value>オフにすると通常どおり参加します</value>
-  </data>
-  <data name="S_Orchestration_Rules_Weight_D" xml:space="preserve">
-    <value>オフにすると公平重みのみ</value>
-  </data>
-  <data name="S_Orchestration_Rules_Defer_D" xml:space="preserve">
-    <value>オフにすると各ラウンドでのスキップ指定を無視します</value>
-  </data>
-  <data name="S_Orchestration_Rules_Order_D" xml:space="preserve">
-    <value>オフにすると重みで抽選します</value>
-  </data>
-  <data name="S_Orchestration_Rules_Guarantee_D" xml:space="preserve">
-    <value>オフにすると先頭に置きません</value>
-  </data>
-  <data name="S_Rule_Round" xml:space="preserve">
-    <value>回</value>
-  </data>
-  <data name="S_Rule_Disabled" xml:space="preserve">
-    <value>概要ページでこのリストがオフのため、ここの内容はまだ抽選に影響しません</value>
-  </data>
-  <data name="S_Rule_Count" xml:space="preserve">
-    <value>（全 {0} 件、選択中 {1} 件）</value>
-  </data>
-  <data name="C_Rule_Search" xml:space="preserve">
-    <value>番号または名前で検索</value>
   </data>
   <data name="C_Rule_Shuffle" xml:space="preserve">
     <value>ランダム順</value>
@@ -795,110 +530,17 @@
   <data name="C_Rule_CopyOrder" xml:space="preserve">
     <value>他の回へコピー</value>
   </data>
-  <data name="C_Rule_ClearList" xml:space="preserve">
-    <value>このリストを空にする</value>
-  </data>
-  <data name="C_Rule_MoveUp" xml:space="preserve">
-    <value>上へ</value>
-  </data>
-  <data name="C_Rule_MoveDown" xml:space="preserve">
-    <value>下へ</value>
-  </data>
-  <data name="C_Rule_WeightWatermark" xml:space="preserve">
-    <value>既定</value>
-  </data>
-  <data name="C_Rule_NoMembers" xml:space="preserve">
-    <value>表示できる項目がありません</value>
-  </data>
-  <data name="C_Rule_NoProfile" xml:space="preserve">
-    <value>編成リストが未選択</value>
-  </data>
-  <data name="C_Rule_Profile" xml:space="preserve">
-    <value>編成リスト：{0}（{1} | {2}）</value>
-  </data>
-  <data name="C_Rule_NoProfile_D" xml:space="preserve">
-    <value>先に編成抽選の概要でリストを選んでください</value>
-  </data>
-  <data name="C_Rule_NoMembers_D" xml:space="preserve">
-    <value>編成管理で参照リストを同期して項目を取り込んでください</value>
-  </data>
-  <data name="C_Rule_NoMatch_D" xml:space="preserve">
-    <value>一致する項目がないため、別のキーワードで検索してください</value>
-  </data>
-  <data name="C_Rule_ExcludeHint_D" xml:space="preserve">
-    <value>チェックした項目は編成の全ラウンドで抽選対象外になります</value>
-  </data>
-  <data name="C_Rule_WeightHint_D" xml:space="preserve">
-    <value>この回の重みの倍率、空欄は公平重み</value>
-  </data>
-  <data name="C_Rule_DeferHint_D" xml:space="preserve">
-    <value>チェックした項目はこのラウンドだけ抽選対象外になります</value>
-  </data>
-  <data name="C_Rule_OrderHint_D" xml:space="preserve">
-    <value>チェックで項目を末尾に追加し、矢印で順序を変更できます（選ばれた項目は列から外れます）</value>
-  </data>
-  <data name="C_Rule_GuaranteeHint_D" xml:space="preserve">
-    <value>このラウンドではチェックした項目を先に抽選します</value>
-  </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
     <value>不参加</value>
   </data>
   <data name="C_Rule_ToggleDefer" xml:space="preserve">
     <value>この回は後回し</value>
   </data>
-  <data name="C_Rule_ToggleOrder" xml:space="preserve">
-    <value>キューに入れる</value>
-  </data>
   <data name="C_Rule_ToggleGuarantee" xml:space="preserve">
     <value>この回は必中</value>
   </data>
-  <data name="C_Rule_ExcludeNote" xml:space="preserve">
-    <value>除外リストにあり</value>
-  </data>
-  <data name="C_Rule_NotInQueue" xml:space="preserve">
-    <value>キュー未加入</value>
-  </data>
-  <data name="C_Rule_NotGuaranteed" xml:space="preserve">
-    <value>必中リスト未加入</value>
-  </data>
-  <data name="M_Rule_Shuffled" xml:space="preserve">
-    <value>この回のキューを並べ替えました</value>
-  </data>
-  <data name="M_Rule_OrderCopied" xml:space="preserve">
-    <value>このキューの内容を残り {0} 回へコピーしました</value>
-  </data>
-  <data name="M_Rule_Cleared" xml:space="preserve">
-    <value>「{0}」を空にしました</value>
-  </data>
-  <data name="M_Rule_ConflictTitle" xml:space="preserve">
-    <value>競合する設定が解除されます</value>
-  </data>
-  <data name="M_Rule_ConflictContent" xml:space="preserve">
-    <value>この項目を{0}に追加すると、{1}から削除されます</value>
-  </data>
-  <data name="M_Rule_ConflictRound" xml:space="preserve">
-    <value>第{0}回 {1}</value>
-  </data>
   <data name="C_Rule_Continue" xml:space="preserve">
     <value>続行</value>
-  </data>
-  <data name="M_Rule_ConflictSwitchTitle" xml:space="preserve">
-    <value>別のリストがオフになります</value>
-  </data>
-  <data name="M_Rule_ConflictSwitchContent" xml:space="preserve">
-    <value>{0}をオンにすると{1}がオフになります</value>
-  </data>
-  <data name="C_Rule_ReplaceOrder" xml:space="preserve">
-    <value>キューを置き換える</value>
-  </data>
-  <data name="M_Rule_ShuffleConflict" xml:space="preserve">
-    <value>ランダムに並べ直すと、列に追加した項目はこのラウンドの必中リストから外れます</value>
-  </data>
-  <data name="M_Rule_CopyConflict" xml:space="preserve">
-    <value>コピー先のラウンドの列を上書きし、列に追加した項目をそのラウンドの必中リストから外します</value>
-  </data>
-  <data name="C_Rule_ConflictJoin" xml:space="preserve">
-    <value>、</value>
   </data>
   <data name="S_GroupMemberDisplay" xml:space="preserve"><value>グループのメンバー表示</value></data>
   <data name="S_GroupMemberDisplay_D" xml:space="preserve"><value>抽選されたグループからランダムに選んだメンバーを表示</value></data>
@@ -911,7 +553,7 @@
     <data name="C_LotteryShowRandomFormatFormat"><value>書式</value></data>
     <data name="C_LotteryShowRandomFormatGroup"><value>メンバーのグループ</value></data>
     <data name="C_LotteryShowRandomFormatId"><value>番号</value></data>
-    <data name="C_LotteryShowRandomFormatIntro"><value>次の書式変数に対応しています。変数をタップすると挿入できます:</value></data>
+    <data name="C_LotteryShowRandomFormatIntro"><value>下の変数を選ぶと挿入できます</value></data>
     <data name="C_LotteryShowRandomFormatLineBreak"><value>改行</value></data>
     <data name="C_LotteryShowRandomFormatMember"><value>メンバー</value></data>
     <data name="C_LotteryShowRandomFormatMemberId"><value>メンバー番号</value></data>
@@ -925,17 +567,13 @@
     <data name="O_AlgorithmRandom"><value>ランダム抽選</value></data>
     <data name="O_AlgorithmWeighted"><value>重み付き抽選</value></data>
     <data name="O_PrizeIdPrizeBreakGroupHyphenMember"><value>番号 項目/グループ-メンバー名</value></data>
-    <data name="S_LotteryAlgorithm"><value>抽選アルゴリズム</value></data>
-    <data name="S_LotteryAlgorithm_D"><value>在庫や重みに基づく抽選、または設定した順序で行う編成抽選を選択します</value></data>
     <data name="S_LotteryShowRandomFormat"><value>表示書式をカスタマイズ</value></data>
     <data name="S_LotteryShowRandomFormat_D"><value>抽選中の候補の表示形式をカスタマイズします</value></data>
-    <data name="S_QuickDrawAlgorithm"><value>クイック抽選のアルゴリズム</value></data>
-    <data name="S_RollCallAlgorithm"><value>抽選アルゴリズム</value></data>
   <data name="S_ResultPresentation" xml:space="preserve"><value>結果の表示</value></data>
   <data name="S_ResultContent" xml:space="preserve"><value>表示内容</value></data>
   <data name="S_ResultContent_D" xml:space="preserve"><value>1 項目以上選んでください（画像のみも可）、「ランダムなメンバー」はグループ抽選時のみ有効です</value></data>
   <data name="S_FollowDrawSettings" xml:space="preserve"><value>抽選設定に合わせる</value></data>
-  <data name="S_FollowDrawSettings_D" xml:space="preserve"><value>「抽選」の表示内容を使います。オフにするとクイック抽選のみ個別に設定できます</value></data>
+  <data name="S_FollowDrawSettings_D" xml:space="preserve"><value>「抽選」と同じ内容を表示し、オフにするとクイック抽選の表示内容を個別に設定できます</value></data>
   <data name="S_MemberLayout" xml:space="preserve"><value>メンバーの配置</value></data>
   <data name="S_MemberLayout_D" xml:space="preserve"><value>グループとランダムなメンバーの区切り方を選びます</value></data>
   <data name="C_MissingImages" xml:space="preserve"><value>「{0}」の抽選対象のうち {1} 件に画像がありません</value></data>

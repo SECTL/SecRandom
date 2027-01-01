@@ -89,7 +89,7 @@
                 CornerRadius="4 4 0 0"
                 ClipToBounds="True">
             <Grid>
-                <DataGrid MinHeight="320"
+                <DataGrid x:Name="PrizeGrid" MinHeight="180"
                           AutoGenerateColumns="False"
                           CanUserSortColumns="True"
                           CanUserResizeColumns="True"
@@ -142,11 +142,11 @@
                                         Binding="{Binding Name}" />
 
                     <DataGridTextColumn Width="1*" MinWidth="100"
-                                        Header="{x:Static lr:Resources.C_Weight}"
+                                        IsVisible="{Binding #Root.ShowWeight}" Header="{x:Static lr:Resources.C_Weight}"
                                         Binding="{Binding Weight}" />
 
                     <DataGridTextColumn Width="1*" MinWidth="100"
-                                        Header="{x:Static lr:Resources.C_Count}"
+                                        IsVisible="{Binding #Root.ShowCount}" Header="{x:Static lr:Resources.C_Count}"
                                         Binding="{Binding Count}" />
 
                     <DataGridTemplateColumn Width="1.2*" MinWidth="120" IsReadOnly="True"

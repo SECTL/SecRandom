@@ -26,12 +26,14 @@ public static class DrawModeCatalog
     public const string Orchestrated = "orchestrated";
     public const string Unknown = "unknown";
 
-    /// <summary>
-    ///     「抽取方式」下拉里代表编排抽取的那一项。它不是注册的抽样算法（没有权重函数可调），
-    ///     只是各通道设置页把它和随机抽取、公平抽取摆在同一组时用的固定选项 id，
-    ///     用户选中它时写的是 <see cref="DrawMode.Orchestrated" /> 而不是 <c>AlgorithmId</c>。
-    /// </summary>
+    // The combined choice is read only for existing rosters. New methods share the sequential proof protocol.
     public const string OrchestratedOptionId = "builtin.orchestrated";
+    public const string OrderId = "builtin.order";
+    public const string GuaranteeId = "builtin.guarantee";
+    public const string DeferId = "builtin.defer";
+    public const string ExcludeId = "builtin.exclude";
+
+    public static bool IsScheduled(string id) => id is OrderId or GuaranteeId or DeferId or ExcludeId or OrchestratedOptionId;
 
     /// <summary>
     ///     Every token the audit protocol accepts, in declaration order. The verifier's allow-list mirrors this

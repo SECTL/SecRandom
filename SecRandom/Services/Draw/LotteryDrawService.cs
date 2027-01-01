@@ -149,7 +149,7 @@ public sealed class LotteryDrawService(
             students = [.. filtered.Students.DistinctBy(ProfileRecordIdentity.EnsureRecordId)];
         }
         var profile = settings.DrawMode == DrawMode.Orchestrated && orchestrationScheduler is not null
-            ? orchestrationStore?.FindActive(OrchestrationTarget.Lottery, prizePoolName).FirstOrDefault()
+            ? OrchestrationSelection.ForList(configHandler.Data.EffectiveLotterySettings, orchestrationStore, new(prizePoolName, true))
             : null;
         var mode = profile is null ? DrawModeSelection.ResolveRepeatPolicy(settings) : DrawMode.Orchestrated;
         if (profile is null && DrawCandidateFilter.UsesPrizeWeights(settings))
@@ -296,7 +296,8 @@ public sealed class LotteryDrawService(
                     plan.RoundCount,
                     DrawProofExportContext.ForPrizes(prizePoolName),
                     cancellationToken,
-                    countMode: configHandler.Data.EffectiveLotterySettings.DrawType == LotteryDrawType.Count).ConfigureAwait(false);
+                    countMode: configHandler.Data.EffectiveLotterySettings.DrawType == LotteryDrawType.Count,
+                    rosterMethod: snapshot.ActiveOrchestration!.Profile.RosterMethod).ConfigureAwait(false);
             }
             else
             {
@@ -430,7 +431,7 @@ public sealed class LotteryDrawService(
         if (configHandler.Data.EffectiveLotterySettings.DrawMode == DrawMode.Orchestrated
             && orchestrationStore is not null)
         {
-            var profile = orchestrationStore.FindActive(OrchestrationTarget.Lottery, prizePoolName).FirstOrDefault();
+            var profile = OrchestrationSelection.ForList(configHandler.Data.EffectiveLotterySettings, orchestrationStore, new(prizePoolName, true));
             if (profile is not null)
                 orchestrationStore.SaveRuntime(AdvanceRuntime(profile, orchestrationStore.GetRuntime(profile)));
         }

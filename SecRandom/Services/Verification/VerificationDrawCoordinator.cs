@@ -179,7 +179,8 @@ public sealed class VerificationDrawCoordinator(
         string courseName = "",
         string? historyGroup = null,
         CancellationToken cancellationToken = default,
-        string channel = "roll-call")
+        string channel = "roll-call",
+        string? rosterMethod = null)
     {
         using var trace = DrawExecutionTrace.BeginIfMissing(logger, channel);
         ArgumentNullException.ThrowIfNull(ordered);
@@ -195,7 +196,7 @@ public sealed class VerificationDrawCoordinator(
         foreach (var entry in drawEngine.GetStudentHistoryFigures(ordered, courseName, historyGroup))
             history[entry.Key] = (entry.Value.Count, entry.Value.LastDrawn);
         var input = OrchestrationVerification.CreateStudentInput(
-            ordered, round, roundCount, history, roster.Digest, courseName, historyGroup);
+            ordered, round, roundCount, history, roster.Digest, courseName, historyGroup, rosterMethod);
         inputPreparation.Dispose();
         return await DrawAsync(input, ordered, exportContext, null, verificationMode,
                 new DrawProofSealContext(channel, ResolveOrchestratedSettingsType(channel), roster.EntryCount, roster.Digest, roster.Salt),
@@ -212,7 +213,8 @@ public sealed class VerificationDrawCoordinator(
         int roundCount,
         DrawProofExportContext exportContext,
         CancellationToken cancellationToken = default,
-        bool countMode = false)
+        bool countMode = false,
+        string? rosterMethod = null)
     {
         using var trace = DrawExecutionTrace.BeginIfMissing(logger, "lottery");
         ArgumentNullException.ThrowIfNull(ordered);
@@ -229,7 +231,7 @@ public sealed class VerificationDrawCoordinator(
             round,
             roundCount,
             rosterDigest: roster.Digest,
-            countMode: countMode);
+            countMode: countMode, rosterMethod: rosterMethod);
         inputPreparation.Dispose();
         return await DrawAsync(input, ordered, exportContext, null, verificationMode,
                 new DrawProofSealContext("lottery", "lottery", roster.EntryCount, roster.Digest, roster.Salt), cancellationToken)

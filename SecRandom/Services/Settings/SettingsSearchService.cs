@@ -81,7 +81,7 @@ public class SettingsSearchService
         var name = pageType.Name.EndsWith(suffix, StringComparison.Ordinal) ? pageType.Name[..^suffix.Length] : pageType.Name;
         return name switch
         {
-            "DefaultDraw" or "QuickDraw" or "RandomNumber" or "Orchestration" => "Picking",
+            "DefaultDraw" or "QuickDraw" or "RandomNumber" => "Picking",
             "DefaultNotification" or "RollCallNotification" or "QuickDrawNotification" or
                 "NotificationFloatingWindow" or "FullscreenNotification" => "Notification",
             "TextLibrary" => "Notification.Texts",
@@ -133,7 +133,6 @@ public class SettingsSearchService
             "S_ColorGroup" => "Section_Color",
             "S_StudentImageGroup" => "Section_StudentImage",
             "S_VoiceAnnouncementGroup" => "Section_VoiceAnnouncement",
-            _ when id.StartsWith("S_Orchestration_Rules_", StringComparison.Ordinal) => id.Replace("_Rules_", "_"),
             _ when pageId == "settings.tutorial" => "C_" + id[2..],
             _ => id
         };

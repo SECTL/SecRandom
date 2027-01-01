@@ -13,7 +13,6 @@ public class Resources
     public static CultureInfo? Culture { get; set; }
     private static string Get(string key) => ResourceManagerInstance.GetString(key, Culture) ?? key;
     public static string Page_Title => Get(nameof(Page_Title));
-    public static string S_Verification => Get(nameof(S_Verification));
     public static string C_WitnessNoticeTitle => Get(nameof(C_WitnessNoticeTitle));
     public static string M_WitnessModeNotice => Get(nameof(M_WitnessModeNotice));
     public static string S_VerificationMode => Get(nameof(S_VerificationMode));

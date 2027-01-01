@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="C_ManageLists" xml:space="preserve"><value>管理名单</value></data>
-  <data name="M_Orchestration_RulesUnavailable" xml:space="preserve"><value>无法读取或修改来源名单的抽取规则，请检查名单是否存在</value></data>
   <data name="S_DrawDefaults" xml:space="preserve"><value>默认抽取配置</value></data>
   <data name="S_ListRules_Method" xml:space="preserve"><value>抽取方式</value></data>
   <data name="S_ListRules_Fair" xml:space="preserve"><value>公平抽取策略</value></data>
@@ -16,9 +15,7 @@
   <data name="S_ListRules" xml:space="preserve"><value>新建名单默认规则</value></data>
   <data name="S_ListRules_D" xml:space="preserve"><value>仅在新建名单时预填，不会修改已有名单的规则</value></data>
   <data name="Page_Default" xml:space="preserve"><value>抽取</value></data>
-  <data name="Page_RollCall" xml:space="preserve"><value>抽取</value></data>
   <data name="Page_QuickDraw" xml:space="preserve"><value>闪抽设置</value></data>
-  <data name="Page_Lottery" xml:space="preserve"><value>抽取</value></data>
   <data name="Section_Draw" xml:space="preserve"><value>抽取设置</value></data>
   <data name="Section_Display" xml:space="preserve"><value>显示设置</value></data>
   <data name="Section_Animation" xml:space="preserve"><value>动画设置</value></data>
@@ -35,14 +32,10 @@
   <data name="S_DrawType" xml:space="preserve"><value>抽取方式</value></data>
   <data name="S_DrawType_D" xml:space="preserve"><value>选择名单使用的抽取方式</value></data>
   <data name="S_FairDrawMode" xml:space="preserve"><value>公平抽取策略</value></data>
-  <data name="S_FairDrawMode_D" xml:space="preserve"><value>两种策略都先抽完当前范围内没抽过的条目。之后，均匀优先按平均次数筛选，随机优先让抽取次数少的条目更容易被抽中</value></data>
+  <data name="S_FairDrawMode_D" xml:space="preserve"><value>两种策略都先抽完范围内未抽过的条目，之后「均匀优先」按平均次数筛选，「随机优先」让抽取次数较少的条目更容易被抽中</value></data>
   <data name="O_FairDrawModeUniform" xml:space="preserve"><value>均匀优先</value></data>
   <data name="O_FairDrawModeRandom" xml:space="preserve"><value>随机优先</value></data>
   <data name="S_LotteryDrawType" xml:space="preserve"><value>抽取方式</value></data>
-  <data name="S_LotteryAlgorithm" xml:space="preserve"><value>抽取算法</value></data>
-  <data name="S_LotteryAlgorithm_D" xml:space="preserve"><value>按库存或权重抽取，也可选择编排抽取，按预设顺序抽取条目</value></data>
-  <data name="S_RollCallAlgorithm" xml:space="preserve"><value>抽取算法</value></data>
-  <data name="S_QuickDrawAlgorithm" xml:space="preserve"><value>闪抽算法</value></data>
   <data name="O_AlgorithmFair" xml:space="preserve"><value>公平抽取</value></data>
   <data name="O_AlgorithmRandom" xml:space="preserve"><value>随机抽取</value></data>
   <data name="O_AlgorithmInventory" xml:space="preserve"><value>按库存抽取</value></data>
@@ -69,7 +62,7 @@
   <data name="S_LotteryShowRandomFormat" xml:space="preserve"><value>自定义显示格式</value></data>
   <data name="S_LotteryShowRandomFormat_D" xml:space="preserve"><value>自定义抽取过程中候选结果的显示格式</value></data>
   <data name="C_LotteryShowRandomFormatTokens" xml:space="preserve"><value>插入格式变量</value></data>
-  <data name="C_LotteryShowRandomFormatIntro" xml:space="preserve"><value>支持使用以下格式化变量，点按变量即可插入：</value></data>
+  <data name="C_LotteryShowRandomFormatIntro" xml:space="preserve"><value>点按下方变量即可插入</value></data>
   <data name="C_LotteryShowRandomFormatId" xml:space="preserve"><value>序号</value></data>
   <data name="C_LotteryShowRandomFormatPrize" xml:space="preserve"><value>条目</value></data>
   <data name="C_LotteryShowRandomFormatPrizeId" xml:space="preserve"><value>条目编号</value></data>
@@ -174,12 +167,6 @@
   <data name="S_ResultMusic_D" xml:space="preserve">
     <value>选择抽取结果出现时使用的音乐</value>
   </data>
-  <data name="S_MusicVolume" xml:space="preserve">
-    <value>音乐音量</value>
-  </data>
-  <data name="S_MusicFadeInOut" xml:space="preserve">
-    <value>音乐淡入淡出</value>
-  </data>
   <data name="S_AnimationMusicVolume" xml:space="preserve"><value>动画音乐音量</value></data>
   <data name="S_AnimationMusicVolume_D" xml:space="preserve"><value>设置抽取动画音乐的音量</value></data>
   <data name="S_ResultMusicVolume" xml:space="preserve"><value>结果音乐音量</value></data>
@@ -223,18 +210,6 @@
   <data name="C_BatchAvatarChooseDirectory" xml:space="preserve">
     <value>选择目录</value>
   </data>
-  <data name="C_BatchAvatarRoster" xml:space="preserve">
-    <value>名单</value>
-  </data>
-  <data name="C_BatchAvatarTargetRoster" xml:space="preserve">
-    <value>目标名单</value>
-  </data>
-  <data name="C_BatchAvatarTargetPrize" xml:space="preserve">
-    <value>目标名单</value>
-  </data>
-  <data name="C_BatchAvatarPrize" xml:space="preserve">
-    <value>名单</value>
-  </data>
   <data name="C_BatchAvatarChooseFile" xml:space="preserve">
     <value>重新选择外部文件</value>
   </data>
@@ -274,12 +249,6 @@
   <data name="C_SetAvatarViaRoster_D" xml:space="preserve">
     <value>在名单管理中通过附加设置为各条目添加图片</value>
   </data>
-  <data name="C_SetAvatarViaPrize" xml:space="preserve">
-    <value>设置名单图片</value>
-  </data>
-  <data name="C_SetAvatarViaPrize_D" xml:space="preserve">
-    <value>在名单管理中通过附加设置为各条目添加图片</value>
-  </data>
   <data name="S_RollCallHistoryGroup" xml:space="preserve">
     <value>默认记录组</value>
   </data>
@@ -296,7 +265,7 @@
     <value>记录组</value>
   </data>
   <data name="S_QuickDrawHistoryGroup_D" xml:space="preserve">
-    <value>选中后闪抽只按该组的历史计算权重，本次记录也只写进该组；选「默认记录组」表示只算未分组的记录</value>
+    <value>闪抽只用所选组的历史计算权重，抽取结果也记入该组&#10;选择「默认记录组」时只统计未分组的记录</value>
   </data>
   <data name="O_HistoryGroupDefault" xml:space="preserve">
     <value>默认记录组</value>
@@ -314,12 +283,6 @@
   <data name="S_RandomNumber_RollCallRange_D" xml:space="preserve">
     <value>抽取和闪抽默认使用的数字范围</value>
   </data>
-  <data name="S_RandomNumber_LotteryRange" xml:space="preserve">
-    <value>默认范围</value>
-  </data>
-  <data name="S_RandomNumber_LotteryRange_D" xml:space="preserve">
-    <value>抽取随机数时默认使用的数字范围</value>
-  </data>
   <data name="C_RandomNumber_To" xml:space="preserve">
     <value>至</value>
   </data>
@@ -335,35 +298,8 @@
   <data name="O_RandomNumber_ResetTemporaryAndStatistics" xml:space="preserve">
     <value>同时清除随机数统计</value>
   </data>
-  <data name="Page_Orchestration" xml:space="preserve">
-    <value>编排管理</value>
-  </data>
-  <data name="S_Orchestration_List_D" xml:space="preserve">
-    <value>每份编排绑定一份来源名单，抽取时自动匹配</value>
-  </data>
-  <data name="C_Orchestration_New" xml:space="preserve">
-    <value>新建</value>
-  </data>
-  <data name="C_Orchestration_Sync" xml:space="preserve">
-    <value>同步名单</value>
-  </data>
-  <data name="C_Orchestration_Delete" xml:space="preserve">
-    <value>删除</value>
-  </data>
-  <data name="S_Orchestration_Target" xml:space="preserve">
-    <value>名单字段</value>
-  </data>
-  <data name="S_Orchestration_Source" xml:space="preserve">
-    <value>来源名单</value>
-  </data>
   <data name="S_Orchestration_Name" xml:space="preserve">
     <value>名单名称</value>
-  </data>
-  <data name="C_Orchestration_Create" xml:space="preserve">
-    <value>创建</value>
-  </data>
-  <data name="C_Orchestration_Cancel" xml:space="preserve">
-    <value>取消</value>
   </data>
   <data name="S_Orchestration_Round" xml:space="preserve">
     <value>轮次</value>
@@ -371,209 +307,8 @@
   <data name="S_Orchestration_RoundCount" xml:space="preserve">
     <value>轮次数</value>
   </data>
-  <data name="S_Orchestration_Round_D" xml:space="preserve">
-    <value>本轮可参与的条目各抽一次，抽完或重置后进入下一轮，最多设置 10 轮</value>
-  </data>
-  <data name="C_Orchestration_Empty" xml:space="preserve">
-    <value>还没有编排名单</value>
-  </data>
-  <data name="C_Orchestration_Empty_D" xml:space="preserve">
-    <value>新建编排并选择来源名单后，自动导入名单中的条目</value>
-  </data>
-  <data name="C_Orchestration_Enable" xml:space="preserve">
-    <value>启用</value>
-  </data>
-  <data name="C_Orchestration_Disable" xml:space="preserve">
-    <value>停用</value>
-  </data>
-  <data name="O_Orchestration_TargetRollCall" xml:space="preserve">
-    <value>分组与性别</value>
-  </data>
-  <data name="O_Orchestration_TargetLottery" xml:space="preserve">
-    <value>数量与权重</value>
-  </data>
-  <data name="C_Orchestration_Active" xml:space="preserve">
-    <value>已启用</value>
-  </data>
-  <data name="C_Orchestration_SourceMissing" xml:space="preserve">
-    <value>已不在来源名单</value>
-  </data>
-<data name="S_Orchestration_Lists" xml:space="preserve">
-    <value>编排名单</value>
-  </data>
-  <data name="C_Orchestration_ProfileSettings" xml:space="preserve">
-    <value>名单设置</value>
-  </data>
-  <data name="C_Orchestration_Save" xml:space="preserve">
-    <value>保存</value>
-  </data>
-  <data name="S_Orchestration_ProfileNew" xml:space="preserve">
-    <value>新建编排名单</value>
-  </data>
-  <data name="S_Orchestration_ProfileEdit" xml:space="preserve">
-    <value>编辑编排名单</value>
-  </data>
-  <data name="S_Orchestration_Name_D" xml:space="preserve">
-    <value>留空时使用来源名单的名称</value>
-  </data>
-  <data name="S_Orchestration_Source_D" xml:space="preserve">
-    <value>更换来源名单时保留已有条目，并标出新名单中不存在的条目</value>
-  </data>
-  <data name="S_Orchestration_Sync_D" xml:space="preserve">
-    <value>从来源名单补充缺少的条目，保留已有排布</value>
-  </data>
   <data name="S_Orchestration_Progress" xml:space="preserve">
     <value>抽取进行到第 {0} 轮</value>
-  </data>
-  <data name="M_Orchestration_NoSource" xml:space="preserve">
-    <value>还没有可用的名单，请先在名单管理中创建</value>
-  </data>
-  <data name="M_Orchestration_DeleteTitle" xml:space="preserve">
-    <value>删除编排名单</value>
-  </data>
-  <data name="M_Orchestration_DeleteContent" xml:space="preserve">
-    <value>将删除编排名单「{0}」和它的全部排布，无法撤销</value>
-  </data>
-  <data name="M_Orchestration_DeletePrimary" xml:space="preserve">
-    <value>删除</value>
-  </data>
-  <data name="M_Orchestration_Created" xml:space="preserve">
-    <value>已创建编排名单「{0}」</value>
-  </data>
-  <data name="M_Orchestration_Saved" xml:space="preserve">
-    <value>已保存编排名单「{0}」</value>
-  </data>
-  <data name="M_Orchestration_Deleted" xml:space="preserve">
-    <value>已删除编排名单「{0}」</value>
-  </data>
-  <data name="M_Orchestration_SourceRequired" xml:space="preserve">
-    <value>请先选择来源名单</value>
-  </data>
-  <data name="S_Orchestration_Weight_D" xml:space="preserve">
-    <value>定序前的权重乘数，离开输入框后生效</value>
-  </data>
-  <data name="S_Orchestration_ChannelRollCall" xml:space="preserve">
-    <value>来源名单的抽取方式</value>
-  </data>
-  <data name="S_Orchestration_ChannelLottery" xml:space="preserve">
-    <value>来源名单的抽取方式</value>
-  </data>
-  <data name="S_Orchestration_ChannelOn" xml:space="preserve">
-    <value>已选择编排抽取</value>
-  </data>
-  <data name="S_Orchestration_ChannelOff" xml:space="preserve">
-    <value>未选择编排抽取，此编排不会生效</value>
-  </data>
-  <data name="S_Orchestration_ProfileInactive" xml:space="preserve">
-    <value>这份名单还没启用，抽取不会用它</value>
-  </data>
-  <data name="C_Orchestration_UseOrchestrated" xml:space="preserve">
-    <value>切换为编排抽取</value>
-  </data>
-  <data name="M_Orchestration_ChannelSwitched" xml:space="preserve">
-    <value>已将来源名单切换为编排抽取</value>
-  </data>
-  <data name="M_Orchestration_ActiveChanged" xml:space="preserve">
-    <value>{0}编排名单「{1}」</value>
-  </data>
-  <data name="M_Orchestration_Synced" xml:space="preserve">
-    <value>已同步来源名单「{0}」</value>
-  </data>
-  <data name="S_Orchestration_SectionLists" xml:space="preserve">
-    <value>五份名单</value>
-  </data>
-  <data name="S_Orchestration_SectionLists_D" xml:space="preserve">
-    <value>五份名单各管一件事，点开各自的设置页单独编</value>
-  </data>
-  <data name="S_Orchestration_Exclude" xml:space="preserve">
-    <value>排斥名单</value>
-  </data>
-  <data name="S_Orchestration_Exclude_D" xml:space="preserve">
-    <value>排斥名单中的条目不参与此编排的任何一轮抽取</value>
-  </data>
-  <data name="S_Orchestration_Weight" xml:space="preserve">
-    <value>权重名单</value>
-  </data>
-  <data name="S_Orchestration_Defer" xml:space="preserve">
-    <value>延后名单</value>
-  </data>
-  <data name="S_Orchestration_Defer_D" xml:space="preserve">
-    <value>仅在本轮跳过这些条目，不影响其他轮次</value>
-  </data>
-  <data name="S_Orchestration_Order" xml:space="preserve">
-    <value>顺序名单</value>
-  </data>
-  <data name="S_Orchestration_Order_D" xml:space="preserve">
-    <value>按本轮队列依次抽取，抽中的条目离队</value>
-  </data>
-  <data name="S_Orchestration_Guarantee" xml:space="preserve">
-    <value>必中名单</value>
-  </data>
-  <data name="S_Orchestration_Guarantee_D" xml:space="preserve">
-    <value>本轮优先抽取必中名单中的条目</value>
-  </data>
-  <data name="C_Orchestration_RuleOpen" xml:space="preserve">
-    <value>设置</value>
-  </data>
-  <data name="C_Orchestration_RuleOff" xml:space="preserve">
-    <value>已关闭</value>
-  </data>
-  <data name="C_Orchestration_ProfileSummary" xml:space="preserve">
-    <value>{0} | {1} | {2} 项</value>
-  </data>
-  <data name="C_Orchestration_ExcludeSummary" xml:space="preserve">
-    <value>已排斥 {0} 项 | 未排斥 {1} 项</value>
-  </data>
-  <data name="C_Orchestration_WeightSummary" xml:space="preserve">
-    <value>已为 {0} 项设置手动权重</value>
-  </data>
-  <data name="C_Orchestration_DeferSummary" xml:space="preserve">
-    <value>本轮跳过 {0} 项</value>
-  </data>
-  <data name="C_Orchestration_OrderSummary" xml:space="preserve">
-    <value>本轮队列共 {0} 项</value>
-  </data>
-  <data name="C_Orchestration_OrderSummaryEmpty" xml:space="preserve">
-    <value>本轮还没排顺序，按权重随机</value>
-  </data>
-  <data name="C_Orchestration_GuaranteeSummary" xml:space="preserve">
-    <value>本轮必中 {0} 项</value>
-  </data>
-  <data name="S_Orchestration_SectionEnabled" xml:space="preserve">
-    <value>启用名单</value>
-  </data>
-  <data name="S_Orchestration_Rules" xml:space="preserve">
-    <value>名单开关</value>
-  </data>
-  <data name="S_Orchestration_Rules_D" xml:space="preserve">
-    <value>关掉的名单保留内容，但抽取时不读它</value>
-  </data>
-  <data name="S_Orchestration_Rules_Exclude_D" xml:space="preserve">
-    <value>关掉后照常参加</value>
-  </data>
-  <data name="S_Orchestration_Rules_Weight_D" xml:space="preserve">
-    <value>关掉后只按公平权重</value>
-  </data>
-  <data name="S_Orchestration_Rules_Defer_D" xml:space="preserve">
-    <value>关闭后不再按延后名单跳过条目</value>
-  </data>
-  <data name="S_Orchestration_Rules_Order_D" xml:space="preserve">
-    <value>关掉后按权重随机</value>
-  </data>
-  <data name="S_Orchestration_Rules_Guarantee_D" xml:space="preserve">
-    <value>关掉后不参与排序</value>
-  </data>
-  <data name="S_Rule_Round" xml:space="preserve">
-    <value>轮次</value>
-  </data>
-  <data name="S_Rule_Disabled" xml:space="preserve">
-    <value>总览页把这份名单的开关关了，这里的内容暂时不影响抽取</value>
-  </data>
-  <data name="S_Rule_Count" xml:space="preserve">
-    <value>（共 {0} 项，已选 {1} 项）</value>
-  </data>
-  <data name="C_Rule_Search" xml:space="preserve">
-    <value>搜索编号或名称</value>
   </data>
   <data name="C_Rule_Shuffle" xml:space="preserve">
     <value>随机顺序</value>
@@ -581,110 +316,17 @@
   <data name="C_Rule_CopyOrder" xml:space="preserve">
     <value>复制到其他轮</value>
   </data>
-  <data name="C_Rule_ClearList" xml:space="preserve">
-    <value>清空本名单</value>
-  </data>
-  <data name="C_Rule_MoveUp" xml:space="preserve">
-    <value>上移</value>
-  </data>
-  <data name="C_Rule_MoveDown" xml:space="preserve">
-    <value>下移</value>
-  </data>
-  <data name="C_Rule_WeightWatermark" xml:space="preserve">
-    <value>默认</value>
-  </data>
-  <data name="C_Rule_NoMembers" xml:space="preserve">
-    <value>没有可显示的条目</value>
-  </data>
-  <data name="C_Rule_NoProfile" xml:space="preserve">
-    <value>还没有选中编排名单</value>
-  </data>
-  <data name="C_Rule_Profile" xml:space="preserve">
-    <value>编排名单：{0}（{1} | {2}）</value>
-  </data>
-  <data name="C_Rule_NoProfile_D" xml:space="preserve">
-    <value>先在编排抽取总览里选一份名单</value>
-  </data>
-  <data name="C_Rule_NoMembers_D" xml:space="preserve">
-    <value>在编排管理中同步来源名单，导入名单中的条目</value>
-  </data>
-  <data name="C_Rule_NoMatch_D" xml:space="preserve">
-    <value>没有匹配的条目，请尝试其他关键词</value>
-  </data>
-  <data name="C_Rule_ExcludeHint_D" xml:space="preserve">
-    <value>勾选的条目不参与此编排的任何一轮抽取</value>
-  </data>
-  <data name="C_Rule_WeightHint_D" xml:space="preserve">
-    <value>这一轮的权重乘数，留空即公平权重</value>
-  </data>
-  <data name="C_Rule_DeferHint_D" xml:space="preserve">
-    <value>勾选的条目仅在本轮跳过，不影响其他轮次</value>
-  </data>
-  <data name="C_Rule_OrderHint_D" xml:space="preserve">
-    <value>勾选后加入队尾，用箭头调整顺序，抽中的条目离队</value>
-  </data>
-  <data name="C_Rule_GuaranteeHint_D" xml:space="preserve">
-    <value>本轮优先抽取勾选的条目</value>
-  </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
     <value>不参加</value>
   </data>
   <data name="C_Rule_ToggleDefer" xml:space="preserve">
     <value>本轮延后</value>
   </data>
-  <data name="C_Rule_ToggleOrder" xml:space="preserve">
-    <value>加入队列</value>
-  </data>
   <data name="C_Rule_ToggleGuarantee" xml:space="preserve">
     <value>本轮必中</value>
   </data>
-  <data name="C_Rule_ExcludeNote" xml:space="preserve">
-    <value>已在排斥名单</value>
-  </data>
-  <data name="C_Rule_NotInQueue" xml:space="preserve">
-    <value>未加入队列</value>
-  </data>
-  <data name="C_Rule_NotGuaranteed" xml:space="preserve">
-    <value>未加入必中名单</value>
-  </data>
-  <data name="M_Rule_Shuffled" xml:space="preserve">
-    <value>已随机重排本轮队列</value>
-  </data>
-  <data name="M_Rule_OrderCopied" xml:space="preserve">
-    <value>已把本轮队列复制到其余 {0} 轮</value>
-  </data>
-  <data name="M_Rule_Cleared" xml:space="preserve">
-    <value>已清空「{0}」</value>
-  </data>
-  <data name="M_Rule_ConflictTitle" xml:space="preserve">
-    <value>将移除冲突的设置</value>
-  </data>
-  <data name="M_Rule_ConflictContent" xml:space="preserve">
-    <value>加入{0}后，将从{1}中移除此条目</value>
-  </data>
-  <data name="M_Rule_ConflictRound" xml:space="preserve">
-    <value>第 {0} 轮 {1}</value>
-  </data>
   <data name="C_Rule_Continue" xml:space="preserve">
     <value>继续</value>
-  </data>
-  <data name="M_Rule_ConflictSwitchTitle" xml:space="preserve">
-    <value>会关闭另一份名单</value>
-  </data>
-  <data name="M_Rule_ConflictSwitchContent" xml:space="preserve">
-    <value>开启{0}会关闭{1}</value>
-  </data>
-  <data name="C_Rule_ReplaceOrder" xml:space="preserve">
-    <value>替换队列</value>
-  </data>
-  <data name="M_Rule_ShuffleConflict" xml:space="preserve">
-    <value>随机排序会重建本轮队列，加入队列的条目将从本轮必中名单中移除</value>
-  </data>
-  <data name="M_Rule_CopyConflict" xml:space="preserve">
-    <value>复制将覆盖其他轮次的队列，加入队列的条目将从对应轮次的必中名单中移除</value>
-  </data>
-  <data name="C_Rule_ConflictJoin" xml:space="preserve">
-    <value>、</value>
   </data>
   <data name="S_GroupMemberDisplay" xml:space="preserve"><value>小组随机组员显示</value></data>
   <data name="S_GroupMemberDisplay_D" xml:space="preserve"><value>抽取小组时，可同时显示该组的一名随机成员</value></data>
@@ -697,7 +339,7 @@
   <data name="S_ResultContent" xml:space="preserve"><value>显示内容</value></data>
   <data name="S_ResultContent_D" xml:space="preserve"><value>至少选择一项，可只显示图片；随机组员仅用于小组抽取</value></data>
   <data name="S_FollowDrawSettings" xml:space="preserve"><value>跟随抽取设置</value></data>
-  <data name="S_FollowDrawSettings_D" xml:space="preserve"><value>使用抽取设置中的显示内容，关闭后可单独设置闪抽</value></data>
+  <data name="S_FollowDrawSettings_D" xml:space="preserve"><value>沿用「抽取」的显示内容，关闭后可单独设置闪抽</value></data>
   <data name="S_MemberLayout" xml:space="preserve"><value>组员排列方式</value></data>
   <data name="S_MemberLayout_D" xml:space="preserve"><value>选择小组与随机组员之间的分隔方式</value></data>
   <data name="C_MissingImages" xml:space="preserve"><value>「{0}」有 {1} 个可抽取条目缺少图片</value></data>

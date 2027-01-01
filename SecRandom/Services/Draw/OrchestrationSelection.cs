@@ -1,3 +1,6 @@
+using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.SubConfigs.Picking;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Models.Orchestration;
 using SecRandom.Core.Services.Orchestration;
 
@@ -7,6 +10,17 @@ namespace SecRandom.Services.Draw;
 internal sealed record OrchestrationSelection(OrchestrationProfile Profile, int Round, bool StartsNewRound,
     HashSet<Guid> Eligible, Dictionary<Guid, int> Counts)
 {
+    internal static OrchestrationProfile? ForList(OverridableDrawSettings settings, IOrchestrationStore? store,
+        DrawListKey key)
+    {
+        if (store is null) return null;
+        if (settings.Schedule is { } schedule && settings.RosterMethod is { } method && DrawModeCatalog.IsScheduled(method))
+            return schedule.ForDraw(method, key);
+        // Older backups can be opened before their list rules have been upgraded.
+        return store.FindActive(key.IsPrize ? OrchestrationTarget.Lottery : OrchestrationTarget.RollCall, key.Name)
+            .FirstOrDefault();
+    }
+
     internal static OrchestrationSelection Resolve(OrchestrationProfile profile, IOrchestrationStore store,
         IEnumerable<Guid> candidates, IReadOnlyDictionary<string, int> records, bool allowAdvance, bool inventory = false)
     {

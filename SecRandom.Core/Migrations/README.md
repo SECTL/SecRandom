@@ -5,7 +5,7 @@
 | 目录 | 负责的旧数据 | 触发时机 |
 | --- | --- | --- |
 | [Configuration](Configuration/) | [主配置](Configuration/MainConfigModel.Migration.cs)、[抽取字段映射](Configuration/DrawSettingsJson.cs)、[受保护操作](Configuration/SecuritySettingsConfig.Migration.cs)、[常规与隐私](Configuration/GeneralSettings.Migration.cs)、[背景音乐循环](Configuration/MoreSettingsConfig.Migration.cs)、[更新设置](Configuration/UpdateSettingsConfig.Migration.cs)、[通知渠道和全屏](Configuration/NotificationSettings.Migration.cs)、[快抽结果显示](Configuration/ResultPresentation.Migration.cs) | 反序列化设置时接收旧字段，读取完成后补齐新值。 |
-| [Rosters](Rosters/) | [单份名单的 JSON 和 SQLite](Rosters/ProfileRosterDatabase.LegacyProfiles.cs)、[旧双库与归档转换](Rosters/ProfileRosterDatabase.SplitDatabase.cs)、[缺失的名单规则](Rosters/ProfileRosterDatabase.Rules.cs) | 启动及恢复备份时合并名单。读取单份名单时也可补迁。 |
+| [Rosters](Rosters/) | [单份名单的 JSON 和 SQLite](Rosters/ProfileRosterDatabase.LegacyProfiles.cs)、[旧双库与归档转换](Rosters/ProfileRosterDatabase.SplitDatabase.cs)、[缺失的名单规则](Rosters/ProfileRosterDatabase.Rules.cs) | 启动及恢复备份时合并名单，补齐规则。`ImportActiveSchedules` 将使用旧版组合方式的名单所启用的安排复制到名单附加设置，沿用进度 ID，已有安排不覆盖。读取单份名单时也可补迁。 |
 | [History](History/) | [启动扫描](History/LegacyHistoryMigrationService.cs)、[历史 JSON 导入 SQLite](History/ProfileHistoryDatabase.Migration.cs) | 启动、读取档案或恢复备份时处理。已有历史数据库时跳过导入。 |
 | [Draw](Draw/) | [历史和临时记录路径](Draw/DrawFileMigration.cs)、[按筛选条件拆分的计数](Draw/DrawTemporaryRecordService.Migration.cs)、[编排名单、进度和旧顺序](Draw/OrchestrationStore.Migration.cs) | 启动和归档转换时整理路径，读写抽取状态时处理对应数据。 |
 | [Statistics](Statistics/) | [历史累计值和随机数概览](Statistics/OverviewStatisticsService.Migration.cs)、[独立随机数统计](Statistics/RandomNumberStatisticsService.Migration.cs) | 初始化概览时按迁移标记导入，防止清空后又从旧数据恢复。独立统计服务在目标文件缺失时检查旧文件。 |

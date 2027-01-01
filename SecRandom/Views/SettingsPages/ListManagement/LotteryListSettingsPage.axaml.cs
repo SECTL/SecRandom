@@ -31,7 +31,7 @@ using LR = SecRandom.Langs.SettingsPages.ListManagement.LotteryList.Resources;
 
 namespace SecRandom.Views.SettingsPages.ListManagement;
 
-[PageInfo("settings.listManagement.lotteryList", FluentIcons.LotteryFilled, "settings.listManagement", isHide: true)]
+[PageInfo("settings.listManagement.lotteryList", FluentIcons.LotteryFilled, isHide: true)]
 public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChanged
 {
     private string _selectedPrizeListName = string.Empty;
@@ -70,10 +70,27 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         TableLayout.Classes.Remove("animated-intro");
     }
 
+    internal event Action? EntriesChanged;
+    internal DataGrid EntryGrid => PrizeGrid;
+    public bool ShowWeight { get; private set; } = true;
+    public bool ShowCount { get; private set; } = true;
+
+    private void UpdateFields()
+    {
+        var id = SelectedPrizeList == null ? null : IAppHost.GetService<RosterRuleService>()
+            .Get(new DrawListKey(SelectedPrizeListName, true)).AlgorithmId;
+        var scheduled = id is not null && DrawModeCatalog.IsScheduled(id) && id != DrawModeCatalog.OrchestratedOptionId;
+        ShowWeight = !scheduled && id != "builtin.inventory";
+        ShowCount = !scheduled && id != "builtin.weighted";
+        OnPropertyChanged(nameof(ShowWeight));
+        OnPropertyChanged(nameof(ShowCount));
+    }
+
     internal void SetEmbeddedList(string name)
     {
         SelectedPrizeListName = name;
         SelectedPrizeList = name.Length == 0 ? null : _catalogManager.LoadPrizeList(name);
+        UpdateFields();
         OnPropertyChanged(nameof(SelectedPrizeList));
         OnPropertyChanged(nameof(HasAnyList));
         OnPropertyChanged(nameof(HasSelectedList));
@@ -143,6 +160,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
             ? null
             : _catalogManager.LoadPrizeList(SelectedPrizeListName);
 
+        UpdateFields();
         OnPropertyChanged(nameof(SelectedPrizeList));
         OnPropertyChanged(nameof(HasSelectedList));
     }
@@ -271,8 +289,8 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         form.Children.Add(exists);
         var id = AddInputField(form, LR.C_PrizeId, prize.Id);
         var name = AddInputField(form, LR.C_Name, prize.Name);
-        var weight = AddInputField(form, LR.C_Weight, prize.Weight.ToString(System.Globalization.CultureInfo.CurrentCulture));
-        var count = AddInputField(form, LR.C_Count, prize.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        var weight = AddInputField(ShowWeight ? form : null, LR.C_Weight, prize.Weight.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        var count = AddInputField(ShowCount ? form : null, LR.C_Count, prize.Count.ToString(System.Globalization.CultureInfo.CurrentCulture));
         var tags = RosterTagEditor.AppendTo(form, SelectedPrizeList.Prizes.Select(item => item.Tags), prize.Tags);
 
         var result = await new FAContentDialog
@@ -317,6 +335,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         prize.Tags = tags.Value;
         SaveSelectedPrizeList();
         OnPropertyChanged(nameof(SelectedPrizeList));
+        EntriesChanged?.Invoke();
     }
 
     private async void DeletePrizeButton_OnClick(object? sender, RoutedEventArgs e)
@@ -355,6 +374,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
         SaveSelectedPrizeList();
         OnPropertyChanged(nameof(SelectedPrizeList));
+        EntriesChanged?.Invoke();
         _logger.LogInformation("已删除奖品池条目：奖品池={ListName}，记录={RecordId}，前移编号个数={ShiftedCount}。",
             SelectedPrizeListName, prize.RecordId, shiftedCount);
         this.ShowSuccessToast(shiftedCount > 0
@@ -559,8 +579,8 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         var form = new StackPanel { Spacing = 8 };
         var id = AddInputField(form, LR.C_PrizeId, previous?.Id ?? string.Empty);
         var name = AddInputField(form, LR.C_Name, previous?.Name ?? string.Empty);
-        var weight = AddInputField(form, LR.C_Weight, previous?.Weight ?? "1");
-        var count = AddInputField(form, LR.C_Count, previous?.Count ?? "1");
+        var weight = AddInputField(ShowWeight ? form : null, LR.C_Weight, previous?.Weight ?? "1");
+        var count = AddInputField(ShowCount ? form : null, LR.C_Count, previous?.Count ?? "1");
         var tags = RosterTagEditor.AppendTo(form, SelectedPrizeList?.Prizes.Select(item => item.Tags) ?? [],
             previous?.Tags);
 
@@ -606,6 +626,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
         var prize = new Prize
         {
+            RecordId = Guid.NewGuid(),
             Id = id,
             Name = draft.Name,
             Weight = weight,
@@ -620,6 +641,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
         if (!SaveSelectedPrizeList()) return;
         OnPropertyChanged(nameof(SelectedPrizeList));
+        EntriesChanged?.Invoke();
         _logger.LogInformation("已向奖品池新增奖品：奖品池={ListName}，当前奖品数={Count}，顺延编号个数={ShiftedCount}。",
             SelectedPrizeListName, SelectedPrizeList.Prizes.Count, shiftedCount);
 
@@ -663,14 +685,14 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
     private sealed record PrizeDraft(string Id, string Name, string Weight, string Count, string Tags);
 
-    private static TextBox AddInputField(StackPanel form, string label, string initialText = "")
+    private static TextBox AddInputField(StackPanel? form, string label, string initialText = "")
     {
         var field = new StackPanel { Spacing = 4 };
         field.Children.Add(new TextBlock { Text = label });
 
         var input = new TextBox { Text = initialText, MinWidth = 320 };
         field.Children.Add(input);
-        form.Children.Add(field);
+        form?.Children.Add(field);
         return input;
     }
 
@@ -808,6 +830,7 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
         SelectedPrizeList = _catalogManager.LoadPrizeList(SelectedPrizeListName);
         OnPropertyChanged(nameof(SelectedPrizeList));
         SettingsView.Current?.CloseDrawer();
+        EntriesChanged?.Invoke();
         _logger.LogInformation("已导入奖品池：目标奖品池={ListName}，导入数量={Count}。", SelectedPrizeListName, prizes.Count);
         this.ShowSuccessToast(string.Format(LR.M_ImportSuccess, prizes.Count, SelectedPrizeListName));
         IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.roster.import.done");

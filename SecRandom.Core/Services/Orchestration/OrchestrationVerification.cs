@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Orchestration;
 using SecRandom.Core.Models.Verification;
 using SecRandom.Shared.Models.Profile;
@@ -7,7 +8,7 @@ using VerificationDrawKind = SecRandom.Shared.Models.Verification.VerificationDr
 namespace SecRandom.Core.Services.Orchestration;
 
 /// <summary>
-///     Builds the v3.6.0 verification input for a draw whose order was arranged in advance.
+///     Builds the v3.7.0 verification input for a draw whose order was arranged in advance.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -18,7 +19,7 @@ namespace SecRandom.Core.Services.Orchestration;
 ///     </para>
 ///     <para>
 ///         The anonymous audit payload declares the mode (<c>repeatMode = "orchestrated"</c>) and the round counters
-///         only. It never carries the schedule, the positions, the names, or the per-round weights: the service
+///         with a fixed method identifier. It never carries the schedule, the positions, the names, or the per-round weights: the service
 ///         replays positions out of the signed payload, and the fair.sectl.cn allow-list rejects everything else.
 ///     </para>
 /// </remarks>
@@ -34,7 +35,8 @@ public static class OrchestrationVerification
         IReadOnlyDictionary<Guid, (int Count, DateTime? LastDrawn)>? history = null,
         string rosterDigest = "",
         string courseName = "",
-        string? historyGroup = null)
+        string? historyGroup = null,
+        string? rosterMethod = null)
     {
         ArgumentNullException.ThrowIfNull(ordered);
         EnsureOrder(ordered);
@@ -59,7 +61,7 @@ public static class OrchestrationVerification
                 fairDraw = false,
                 algorithmProfile = VerificationAlgorithmProfile.StudentOrchestrated.ToString(),
                 repeatMode = "orchestrated",
-                orchestration = new { round = safeRound, roundCount = safeRoundCount },
+                orchestration = AuditRules(safeRound, safeRoundCount, rosterMethod),
                 historyScope = HistoryScopeName(courseName, historyGroup)
             },
             rosterDigest);
@@ -85,7 +87,8 @@ public static class OrchestrationVerification
         int roundCount,
         IReadOnlyDictionary<Guid, (int Count, DateTime? LastDrawn)>? history = null,
         string rosterDigest = "",
-        bool countMode = false)
+        bool countMode = false,
+        string? rosterMethod = null)
     {
         ArgumentNullException.ThrowIfNull(ordered);
         EnsureOrder(ordered);
@@ -116,7 +119,7 @@ public static class OrchestrationVerification
                 algorithmProfile = VerificationAlgorithmProfile.LotteryOrchestrated.ToString(),
                 lotteryMode = countMode ? "count" : "pan",
                 repeatMode = "orchestrated",
-                orchestration = new { round = safeRound, roundCount = safeRoundCount }
+                orchestration = AuditRules(safeRound, safeRoundCount, rosterMethod)
             },
             rosterDigest);
 
@@ -146,6 +149,14 @@ public static class OrchestrationVerification
         if (ordered.Count > 10_000)
             throw new ArgumentOutOfRangeException(nameof(ordered), "An orchestrated draw commits at most 10000 positions.");
     }
+
+    private static object AuditRules(int round, int roundCount, string? method) => method switch
+    {
+        null or DrawModeCatalog.OrchestratedOptionId => new { round, roundCount },
+        DrawModeCatalog.OrderId or DrawModeCatalog.GuaranteeId or DrawModeCatalog.DeferId or DrawModeCatalog.ExcludeId
+            => new { round, roundCount, method },
+        _ => throw new ArgumentOutOfRangeException(nameof(method))
+    };
 
     private static (int Round, int RoundCount) NormalizeRound(int round, int roundCount)
     {

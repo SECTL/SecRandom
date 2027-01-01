@@ -24,6 +24,7 @@ internal static class ProfileMigrations
     {
         ProfileRosterDatabase.MigrateRules(ProfileRosterKind.RollCall, model, logger);
         ProfileRosterDatabase.MigrateRules(ProfileRosterKind.Lottery, model, logger);
+        ProfileRosterDatabase.ImportActiveSchedules(logger);
     }
 
     // 新旧格式冲突须在暂存区报错，不能等到替换现有数据之后。

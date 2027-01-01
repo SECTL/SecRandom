@@ -1994,9 +1994,6 @@ public partial class App : Application
 
                 services.AddSettingsPageSeparator();
 
-                services.AddGroup(new PageGroupInfo(
-                    Langs.Common.Resources.Settings_RosterManagement, "settings.listManagement",
-                    FluentIcons.PeopleListFilled));
                 services.AddSettingsPage<RollCallListSettingsPage>(Langs.SettingsPages.ListManagement.RollCallList
                     .Resources.Page_Title);
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Lottery))
@@ -2012,20 +2009,6 @@ public partial class App : Application
                         Langs.SettingsPages.Picking.Resources.Page_QuickDraw);
                 services.AddSettingsPage<RandomNumberSettingsPage>(
                     Langs.SettingsPages.Picking.Resources.Page_RandomNumber);
-                services.AddSettingsPage<OrchestrationSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.Page_Orchestration);
-                // 五份名单各自的设置页：不出现在侧栏，只能从编排总览的设置卡跳进来。
-                services.AddSettingsPage<OrchestrationExcludeSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.S_Orchestration_Exclude);
-                services.AddSettingsPage<OrchestrationWeightSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.S_Orchestration_Weight);
-                services.AddSettingsPage<OrchestrationDeferSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.S_Orchestration_Defer);
-                services.AddSettingsPage<OrchestrationOrderSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.S_Orchestration_Order);
-                services.AddSettingsPage<OrchestrationGuaranteeSettingsPage>(
-                    Langs.SettingsPages.Picking.Resources.S_Orchestration_Guarantee);
-
                 services.AddGroup(new PageGroupInfo(
                     Langs.Common.Resources.Settings_Notification, "settings.notification",
                     FluentIcons.CommentNoteFilled));

@@ -863,6 +863,10 @@ internal static partial class ProfileRosterDatabase
                 AddField(fields, "FairMode", old.FairMode.ToString(), next.FairMode.ToString());
                 AddField(fields, "ClearRecord", old.ClearRecord.ToString(), next.ClearRecord.ToString());
             }
+            // 只编辑轮次或规则列时，版本详情显示设置变动，不写出条目 ID。
+            if (fields.Count == 0 && currentAttached.GetValueOrDefault(StoredRosterRules.AttachmentId)
+                    is StoredRosterRules { Schedule: not null })
+                fields.Add(new RosterVersionFieldChange("ListSettings", "", ""));
             changes.Add(new RosterVersionMemberChange("list-settings", RosterMemberChangeKind.Modified, "", "", fields));
         }
 

@@ -297,7 +297,7 @@ public sealed class RosterRuleServiceTests : IDisposable
     }
 
     [Fact]
-    public void NewListTemplateRetainsThePrizeOrchestrationChoiceOnRestart()
+    public void NewListTemplateUpgradesTheLegacyMethodWithoutChangingLayout()
     {
         var template = Random with { AlgorithmId = DrawModeCatalog.OrchestratedOptionId, UsePrizeOrchestration = true };
         using (var provider = Provider())
@@ -307,7 +307,7 @@ public sealed class RosterRuleServiceTests : IDisposable
             config.Save();
         }
         using var restarted = Provider();
-        Assert.Equal(template, restarted.GetRequiredService<RosterRuleService>().GetNewListDefaults());
+        Assert.Equal(template with { AlgorithmId = DrawModeCatalog.OrderId }, restarted.GetRequiredService<RosterRuleService>().GetNewListDefaults());
     }
 
     [Fact]

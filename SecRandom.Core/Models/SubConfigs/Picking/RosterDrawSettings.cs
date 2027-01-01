@@ -8,10 +8,15 @@ namespace SecRandom.Core.Models.SubConfigs.Picking;
 #pragma warning disable MVVMTK0034
 public partial class OverridableDrawSettings
 {
-    private protected T CopyForRoster<T>(DrawMode repeat) where T : OverridableDrawSettings
+    internal RosterSchedule? Schedule { get; private set; }
+    internal string? RosterMethod { get; private set; }
+
+    private protected T CopyForRoster<T>(StoredRosterRules stored) where T : OverridableDrawSettings
     {
         var copy = (T)MemberwiseClone();
-        copy._sampledDrawMode = repeat;
+        copy._sampledDrawMode = stored.Rules.Repeat;
+        copy.Schedule = stored.Schedule;
+        copy.RosterMethod = stored.Rules.AlgorithmId;
         return copy;
     }
 }
@@ -27,7 +32,7 @@ public partial class RollCallSettingsConfig
 
     internal RollCallSettingsConfig WithRules(StoredRosterRules stored)
     {
-        var copy = CopyForRoster<RollCallSettingsConfig>(stored.Rules.Repeat);
+        var copy = CopyForRoster<RollCallSettingsConfig>(stored);
         copy._algorithmId = stored.SampledAlgorithmId;
         copy._drawType = stored.StudentType;
         copy._drawMode = stored.Mode;
@@ -48,7 +53,7 @@ public partial class QuickDrawSettingsConfig
 
     internal QuickDrawSettingsConfig WithRules(StoredRosterRules stored)
     {
-        var copy = CopyForRoster<QuickDrawSettingsConfig>(stored.Rules.Repeat);
+        var copy = CopyForRoster<QuickDrawSettingsConfig>(stored);
         copy._algorithmId = stored.SampledAlgorithmId;
         copy._drawType = stored.StudentType;
         copy._drawMode = stored.Mode;
@@ -68,9 +73,10 @@ public partial class LotterySettingsConfig
 
     internal LotterySettingsConfig WithRules(StoredRosterRules stored)
     {
-        var copy = CopyForRoster<LotterySettingsConfig>(stored.Rules.Repeat);
+        var copy = CopyForRoster<LotterySettingsConfig>(stored);
         copy._algorithmId = stored.SampledAlgorithmId;
-        copy._drawType = stored.PrizeType;
+        copy._drawType = stored.Mode == DrawMode.Orchestrated && stored.Rules.AlgorithmId != DrawModeCatalog.OrchestratedOptionId
+            ? LotteryDrawType.Pan : stored.PrizeType;
         copy._drawMode = stored.Mode;
         copy._halfRepeat = stored.Rules.HalfRepeat;
         copy._clearRecord = stored.Rules.ClearRecord;

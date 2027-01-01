@@ -51,9 +51,6 @@
     <data name="C_AddList" xml:space="preserve">
         <value>新增名单</value>
     </data>
-    <data name="C_RenameList" xml:space="preserve">
-        <value>重命名</value>
-    </data>
     <data name="C_DeleteList" xml:space="preserve">
         <value>删除名单</value>
     </data>
@@ -97,13 +94,13 @@
         <value>选择 Excel/CSV 文件</value>
     </data>
     <data name="C_SupportedFormats" xml:space="preserve">
-        <value>支持 .xlsx、.xls、.csv；导入区域可自行选择</value>
+        <value>支持 .xlsx、.xls 和 .csv 文件，可指定导入范围</value>
     </data>
     <data name="C_ColumnMapping" xml:space="preserve">
         <value>列映射</value>
     </data>
     <data name="C_ColumnMapping_D" xml:space="preserve">
-        <value>编号和名称至少选择一列，两者都为空的行会跳过。未选择「启用」列时，默认启用所有条目</value>
+        <value>编号和名称至少选一列，两项都为空的行会跳过&#10;未选择「启用」列时，默认启用所有条目</value>
     </data>
     <data name="C_StudentIdColumn" xml:space="preserve">
         <value>序号/编号列</value>
@@ -148,7 +145,7 @@
         <value>加载失败：{0}</value>
     </data>
     <data name="M_FileLoaded" xml:space="preserve">
-        <value>已读取 {0} 行。标签自动按逗号、顿号、分号、空白、竖线或斜杠等拆分并去重</value>
+        <value>已读取 {0} 行，标签已按逗号、顿号、分号、空白、竖线或斜杠等拆分并去重</value>
     </data>
     <data name="M_SelectRequiredColumns" xml:space="preserve">
         <value>请至少选择序号/编号列或名称列</value>
@@ -157,10 +154,7 @@
         <value>发现重复名称</value>
     </data>
     <data name="M_DuplicateContent" xml:space="preserve">
-        <value>以下 {0} 个名称重复：
-{1}
-
-可以保留重名并继续导入，系统会用内部标识区分记录</value>
+        <value>有 {0} 个名称重复&#10;{1}&#10;&#10;可以保留重名继续导入，系统会用内部标识区分各条记录</value>
     </data>
     <data name="M_DuplicatePrimary" xml:space="preserve">
         <value>保留重名导入</value>
@@ -178,7 +172,7 @@
         <value>覆盖当前名单</value>
     </data>
     <data name="M_OverwriteContent" xml:space="preserve">
-        <value>当前名单已有 {0} 名成员，本次将导入 {1} 名成员；继续后会覆盖当前名单内容</value>
+        <value>导入的 {1} 名成员将替换当前名单中的 {0} 名成员</value>
     </data>
     <data name="M_OverwritePrimary" xml:space="preserve">
         <value>覆盖导入</value>
@@ -213,9 +207,6 @@
     <data name="M_ListNameDialogTitle_Add" xml:space="preserve">
         <value>新增名单</value>
     </data>
-    <data name="M_ListNameDialogTitle_Rename" xml:space="preserve">
-        <value>重命名名单</value>
-    </data>
     <data name="M_ListNameDialogPrimary_Add" xml:space="preserve">
         <value>新增</value>
     </data>
@@ -237,14 +228,8 @@
     <data name="M_AddListSuccess" xml:space="preserve">
         <value>已新增名单“{0}”</value>
     </data>
-    <data name="M_RenameListSuccess" xml:space="preserve">
-        <value>已重命名为“{0}”</value>
-    </data>
     <data name="M_DeleteListTitle" xml:space="preserve">
         <value>删除当前名单</value>
-    </data>
-    <data name="M_DeleteListContent" xml:space="preserve">
-        <value>将删除名单“{0}”；此操作不可撤销</value>
     </data>
     <data name="M_DeleteList_MetricMembers" xml:space="preserve"><value>成员数</value></data>
     <data name="M_DeleteList_MetricHistoryRounds" xml:space="preserve"><value>历史轮次</value></data>
@@ -265,7 +250,7 @@
         <value>删除成员</value>
     </data>
     <data name="M_DeleteMemberContent" xml:space="preserve">
-        <value>将从名单“{1}”中删除成员“{0}”；此操作不可撤销</value>
+        <value>将从名单「{1}」中删除成员「{0}」，此操作无法撤销</value>
     </data>
     <data name="M_DeleteMemberPrimary" xml:space="preserve">
         <value>删除</value>
@@ -277,9 +262,7 @@
         <value>该成员已不存在，名单已刷新</value>
     </data>
     <data name="M_DeleteMemberShiftContent" xml:space="preserve">
-        <value>当前编号为 {0}，其后的 {1} 个数字编号可以整体向前移动一位
-
-{2}</value>
+        <value>删除编号 {0} 后，可将后续 {1} 个数字编号各减 1&#10;&#10;{2}</value>
     </data>
     <data name="M_DeleteMemberShiftPrimary" xml:space="preserve">
         <value>删除并前移编号</value>
@@ -308,27 +291,9 @@
     <data name="K_TagsColumns" xml:space="preserve">
         <value>标签|tag|tags|类别|分类|category|タグ|標籤|labels</value>
     </data>
-    <data name="C_ExportTitle" xml:space="preserve"><value>导出成员名单</value></data>
-    <data name="C_FileExport" xml:space="preserve"><value>导出为文件</value></data>
-    <data name="C_ExportToFile" xml:space="preserve"><value>导出为文件</value></data>
-    <data name="C_ExportSupportedFormats" xml:space="preserve"><value>支持 .xlsx 和 .csv 文件</value></data>
-    <data name="C_QrExport" xml:space="preserve"><value>二维码导出</value></data>
-    <data name="C_ExportToDevices" xml:space="preserve"><value>导出至其它设备</value></data>
-    <data name="C_StopQrExport" xml:space="preserve"><value>停止导出</value></data>
-    <data name="C_QrIdleHint" xml:space="preserve"><value>开始导出后，将显示可由其它设备扫描的二维码</value></data>
-    <data name="C_QrIdle" xml:space="preserve"><value>等待开始二维码传输</value></data>
-    <data name="C_QrGenerating" xml:space="preserve"><value>正在预生成全部二维码</value></data>
-    <data name="C_QrExporting" xml:space="preserve"><value>正在向其它设备发送</value></data>
-    <data name="C_QrStopped" xml:space="preserve"><value>二维码导出已停止</value></data>
-    <data name="C_FileExported" xml:space="preserve"><value>名单已导出为文件</value></data>
     <data name="M_QrTransferFailed" xml:space="preserve"><value>二维码传输失败：{0}</value></data>
-    <data name="C_TransferFrames" xml:space="preserve"><value>传输帧</value></data>
     <data name="C_TransferSpeed" xml:space="preserve"><value>切换速度</value></data>
-    <data name="C_TransferSize" xml:space="preserve"><value>数据大小</value></data>
-    <data name="C_TransferRecords" xml:space="preserve"><value>记录数</value></data>
     <data name="C_TransferSession" xml:space="preserve"><value>会话</value></data>
-    <data name="C_TransferStatus" xml:space="preserve"><value>状态</value></data>
-    <data name="C_ImportSource" xml:space="preserve"><value>导入方式</value></data>
     <data name="C_QrImport" xml:space="preserve"><value>二维码导入</value></data>
     <data name="C_QrImportReady" xml:space="preserve"><value>等待扫描二维码</value></data>
     <data name="C_QrImporting" xml:space="preserve"><value>正在接收二维码数据</value></data>
@@ -404,7 +369,7 @@
         <value>历史记录显示，“{0}”已被抽中 {1} 次</value>
     </data>
     <data name="M_EligibilityBlockedSummary" xml:space="preserve">
-        <value>当前抽取门槛为 {1} 次（平均 {0} 次），以下 {2} 名成员的历史次数已超出门槛，暂时不会被抽中：{3}</value>
+        <value>以下 {2} 名成员超过当前上限 {1} 次（平均 {0} 次），暂不参与抽取：{3}</value>
     </data>
     <data name="M_EligibilityInactive" xml:space="preserve">
         <value>（这份名单不是当前默认名单）</value>
@@ -413,7 +378,7 @@
         <value>更改后将没有可抽取的成员，已取消操作</value>
     </data>
     <data name="M_EligibilityImportWarn" xml:space="preserve">
-        <value>导入完成，{0} 名成员的历史次数已超出当前门槛，暂时不会被抽中</value>
+        <value>导入完成，已有 {0} 名成员的历史抽取次数超过当前上限，暂不参与抽取</value>
     </data>
     <data name="C_EligibilityContinue" xml:space="preserve">
         <value>仍然继续</value>
