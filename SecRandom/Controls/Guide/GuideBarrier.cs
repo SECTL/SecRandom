@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -210,14 +211,14 @@ public class GuideBarrier : ContentControl
     /// </summary>
     internal bool IsAllowedTarget(Visual? source)
     {
-        if (source is not { IsEffectivelyVisible: true } || !IsInThisVisualTree(source))
+        if (source is not { IsEffectivelyVisible: true } || !IsInThisBarrier(source))
             return false;
 
         var selectors = GuideService.CurrentLine?.GateControls ?? GuideService.CurrentStep?.GateControls;
         if (selectors is not { Count: > 0 })
             return false;
 
-        for (var node = source; node is not null && node != this; node = node.GetVisualParent())
+        for (var node = source; node is not null && node != this; node = GetInputParent(node))
         {
             if (node is not Control control)
                 continue;
@@ -267,13 +268,19 @@ public class GuideBarrier : ContentControl
             return;
 
         // 焦点若在教学内容里，把它挪回屏障自身，避免键盘输入落到被拦截的控件上
-        if (IsInThisVisualTree(focused) && !IsAllowedTarget(focused))
+        if (IsInThisBarrier(focused) && !IsAllowedTarget(focused))
             Focus();
     }
 
-    private bool IsInThisVisualTree(Visual visual)
+    // 下拉选项显示在独立窗口或覆盖层中。沿打开的 Popup 回到原控件，仍须经过本屏障并匹配当前句。
+    private static Visual? GetInputParent(Visual node) =>
+        node is PopupRoot or OverlayPopupHost && node.Parent is Popup { IsOpen: true } popup
+            ? popup
+            : node.GetVisualParent();
+
+    private bool IsInThisBarrier(Visual visual)
     {
-        for (var current = visual; current is not null; current = current.GetVisualParent())
+        for (var current = visual; current is not null; current = GetInputParent(current))
             if (current == this)
                 return true;
 

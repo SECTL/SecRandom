@@ -55,7 +55,7 @@
             },
             {
               "title": "限制一轮内的次数",
-              "text": "选择「半重复」后可填写次数上限\n「按库存抽取」和「编排抽取」会隐藏重复规则",
+              "text": "选择「半重复」可填写次数上限。库存、顺序、必中、延后和排斥抽取会隐藏重复规则。",
               "anchor": "#TutRosterRules",
               "optionalAnchor": true,
               "highlight": true,
@@ -68,14 +68,14 @@
               "localizations": {
                 "en": {
                   "title": "Limit turns per round",
-                  "text": "Select Half Repeat to set a limit. Draw from stock and ordered draws hide the repeat policy.",
+                  "text": "Half Repeat lets you set a limit. Stock, sequential, guaranteed, deferred and exclusion draws hide repeat settings.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "一巡の回数を制限する",
-                  "text": "「半重複」で回数の上限を指定できます。在庫からの抽選と順序指定の抽選では重複ルールが非表示になります。",
+                  "text": "半重複では上限を指定できます。在庫、順番、優先、延期、除外では重複設定は表示されません。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -169,7 +169,7 @@
             },
             {
               "title": "如何选择公平策略",
-              "text": "均匀优先会限制超过平均线的候选人；随机优先保留更多随机性，但仍限制领先幅度。编排抽取不使用这项策略。",
+              "text": "均匀优先会限制超过平均线的候选人。随机优先保留更多随机性，同时限制领先幅度。这项策略只用于公平抽取。",
               "anchor": "#TutRosterRules",
               "optionalAnchor": true,
               "highlight": true,
@@ -231,31 +231,31 @@
     },
     {
       "id": "orderCheck",
-      "title": "编排名单为什么没生效",
-      "description": "核对来源、启用状态与轮次",
+      "title": "为什么顺序没生效",
+      "description": "检查抽取方式、位次和轮次",
       "order": 102,
       "localizations": {
         "en": {
-          "title": "Why is my order not applied?",
-          "text": "Check source, activation and round"
+          "title": "Check the draw order",
+          "text": "Check the method, positions and round"
         },
         "ja": {
-          "title": "指定した順序にならないとき",
-          "text": "参照元、有効状態、ラウンドを確認"
+          "title": "指定した順番にならないとき",
+          "text": "抽選方法、順番、回を確認します"
         }
       },
       "steps": [
         {
           "id": "basics",
-          "page": "settings.picking.orchestration",
+          "page": "settings.listManagement.rollCallList",
           "host": "SettingsView",
           "showInCatalog": true,
           "manualOnly": true,
           "lines": [
             {
-              "title": "编排名单为什么没生效",
-              "text": "先确认当前编排名单的来源名单。新增成员后记得同步，来源名单中已删除的成员不会参与。",
-              "anchor": "#TutOrchestrationToolbar",
+              "title": "为什么顺序没生效",
+              "text": "先选上课时实际使用的那份名单。",
+              "anchor": "#TutRosterCurrentList",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -266,15 +266,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Why is my order not applied?",
-                  "text": "Check the source list. Sync after adding members. Entries missing from the source do not participate.",
+                  "title": "Check the draw order",
+                  "text": "Select the same list you use in class.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "指定した順序にならないとき",
-                  "text": "まず元のリストを確認します。メンバーを追加したら同期してください。元のリストから削除されたメンバーは参加しません。",
+                  "title": "指定した順番にならないとき",
+                  "text": "授業で使う名簿を選びます。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -282,9 +282,9 @@
               }
             },
             {
-              "title": "编排名单为什么没生效",
-              "text": "启用编排名单，并将来源名单的抽取方式设为「编排抽取」。同一来源只能启用一份编排，没有启用时会回退到随机抽取。",
-              "anchor": "#TutOrchestrationStatus",
+              "title": "为什么顺序没生效",
+              "text": "打开「编辑名单」，确认选择了「顺序抽取」。",
+              "anchor": "#TutRosterRules",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -295,15 +295,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Why is my order not applied?",
-                  "text": "Activate the plan and choose orchestrated draws for its source list. Only one plan per source can be active. Without an active plan the draw falls back to random.",
+                  "title": "Check the draw order",
+                  "text": "In Edit list, check that Sequential draw is selected.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "指定した順序にならないとき",
-                  "text": "計画を有効にし、元のリストで計画抽選を選びます。一つのリストに対して有効にできる計画は一つです。有効な計画がない場合はランダム抽選になります。",
+                  "title": "指定した順番にならないとき",
+                  "text": "リストの編集で順番抽選を選んだことを確認します。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -311,9 +311,9 @@
               }
             },
             {
-              "title": "编排名单为什么没生效",
-              "text": "若设了多轮，切换到要检查的轮次。只有一轮或尚未创建时可跳过操作。",
-              "anchor": "#TutOrchestrationRound",
+              "title": "为什么顺序没生效",
+              "text": "切换到要检查的轮次。只有一轮时可跳过。",
+              "anchor": "#RoundPicker",
               "optionalAnchor": true,
               "highlight": true,
               "waitEvent": "ui.selection",
@@ -325,15 +325,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Why is my order not applied?",
-                  "text": "If you have multiple rounds, switch to the one you want to inspect. Skip this action if there is only one or none.",
+                  "title": "Check the draw order",
+                  "text": "Select the round to check. Skip this if there is only one round.",
                   "commandLabels": [
                     "Skip action"
                   ]
                 },
                 "ja": {
-                  "title": "指定した順序にならないとき",
-                  "text": "複数ある場合は確認したいラウンドに切り替えます。一つだけ、または未作成ならスキップします。",
+                  "title": "指定した順番にならないとき",
+                  "text": "確認する回を選びます。全一回の場合はスキップできます。",
                   "commandLabels": [
                     "操作をスキップ"
                   ]
@@ -341,9 +341,9 @@
               }
             },
             {
-              "title": "编排名单为什么没生效",
-              "text": "最后核对规则开关。「顺序」与「必中」互斥。关掉一条规则只会暂停应用，不会删除已填内容。",
-              "anchor": "#S_Orchestration_Rules",
+              "title": "为什么顺序没生效",
+              "text": "点「顺序」列里的数字改位次。筛选掉或已经抽过的条目会跳过。",
+              "anchor": "#MethodBar",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -354,15 +354,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Why is my order not applied?",
-                  "text": "Check the rule switches. Order and guaranteed picks are mutually exclusive. Turning a rule off keeps its entries.",
+                  "title": "Check the draw order",
+                  "text": "Click a position to change it. Filtered and previously drawn entries are skipped.",
                   "commandLabels": [
                     "Finish"
                   ]
                 },
                 "ja": {
-                  "title": "指定した順序にならないとき",
-                  "text": "順序と当選確定は同時に有効にできません。ルールをオフにしても入力済みの内容は残ります。",
+                  "title": "指定した順番にならないとき",
+                  "text": "順番の数字を押して変更します。絞り込み対象外や抽選済みの項目は飛ばします。",
                   "commandLabels": [
                     "完了"
                   ]
@@ -376,30 +376,30 @@
     {
       "id": "orderCases",
       "title": "让请假的同学下轮再参加",
-      "description": "区分排斥、延后与顺序",
+      "description": "按轮延后或全程排斥",
       "order": 103,
       "localizations": {
         "en": {
           "title": "Defer an absent student",
-          "text": "Exclusion, deferral and queue order"
+          "text": "Skip one round or exclude from every round"
         },
         "ja": {
           "title": "欠席者を次回に回す",
-          "text": "除外、延期、順序の違い"
+          "text": "指定回の延期と全回の除外"
         }
       },
       "steps": [
         {
           "id": "basics",
-          "page": "settings.picking.orchestration",
+          "page": "settings.listManagement.rollCallList",
           "host": "SettingsView",
           "showInCatalog": true,
           "manualOnly": true,
           "lines": [
             {
               "title": "让请假的同学下轮再参加",
-              "text": "全程不参加才用排斥，它对所有轮次生效。只缺席一轮，请先确认没有被全局排斥。",
-              "anchor": "#S_Orchestration_Exclude",
+              "text": "只缺席一轮时，在「编辑名单」里选「延后抽取」。",
+              "anchor": "#TutRosterRules",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -411,14 +411,14 @@
               "localizations": {
                 "en": {
                   "title": "Defer an absent student",
-                  "text": "Exclude only for the entire activity. For a one-round absence, check that the student is not globally excluded.",
+                  "text": "For a one-round absence, choose Deferred draw in Edit list.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "欠席者を次回に回す",
-                  "text": "全回不参加の場合だけ除外を使います。一回だけ欠席する場合は全体から除外されていないか確認します。",
+                  "text": "一回だけ欠席する場合は延期抽選を選びます。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -427,8 +427,8 @@
             },
             {
               "title": "让请假的同学下轮再参加",
-              "text": "选好当前轮次，在延后名单里勾选缺席者并启用规则。若出现冲突提示，先看哪些轮次的设置会被取消。",
-              "anchor": "#S_Orchestration_Defer",
+              "text": "设置轮次数，选中缺席的那一轮，勾选对应条目的「本轮延后」。",
+              "anchor": "#RoundFields",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -440,14 +440,14 @@
               "localizations": {
                 "en": {
                   "title": "Defer an absent student",
-                  "text": "Choose the round, mark the absent student in the deferred list and enable the rule. Check any conflicts before confirming changes.",
+                  "text": "Set the number of rounds, select the missed round and check the deferral column.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "欠席者を次回に回す",
-                  "text": "対象の回を選び、延期一覧で欠席者を指定してルールを有効にします。競合時は解除される回を確認します。",
+                  "text": "回数を設定して欠席する回を選び、該当する項目にチェックを入れます。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -456,8 +456,8 @@
             },
             {
               "title": "让请假的同学下轮再参加",
-              "text": "顺序是队列，不是固定的绝对位置。排在前面的人缺席或已抽过，后面的人就会向前补位。",
-              "anchor": "#S_Orchestration_Order",
+              "text": "整个活动都不参加时，改选「排斥抽取」，再勾选「不参加」。",
+              "anchor": "#TutRosterRules",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -469,14 +469,14 @@
               "localizations": {
                 "en": {
                   "title": "Defer an absent student",
-                  "text": "Order is a queue, not fixed seat numbers. If someone ahead is absent or already drawn, the next person moves up.",
+                  "text": "To skip the entire activity, use Exclusion draw and check the exclusion column.",
                   "commandLabels": [
                     "Finish"
                   ]
                 },
                 "ja": {
                   "title": "欠席者を次回に回す",
-                  "text": "順序は固定番号ではなく待ち行列です。前の人が欠席または抽出済みなら後ろの人が繰り上がります。",
+                  "text": "すべての回で参加しない場合は除外抽選を選び、対象をチェックします。",
                   "commandLabels": [
                     "完了"
                   ]

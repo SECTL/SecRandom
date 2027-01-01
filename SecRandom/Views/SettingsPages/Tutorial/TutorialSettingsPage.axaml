@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fa="using:FluentAvalonia.UI.Controls"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              xmlns:local="using:SecRandom.Views.SettingsPages.Tutorial"
              xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Tutorial"
              xmlns:lc="clr-namespace:SecRandom.Langs.Common"
@@ -19,63 +20,45 @@
                     </fa:FASettingsExpander.Footer>
                 </fa:FASettingsExpander>
             </StackPanel>
-            <StackPanel Spacing="6">
-                <StackPanel x:Name="TaskSection" Spacing="4">
-                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{x:Static lr:Resources.C_Tasks}" />
-                    <TextBlock Text="{x:Static lr:Resources.C_Tasks_D}" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <WrapPanel x:Name="TaskButtons">
-                        <Button Tag="draw" Content="{x:Static lr:Resources.C_Draw}" Margin="0,4,8,0" Click="Task_OnClick" />
-                        <Button Tag="numbers" Content="{x:Static lr:Resources.C_Numbers}" Margin="0,4,8,0" Click="Task_OnClick" />
-                        <Button Tag="quick" Content="{x:Static lr:Resources.C_Quick}" Margin="0,4,8,0" Click="Task_OnClick" />
-                    </WrapPanel>
-                </StackPanel>
-                <fa:FASettingsExpander x:Name="S_Practice" Header="{x:Static lr:Resources.C_Practice}"
-                                       Description="{x:Static lr:Resources.C_Practice_D}">
-                    <fa:FASettingsExpander.Footer>
-                        <Button Content="{x:Static lr:Resources.C_OpenPractice}" Click="Practice_OnClick" />
-                    </fa:FASettingsExpander.Footer>
-                </fa:FASettingsExpander>
-                <fa:FASettingsExpander x:Name="SnoozeCard" Header="{x:Static lr:Resources.C_Snoozed}" IsVisible="False">
-                    <fa:FASettingsExpander.Footer>
-                        <Button Content="{x:Static lr:Resources.C_EndSnooze}" Click="EndSnooze_OnClick" />
-                    </fa:FASettingsExpander.Footer>
-                </fa:FASettingsExpander>
-            </StackPanel>
-            <Expander x:Name="S_Options" Header="{x:Static lr:Resources.C_Options}" HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Stretch">
-                <StackPanel Spacing="4">
-                    <fa:FASettingsExpander x:Name="S_MoreResources" Header="{x:Static lr:Resources.C_MoreResources}"
+            <fa:FASettingsExpander x:Name="SnoozeCard" Header="{x:Static lr:Resources.C_Snoozed}" IsVisible="False">
+                <fa:FASettingsExpander.Footer>
+                    <Button Content="{x:Static lr:Resources.C_EndSnooze}" Click="EndSnooze_OnClick" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Options" Header="{x:Static lr:Resources.C_Options}"
+                                   Description="{Binding #DisplayModeComboBox.SelectionBoxItem}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi BookFilled}}">
+                <fa:FASettingsExpanderItem x:Name="S_MoreResources" Content="{x:Static lr:Resources.C_MoreResources}"
                                            Description="{x:Static lr:Resources.C_MoreResources_D}">
-                        <fa:FASettingsExpander.Footer>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="{x:Static lc:Resources.Menu_TutorialDocs}"
-                                        Click="OpenDocsLink_OnClick" />
-                                <Button Content="{x:Static lr:Resources.C_VideosLink}"
-                                        Click="OpenVideosLink_OnClick" />
-                            </StackPanel>
-                        </fa:FASettingsExpander.Footer>
-                    </fa:FASettingsExpander>
-                    <fa:FASettingsExpander x:Name="S_DisplayMode" Header="{x:Static lr:Resources.C_DisplayMode}"
+                    <fa:FASettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="{x:Static lc:Resources.Menu_TutorialDocs}"
+                                    Theme="{StaticResource TransparentButton}" Click="OpenDocsLink_OnClick" />
+                            <Button Content="{x:Static lr:Resources.C_VideosLink}"
+                                    Theme="{StaticResource TransparentButton}" Click="OpenVideosLink_OnClick" />
+                        </StackPanel>
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_DisplayMode" Content="{x:Static lr:Resources.C_DisplayMode}"
                                            Description="{x:Static lr:Resources.C_DisplayMode_D}">
-                        <fa:FASettingsExpander.Footer>
-                            <ComboBox x:Name="DisplayModeComboBox" MinWidth="160"
-                                      SelectionChanged="DisplayModeComboBox_OnSelectionChanged">
-                                <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Full}" />
-                                <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_ContentOnly}" />
-                                <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Disabled}" />
-                            </ComboBox>
-                        </fa:FASettingsExpander.Footer>
-                    </fa:FASettingsExpander>
-                    <fa:FASettingsExpander x:Name="S_ResetProgress" Header="{x:Static lr:Resources.C_ResetProgress}"
+                    <fa:FASettingsExpanderItem.Footer>
+                        <ComboBox x:Name="DisplayModeComboBox" MinWidth="160"
+                                  AutomationProperties.Name="{x:Static lr:Resources.C_DisplayMode}"
+                                  SelectionChanged="DisplayModeComboBox_OnSelectionChanged">
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Full}" />
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_ContentOnly}" />
+                            <ComboBoxItem Content="{x:Static lr:Resources.C_DisplayMode_Disabled}" />
+                        </ComboBox>
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem x:Name="S_ResetProgress" Content="{x:Static lr:Resources.C_ResetProgress}"
                                            Description="{x:Static lr:Resources.C_ResetProgress_D}">
-                        <fa:FASettingsExpander.Footer>
-                            <Button Content="{x:Static lr:Resources.C_Reset}"
-                                    Click="ResetGuideProgress_OnClick" />
-                        </fa:FASettingsExpander.Footer>
-                    </fa:FASettingsExpander>
-                </StackPanel>
-            </Expander>
+                    <fa:FASettingsExpanderItem.Footer>
+                        <Button Content="{x:Static lr:Resources.C_Reset}"
+                                Theme="{StaticResource TransparentButton}" Click="ResetGuideProgress_OnClick" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
             <TextBox x:Name="LessonSearch" PlaceholderText="{x:Static lr:Resources.C_Search}"
                      AutomationProperties.Name="{x:Static lr:Resources.C_Search}" TextChanged="Search_OnTextChanged" />
             <TextBlock x:Name="NoMatches" Text="{x:Static lr:Resources.C_NoMatches}" IsVisible="False" TextWrapping="Wrap" />

@@ -50,9 +50,6 @@ public partial class TutorialSettingsPage : UserControl
     {
         DisplayModeComboBox.SelectedIndex = (int)_guide.DisplayMode;
         SnoozeCard.IsVisible = _guide.SnoozedToday;
-        foreach (var button in TaskButtons.Children.OfType<Button>())
-            button.IsVisible = button.Tag is string route && _guide.CanStartRoute(route);
-        TaskSection.IsVisible = TaskButtons.Children.Any(child => child.IsVisible);
 
         // 引导每切换一句都会通知目录，不能因此重建整页、打断搜索和键盘焦点。
         var lessons = _guide.GetLessons();
@@ -81,9 +78,9 @@ public partial class TutorialSettingsPage : UserControl
             };
             if (Equals(row.Play.Tag, status)) continue;
             row.Play.Tag = status;
-            row.Card.Header = $"{lesson.Title}  ·  {label}";
+            row.Card.Header = $"{lesson.Title} | {label}";
             row.Play.Content = action;
-            AutomationProperties.SetName(row.Play, $"{action} · {lesson.Title} · {label}");
+            AutomationProperties.SetName(row.Play, $"{action} {lesson.Title} {label}");
         }
 
         ProgressLabel.Text = string.Format(LR.C_Progress, completed, lessons.Count);
@@ -97,7 +94,7 @@ public partial class TutorialSettingsPage : UserControl
             Recommendation.Header = string.Format(resume is null ? LR.C_Recommended : LR.C_ContinueWith, _recommendation.Title);
             Recommendation.Description = _recommendation.Description;
             RecommendationButton.Content = resume is null ? LR.C_Play : LR.C_Resume;
-            AutomationProperties.SetName(RecommendationButton, $"{RecommendationButton.Content} · {_recommendation.Title}");
+            AutomationProperties.SetName(RecommendationButton, $"{RecommendationButton.Content} {_recommendation.Title}");
         }
         FilterLessons();
     }
@@ -167,25 +164,10 @@ public partial class TutorialSettingsPage : UserControl
         if (_recommendation is not null) _guide.PlayGuide(_recommendation.Path);
     }
 
-    private void Task_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string route } && _guide.CanStartRoute(route)) _guide.StartRoute(route);
-    }
-
     private void EndSnooze_OnClick(object? sender, RoutedEventArgs e)
     {
         _guide.SnoozedToday = false;
         SnoozeCard.IsVisible = false;
-    }
-
-    private async void Practice_OnClick(object? sender, RoutedEventArgs e)
-    {
-        await new FAContentDialog
-        {
-            Title = LR.C_Practice,
-            Content = new TutorialPracticeView(),
-            CloseButtonText = LR.C_ClosePractice
-        }.ShowAsync(TopLevel.GetTopLevel(this));
     }
 
     private void OpenDocsLink_OnClick(object? sender, RoutedEventArgs e) =>

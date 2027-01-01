@@ -70,15 +70,6 @@ public sealed class GuideBarrierGateTests
         first.Click += (_, _) => firstClicks++;
         second.Click += (_, _) => secondClicks++;
 
-        void Click(Button button)
-        {
-            Dispatcher.UIThread.RunJobs();
-            var point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2),
-                harness.Window)!.Value;
-            harness.Window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
-            harness.Window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
-        }
-
         Click(first);
         Click(second);
         Assert.Equal((1, 0), (firstClicks, secondClicks));
@@ -98,6 +89,63 @@ public sealed class GuideBarrierGateTests
         guide.Line = new GuideLine { WaitEvent = "legacy" };
         guide.RaiseStateChanged();
         Assert.False(barrier.IsBarrierActive);
+    }
+
+    [AvaloniaFact]
+    public void NumberDrawGuideAllowsChoosingAnItemInTheRosterPopup()
+    {
+        var guide = new ConfigurableGuideService();
+        using var harness = new BarrierHarness(guide);
+        var roster = new ComboBox
+        {
+            Name = "TutRollCallListSelector",
+            ItemsSource = new[] { "随机数", "50人名单" },
+            SelectedIndex = 1
+        };
+        var multi = new Button { Name = "TutMultiListButton", Content = "多选" };
+        var barrier = new GuideBarrier { Content = new StackPanel { Children = { roster, multi } } };
+        harness.Window.Content = barrier;
+        guide.Step = new GuideStep { Barrier = true };
+        guide.Line = new GuideLine { GateControls = ["#TutRollCallListSelector"] };
+        guide.Host = harness.Window;
+        guide.Running = true;
+        guide.RaiseStateChanged();
+
+        Click(roster);
+        Assert.True(roster.IsDropDownOpen);
+        var numbers = Assert.IsType<ComboBoxItem>(roster.ContainerFromIndex(0));
+        Assert.True(barrier.IsAllowedTarget(numbers));
+        Click(numbers);
+        Assert.Equal(0, roster.SelectedIndex);
+        Assert.False(roster.IsDropDownOpen);
+        Assert.False(barrier.IsAllowedTarget(numbers));
+        Assert.False(barrier.IsAllowedTarget(multi));
+        Assert.DoesNotContain(barrier.GetVisualDescendants().OfType<FAInfoBar>(), tip => tip.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void OpenDropdownFollowsItsOwnControlAndTheCurrentLine()
+    {
+        var guide = new ConfigurableGuideService();
+        using var harness = new BarrierHarness(guide);
+        var picker = new ComboBox { ItemsSource = new[] { "A", "B" } };
+        var group = new StackPanel { Name = "Filters", Children = { picker } };
+        var other = new ComboBox { Name = "Other" };
+        var barrier = new GuideBarrier { Content = new StackPanel { Children = { group, other } } };
+        harness.Window.Content = barrier;
+        guide.Step = new GuideStep { Barrier = true, GateControls = ["#Filters"] };
+        guide.Line = new GuideLine();
+        guide.Host = harness.Window;
+        guide.Running = true;
+        guide.RaiseStateChanged();
+
+        Click(picker);
+        var option = Assert.IsType<ComboBoxItem>(picker.ContainerFromIndex(1));
+        Assert.True(barrier.IsAllowedTarget(option));
+        guide.Line = new GuideLine { GateControls = ["#Other"] };
+        guide.RaiseStateChanged();
+        Assert.False(barrier.IsAllowedTarget(option));
+        Assert.True(barrier.IsAllowedTarget(other));
     }
 
     [AvaloniaFact]
@@ -187,6 +235,18 @@ public sealed class GuideBarrierGateTests
         {
             window.Close();
         }
+    }
+
+    private static void Click(Control control)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var top = TopLevel.GetTopLevel(control)!;
+        top.UpdateLayout();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), top)!.Value;
+        top.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        top.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
     }
 
     private sealed class BarrierHarness : IDisposable

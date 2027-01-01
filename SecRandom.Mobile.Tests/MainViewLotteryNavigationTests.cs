@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Globalization;
@@ -28,7 +27,6 @@ using SecRandom.Services.Ipc;
 using SecRandom.Services.Guide;
 using SecRandom.ViewModels;
 using SecRandom.Views;
-using SecRandom.Views.SettingsPages.Tutorial;
 
 namespace SecRandom.Mobile.Tests;
 
@@ -136,49 +134,6 @@ public sealed class MainViewLotteryNavigationTests
                 Assert.Equal(line.Commands.Count, localization.CommandLabels.Count);
             }
         }
-    }
-
-    [AvaloniaFact]
-    public void GuidePracticeResetsOneRoundWithoutSharingHistoryAcrossModesOrSessions()
-    {
-        var view = new TutorialPracticeView();
-        var mode = view.FindControl<ComboBox>("ModePicker")!;
-        var columns = view.FindControl<ComboBox>("ColumnPicker")!;
-        var mapping = view.FindControl<StackPanel>("MappingPanel")!;
-        var import = Assert.Single(mapping.GetLogicalDescendants().OfType<Button>());
-        var draw = view.FindControl<Button>("DrawButton")!;
-        var result = view.FindControl<TextBlock>("Result")!;
-        var history = view.FindControl<TextBlock>("History")!;
-        static void Click(Button button) => button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        columns.SelectedIndex = 0;
-        Click(import);
-        Assert.True(mapping.IsVisible);
-        Assert.True(view.FindControl<TextBlock>("MappingHint")!.IsVisible);
-        columns.SelectedIndex = 1;
-        Click(import);
-        Assert.False(mapping.IsVisible);
-        var empty = history.Text;
-        var seen = new HashSet<string?>();
-        for (var i = 0; i < 4; i++)
-        {
-            Click(draw);
-            Assert.True(seen.Add(result.Text));
-        }
-        Assert.False(draw.IsEnabled);
-        var previous = history.Text;
-        Click(view.FindControl<Button>("ResetButton")!);
-        Assert.True(draw.IsEnabled);
-        Assert.Equal(previous, history.Text);
-        mode.SelectedIndex = 1;
-        Assert.Equal(empty, history.Text);
-        Click(draw);
-        mode.SelectedIndex = 2;
-        Assert.Equal(empty, history.Text);
-        Click(draw);
-        Assert.InRange(int.Parse(result.Text!), 1, 6);
-        mode.SelectedIndex = 0;
-        Assert.Equal(previous, history.Text);
-        Assert.True(new TutorialPracticeView().FindControl<StackPanel>("MappingPanel")!.IsVisible);
     }
 
     [AvaloniaFact]

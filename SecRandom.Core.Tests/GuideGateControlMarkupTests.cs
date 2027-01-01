@@ -101,6 +101,8 @@ public class GuideGateControlMarkupTests
         Assert.Contains(prefix + "Start", action);
         Assert.DoesNotContain(prefix + "Reset", action);
 
+        var chooseNumbers = FindLine("numberDraw", "anchor", prefix + "ListSelector");
+        Assert.Equal(prefix + "ListSelector", Assert.Single(Gates(chooseNumbers)));
         foreach (var suffix in new[] { "Range", "Start" })
         {
             var numbers = Gates(FindLine("numberDraw", "anchor", prefix + suffix));

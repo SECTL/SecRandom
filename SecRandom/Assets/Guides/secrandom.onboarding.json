@@ -6,7 +6,7 @@
     {
       "id": "welcome",
       "title": "认识主界面",
-      "description": "一起看看抽取、历史记录和设置在哪儿。",
+      "description": "一起看看抽取、历史记录和设置在哪儿",
       "order": 0,
       "steps": [
         {
@@ -15,7 +15,7 @@
           "lines": [
             {
               "title": "欢迎来到 SecRandom",
-              "text": "我是黎悠。想先认识主界面，还是直接完成一次抽取？任务会使用真实数据。只想试试，请到「设置 → 教程 → 示例练习」。这里也能调整教程的显示方式。",
+              "text": "我是黎悠。想先认识主界面，还是直接完成一次抽取？抽取会使用真实数据。你可以在「设置 → 教程」中选择章节或调整显示方式。",
               "gateControls": [],
               "commands": [
                 {
@@ -40,7 +40,7 @@
               "localizations": {
                 "en": {
                   "title": "Welcome to SecRandom",
-                  "text": "I’m Liyou. Take a tour or try a draw with real data. For a practice run, open Settings → Tutorials → Practice with sample data. You can also adjust tutorial display there.",
+                  "text": "I’m Liyou. Take a tour or try a draw with real data. Open Settings → Tutorials to choose a lesson or change how tips appear.",
                   "commandLabels": [
                     "Take a tour",
                     "Try draw",
@@ -50,7 +50,7 @@
                 },
                 "ja": {
                   "title": "SecRandom へようこそ",
-                  "text": "黎悠です。画面を見て回りますか、それとも実際のデータで抽選しますか？ お試しなら「設定 → チュートリアル」のサンプル練習へ。表示方法もそこで変更できます。",
+                  "text": "黎悠です。画面を見て回りますか、それとも実際のデータで抽選しますか？ 「設定 → チュートリアル」で学びたい章を選んだり、表示方法を変更したりできます。",
                   "commandLabels": [
                     "画面を見る",
                     "抽選を学ぶ",
@@ -285,11 +285,11 @@
       "localizations": {
         "en": {
           "title": "Main window tour",
-          "text": "Find Draw, History and Settings."
+          "text": "Find Draw, History and Settings"
         },
         "ja": {
           "title": "メイン画面の案内",
-          "text": "抽選、履歴、設定の場所を確認します。"
+          "text": "抽選、履歴、設定の場所を確認します"
         }
       }
     },
@@ -2083,7 +2083,7 @@
     {
       "id": "rollCallSettings",
       "title": "名单抽取规则",
-      "description": "为当前名单选择随机、公平、库存、加权或编排抽取",
+      "description": "为当前名单选择抽取方式，按表头编辑对应字段",
       "order": 19,
       "localizations": {
         "en": {
@@ -2133,7 +2133,7 @@
             },
             {
               "title": "按课堂目标选方式",
-              "text": "希望每位候选人机会相同，选「随机抽取」。想参考过往次数，选「公平抽取」\n已有发言顺序时，选「编排抽取」并启用对应的编排名单",
+              "text": "希望每位候选人机会相同，选「随机抽取」。想参考过往次数，选「公平抽取」。发言顺序已定，选「顺序抽取」，保存后在表格里调整位次。",
               "commands": [
                 {
                   "label": "上一条",
@@ -2147,7 +2147,7 @@
               "localizations": {
                 "en": {
                   "title": "Match the method to your class",
-                  "text": "For equal odds among eligible students, use random draw. Fair draw accounts for past turns. For planned presentations, use orchestrated draw and activate the matching profile.",
+                  "text": "Use Random for equal chances or Fair to account for past turns. For presentations, choose Sequential draw and edit positions in the table.",
                   "commandLabels": [
                     "Previous",
                     "Next"
@@ -2155,7 +2155,7 @@
                 },
                 "ja": {
                   "title": "授業に合う方式を選ぶ",
-                  "text": "候補者を同じ確率で選ぶならランダム抽選、過去の回数を考慮するなら公平抽選です。発表順が決まっているときは編成抽選を選び、該当する編成名簿を有効にします。",
+                  "text": "機会を均等にするならランダム抽選、過去の回数を考慮するなら公平抽選です。発表順を決めるには順番抽選を選び、表で順番を編集します。",
                   "commandLabels": [
                     "前へ",
                     "次へ"
@@ -2217,16 +2217,16 @@
     {
       "id": "quickDrawSettings",
       "title": "闪抽设置",
-      "description": "确认闪抽默认名单、点击间隔和状态提示。",
+      "description": "确认闪抽默认名单、点击间隔和状态提示",
       "order": 20,
       "localizations": {
         "en": {
           "title": "Quick draw settings",
-          "text": "Check the default list, click cooldown and status display."
+          "text": "Check the default list, click cooldown and status display"
         },
         "ja": {
           "title": "クイック抽選設定",
-          "text": "既定のリスト、クリック間隔、状態表示を確認します。"
+          "text": "既定のリスト、クリック間隔、状態表示を確認します"
         }
       },
       "steps": [
@@ -3057,7 +3057,7 @@
         },
         "ja": {
           "title": "セキュリティ",
-          "text": "大事な操作に認証を足せます。スイッチも方式もあなた次第"
+          "text": "大事な操作に認証を追加して、使う場面や方法を選べます"
         }
       },
       "steps": [
@@ -3259,7 +3259,7 @@
             },
             {
               "title": "按需求选择证明方式",
-              "text": "本地证明供事后核验；正式公证需要服务可用且支持当前抽取方式呢～\n编排抽取支持普通离线证明，但不支持正式公证哦；证明核验不能证明导入前的原始名单是否完整真实，这点要记住呢",
+              "text": "顺序、必中、延后和排斥支持普通离线证明，不支持正式公证。证明可以核对本次出场顺序，无法确认原始名单是否完整。",
               "commands": [
                 {
                   "label": "上一条",
@@ -3278,7 +3278,7 @@
               "localizations": {
                 "en": {
                   "title": "Choose proof for your needs",
-                  "text": "Local proofs support later replay; formal notarization needs an available service and a supported method\nOrchestration supports ordinary offline proofs but not formal notarization. Remember, proofs don't establish the authenticity of the original roster",
+                  "text": "Sequential, guaranteed, deferred and exclusion draws support offline replay only. A proof can check the resulting order, but cannot establish that the original list was complete.",
                   "commandLabels": [
                     "Previous",
                     "Finish",
@@ -3287,7 +3287,7 @@
                 },
                 "ja": {
                   "title": "用途に合う証明方式",
-                  "text": "ローカル証明は後から検証できます。正式な公証には利用可能なサービスと対応方式が必要ですよ\n編成抽選は通常のオフライン証明のみ対応です。元の名簿の真正性は証明されない点も、覚えておいてくださいね",
+                  "text": "順番、優先、延期、除外はオフライン証明にのみ対応します。結果の順番は検証できますが、元の名簿の完全性は確認できません。",
                   "commandLabels": [
                     "前へ",
                     "完了",
@@ -4417,30 +4417,30 @@
     },
     {
       "id": "orchestration",
-      "title": "编排抽取",
-      "description": "提前编好一份名单，抽取时直接从里面挑人",
+      "title": "在名单里安排抽取",
+      "description": "直接在表格中设置顺序、必中、延后或排斥",
       "order": 23,
       "localizations": {
         "en": {
-          "title": "Orchestrated draw",
-          "text": "Prepare a lineup in advance and draw straight from it"
+          "title": "Set the draw order in a list",
+          "text": "Edit positions and participation in the roster table"
         },
         "ja": {
-          "title": "事前編成抽選",
-          "text": "あらかじめ編成名簿を作っておけば、そこから直接選べますよ"
+          "title": "名簿で抽選順を設定",
+          "text": "表で順番や参加条件を編集します"
         }
       },
       "steps": [
         {
           "id": "basics",
           "host": "SettingsView",
-          "page": "settings.picking.orchestration",
+          "page": "settings.listManagement.rollCallList",
           "showInCatalog": true,
           "lines": [
             {
-              "title": "编排抽取",
-              "text": "编排名单通过工具栏创建，来源名单也在这里选哦～",
-              "anchor": "#TutOrchestrationToolbar",
+              "title": "在名单里安排抽取",
+              "text": "打开「编辑名单」，选择抽取方式并保存。表头会跟着切换。",
+              "anchor": "#TutRosterRules",
               "highlight": true,
               "optionalAnchor": true,
               "commands": [
@@ -4451,15 +4451,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Orchestrated draw",
-                  "text": "Create an orchestration profile from the toolbar and pick its source roster here",
+                  "title": "Set the draw order in a list",
+                  "text": "Choose a method in Edit list and save. The table shows the corresponding columns.",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "事前編成抽選",
-                  "text": "事前編成リストはツールバーで作成し、元の名簿もここで選びますよ",
+                  "title": "名簿で抽選順を設定",
+                  "text": "リストの編集で抽選方法を選び保存すると表の列が切り替わります。",
                   "commandLabels": [
                     "次へ"
                   ]
@@ -4467,9 +4467,9 @@
               }
             },
             {
-              "title": "编排抽取",
-              "text": "编排名单建好后，排斥、权重、延后、顺序和必中，都可以分别配置哦～",
-              "anchor": "#S_Orchestration_SectionLists",
+              "title": "在名单里安排抽取",
+              "text": "选「顺序抽取」后，点「顺序」列的数字改位次。选「必中抽取」后，勾选要优先抽到的条目。",
+              "anchor": "#MethodBar",
               "highlight": true,
               "optionalAnchor": true,
               "commands": [
@@ -4484,16 +4484,16 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Orchestrated draw",
-                  "text": "Once the profile exists, configure exclusion, weight, deferral, order, and guaranteed selection separately",
+                  "title": "Set the draw order in a list",
+                  "text": "For Sequential draw, click a position to edit it. For Guaranteed draw, check the entries to draw first.",
                   "commandLabels": [
                     "Previous",
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "事前編成抽選",
-                  "text": "リストを作ったら、除外、重み、延期、順番、必ず選ぶ対象を個別に設定できますよ",
+                  "title": "名簿で抽選順を設定",
+                  "text": "順番抽選では数字を押して順番を変更します。優先抽選では先に選ぶ項目にチェックを入れます。",
                   "commandLabels": [
                     "前へ",
                     "次へ"
@@ -4502,8 +4502,8 @@
               }
             },
             {
-              "title": "启用名单还要切换抽取方式",
-              "text": "新建时选来源名单、设置轮数。来源名单改动后，用同步更新成员。启用编排名单后，将来源名单的抽取方式切换为编排抽取，不影响其他名单。",
+              "title": "在名单里安排抽取",
+              "text": "在表格上方设置 1 到 10 轮。切换编辑轮次不会改变实际抽取进度。",
               "commands": [
                 {
                   "label": "上一条",
@@ -4516,29 +4516,29 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Activate the profile and method",
-                  "text": "Choose a source list and the number of rounds. Sync after editing the source. Activate the plan and switch the source list to orchestrated draws. Other lists are unaffected.",
+                  "title": "Set the draw order in a list",
+                  "text": "Set 1 to 10 rounds above the table. Switching the round being edited leaves draw progress unchanged.",
                   "commandLabels": [
                     "Previous",
                     "Next"
                   ]
                 },
                 "ja": {
-                  "title": "設定と方式の両方を有効化",
-                  "text": "元のリストとラウンド数を指定します。リストの変更後は同期してください。計画を有効にして、元のリストの抽選方法を計画抽選に変更します。他のリストには影響しません。",
+                  "title": "名簿で抽選順を設定",
+                  "text": "表の上で全一回から十回まで設定できます。編集する回を変えても抽選の進捗は変わりません。",
                   "commandLabels": [
                     "前へ",
                     "次へ"
                   ]
                 }
               },
-              "anchor": "#TutOrchestrationToolbar",
+              "anchor": "#RoundFields",
               "highlight": true,
               "optionalAnchor": true
             },
             {
-              "title": "五份规则分别编辑",
-              "text": "排斥对全局生效；权重、延后、顺序和必中按轮次设置哦——各卡片的设置点进去就能配呢～\n顺序和必中是互斥的，切换时读一读冲突提示吧；总开关只停用规则，不会删掉已填写的内容哦",
+              "title": "在名单里安排抽取",
+              "text": "只跳过一轮选「延后抽取」，全程不参加选「排斥抽取」。想调中奖机会，选「加权抽取」。",
               "commands": [
                 {
                   "label": "上一条",
@@ -4549,15 +4549,15 @@
                   "kind": "stop"
                 },
                 {
-                  "label": "编排名单为什么没生效",
+                  "label": "为什么顺序没生效",
                   "kind": "jump",
                   "target": "orderCheck/basics"
                 }
               ],
               "localizations": {
                 "en": {
-                  "title": "Edit five rule lists separately",
-                  "text": "Exclusion applies globally; weights, deferrals, order, and guarantees are per round — open each card's settings\nOrder and guarantees are mutually exclusive; read the conflict prompt when switching. The master switch only disables rules, keeping their data",
+                  "title": "Set the draw order in a list",
+                  "text": "Use Deferred draw to skip a round, Exclusion draw to skip all rounds, or Weighted draw to adjust chances.",
                   "commandLabels": [
                     "Previous",
                     "Finish",
@@ -4565,8 +4565,8 @@
                   ]
                 },
                 "ja": {
-                  "title": "5種類のルールを編集",
-                  "text": "除外は全体に効き、重み・延期・順番・確定はラウンドごとです。各カードの設定から編集してくださいね\n順番と確定は同時に使えません。切り替えるときは競合の案内を読んでください。スイッチを切っても内容は残りますよ",
+                  "title": "名簿で抽選順を設定",
+                  "text": "一回だけ見送るには延期抽選、全回見送るには除外抽選、確率の調整には重み付き抽選を選びます。",
                   "commandLabels": [
                     "前へ",
                     "完了",
@@ -4574,12 +4574,13 @@
                   ]
                 }
               },
-              "anchor": "#S_Orchestration_SectionLists",
+              "anchor": "#TutRosterRules",
               "highlight": true,
               "optionalAnchor": true,
               "accentCommand": 1
             }
-          ]
+          ],
+          "manualOnly": true
         }
       ]
     },
@@ -5085,7 +5086,7 @@
         },
         "ja": {
           "title": "プラグイン管理",
-          "text": "プラグインの導入・切り替え・停止。終わったら案内どおり再起動してくださいね"
+          "text": "プラグインの導入・切り替え・停止が終わったら、案内どおり再起動してくださいね"
         }
       },
       "steps": [
@@ -5400,7 +5401,7 @@
         },
         "ja": {
           "title": "テキストライブラリ",
-          "text": "文案ライブラリはここ。取り込み・編集・名簿との関連付けができます"
+          "text": "文案ライブラリで取り込み・編集・名簿との関連付けができます"
         }
       },
       "steps": [

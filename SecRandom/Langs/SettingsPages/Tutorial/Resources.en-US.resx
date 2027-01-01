@@ -35,7 +35,7 @@
         <value>Tutorial display mode</value>
     </data>
     <data name="C_DisplayMode_D" xml:space="preserve">
-        <value>Full display: mascot and text; Content only: text only; Disabled: no automatic guides, manual playback still works</value>
+        <value>Show the mascot and text together or just the text&#10;You can still start tutorials manually when automatic guides are off</value>
     </data>
     <data name="C_DisplayMode_Full" xml:space="preserve"><value>Full display</value></data>
     <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>Content only</value></data>
@@ -46,7 +46,7 @@
     <data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data>
     <data name="C_Pause" xml:space="preserve"><value>Pause</value></data>
     <data name="C_ContinueTask" xml:space="preserve"><value>Continue task</value></data>
-    <data name="C_Unavailable" xml:space="preserve"><value>This control is hidden or unavailable. You can skip this step</value></data>
+    <data name="C_Unavailable" xml:space="preserve"><value>You can skip this step while the control is hidden or unavailable</value></data>
     <data name="C_Progress" xml:space="preserve"><value>{0} of {1} lessons completed</value></data>
     <data name="C_Completed" xml:space="preserve"><value>Completed</value></data>
     <data name="C_InProgress" xml:space="preserve"><value>In progress</value></data>
@@ -56,40 +56,9 @@
     <data name="C_Replay" xml:space="preserve"><value>Replay</value></data>
     <data name="C_ContinueWith" xml:space="preserve"><value>Continue: {0}</value></data>
     <data name="C_Recommended" xml:space="preserve"><value>Up next: {0}</value></data>
-    <data name="C_Tasks" xml:space="preserve"><value>Learn by task</value></data>
-    <data name="C_Tasks_D" xml:space="preserve"><value>These tasks use your real data in the app — to try things out without making changes, use the practice area below</value></data>
-    <data name="C_Draw" xml:space="preserve"><value>Draw</value></data>
-    <data name="C_RollCall" xml:space="preserve"><value>Sample members</value></data>
-    <data name="C_Lottery" xml:space="preserve"><value>Sample items</value></data>
-    <data name="C_Numbers" xml:space="preserve"><value>Random numbers</value></data>
-    <data name="C_Quick" xml:space="preserve"><value>Quick draw</value></data>
     <data name="C_Snoozed" xml:space="preserve"><value>Automatic guides are snoozed for today</value></data>
     <data name="C_EndSnooze" xml:space="preserve"><value>End snooze</value></data>
     <data name="C_Options" xml:space="preserve"><value>Display, reset and resources</value></data>
     <data name="C_Search" xml:space="preserve"><value>Search lessons, descriptions or groups</value></data>
-    <data name="C_NoMatches" xml:space="preserve"><value>No matching lessons — try another keyword</value></data>
-    <data name="C_Practice" xml:space="preserve"><value>Practice with sample data</value></data>
-    <data name="C_Practice_D" xml:space="preserve"><value>Draw from a sample list or number range without changing your data — closing the practice clears its history</value></data>
-    <data name="C_OpenPractice" xml:space="preserve"><value>Try it</value></data>
-    <data name="C_ClosePractice" xml:space="preserve"><value>End practice</value></data>
-    <data name="C_CheckColumn" xml:space="preserve"><value>Check the sample sheet and select the column with names</value></data>
-    <data name="C_Column" xml:space="preserve"><value>Name column</value></data>
-    <data name="C_ImportSample" xml:space="preserve"><value>Import sample</value></data>
-    <data name="C_WrongColumn" xml:space="preserve"><value>Column A contains student IDs. Select column B for names and try again</value></data>
-    <data name="C_PracticeRule" xml:space="preserve"><value>Draw one at a time with no repeats. Reset to draw from the full set again without clearing practice history</value></data>
-    <data name="C_Remaining" xml:space="preserve"><value>Remaining this round: {0} / {1}</value></data>
-    <data name="C_Exhausted" xml:space="preserve"><value>Round complete — reset to draw again</value></data>
-    <data name="C_Ready" xml:space="preserve"><value>Ready to draw</value></data>
-    <data name="C_DrawOne" xml:space="preserve"><value>Draw one</value></data>
-    <data name="C_ResetRound" xml:space="preserve"><value>Reset round</value></data>
-    <data name="C_PracticeHistory" xml:space="preserve"><value>Practice history · Last 6 draws</value></data>
-    <data name="C_NoHistory" xml:space="preserve"><value>No draws yet</value></data>
-    <data name="C_Name1" xml:space="preserve"><value>Avery</value></data>
-    <data name="C_Name2" xml:space="preserve"><value>Ellis</value></data>
-    <data name="C_Name3" xml:space="preserve"><value>Sky</value></data>
-    <data name="C_Name4" xml:space="preserve"><value>Rain</value></data>
-    <data name="C_Prize1" xml:space="preserve"><value>Notebook</value></data>
-    <data name="C_Prize2" xml:space="preserve"><value>Pencil</value></data>
-    <data name="C_Prize3" xml:space="preserve"><value>Bookmark</value></data>
-    <data name="C_Prize4" xml:space="preserve"><value>Sticker</value></data>
+    <data name="C_NoMatches" xml:space="preserve"><value>Try another keyword to find a tutorial</value></data>
 </root>

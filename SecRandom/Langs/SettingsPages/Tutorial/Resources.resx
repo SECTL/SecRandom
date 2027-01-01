@@ -35,7 +35,7 @@
         <value>教程显示模式</value>
     </data>
     <data name="C_DisplayMode_D" xml:space="preserve">
-        <value>完全显示：显示看板娘与文字；仅显示内容：只显示文字；完全关闭教程：不再自动弹出引导，手动播放不受影响</value>
+        <value>可同时显示看板娘和文字，也可只显示文字&#10;关闭自动引导后仍能手动播放教程</value>
     </data>
     <data name="C_DisplayMode_Full" xml:space="preserve"><value>完全显示</value></data>
     <data name="C_DisplayMode_ContentOnly" xml:space="preserve"><value>仅显示内容</value></data>
@@ -46,7 +46,7 @@
     <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
     <data name="C_Pause" xml:space="preserve"><value>暂停</value></data>
     <data name="C_ContinueTask" xml:space="preserve"><value>继续任务</value></data>
-    <data name="C_Unavailable" xml:space="preserve"><value>当前入口已隐藏或暂不可用，可以跳过这一步</value></data>
+    <data name="C_Unavailable" xml:space="preserve"><value>此控件已隐藏或暂不可用，可跳过这一步</value></data>
     <data name="C_Progress" xml:space="preserve"><value>已完成 {0} / {1} 章</value></data>
     <data name="C_Completed" xml:space="preserve"><value>已完成</value></data>
     <data name="C_InProgress" xml:space="preserve"><value>学习中</value></data>
@@ -56,40 +56,9 @@
     <data name="C_Replay" xml:space="preserve"><value>重新学习</value></data>
     <data name="C_ContinueWith" xml:space="preserve"><value>继续学习：{0}</value></data>
     <data name="C_Recommended" xml:space="preserve"><value>推荐学习：{0}</value></data>
-    <data name="C_Tasks" xml:space="preserve"><value>按任务学习</value></data>
-    <data name="C_Tasks_D" xml:space="preserve"><value>跟着引导在实际页面操作，使用正式数据；只想试一试，请选择下方的示例练习</value></data>
-    <data name="C_Draw" xml:space="preserve"><value>抽取</value></data>
-    <data name="C_RollCall" xml:space="preserve"><value>示例成员</value></data>
-    <data name="C_Lottery" xml:space="preserve"><value>示例物品</value></data>
-    <data name="C_Numbers" xml:space="preserve"><value>随机数</value></data>
-    <data name="C_Quick" xml:space="preserve"><value>闪抽</value></data>
     <data name="C_Snoozed" xml:space="preserve"><value>已暂停今天的自动引导</value></data>
     <data name="C_EndSnooze" xml:space="preserve"><value>取消今日静音</value></data>
     <data name="C_Options" xml:space="preserve"><value>显示、重置与更多资源</value></data>
     <data name="C_Search" xml:space="preserve"><value>搜索章节、说明或分组</value></data>
-    <data name="C_NoMatches" xml:space="preserve"><value>没有匹配的章节，试试其他关键词</value></data>
-    <data name="C_Practice" xml:space="preserve"><value>示例练习</value></data>
-    <data name="C_Practice_D" xml:space="preserve"><value>用示例名单或号码试抽，不会更改正式数据，关闭后清空练习记录</value></data>
-    <data name="C_OpenPractice" xml:space="preserve"><value>开始练习</value></data>
-    <data name="C_ClosePractice" xml:space="preserve"><value>结束练习</value></data>
-    <data name="C_CheckColumn" xml:space="preserve"><value>核对示例表格，选择姓名所在的列</value></data>
-    <data name="C_Column" xml:space="preserve"><value>姓名列</value></data>
-    <data name="C_ImportSample" xml:space="preserve"><value>导入示例</value></data>
-    <data name="C_WrongColumn" xml:space="preserve"><value>A 列是学号，请选择包含姓名的 B 列再试一次</value></data>
-    <data name="C_PracticeRule" xml:space="preserve"><value>每次抽一个，本轮不重复；重置后可重新抽取，练习记录仍保留</value></data>
-    <data name="C_Remaining" xml:space="preserve"><value>本轮剩余 {0} / {1}</value></data>
-    <data name="C_Exhausted" xml:space="preserve"><value>本轮已抽完，重置本轮即可再试</value></data>
-    <data name="C_Ready" xml:space="preserve"><value>准备好了</value></data>
-    <data name="C_DrawOne" xml:space="preserve"><value>抽取一个</value></data>
-    <data name="C_ResetRound" xml:space="preserve"><value>重置本轮</value></data>
-    <data name="C_PracticeHistory" xml:space="preserve"><value>练习记录 · 最近 6 次</value></data>
-    <data name="C_NoHistory" xml:space="preserve"><value>还没有抽取记录</value></data>
-    <data name="C_Name1" xml:space="preserve"><value>小禾</value></data>
-    <data name="C_Name2" xml:space="preserve"><value>小满</value></data>
-    <data name="C_Name3" xml:space="preserve"><value>星星</value></data>
-    <data name="C_Name4" xml:space="preserve"><value>小雨</value></data>
-    <data name="C_Prize1" xml:space="preserve"><value>笔记本</value></data>
-    <data name="C_Prize2" xml:space="preserve"><value>铅笔</value></data>
-    <data name="C_Prize3" xml:space="preserve"><value>书签</value></data>
-    <data name="C_Prize4" xml:space="preserve"><value>贴纸</value></data>
+    <data name="C_NoMatches" xml:space="preserve"><value>没有匹配的教程，请换个关键词试试</value></data>
 </root>

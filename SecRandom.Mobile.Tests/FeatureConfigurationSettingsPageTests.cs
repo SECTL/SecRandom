@@ -55,6 +55,7 @@ using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Picking;
 using SecRandom.Views.SettingsPages.More;
 using SecRandom.Views.SettingsPages.Personalized;
+using SecRandom.Views.SettingsPages.Tutorial;
 using SecRandom.Views.SettingsPages.Update;
 using SecRandom.Views.SettingsPages.General;
 
@@ -838,6 +839,49 @@ public sealed class FeatureConfigurationSettingsPageTests
         Assert.True(response.Success);
         Assert.Equal("error", response.Result?.Status);
         Assert.Equal("feature_disabled", response.Result?.Code);
+    }
+
+    [AvaloniaFact]
+    public void TutorialOptionsShowTheSelectedModeWhenCollapsed()
+    {
+        using var provider = new ServiceCollection().AddLogging()
+            .AddSingleton<ConfigServiceBase>(new TestConfigService(new MainConfigModel()))
+            .AddSingleton<GuideService>().BuildServiceProvider();
+        var previousHost = IAppHost.Host;
+        Window? window = null;
+        try
+        {
+            IAppHost.Host = new TestHost(provider);
+            var page = new TutorialSettingsPage();
+            window = new Window { Content = page, Width = 760, Height = 600 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(page.FindControl<Control>("TaskButtons"));
+            Assert.Null(page.FindControl<Control>("S_Practice"));
+            Assert.NotNull(page.FindControl<TextBox>("LessonSearch"));
+            var lesson = page.FindControl<StackPanel>("AppLessons")!.Children.OfType<FASettingsExpander>().First();
+            var title = provider.GetRequiredService<GuideService>().GetLessons().First(item => !item.IsSettings).Title;
+            var status = SecRandom.Langs.SettingsPages.Tutorial.Resources.C_New;
+            Assert.Equal($"{title} | {status}", lesson.Header);
+            var play = Assert.IsType<Button>(lesson.Footer);
+            Assert.Equal($"{play.Content} {title} {status}", Avalonia.Automation.AutomationProperties.GetName(play));
+            var options = page.FindControl<FASettingsExpander>("S_Options")!;
+            Assert.False(options.IsExpanded);
+            Assert.Equal(new[] { "S_MoreResources", "S_DisplayMode", "S_ResetProgress" },
+                options.Items.Select(item => Assert.IsType<FASettingsExpanderItem>(item).Name));
+            var picker = page.FindControl<ComboBox>("DisplayModeComboBox")!;
+            Assert.Equal(Assert.IsType<ComboBoxItem>(picker.SelectedItem).Content, options.Description);
+            options.IsExpanded = true;
+            picker.SelectedIndex = 2;
+            options.IsExpanded = false;
+            Assert.True(provider.GetRequiredService<GuideService>().IsAutoPlayDisabled);
+            Assert.Equal(Assert.IsType<ComboBoxItem>(picker.SelectedItem).Content, options.Description);
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previousHost;
+        }
     }
 
     [AvaloniaFact]
