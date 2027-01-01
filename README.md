@@ -27,14 +27,20 @@
 
 SecRandom 是一款面向课堂教学的开源抽取与互动工具。它支持点名、闪抽、抽奖和随机数抽取，提供随机、公平与编排等抽取方式，并结合名单管理、历史记录、结果验证和课程联动，满足日常教学、公开课与课堂活动的不同需求。
 
+![桌面抽取结果与手机端「远程抽取」回执](resources/ScreenShots/preview-zh.webp)
+
+演示使用[思拓创联团队 25 人示例名单](resources/sectl-team.csv)，[成员昵称和头像](resources/ScreenShots/sectl-team.webp)按名单顺序展示。主开发者为黎泽懿_Aionflux。
+
 ## 下载与开始使用
 
 - 从 [GitHub Releases](https://github.com/SECTL/SecRandom/releases) 或 [官方下载页面](https://sectl.cn/download/SecRandom) 获取发行包，安装说明和支持的架构以对应版本为准。
 - 桌面端提供 Windows、macOS 和 Linux 发行包；移动端提供 Android 和 iOS 构建。各平台的界面和功能有所不同，具体以发行包及其说明为准。
 - 打开软件后，在设置中的名单管理添加或导入学生名单，然后在点名页面选择名单并开始抽取。也可以创建奖池进行抽奖，或选择随机数范围进行抽取。
-- 使用过程中的详细说明见 [SecRandom 官方文档](https://secrandom.sectl.cn/doc/overview.html)。
+- 也可以[体验网页版](https://sr.sectl.cn/)，或查看 [SecRandom 官方文档](https://secrandom.sectl.cn/doc/overview.html)和[视频教程](https://space.bilibili.com/3546966199897009/lists/9732805)。
 
 ## 主要功能
+
+[v3.3.0 功能预告](https://secrandom.sectl.cn/updates/)中，点名和抽奖合并到「抽取」页，还可一次从多份名单中抽取并配对。
 
 ### 课堂抽取
 
@@ -52,7 +58,7 @@ SecRandom 是一款面向课堂教学的开源抽取与互动工具。它支持�
 ### 课堂联动与扩展
 
 - 桌面端可结合课程表或 ClassIsland 切换课程对应的名单和奖池，也可通过悬浮窗访问常用操作。
-- 支持集控：桌面设备接入后，可通过移动端账号控制台选择在线设备并发起远程抽取。
+- 教室电脑接入[集控](https://secrandom.sectl.cn/control/)并启用远程控制后，在手机端[远程抽取页](resources/ScreenShots/zh-cn/remote.webp)选择地点、年级、班级和名单。确认占班电脑在线后即可发起抽取，结果会返回手机。
 - 桌面端支持插件、[集成 SDK](https://github.com/SECTL/SecRandom-Integration-SDK) 和自动化接口，方便扩展功能和连接其他应用。
 
 ### 数据与安全

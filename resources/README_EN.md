@@ -27,14 +27,20 @@
 
 SecRandom is an open-source draw and interaction tool designed for teaching. It brings together roll calls, quick draws, lotteries, and random-number draws with configurable random, fair, and orchestrated selection, roster management, history, result verification, and course integration. It supports everyday lessons, demonstration classes, and classroom activities.
 
+![Desktop results and the matching receipt on the phone’s Remote draw page](ScreenShots/preview-en.webp)
+
+The demo uses a [sample list of all 25 SECTL members](sectl-team.csv) with their [original nicknames and portraits](ScreenShots/sectl-team.webp). The lead developer is 黎泽懿_Aionflux.
+
 ## Download and Get Started
 
-- Download a release from [GitHub Releases](https://github.com/SECTL/SecRandom/releases) or the [official download page](https://stk.sectl.cn/SecRandom). Check the release notes for installation instructions and supported architectures.
+- Download a release from [GitHub Releases](https://github.com/SECTL/SecRandom/releases) or the [official download page](https://sectl.cn/download/SecRandom). Check the release notes for installation instructions and supported architectures.
 - Desktop packages are built for Windows, macOS, and Linux; mobile builds are available for Android and iOS. Interfaces and features vary by platform; refer to the package and its release notes for availability.
 - Open the app, add or import a student roster in settings, select it on the roll-call page, and start a draw. You can also create a prize pool for a lottery or draw a number from a specified range.
-- See the [official documentation](https://secrandom.sectl.cn/doc/overview.html) for more details.
+- [Try the web app](https://sr.sectl.cn/) or read the [official documentation](https://secrandom.sectl.cn/en/doc/overview.html).
 
 ## Features
+
+The [v3.3.0 preview](https://secrandom.sectl.cn/en/updates/) combines roll calls and lotteries on the Draw page and supports pairing results from multiple lists.
 
 ### Classroom Draws
 
@@ -52,7 +58,7 @@ SecRandom is an open-source draw and interaction tool designed for teaching. It 
 ### Classroom Integration and Extensions
 
 - On desktop, use a timetable or ClassIsland to switch rosters and prize pools by course, and access common actions from the floating window.
-- Connect desktop devices to the control center and use the mobile account console to select online devices and start remote draws.
+- Connect the classroom PC to [Control Center](https://secrandom.sectl.cn/control/) and enable remote control. On your phone, open [Remote draw](ScreenShots/en_us/remote.webp), choose the site, grade, class and list, then start the draw once the class PC is online. Results appear on both devices.
 - Desktop plugins, the integration SDK, and automation interfaces allow extensions and connections to other applications.
 
 ### Data and Security
