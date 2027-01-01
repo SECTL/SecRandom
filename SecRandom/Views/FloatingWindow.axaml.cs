@@ -573,7 +573,7 @@ public partial class FloatingWindow : Window
             return;
         }
 
-        if (FloatingWindowButtonActionRunner.TryExecute(config, out var error))
+        if (FloatingWindowButtonActionRunner.TryExecute(config, out var error, this))
             return;
 
         var message = error == FloatingWindowButtonExecutionError.InvalidTarget

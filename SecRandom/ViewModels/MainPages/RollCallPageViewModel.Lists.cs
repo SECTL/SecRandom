@@ -233,7 +233,7 @@ public sealed partial class RollCallPageViewModel
         MainView.ShowSuccessToast(SR.M_ResetDone);
     }
 
-    private async Task DrawColumnsAsync(bool pushTutorialEvent)
+    private async Task DrawColumnsAsync(bool pushTutorialEvent, CapsuleAnchor? origin)
     {
         var keys = _columns;
         var columns = CaptureColumns(keys);
@@ -297,7 +297,7 @@ public sealed partial class RollCallPageViewModel
                 try
                 {
                     var presentation = MapResultRows(results, count);
-                    _notificationService.QueueColumns(presentation, suppress);
+                    _notificationService.QueueColumns(presentation, suppress, origin);
                     if (_notificationService.UsesFullscreenNotificationService(kind))
                     {
                         var snapshot = FullscreenNotificationComposer.CreateSnapshot(kind, presentation, frozen,

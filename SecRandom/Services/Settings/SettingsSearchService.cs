@@ -6,6 +6,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Models;
+using SecRandom.Views;
 using SecRandom.Views.SettingsPages.More;
 using SecRandom.Views.SettingsPages.Notification;
 using SecRandom.Views.SettingsPages.Picking;
@@ -83,7 +84,7 @@ public class SettingsSearchService
         {
             "DefaultDraw" or "QuickDraw" or "RandomNumber" => "Picking",
             "DefaultNotification" or "RollCallNotification" or "QuickDrawNotification" or
-                "NotificationFloatingWindow" or "FullscreenNotification" => "Notification",
+                "NotificationFloatingWindow" or "CapsuleNotification" or "FullscreenNotification" => "Notification",
             "TextLibrary" => "Notification.Texts",
             "IntegrationChannels" => "Linkage",
             "Basic" or "Backup" or "Control" or "Privacy" or "Storage" or "Verification" => "General." + name,
@@ -163,6 +164,14 @@ public class SettingsSearchService
             "S_MiMoVoiceDesign" or "S_MiMoVoiceClone" => "S_OmniTts",
             "S_OmniTtsBatchScope" => "S_VoiceCache_BatchGenerate",
             "S_OmniTtsClearScope" => "S_VoiceCache_Clear",
+            "S_Capsule_Position" or "S_Capsule_Monitors" or "S_Capsule_Offset" => "S_Capsule_Layout",
+            "S_Capsule_Theme" or "S_Capsule_Size" or "S_Capsule_Opacity" => "S_Capsule_Appearance",
+            "S_Capsule_Mode" or "S_Capsule_Group" or "S_Capsule_Fixed" or "S_Capsule_Manage" => "S_Capsule_Faces",
+            "S_Capsule_Motion" or "S_Capsule_Speed" or "S_Capsule_Amplitude" or "S_Capsule_Pop" => "S_Capsule_Play",
+            "S_Capsule_DoNotStealFocus" or "S_Capsule_AutoCloseTime" or "S_Capsule_CountdownStyle" or
+                "S_Capsule_Copy" or "S_Capsule_Pause" or "S_Capsule_Preview" => "S_Capsule_Actions",
+            "S_FloatingWindow_CountdownStyle" => "S_FloatingWindow_Playback",
+            "S_Fullscreen_CountdownStyle" => "S_Fullscreen_Playback",
             "S_Fullscreen_ResultFontSize" => "S_Fullscreen_DisplayContent",
             "S_Fullscreen_AccentFollowTheme" => "S_Fullscreen_AccentColor",
             "S_Fullscreen_ShowText" or "S_Fullscreen_TextLibrary" => "S_Fullscreen_Content",
@@ -189,6 +198,8 @@ public class SettingsSearchService
         if (settingId == "S_Enrollment_ClassRow") return false;
         if (pageId == "settings.more" && settingId == "S_RemoteDrawPage")
             return App.IsDesktop && features?.IsEnabled(StartupFeatureCatalog.ControlNode) == false;
+        if (settingId == "S_Capsule_DoNotStealFocus" && IAppHost.Host is not null)
+            return CapsuleNotificationWindow.SupportsNoActivate;
         if (features is null) return true;
         if (resourcePageId == "Personalized.Music" && settingId != "S_Library")
             return IAppHost.TryGetService<SecRandom.Services.Draw.DrawAudioService>()?.SupportsEffects == true;

@@ -42,7 +42,7 @@ public static class FloatingWindowButtonActionRunner
 
     public static bool TryExecute(
         FloatingWindowButtonConfig button,
-        out FloatingWindowButtonExecutionError error)
+        out FloatingWindowButtonExecutionError error, SecRandom.Views.FloatingWindow? source = null)
     {
         error = FloatingWindowButtonExecutionError.None;
 
@@ -65,7 +65,7 @@ public static class FloatingWindowButtonActionRunner
                 return true;
 
             case FloatingWindowButtonActionKind.QuickDraw:
-                App.ShowQuickDrawWindow();
+                App.ShowQuickDrawWindow(noticeAnchor: source);
                 return true;
 
             case FloatingWindowButtonActionKind.Timer:

@@ -304,7 +304,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     /// </summary>
     public Task StartAuthorizedTriggeredDrawAsync(int count = 1) => StartDrawCoreAsync(count, allowManualStop: true);
 
-    private async Task StartDrawCoreAsync(int count, bool allowManualStop)
+    internal Task StartAuthorizedTriggeredDrawAsync(int count, CapsuleAnchor origin) =>
+        StartDrawCoreAsync(count, allowManualStop: true, origin: origin);
+
+    private async Task StartDrawCoreAsync(int count, bool allowManualStop, CapsuleAnchor? origin = null)
     {
         if (!IsQuickDrawAvailable || IsDrawing || _isDrawCommandRunning)
             return;
@@ -477,7 +480,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                     NotificationSettingsType.QuickDraw,
                     _drawDisplayName,
                     drawn,
-                    suppressPresentation: drawResult.SuppressPresentation, presentation: presentation);
+                    suppressPresentation: drawResult.SuppressPresentation, presentation: presentation, origin: origin);
 
                 // 闪抽用全屏渠道时不再借用浮窗的自动关闭时间：全屏窗口有自己的倒计时。
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.QuickDraw))

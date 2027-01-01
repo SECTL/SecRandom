@@ -20,6 +20,7 @@ public sealed class NotificationService : IDisposable
     private readonly MainConfigHandler _configHandler;
     private readonly ILogger<NotificationService> _logger;
     private readonly FeatureRuntimeSnapshot? _features;
+    private readonly CapsuleNotificationPresenter _capsules = new();
     private bool _quickDrawBuiltInPreviewActive;
     private bool _isDisposed;
 
@@ -36,10 +37,11 @@ public sealed class NotificationService : IDisposable
         string className,
         IReadOnlyCollection<ProfileStudent> students,
         bool suppressPresentation = false,
-        IReadOnlyList<FullscreenResultItem>? presentation = null)
+        IReadOnlyList<FullscreenResultItem>? presentation = null,
+        CapsuleAnchor? origin = null)
     {
         Queue(type, students.Select(student => DisplayValue(student.Name, student.Id)).ToList(),
-            suppressPresentation, presentation ?? FullscreenNotificationComposer.MapStudents(students, sourceKey: className));
+            suppressPresentation, presentation ?? FullscreenNotificationComposer.MapStudents(students, sourceKey: className), origin);
     }
 
     public void QueueLottery(
@@ -57,10 +59,11 @@ public sealed class NotificationService : IDisposable
     }
 
     /// <summary>多名单整体提交后仅在本地展示一次，不发送名单快照。</summary>
-    public void QueueColumns(IReadOnlyList<FullscreenResultItem> results, bool suppressPresentation = false)
+    public void QueueColumns(IReadOnlyList<FullscreenResultItem> results, bool suppressPresentation = false,
+        CapsuleAnchor? origin = null)
     {
         Queue(NotificationSettingsType.RollCall, results.Select(x => x.DisplayText).ToArray(),
-            suppressPresentation, results);
+            suppressPresentation, results, origin);
     }
 
     public async Task<bool> BeginBuiltInNotificationPresentationAsync(NotificationSettingsType type)
@@ -122,7 +125,8 @@ public sealed class NotificationService : IDisposable
             type,
             OverridableNotificationSettingsType.NotificationWindow);
         var displayItems = CreateTestNotification(type);
-        var delivered = false;
+        var delivered = serviceSettings.UsesCapsuleNotificationService && CanUseCapsule
+            && ShowCapsule(CapsuleResult.Create(displayItems, 1), null, serviceSettings.DisplayDuration, basicSettings.Animation);
 
         if (serviceSettings.UsesFullscreenNotificationService && CanUseFullscreen
             && TryGetFullscreenPresenter() is { } presenter)
@@ -142,6 +146,7 @@ public sealed class NotificationService : IDisposable
 
         // 移动端没有全屏窗口时，沿用正式通知链路的浮窗降级行为。
         if (serviceSettings.UsesBuiltInNotificationService
+            || serviceSettings.UsesCapsuleNotificationService && !CanUseCapsule
             || serviceSettings.UsesFullscreenNotificationService && !CanUseFullscreen)
         {
             ShowFloatingTest();
@@ -163,6 +168,38 @@ public sealed class NotificationService : IDisposable
         return delivered;
     }
 
+    private static bool CanUseCapsule => PlatformStartupContext.Current is not MobilePlatformServiceRoot;
+
+    internal bool PreviewCapsule(CapsuleAnchor? origin, NotificationSettingsType type = NotificationSettingsType.QuickDraw)
+    {
+        if (_isDisposed || !CanUseCapsule) return false;
+        var service = _configHandler.Data.GetOverrideNotificationSettings(type, OverridableNotificationSettingsType.Service);
+        return ShowCapsule(CapsuleResult.Create(CreateTestNotification(type), 1), origin, service.DisplayDuration, true);
+    }
+
+    private bool ShowCapsule(CapsuleResult result, CapsuleAnchor? origin, int seconds, bool animate)
+    {
+        if (_isDisposed || result.Text.Length == 0 && result.Pictures is null) return false;
+        bool Present()
+        {
+            if (_isDisposed) return false;
+            try
+            {
+                _capsules.Show(_configHandler.Data.NotificationSettings.Capsule, result, origin,
+                    Math.Clamp(seconds, 1, 60), animate);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Cannot show capsule notification.");
+                return false;
+            }
+        }
+        if (Dispatcher.UIThread.CheckAccess()) return Present();
+        Dispatcher.UIThread.Post(() => Present());
+        return true;
+    }
+
     public bool UsesBuiltInNotificationService(NotificationSettingsType type)
     {
         if (_isDisposed)
@@ -179,6 +216,7 @@ public sealed class NotificationService : IDisposable
         // 选中"全屏"但当前宿主没有全屏能力（移动端）时退化为既有内置浮窗渠道：
         // 不能因为选了一个桌面专属渠道就静默丢通知。
         return serviceSettings.UsesBuiltInNotificationService
+               || serviceSettings.UsesCapsuleNotificationService && !CanUseCapsule
                || serviceSettings.UsesFullscreenNotificationService && !CanUseFullscreen;
     }
 
@@ -292,7 +330,8 @@ public sealed class NotificationService : IDisposable
         NotificationSettingsType type,
         IReadOnlyCollection<string> displayItems,
         bool suppressPresentation = false,
-        IReadOnlyList<FullscreenResultItem>? presentation = null)
+        IReadOnlyList<FullscreenResultItem>? presentation = null,
+        CapsuleAnchor? origin = null)
     {
         // 简洁模式隐藏了通知设置页，通知按默认设置关闭，这里直接返回
         if (_isDisposed || _configHandler.Data.SimpleModeEnabled || displayItems.Count == 0)
@@ -323,8 +362,23 @@ public sealed class NotificationService : IDisposable
         }
 
         // 全屏渠道在不可用宿主（移动端）上按内置浮窗渠道交付，避免选中桌面专属渠道后静默无通知。
-        var fullscreenFallbackToBuiltIn = serviceSettings.UsesFullscreenNotificationService
-                                          && !CanUseFullscreen;
+        var fullscreenFallbackToBuiltIn = serviceSettings.UsesFullscreenNotificationService && !CanUseFullscreen;
+        if (serviceSettings.UsesCapsuleNotificationService)
+        {
+            if (!CanUseCapsule) fullscreenFallbackToBuiltIn = true;
+            else
+            {
+                try
+                {
+                    var result = CapsuleResult.FromDraw(config, type, presentation, displayItems);
+                    ShowCapsule(result, origin, serviceSettings.DisplayDuration, basicSettings.Animation && !suppressPresentation);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Cannot prepare capsule result.");
+                }
+            }
+        }
         var content = presentation is null ? ResultContent.None :
             FullscreenNotificationComposer.ResolveContent(config, type, presentation, floating: true);
         var projected = presentation is null ? null : FullscreenNotificationComposer.Project(
@@ -441,5 +495,7 @@ public sealed class NotificationService : IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        if (Dispatcher.UIThread.CheckAccess()) _capsules.Close();
+        else Dispatcher.UIThread.Post(_capsules.Close);
     }
 }

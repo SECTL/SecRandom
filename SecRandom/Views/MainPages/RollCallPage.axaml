@@ -67,7 +67,8 @@
                             HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                             Classes="accent drawAction" Content="{Binding DrawButtonText}"
                             IsVisible="{Binding MoreSettings.RollCallStartButton}"
-                            IsEnabled="{Binding CanStartDraw}" Command="{Binding StartDrawCommand}" />
+                            IsEnabled="{Binding CanStartDraw}" Command="{Binding StartDrawCommand}"
+                            CommandParameter="{Binding $self}" />
                     <Grid local:DrawControlPanel.Slot="List" ColumnDefinitions="*,Auto" ColumnSpacing="4" Width="180"
                           HorizontalAlignment="{Binding ControlPanelContentAlignment}" IsEnabled="{Binding CanEditDrawSettings}"
                           IsVisible="{Binding MoreSettings.RollCallListSelector}">

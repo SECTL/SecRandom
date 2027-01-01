@@ -133,6 +133,7 @@ using SecRandom.Views.SettingsPages.Plugins;
 using DefaultNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.DefaultNotificationSettingsPage;
 using FloatingWindowSettingsPage = SecRandom.Views.SettingsPages.Personalized.FloatingWindowSettingsPage;
 using FloatingWindowButtonsSettingsPage = SecRandom.Views.SettingsPages.Personalized.FloatingWindowButtonsSettingsPage;
+using CapsuleNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.CapsuleNotificationSettingsPage;
 using FullscreenNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.FullscreenNotificationSettingsPage;
 using NotificationFloatingWindowSettingsPage = SecRandom.Views.SettingsPages.Notification.NotificationFloatingWindowSettingsPage;
 using QuickDrawNotificationSettingsPage = SecRandom.Views.SettingsPages.Notification.QuickDrawNotificationSettingsPage;
@@ -2025,10 +2026,12 @@ public partial class App : Application
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.QuickDraw))
                         services.AddSettingsPage<QuickDrawNotificationSettingsPage>(Langs.Common.Resources
                             .Settings_QuickDrawNotification);
-                    // 内置通知浮窗的窗口设置（位置 / 显示器 / 偏移 / 不透明度）独立成页，紧贴全屏渠道页之上：
+                    // 内置通知浮窗的窗口设置（位置 / 显示器 / 偏移 / 不透明度）独立成页，与胶囊和全屏并列：
                     // 两者都是"结果用什么窗口显示"的设置，而渠道页现在只保留启用、动画与通知服务。
                     services.AddSettingsPage<NotificationFloatingWindowSettingsPage>(
                         Langs.SettingsPages.Notification.Resources.Page_FloatingWindow);
+                    services.AddSettingsPage<CapsuleNotificationSettingsPage>(
+                        Langs.SettingsPages.Notification.Resources.Page_Capsule);
                     // 全屏渠道的两页：外观/动画设置 + 文案库管理。分开放是因为文案库是一张会一直在长的
                     // 清单（导入、编辑、统计），而设置页只该放"外观与行为"。
                     if (featureSnapshot.IsEnabled(StartupFeatureCatalog.FullscreenNotifications))
@@ -3531,6 +3534,7 @@ public partial class App : Application
                 return;
             }
 
+            var origin = CapsuleAnchor.FromFloatingWindow(noticeAnchor);
             quickDraw.ClearNotificationPresentation();
             if (!await quickDraw.AuthorizeTriggeredDrawAsync(
                     onBlocked: (gate, detail) => quickDraw.ShowDrawAuthorizationNotice(
@@ -3546,7 +3550,10 @@ public partial class App : Application
             if (!showBuiltInNotificationAnimation)
                 HideQuickDrawNotificationWindow();
 
-            await quickDraw.StartAuthorizedTriggeredDrawAsync(count);
+            if (origin is null)
+                await quickDraw.StartAuthorizedTriggeredDrawAsync(count);
+            else
+                await quickDraw.StartAuthorizedTriggeredDrawAsync(count, origin.Value);
             if (quickDraw.IsDrawBlockedNoticeVisible)
                 await ShowQuickDrawBlockedNoticeWindowAsync(quickDraw);
         }

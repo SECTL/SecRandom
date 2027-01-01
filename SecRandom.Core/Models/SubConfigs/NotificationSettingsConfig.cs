@@ -20,6 +20,14 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
     private OverridableNotificationChannelSettings _rollCall = new();
     private OverridableNotificationChannelSettings _quickDraw = CreateQuickDraw();
     private FullscreenNotificationSettings _fullscreen = new();
+    private CapsuleNotificationSettings _capsule = new();
+
+    [AllowNull]
+    public CapsuleNotificationSettings Capsule
+    {
+        get => _capsule;
+        set => SetProperty(ref _capsule, value ?? new CapsuleNotificationSettings());
+    }
 
     [AllowNull]
     public NotificationChannelSettings Default
@@ -107,6 +115,7 @@ public partial class NotificationSettingsConfig : ObservableObject, IJsonOnDeser
 public partial class NotificationChannelSettings : ObservableObject, IJsonOnDeserialized, IJsonOnDeserializing
 {
     public const string BuiltInFloatingTarget = "builtin.floating";
+    public const string CapsuleTarget = "builtin.capsule";
     public const string FullscreenTarget = "builtin.fullscreen";
     public const string IntegrationNotificationTargetPrefix = "integration.notification:";
 
@@ -235,6 +244,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
             OnPropertyChanged(nameof(UsesBuiltInNotificationService));
             OnPropertyChanged(nameof(UsesExternalNotificationService));
             OnPropertyChanged(nameof(UsesFullscreenNotificationService));
+            OnPropertyChanged(nameof(UsesCapsuleNotificationService));
         }
     }
 
@@ -265,6 +275,9 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     public bool UsesBuiltInNotificationService => HasNotificationServiceTarget(BuiltInFloatingTarget);
 
     [JsonIgnore]
+    public bool UsesCapsuleNotificationService => HasNotificationServiceTarget(CapsuleTarget);
+
+    [JsonIgnore]
     public bool UsesExternalNotificationService => HasIntegrationNotificationTargets;
 
     /// <summary>
@@ -292,6 +305,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
         OnPropertyChanged(nameof(UsesBuiltInNotificationService));
         OnPropertyChanged(nameof(UsesExternalNotificationService));
         OnPropertyChanged(nameof(UsesFullscreenNotificationService));
+        OnPropertyChanged(nameof(UsesCapsuleNotificationService));
     }
 
     /// <summary>

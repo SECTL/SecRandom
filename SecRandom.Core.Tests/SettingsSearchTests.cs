@@ -65,6 +65,17 @@ public class SettingsSearchTests
                 }
             }
 
+            var position = index[("settings.notification.capsule", "S_Capsule_Position")];
+            Assert.Equal("S_Capsule_Layout", position.CategoryControlId);
+            Assert.True(SettingsView.SearchFilter(SecRandom.Langs.SettingsPages.Notification.Resources.O_Capsule_Follow, position));
+            Assert.DoesNotContain(("settings.notification.capsule", "S_Capsule_Follow"), index.Keys);
+            Assert.Equal("S_Capsule_Play", index[("settings.notification.capsule", "S_Capsule_Motion")].CategoryControlId);
+            Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", "S_Capsule_AutoCloseTime")].CategoryControlId);
+            Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", "S_Capsule_CountdownStyle")].CategoryControlId);
+            Assert.Equal("S_FloatingWindow_Playback", index[("settings.notification.floatingWindow", "S_FloatingWindow_CountdownStyle")].CategoryControlId);
+            Assert.Equal("S_Fullscreen_Playback", index[("settings.notification.fullscreen", "S_Fullscreen_CountdownStyle")].CategoryControlId);
+            Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", "S_Capsule_DoNotStealFocus")].CategoryControlId);
+
             var startup = index[("settings.general.basic", "S_Behavior_Autostart")];
             Assert.Equal(autostart, startup.Name);
             Assert.True(SettingsView.SearchFilter(autostart, startup));

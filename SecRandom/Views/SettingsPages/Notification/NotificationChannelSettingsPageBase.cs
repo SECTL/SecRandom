@@ -76,7 +76,8 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
         nameof(NotificationServiceFailureFallbackDescription),
         "S_Common_NotificationServiceFailureFallback_D");
     public bool UsesExternalNotificationServiceOnly => ChannelSettings.UsesExternalNotificationService
-        && !ChannelSettings.UsesBuiltInNotificationService && !ChannelSettings.UsesFullscreenNotificationService;
+        && !ChannelSettings.UsesBuiltInNotificationService && !ChannelSettings.UsesFullscreenNotificationService
+        && !ChannelSettings.UsesCapsuleNotificationService;
     public virtual string DisplayDurationTitle => Text(nameof(DisplayDurationTitle), "S_Default_DisplayDuration");
     public virtual string DisplayDurationDescription => Text(nameof(DisplayDurationDescription), "S_Default_DisplayDuration_D");
     public virtual string UseMainWindowWhenExceedThresholdTitle => Text(nameof(UseMainWindowWhenExceedThresholdTitle), "S_Default_UseMainWindowWhenExceedThreshold");
@@ -97,6 +98,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
         [
             new(NotificationChannelSettings.BuiltInFloatingTarget,
                 Text("SecRandom floating notification", "O_NotificationService_SecRandom")),
+            new(NotificationChannelSettings.CapsuleTarget, LR.Page_Capsule),
         ];
         if (IAppHost.TryGetService<FeatureRuntimeSnapshot>()?.IsEnabled(StartupFeatureCatalog.FullscreenNotifications) != false)
         {
@@ -225,6 +227,7 @@ public abstract class NotificationChannelSettingsPageBase : UserControl, INotify
             or nameof(NotificationChannelSettings.HasIntegrationNotificationTargets)
             or nameof(NotificationChannelSettings.UsesBuiltInNotificationService)
             or nameof(NotificationChannelSettings.UsesExternalNotificationService)
+            or nameof(NotificationChannelSettings.UsesCapsuleNotificationService)
             or nameof(NotificationChannelSettings.UsesFullscreenNotificationService))
             return;
 

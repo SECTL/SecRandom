@@ -51,6 +51,36 @@ public class NotificationCountdownPaletteTests
 
 public class NotificationCountdownConfigTests
 {
+    [Theory]
+    [InlineData(2, 0, 1)]
+    [InlineData(1, 2, 0)]
+    [InlineData(0, 1, 2)]
+    public void BuiltInChannelsKeepIndependentCountdownStyles(int floating, int capsule, int fullscreen)
+    {
+        var settings = new NotificationSettingsConfig();
+        settings.Default.DisplayDuration = 12;
+        settings.Default.CountdownStyle = floating;
+        settings.Capsule.CountdownStyle = capsule;
+        settings.Fullscreen.CountdownStyle = fullscreen;
+        var saved = JsonSerializer.Serialize(settings, ConfigServiceBase.JsonOptions);
+        var copy = JsonSerializer.Deserialize<NotificationSettingsConfig>(saved, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal(floating, copy.Default.CountdownStyle);
+        Assert.Equal(capsule, copy.Capsule.CountdownStyle);
+        Assert.Equal(fullscreen, copy.Fullscreen.CountdownStyle);
+        Assert.Equal(12, copy.Default.DisplayDuration);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"default":{"countdown_style":-1},"capsule":{"countdown_style":4},"fullscreen":{"countdown_style":99}}""")]
+    public void MissingOrInvalidChannelStylesUseTheOutline(string json)
+    {
+        var settings = JsonSerializer.Deserialize<NotificationSettingsConfig>(json, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal((int)NotificationCountdownStyle.Edge, settings.Default.CountdownStyle);
+        Assert.Equal((int)NotificationCountdownStyle.Edge, settings.Capsule.CountdownStyle);
+        Assert.Equal((int)NotificationCountdownStyle.Edge, settings.Fullscreen.CountdownStyle);
+    }
+
     [Fact]
     public void CountdownDefaultsToTheEdgeOutline()
     {

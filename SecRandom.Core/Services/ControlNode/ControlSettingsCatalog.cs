@@ -439,9 +439,9 @@ public static class ControlSettingsCatalog
 
         foreach (var property in ReadableProperties(categoryType))
         {
-            // 全屏结果渠道的外观、动画与文案开关整条子树不进目录：它们描述的是这台机器上那块
-            // 投屏展板长什么样，远程改既帮不上忙，还会和现场看起来很不一样。
-            if (property.PropertyType == typeof(FullscreenNotificationSettings))
+            // 全屏和胶囊的样式、位置及动画只在本机设置，不作为集控字段发布。
+            if (property.PropertyType == typeof(FullscreenNotificationSettings) ||
+                property.PropertyType == typeof(CapsuleNotificationSettings))
                 continue;
 
             // 通知渠道是唯一"目录里还要再下一层"的特例，而且**只暴露渠道开关与显示时长**：

@@ -524,9 +524,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task StartDrawAsync() => StartDrawFromSourceAsync(pushTutorialEvent: true);
+    private Task StartDrawAsync(object? source) => StartDrawFromSourceAsync(pushTutorialEvent: true,
+        origin: CapsuleAnchor.FromButton(source));
 
-    private async Task StartDrawFromSourceAsync(bool pushTutorialEvent)
+    private async Task StartDrawFromSourceAsync(bool pushTutorialEvent, CapsuleAnchor? origin = null)
     {
         if (IsDrawing)
         {
@@ -542,7 +543,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (!CanEditDrawSettings) return;
         if (UsesColumns)
         {
-            await DrawColumnsAsync(pushTutorialEvent);
+            await DrawColumnsAsync(pushTutorialEvent, origin);
             return;
         }
         SetDrawCommandRunning(true);
@@ -555,10 +556,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 return;
         }
         finally { SetDrawCommandRunning(false); }
-        await StartDrawCoreAsync(pushTutorialEvent);
+        await StartDrawCoreAsync(pushTutorialEvent, origin: origin);
     }
 
-    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false, bool allowManualStop = true)
+    private async Task StartDrawCoreAsync(bool pushTutorialEvent = false, bool allowManualStop = true,
+        CapsuleAnchor? origin = null)
     {
         if (!CanEditDrawSettings)
             return;
@@ -568,7 +570,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
         if (IsNumberMode)
         {
-            await StartNumberDrawCoreAsync(pushTutorialEvent, allowManualStop);
+            await StartNumberDrawCoreAsync(pushTutorialEvent, allowManualStop, origin);
             return;
         }
 
@@ -702,7 +704,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                     NotificationSettingsType.RollCall,
                     SelectedStudentListName,
                     notificationStudents,
-                    suppressPresentation: suppressResultPresentation, presentation: presentation);
+                    suppressPresentation: suppressResultPresentation, presentation: presentation, origin: origin);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
                 {
@@ -787,7 +789,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     ///         权重、证明发布、事务提交），这里只做界面编排，结果处理与名单抽取保持一致。
     ///     </para>
     /// </remarks>
-    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent, bool allowManualStop)
+    private async Task StartNumberDrawCoreAsync(bool pushTutorialEvent, bool allowManualStop, CapsuleAnchor? origin)
     {
         _lastResultWasNumber = true;
         _lastResultWasGroupDraw = _lastResultWasPlayback = false;
@@ -888,7 +890,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                     NotificationSettingsType.RollCall,
                     NoListOption,
                     drawnStudents,
-                    suppressPresentation: suppressResultPresentation, presentation: presentation);
+                    suppressPresentation: suppressResultPresentation, presentation: presentation, origin: origin);
 
                 if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
                 {

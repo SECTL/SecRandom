@@ -541,7 +541,8 @@ public sealed class IntegrationChannelService(
 
         var delivered = await SendResultToSelectedChannelsAsync(service, result).ConfigureAwait(false);
         if (!delivered && !_cts.IsCancellationRequested && service.UseBuiltInOnServiceFailure
-            && !service.UsesBuiltInNotificationService && !service.UsesFullscreenNotificationService)
+            && !service.UsesBuiltInNotificationService && !service.UsesFullscreenNotificationService
+            && !service.UsesCapsuleNotificationService)
         {
             var names = result.Members.Select(member => member.Name).ToArray();
             Dispatcher.UIThread.Post(() => IAppHost.TryGetService<NotificationService>()?
