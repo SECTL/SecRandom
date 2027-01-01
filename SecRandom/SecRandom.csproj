@@ -56,8 +56,9 @@
         </ProjectReference>
     </ItemDefinitionGroup>
 
+    <Import Project="..\SectlSdk.props" />
+
     <ItemGroup>
-        <ProjectReference Include="..\..\SECTL-SDK\src\SECTL.Sdk\SECTL.Sdk.csproj" />
         <ProjectReference Include="..\SecRandom.Core\SecRandom.Core.csproj" />
         <ProjectReference Include="..\SecRandom.PluginSdk\SecRandom.PluginSdk.csproj" />
         <ProjectReference Include="..\SecRandom.Platforms\SecRandom.Platforms.csproj" />

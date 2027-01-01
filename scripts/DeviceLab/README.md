@@ -1,6 +1,6 @@
 # 在电脑上测试 SecRandom 多端布局
 
-Windows 双击仓库根目录的 `DeviceLab.cmd`。启动器优先使用 PATH 里的 PowerShell 7，找不到时自动使用 Windows 自带的 PowerShell 5.1。开发机需要 .NET 10 SDK、主项目依赖和同级的 `SECTL-SDK`。预览和页面巡检不依赖 Android SDK、Xcode 或模拟器。
+Windows 双击仓库根目录的 `DeviceLab.cmd`。启动器优先使用 PATH 里的 PowerShell 7，找不到时自动使用 Windows 自带的 PowerShell 5.1。开发机需要 .NET 10 SDK 和主项目依赖，`SECTL.Sdk` 默认由 NuGet 自动还原。预览和页面巡检不依赖 Android SDK、Xcode 或模拟器。
 
 | 编号 | 用途 |
 | --- | --- |

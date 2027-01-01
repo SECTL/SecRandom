@@ -1,0 +1,7 @@
+<Project>
+    <ItemGroup>
+        <PackageReference Include="SECTL.Sdk" Version="0.1.0" Condition="'$(UseLocalSectlSdk)' != 'true'" />
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\SECTL-SDK\src\SECTL.Sdk\SECTL.Sdk.csproj"
+                          Condition="'$(UseLocalSectlSdk)' == 'true'" />
+    </ItemGroup>
+</Project>
