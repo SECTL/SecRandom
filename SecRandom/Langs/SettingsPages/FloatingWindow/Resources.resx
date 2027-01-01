@@ -37,7 +37,22 @@
     <value>两侧保持同一高度</value>
   </data>
   <data name="S_Display_SyncBothSidesAnchor_D" xml:space="preserve">
-    <value>开启后拖动任意一侧的悬浮窗，另一侧会跟着上下移动；关闭后两侧各记各的高度</value>
+    <value>拖动一侧时另一侧跟着上下移动，关闭后两侧分别记住各自的高度</value>
+  </data>
+  <data name="S_Display_Theme" xml:space="preserve">
+    <value>悬浮窗主题</value>
+  </data>
+  <data name="S_Display_Theme_D" xml:space="preserve">
+    <value>两侧悬浮窗和收纳手柄共用此主题，不影响主窗口和结果通知</value>
+  </data>
+  <data name="O_Theme_FollowApp" xml:space="preserve">
+    <value>跟随应用</value>
+  </data>
+  <data name="O_Theme_Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="O_Theme_Dark" xml:space="preserve">
+    <value>深色</value>
   </data>
   <data name="S_Display_Opacity" xml:space="preserve">
     <value>悬浮窗不透明度</value>
@@ -53,7 +68,7 @@
     <value>选择悬浮窗是否保持在其他窗口上方</value>
   </data>
   <data name="S_Display_TopmostMode_Windows_D" xml:space="preserve">
-    <value>选择悬浮窗置顶方式，UIAccess 会在重启时请求管理员权限，取消或失败时本次启动使用普通置顶</value>
+    <value>选择悬浮窗的置顶方式&#10;启用 UIAccess 后，重启时会请求管理员权限，若取消或授权失败，本次启动使用普通置顶</value>
   </data>
   <data name="O_TopmostMode_None" xml:space="preserve">
     <value>不置顶</value>
@@ -72,9 +87,6 @@
   </data>
   <data name="S_Buttons_QuickDraw" xml:space="preserve">
     <value>闪抽</value>
-  </data>
-  <data name="S_Buttons_Lottery" xml:space="preserve">
-    <value>抽取</value>
   </data>
   <data name="S_Buttons_Timer" xml:space="preserve">
     <value>计时器</value>
@@ -104,7 +116,7 @@
     <value>长按闪抽快速选人</value>
   </data>
   <data name="S_Interaction_QuickDrawLongPress_D" xml:space="preserve">
-    <value>按住闪抽按钮可先选人数再抽取，短按仍只抽 1 人</value>
+    <value>长按闪抽按钮可先选人数，短按仍抽 1 人</value>
   </data>
   <data name="S_Interaction_LongPressDuration" xml:space="preserve">
     <value>长按判定时间</value>
@@ -137,7 +149,7 @@
     <value>自定义按钮</value>
   </data>
   <data name="S_Buttons_CustomButtons_D" xml:space="preserve">
-    <value>添加自己的按钮，可打开指定页面、网址、文件或运行应用，图标也能用导入的图片或应用图标</value>
+    <value>添加打开页面、网址、文件或应用的按钮，可用导入的图片或应用图标</value>
   </data>
   <data name="S_Buttons_CustomButtons_Open" xml:space="preserve">
     <value>管理自定义按钮</value>
@@ -233,4 +245,9 @@
     <value>图片</value>
   </data>
 
+    <data name="S_Buttons_RollCall_D" xml:space="preserve"><value>在悬浮窗显示打开抽取页的按钮</value></data>
+    <data name="S_Buttons_QuickDraw_D" xml:space="preserve"><value>在悬浮窗显示闪抽按钮</value></data>
+    <data name="S_Interaction_HideOnForeground_D" xml:space="preserve"><value>指定的应用或窗口位于前台时隐藏悬浮窗</value></data>
+    <data name="S_Interaction_HideOnForegroundWindowTitles_D" xml:space="preserve"><value>前台窗口标题匹配时隐藏悬浮窗</value></data>
+    <data name="S_Interaction_HideOnForegroundProcessNames_D" xml:space="preserve"><value>前台应用的进程名匹配时隐藏悬浮窗</value></data>
 </root>

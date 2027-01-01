@@ -5,20 +5,19 @@
   <data name="S_Display_StartupDisplay"><value>Show floating window at startup</value></data>
   <data name="S_Display_StartupDisplay_D"><value>Automatically open the floating window after the program starts</value></data>
   <data name="S_Display_ShowOnBothSides"><value>Show on both sides</value></data>
-  <data name="S_Display_ShowOnBothSides_D"><value>Show one floating window on each side of the screen; both windows work the same way and can only move up and down</value></data><data name="S_Display_SyncBothSidesAnchor"><value>Keep both sides level</value></data><data name="S_Display_SyncBothSidesAnchor_D"><value>When on, moving one floating window up or down moves the other one with it; when off, each side remembers its own height</value></data>
+  <data name="S_Display_ShowOnBothSides_D"><value>Show one floating window on each side of the screen; both windows work the same way and can only move up and down</value></data><data name="S_Display_SyncBothSidesAnchor"><value>Keep both sides level</value></data><data name="S_Display_SyncBothSidesAnchor_D"><value>Move both sides up or down together, or turn this off to save each side’s height separately</value></data>
   <data name="S_Display_Opacity"><value>Floating window opacity</value></data>
   <data name="S_Display_Opacity_D"><value>Applies to both the main floating window and the quick-draw window</value></data>
 
   <data name="S_Display_TopmostMode"><value>Floating window topmost mode</value></data>
   <data name="S_Display_TopmostMode_D"><value>Choose whether the floating window stays above other windows</value></data>
-  <data name="S_Display_TopmostMode_Windows_D"><value>Choose how the floating window stays on top (UIAccess requests administrator permission on restart; cancellation or failure uses ordinary topmost for this launch)</value></data>
+  <data name="S_Display_TopmostMode_Windows_D"><value>Choose how the floating window stays on top&#10;UIAccess requests administrator permission on restart and uses the standard mode for that session if permission is denied or the request fails</value></data>
   <data name="O_TopmostMode_None"><value>Not topmost</value></data>
   <data name="O_TopmostMode_Topmost"><value>Topmost</value></data>
   <data name="O_TopmostMode_UIAccess"><value>UIAccess topmost</value></data>
   <data name="S_Buttons"><value>Floating Window Controls</value></data>
   <data name="S_Buttons_RollCall"><value>Draw</value></data>
   <data name="S_Buttons_QuickDraw"><value>Quick Draw</value></data>
-  <data name="S_Buttons_Lottery"><value>Draw</value></data>
    <data name="S_Buttons_Timer"><value>Timer</value></data>
   <data name="S_Interaction"><value>Movement and Docking</value></data>
   <data name="S_Interaction_StickToEdge"><value>Edge docking</value></data>
@@ -28,7 +27,7 @@
   <data name="S_Interaction_DoNotStealFocus"><value>Focus-free mode</value></data>
   <data name="S_Interaction_DoNotStealFocus_D"><value>Try not to take focus from the current window when the floating window is clicked</value></data>
   <data name="S_Interaction_QuickDrawLongPress"><value>Long-press quick draw picker</value></data>
-  <data name="S_Interaction_QuickDrawLongPress_D"><value>Hold the quick draw button to choose how many students to draw; a short click still draws 1</value></data>
+  <data name="S_Interaction_QuickDrawLongPress_D"><value>Hold Quick Draw to choose a count or tap once to draw one person</value></data>
   <data name="S_Interaction_LongPressDuration"><value>Long-press duration</value></data>
   <data name="S_Interaction_HideOnForegroundProcessNames"><value>Foreground process names</value></data>
   <data name="S_Interaction_StickToEdgeRecoverSeconds"><value>Auto-collapse delay</value></data>
@@ -39,7 +38,7 @@
   <data name="S_Buttons_EnabledItems"><value>Floating Window Controls</value></data>
   <data name="S_Buttons_EnabledItems_D"><value>Choose the feature entries shown in the main floating window</value></data>
   <data name="S_Buttons_CustomButtons"><value>Custom buttons</value></data>
-  <data name="S_Buttons_CustomButtons_D"><value>Add your own buttons that open a page, URL, file, or app; the icon can be an imported image or an application icon</value></data>
+  <data name="S_Buttons_CustomButtons_D"><value>Add buttons for pages, websites, files or apps and use your own images or app icons</value></data>
   <data name="S_Buttons_CustomButtons_Open"><value>Manage custom buttons</value></data>
   <data name="M_Buttons_CustomSummary"><value>{0} configured, up to {1}</value></data>
   <data name="M_Buttons_CustomOpenFailed"><value>Could not open the custom buttons page</value></data>
@@ -56,4 +55,24 @@
   <data name="S_Dock"><value>Edge Collapse</value></data><data name="S_Dock_Size"><value>Handle size</value></data><data name="S_Dock_Size_D"><value>Adjust the square side length of the edge handle</value></data>
   <data name="O_StickDisplay_Icon"><value>Icon</value></data><data name="O_StickDisplay_Text"><value>Text</value></data><data name="O_StickDisplay_Arrow"><value>Arrow</value></data>
 <data name="S_Dock_Text"><value>Handle text</value></data><data name="S_Dock_Text_D"><value>Text shown on the collapsed handle; Chinese allows a single character and other languages up to four</value></data><data name="S_Dock_Icon"><value>Handle icon</value></data><data name="S_Dock_Icon_D"><value>Icon shown on the collapsed handle; pick a built-in icon or import an image</value></data><data name="C_DockPickIcon"><value>Choose icon</value></data><data name="C_DockImportImage"><value>Import image</value></data><data name="C_DockResetIcon"><value>Reset</value></data><data name="M_DockImageType"><value>Images</value></data>
+  <data name="S_Display_Theme" xml:space="preserve">
+    <value>Floating window theme</value>
+  </data>
+  <data name="S_Display_Theme_D" xml:space="preserve">
+    <value>Applies to both floating windows and their dock handles without changing the main window or result notifications</value>
+  </data>
+  <data name="O_Theme_FollowApp" xml:space="preserve">
+    <value>Follow app</value>
+  </data>
+  <data name="O_Theme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="O_Theme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+    <data name="S_Buttons_RollCall_D" xml:space="preserve"><value>Show a toolbar button that opens the Draw page</value></data>
+    <data name="S_Buttons_QuickDraw_D" xml:space="preserve"><value>Show Quick Draw on the floating toolbar</value></data>
+    <data name="S_Interaction_HideOnForeground_D" xml:space="preserve"><value>Hide the toolbar while a selected app or window is in the foreground</value></data>
+    <data name="S_Interaction_HideOnForegroundWindowTitles_D" xml:space="preserve"><value>Hide the toolbar when the active window title matches</value></data>
+    <data name="S_Interaction_HideOnForegroundProcessNames_D" xml:space="preserve"><value>Hide the toolbar when the active app’s process name matches</value></data>
 </root>

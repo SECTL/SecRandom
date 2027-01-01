@@ -79,21 +79,6 @@ public partial class FloatingWindow
         };
     }
 
-    /// <summary>主题面板色（带自定义不透明度）：滑轨的每一行都是自己的小芯片，靠它保持可读。</summary>
-    private IBrush CreateRowBrush(byte alpha)
-    {
-        if (Application.Current?.TryFindResource(
-                "SolidBackgroundFillColorQuarternaryBrush",
-                ActualThemeVariant,
-                out var value) == true
-            && value is ISolidColorBrush surface)
-        {
-            return new SolidColorBrush(Color.FromArgb(alpha, surface.Color.R, surface.Color.G, surface.Color.B));
-        }
-
-        return new SolidColorBrush(Color.FromArgb(alpha, 32, 32, 32));
-    }
-
     private enum QuickPickState
     {
         Idle,
@@ -196,6 +181,8 @@ public partial class FloatingWindow
 
         AttachQuickPickCaptureHandler();
 
+        // 从按下就暂停收纳，避免旧倒计时在判定长按期间到期，松手后再按完整延迟计时。
+        _dockTimer.Stop();
         var point = e.GetPosition(this);
         _quickPickState = QuickPickState.Holding;
         _quickPickPointer = e.Pointer;
@@ -222,7 +209,7 @@ public partial class FloatingWindow
         ShowQuickDrawRing(button);
         StartQuickPickTimer();
 
-        // 刻意不设置 e.Handled：按钮仍要收到这次按下，短按松手后它的 Click 才会正常触发。
+        // 按钮仍需收到按下事件以捕获指针，松手由窗口统一处理。
         return true;
     }
 
@@ -355,10 +342,12 @@ public partial class FloatingWindow
 
     private void OnQuickPickCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        if (!ReferenceEquals(e.Pointer, _quickPickPointer))
+            return;
+
         if (_quickPickState == QuickPickState.Picking)
         {
-            // 满时长时本窗从按钮手里接过捕获，按钮丢捕获同样会冒泡到这儿：那是预期的交接，不是取消。
-            // 只要指针的捕获仍然在本窗手上，就说明这次"丢捕获"来自按钮，忽略即可。
+            // 满时长时本窗从按钮手里接过捕获，交接期间不能提前确认。
             if (_quickPickPointer is { Captured: not null } pointer
                 && ReferenceEquals(pointer.Captured, this))
             {
@@ -391,7 +380,7 @@ public partial class FloatingWindow
             return;
 
         _quickPickCaptureHandlerAttached = true;
-        AddHandler(PointerCaptureLostEvent, OnQuickPickCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerCaptureLostEvent, OnQuickPickCaptureLost, RoutingStrategies.Direct, handledEventsToo: true);
     }
 
     /// <summary>本窗是否仍握着这次快选的指针（触控被系统收走时会变成 <c>false</c>）。</summary>
@@ -465,6 +454,7 @@ public partial class FloatingWindow
         _quickDrawRing.IsVisible = false;
         _quickDrawRing.Progress = 0;
         _quickPickCount = -1;
+        ScheduleDock();
     }
 
     private void StartQuickPickTimer()
@@ -524,11 +514,6 @@ public partial class FloatingWindow
         _quickDrawRing.Progress = 1;
         var revision = ++_quickPickRevision;
 
-        // 宿主始终透明，快选只显示自身的球和滑轨，不额外铺设窗口背景。
-
-        // 让已经排上的自动收纳失效：否则按住不放的这几秒里窗口可能自己收纳，松手后就变成
-        // "展开态和收纳球同时在屏上"的怪样子。
-        ++_dockRevision;
         ++_dockTransitionRevision;
         // A pending edge-snap from the previous interaction must not write the temporary
         // quick-pick position while this gesture is active.
@@ -655,7 +640,6 @@ public partial class FloatingWindow
         QuickPickPickerSurface.Width = pickerRect.Width + (pickerSurfaceInset * 2);
         QuickPickPickerSurface.Height = pickerRect.Height + (pickerSurfaceInset * 2);
         QuickPickPickerSurface.CornerRadius = new CornerRadius(18);
-        QuickPickPickerSurface.Background = CreateRowBrush(214);
         QuickPickPickerSurface.BorderBrush =
             new SolidColorBrush(Color.FromArgb(46, accent.R, accent.G, accent.B));
         Canvas.SetLeft(QuickPickPickerSurface, pickerRect.X - pickerSurfaceInset);
@@ -802,6 +786,7 @@ public partial class FloatingWindow
 
                 RestoreQuickPickOrigin();
                 _quickPickRestoring = false;
+                ScheduleDock();
             },
             DispatcherPriority.Render);
 
@@ -814,10 +799,6 @@ public partial class FloatingWindow
             1,
             GetDockTransformOrigin(),
             _quickPickRevision);
-
-        // 刚把 SizeToContent 交回去时 Bounds 还停在快选那块小面板的尺寸上，这时判断"贴边"
-        // 会算出错误的距离，自动收纳就再也不排了；等一帧把展开尺寸量回来再判断。
-        Dispatcher.UIThread.Post(ScheduleDockIfAtEdge, DispatcherPriority.Render);
 
         if (draw)
             App.ShowQuickDrawWindow(count, noticeAnchor: this);

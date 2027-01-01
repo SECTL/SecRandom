@@ -147,6 +147,7 @@ public static class ControlSettingsCatalog
             (DrawSettingsConfigBase.MinImageSize, DrawSettingsConfigBase.MaxImageSize),
         [nameof(LotterySettingsConfig.LotteryImageSize)] =
             (DrawSettingsConfigBase.MinImageSize, DrawSettingsConfigBase.MaxImageSize),
+        [nameof(FloatingWindowSettingsConfig.FloatingWindowTheme)] = (0, 2),
         [nameof(VoiceSettingsConfig.VolumeSize)] = (0, 100),
         [nameof(VoiceSettingsConfig.SpeechRate)] = (50, 200),
         // 计时器自动缩小的时间：页面上的输入框与远程写入共用同一对边界，

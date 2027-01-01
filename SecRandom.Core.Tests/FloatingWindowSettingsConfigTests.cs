@@ -1,11 +1,68 @@
 using System.Text.Json;
+using Avalonia;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Models;
+using SecRandom.Core.Services.ControlNode;
+using SecRandom.Views;
 
 namespace SecRandom.Core.Tests;
 
 public class FloatingWindowSettingsConfigTests
 {
+    [Theory]
+    [InlineData("{}", false)]
+    [InlineData("""{"float_position":{"x":100,"y":100}}""", false)]
+    [InlineData("""{"float_position":{"x":0,"y":0}}""", true)]
+    [InlineData("""{"float_position":{"x":-1920,"y":100}}""", true)]
+    [InlineData("""{"float_position":{"x":100,"y":350}}""", true)]
+    public void StartupRecognizesMissingAndLegacyDefaultPositions(string json, bool saved)
+    {
+        var config = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal(saved, config.FloatPosition.HasSavedPosition());
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1920, 1040, 68, 128, 1852, 456)]
+    [InlineData(-2560, -200, 2560, 1440, 102, 192, -102, 424)]
+    [InlineData(48, 40, 1232, 760, 75, 131, 1205, 355)]
+    [InlineData(10, 30, 320, 240, 400, 300, 10, 30)]
+    public void DefaultPositionCentersOnRightOfPrimaryWorkingArea(
+        int x, int y, int width, int height, int windowWidth, int windowHeight, int expectedX, int expectedY)
+    {
+        var area = new PixelRect(x, y, width, height);
+        Assert.Equal(new PixelPoint(expectedX, expectedY),
+            FloatingWindow.DefaultStartupPosition(area, windowWidth, windowHeight));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(-1, 0)]
+    [InlineData(99, 0)]
+    public void FloatingWindowThemeDefaultsToAppAndRoundTrips(int theme, int expected)
+    {
+        var config = JsonSerializer.Deserialize<MainConfigModel>("{}", ConfigServiceBase.JsonOptions)!;
+        Assert.Equal(0, config.FloatingWindowSettings.FloatingWindowTheme);
+        config.FloatingWindowSettings.FloatingWindowTheme = theme;
+
+        var json = JsonSerializer.Serialize(config, ConfigServiceBase.JsonOptions);
+        var restored = JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal(expected, restored.FloatingWindowSettings.FloatingWindowTheme);
+    }
+
+    [Fact]
+    public void FloatingWindowThemeCatalogUsesTheLocalizedSelectorAndItsRange()
+    {
+        var field = ControlSettingsCatalog.Describe(new MainConfigModel(), "en-US")
+            .SelectMany(category => category.Fields)
+            .Single(item => item.Path == "floating_window.floating_window_theme");
+        Assert.Equal("Floating window theme", field.Label);
+        Assert.False(string.IsNullOrWhiteSpace(field.Description));
+        Assert.Equal(0d, field.Min);
+        Assert.Equal(2d, field.Max);
+    }
+
     [Fact]
     public void MainConfig_FloatingWindowButtonSelectionsRoundTripThroughJson()
     {

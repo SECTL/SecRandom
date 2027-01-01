@@ -47,6 +47,19 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
+            <fa:FASettingsExpander x:Name="S_Display_Theme"
+                                   Header="{x:Static lsp:Resources.S_Display_Theme}"
+                                   Description="{x:Static lsp:Resources.S_Display_Theme_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi DarkThemeFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ComboBox SelectedIndex="{Binding Settings.FloatingWindowTheme, Mode=TwoWay}">
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_Theme_FollowApp}" />
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_Theme_Light}" />
+                        <ComboBoxItem Content="{x:Static lsp:Resources.O_Theme_Dark}" />
+                    </ComboBox>
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <fa:FASettingsExpander x:Name="S_Display_Opacity"
                                    Header="{x:Static lsp:Resources.S_Display_Opacity}"
                                    Description="{x:Static lsp:Resources.S_Display_Opacity_D}"

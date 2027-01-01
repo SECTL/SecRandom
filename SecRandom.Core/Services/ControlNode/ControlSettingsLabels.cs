@@ -442,9 +442,7 @@ public static class ControlSettingsLabels
         ["floating_window_placement"] = R(FloatingWindow, "S_Buttons_Placement"),
         ["floating_window_display_style"] = R(FloatingWindow, "S_Buttons_DisplayStyle"),
         ["floating_window_size"] = R(FloatingWindow, "S_Buttons_Size"),
-        ["floating_window_theme"] = L(
-            "悬浮窗主题", "Floating window theme", "フローティングウィンドウのテーマ",
-            "悬浮窗控件使用的配色方案", "Color scheme used by the floating window controls", "フローティングウィンドウのコントロールが使う配色"),
+        ["floating_window_theme"] = R(FloatingWindow, "S_Display_Theme"),
         ["stick_to_edge"] = R(FloatingWindow, "S_Interaction_StickToEdge"),
         ["stick_to_edge_recover_seconds"] = R(FloatingWindow, "S_Interaction_StickToEdgeRecoverSeconds"),
         ["stick_to_edge_display_style"] = R(FloatingWindow, "S_Interaction_StickToEdgeDisplayStyle"),

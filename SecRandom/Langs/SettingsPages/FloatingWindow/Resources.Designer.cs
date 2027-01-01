@@ -45,6 +45,33 @@ namespace SecRandom.Langs.SettingsPages.FloatingWindow {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to 跟随应用.
+        /// </summary>
+        public static string O_Theme_FollowApp {
+            get {
+                return ResourceManager.GetString("O_Theme_FollowApp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 浅色.
+        /// </summary>
+        public static string O_Theme_Light {
+            get {
+                return ResourceManager.GetString("O_Theme_Light", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 深色.
+        /// </summary>
+        public static string O_Theme_Dark {
+            get {
+                return ResourceManager.GetString("O_Theme_Dark", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to 不置顶.
         /// </summary>
         public static string O_TopmostMode_None {
@@ -89,14 +116,6 @@ namespace SecRandom.Langs.SettingsPages.FloatingWindow {
             }
         }
 
-        /// <summary>
-        ///   Looks up a localized string similar to 抽奖按钮.
-        /// </summary>
-        public static string S_Buttons_Lottery {
-            get {
-                return ResourceManager.GetString("S_Buttons_Lottery", resourceCulture);
-            }
-        }
         public static string S_Buttons_Timer {
             get {
                 return ResourceManager.GetString("S_Buttons_Timer", resourceCulture);
@@ -152,6 +171,24 @@ namespace SecRandom.Langs.SettingsPages.FloatingWindow {
         public static string S_Dock_Size_D {
             get {
                 return ResourceManager.GetString("S_Dock_Size_D", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 悬浮窗主题.
+        /// </summary>
+        public static string S_Display_Theme {
+            get {
+                return ResourceManager.GetString("S_Display_Theme", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 两侧悬浮窗和收纳手柄共用此主题，不影响主窗口和结果通知.
+        /// </summary>
+        public static string S_Display_Theme_D {
+            get {
+                return ResourceManager.GetString("S_Display_Theme_D", resourceCulture);
             }
         }
 
@@ -681,11 +718,10 @@ namespace SecRandom.Langs.SettingsPages.FloatingWindow {
             }
         }
 
-
-
-
-
-
-
+        public static string S_Buttons_RollCall_D => ResourceManager.GetString("S_Buttons_RollCall_D", resourceCulture);
+        public static string S_Buttons_QuickDraw_D => ResourceManager.GetString("S_Buttons_QuickDraw_D", resourceCulture);
+        public static string S_Interaction_HideOnForeground_D => ResourceManager.GetString("S_Interaction_HideOnForeground_D", resourceCulture);
+        public static string S_Interaction_HideOnForegroundWindowTitles_D => ResourceManager.GetString("S_Interaction_HideOnForegroundWindowTitles_D", resourceCulture);
+        public static string S_Interaction_HideOnForegroundProcessNames_D => ResourceManager.GetString("S_Interaction_HideOnForegroundProcessNames_D", resourceCulture);
     }
 }

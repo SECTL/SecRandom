@@ -50,7 +50,16 @@ public partial class FloatingWindowSettingsConfig : ObservableObject
     [ObservableProperty] private List<FloatingWindowButtonConfig> _customButtons = [];
     [ObservableProperty] private int _floatingWindowPlacement = 1;
     [ObservableProperty] private int _floatingWindowDisplayStyle = 0;
-    [ObservableProperty] private int _floatingWindowTheme = 0;
+
+    private int _floatingWindowTheme;
+
+    /// <summary>悬浮窗主题，0 跟随应用，1 浅色，2 深色。旧配置或未知值跟随应用。</summary>
+    public int FloatingWindowTheme
+    {
+        get => _floatingWindowTheme;
+        set => SetProperty(ref _floatingWindowTheme, value is 1 or 2 ? value : 0);
+    }
+
     [ObservableProperty] private bool _stickToEdge = true;
     [ObservableProperty] private int _stickToEdgeRecoverSeconds = 3;
     [ObservableProperty] private int _stickToEdgeDisplayStyle = 1;

@@ -64,9 +64,12 @@
             <Border x:Name="QuickPickPickerSurface"
                     CornerRadius="18"
                     BorderThickness="1"
-                    Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}"
                     BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
-                    BoxShadow="0 8 22 0 #44000000" />
+                    BoxShadow="0 8 22 0 #44000000">
+                <Border.Background>
+                    <SolidColorBrush Color="{DynamicResource SolidBackgroundFillColorQuarternary}" Opacity="0.84" />
+                </Border.Background>
+            </Border>
             <sr:QuickPickSlider x:Name="QuickPickCountPicker" RowHeight="44" LabelFontSize="18" />
             <Border x:Name="QuickPickOrb"
                     CornerRadius="22"

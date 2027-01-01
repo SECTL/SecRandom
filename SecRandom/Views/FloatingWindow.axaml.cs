@@ -48,7 +48,7 @@ public partial class FloatingWindow : Window
     private PixelPoint _nativeWindowDragStartPosition;
     private bool _isDocked;
     private bool _isDockedOnLeft;
-    private int _dockRevision;
+    private readonly DispatcherTimer _dockTimer = new();
     private int _snapAnimationRevision;
     private bool _isMovingDockHandle;
     private bool _dockHandleWasDragged;
@@ -104,6 +104,7 @@ public partial class FloatingWindow : Window
 
     /// <summary>首次呈现时的定位只判断一次：之后窗口再显示不应该重新被当成"上次是收纳态"。</summary>
     private bool _startupPositionRestored;
+    private readonly bool _useDefaultStartupPosition;
     private bool _startupPositionRestorationStarted;
     private bool _tutorialTriggered;
     private bool _guideKeepsExpanded;
@@ -131,10 +132,22 @@ public partial class FloatingWindow : Window
     {
         _isSecondary = isSecondary;
         DataContext = this;
-        Position = new PixelPoint(ViewModel.Config.FloatPosition.X, ViewModel.Config.FloatPosition.Y);
         InitializeComponent();
-        // 背景材质在 ApplyWindowBorderOpacity 中按设置切换；构造期先请求透明，
-        // 这样窗口创建时不会先闪出一块默认的系统底色。
+        var saved = ViewModel.Config.FloatPosition;
+        if (saved is not null && saved.HasSavedPosition())
+        {
+            Position = new PixelPoint(saved.X, saved.Y);
+        }
+        else
+        {
+            // 先在主屏完成首帧测量，避免跨屏后缩放比例改变。量出真实尺寸前不显示临时位置。
+            _useDefaultStartupPosition = true;
+            Opacity = 0;
+            if (Screens.Primary is { } primary)
+                Position = primary.WorkingArea.Center;
+        }
+
+        // 构造期先请求透明，避免窗口创建时闪出系统底色。
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         this.ApplyPlatformFeatures(WindowFeatures.ToolWindow, enabled: true);
         ApplyFocusFreeMode();
@@ -142,10 +155,20 @@ public partial class FloatingWindow : Window
         UiRenderQuality.Apply(this);
 
         Closing += OnClosing;
+        _dockTimer.Tick += OnDockTimerTick;
+        // 捕获可能落在按钮模板的子控件上。用捕获释放恢复倒计时，触控松手后 IsPressed 可能仍为 true。
+        ButtonsPanel.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (e.Pointer.Captured is not null)
+                _dockTimer.Stop();
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        ButtonsPanel.AddHandler(PointerCaptureLostEvent, (_, _) => ScheduleDock(),
+            RoutingStrategies.Direct, handledEventsToo: true);
+        ButtonsPanel.AddHandler(Button.ClickEvent, (_, _) => ScheduleDock(), handledEventsToo: true);
         AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-        AddHandler(PointerCaptureLostEvent, OnFloatingWindowPointerCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerCaptureLostEvent, OnFloatingWindowPointerCaptureLost, RoutingStrategies.Direct, handledEventsToo: true);
         ViewModel.Config.FloatingWindowSettings.PropertyChanged += FloatingWindowSettings_OnPropertyChanged;
         ViewModel.Config.LinkageSettings.PropertyChanged += LinkageSettings_OnPropertyChanged;
         _linkageService.StateChanged += LinkageServiceOnStateChanged;
@@ -159,11 +182,11 @@ public partial class FloatingWindow : Window
         Opened += OnOpened;
         PropertyChanged += OnWindowPropertyChanged;
         SizeChanged += OnWindowSizeChanged;
-        if (Application.Current is { } application)
-            application.ActualThemeVariantChanged += OnActualThemeVariantChanged;
         Closed += (_, _) =>
         {
             _isClosed = true;
+            _dockTimer.Stop();
+            StopQuickPickTimer();
             _quickPickRestoring = false;
             PropertyChanged -= OnWindowPropertyChanged;
             SizeChanged -= OnWindowSizeChanged;
@@ -178,11 +201,10 @@ public partial class FloatingWindow : Window
                 buttonRegistry.Changed -= FloatingWindowButtonRegistry_OnChanged;
             if (integration is not null)
                 integration.Changed -= IntegrationChannels_OnChanged;
-            if (Application.Current is { } closedApplication)
-                closedApplication.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         };
-        
+
         var settings = EffectiveFloatingWindowSettings;
+        ApplyWindowTheme(settings);
         ButtonsPanel.Children.Add(GetStartingButton(settings));
         Dispatcher.UIThread.Post(RefreshItems);
     }
@@ -198,12 +220,6 @@ public partial class FloatingWindow : Window
                 button is { Enabled: true, ActionKind: FloatingWindowButtonActionKind.Integration }) == true)
             RefreshItems();
     });
-
-    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
-    {
-        // 卡片底是 DynamicResource 的实色画刷，主题切换由资源自己刷新；这里只需重算一次不透明度。
-        ApplyWindowBorderOpacity(EffectiveFloatingWindowSettings);
-    }
 
     /// <summary>
     ///     窗口重新显示时补一次原生置顶：托盘"显示悬浮窗"、课程联动恢复、副窗创建都走
@@ -237,14 +253,7 @@ public partial class FloatingWindow : Window
     /// </summary>
     public void RequestAutoDock()
     {
-        if (!IsVisible
-            || _isClosed
-            || _isDocked
-            || _guideKeepsExpanded
-            || _isDockTransitioning
-            || _isMovingDockHandle
-            || IsQuickPickActive
-            || !EffectiveFloatingWindowSettings.StickToEdge)
+        if (!IsVisible || _isMovingDockHandle || _isDockTransitioning || !CanAutoDock)
             return;
 
         _ = CollapseToDockAsync();
@@ -256,7 +265,7 @@ public partial class FloatingWindow : Window
         if (!_guideKeepsExpanded)
         {
             _guideKeepsExpanded = true;
-            ++_dockRevision;
+            _dockTimer.Stop();
         }
 
         if (!IsVisible
@@ -283,7 +292,7 @@ public partial class FloatingWindow : Window
 
         _guideKeepsExpanded = false;
         if (IsVisible && !_isClosed)
-            ScheduleDockIfAtEdge();
+            ScheduleDock();
     }
 
     /// <summary>
@@ -342,6 +351,10 @@ public partial class FloatingWindow : Window
 
             if (_isDocked)
                 return _isDockedOnLeft;
+
+            // 双侧模式在首次布局前就需要确定主窗在哪一侧。
+            if (_useDefaultStartupPosition && !_startupPositionRestored)
+                return false;
 
             var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
             var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
@@ -611,7 +624,8 @@ public partial class FloatingWindow : Window
 
     private void ApplyWindowSettings(FloatingWindowSettingsConfig settings)
     {
-        ApplyWindowBorderOpacity(settings);
+        ApplyWindowTheme(settings);
+        WindowBorder.Opacity = Math.Clamp(settings.FloatingWindowOpacity, 20, 100) / 100.0;
 
         // 顺序是刻意的：免激活样式要先落盘，因为平台层刷新扩展样式时会重新排一次 z 序；
         // 置顶必须最后写，否则会被随后的样式刷新抢回普通层。设置实时切换、简洁模式切换、
@@ -644,10 +658,14 @@ public partial class FloatingWindow : Window
             ReassertNativeTopmost();
     }
 
-    /// <summary>应用浮窗不透明度，底色由主题资源提供。</summary>
-    private void ApplyWindowBorderOpacity(FloatingWindowSettingsConfig settings)
+    private void ApplyWindowTheme(FloatingWindowSettingsConfig settings)
     {
-        WindowBorder.Opacity = Math.Clamp(settings.FloatingWindowOpacity, 20, 100) / 100.0;
+        RequestedThemeVariant = settings.FloatingWindowTheme switch
+        {
+            1 => ThemeVariant.Light,
+            2 => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
     }
 
     /// <summary>
@@ -753,7 +771,22 @@ public partial class FloatingWindow : Window
             or nameof(FloatingWindowSettingsConfig.SyncBothSidesAnchor))
             return;
 
+        if (e.PropertyName == nameof(FloatingWindowSettingsConfig.FloatingWindowTheme))
+        {
+            ApplyWindowTheme(EffectiveFloatingWindowSettings);
+            return;
+        }
+
+        if (e.PropertyName == nameof(FloatingWindowSettingsConfig.StickToEdgeRecoverSeconds))
+        {
+            if (_startupPositionRestored)
+                ScheduleDock();
+            return;
+        }
+
         RefreshItems();
+        if (_startupPositionRestored && e.PropertyName == nameof(FloatingWindowSettingsConfig.StickToEdge))
+            ScheduleDock();
     }
 
     private void LinkageSettings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -977,13 +1010,12 @@ public partial class FloatingWindow : Window
         ApplyWindowSettings(EffectiveFloatingWindowSettings);
         if (!_startupPositionRestored)
         {
-            // 先不透明地等首帧：此刻 Bounds 还是 0/设计尺寸，拿它去量展开宽高、算贴边距离都会
-            // 得到错的结论（右侧贴边尤其明显）。真正的判断在首帧布局完成后由
-            // RestoreStartupPositionAndScheduleDock 按真实尺寸做，判断结果不是球时再把窗口亮回来。
-            _startupDockPending = ShouldRestoreDockedAtStartup();
+            // 新浮窗先展开，只有已保存的贴边位置才直接恢复成收纳球。
+            _startupDockPending = !_useDefaultStartupPosition && ShouldRestoreDockedAtStartup();
             if (_startupDockPending)
                 Opacity = 0;
-            Dispatcher.UIThread.Post(RestoreStartupPositionAndScheduleDock, DispatcherPriority.Render);
+            // 等启动占位按钮换成实际按钮，再用 SizeToContent 确定的尺寸定位。
+            Dispatcher.UIThread.Post(RestoreStartupPositionAndScheduleDock, DispatcherPriority.Background);
         }
 
         // 触发布局更新
@@ -1002,9 +1034,15 @@ public partial class FloatingWindow : Window
         DispatcherTimer.RunOnce(ReassertNativeTopmost, TimeSpan.FromMilliseconds(TopmostReassertDelayMilliseconds));
     }
 
+    internal static PixelPoint DefaultStartupPosition(PixelRect workingArea, int width, int height)
+    {
+        var position = new PixelPoint(workingArea.Right - width, workingArea.Center.Y - height / 2);
+        return ClampToWorkingArea(position, width, height, workingArea);
+    }
+
     private async void RestoreStartupPositionAndScheduleDock()
     {
-        if (_startupPositionRestorationStarted)
+        if (_isClosed || _startupPositionRestorationStarted)
             return;
 
         _startupPositionRestorationStarted = true;
@@ -1012,6 +1050,17 @@ public partial class FloatingWindow : Window
         {
             var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
             var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
+
+            if (_useDefaultStartupPosition && (Screens.Primary ?? Screens.All.FirstOrDefault()) is { } primary)
+            {
+                Position = DefaultStartupPosition(primary.WorkingArea, width, height);
+                if (!_edgePinned)
+                {
+                    SavePosition();
+                    ScheduleDock();
+                    return;
+                }
+            }
 
             // 上次退出时浮窗已经是收纳球（保存位置贴着屏幕边缘、且开启了自动收纳）：这次直接以球出现，
             // 不再先摊开展开态、等 StickToEdgeRecoverSeconds 秒后才收回去。
@@ -1037,7 +1086,7 @@ public partial class FloatingWindow : Window
 
             if (IsFullyVisibleOnAnyScreen(Position, width, height))
             {
-                ScheduleDockIfAtEdge();
+                ScheduleDock();
                 return;
             }
 
@@ -1056,6 +1105,8 @@ public partial class FloatingWindow : Window
         }
         finally
         {
+            if (_useDefaultStartupPosition && !_isClosed)
+                Opacity = 1;
             _startupPositionRestored = true;
             App.RequestFloatingWindowAnchorAlignment();
         }
@@ -1172,7 +1223,7 @@ public partial class FloatingWindow : Window
         SavePosition();
     }
 
-    /// <summary>保存的位置是否贴着屏幕左/右边缘；贴着就同时给出它属于哪一侧。</summary>
+    /// <summary>启动恢复与自动收纳共用同一贴边距离和方向判定。</summary>
     private bool TryResolveEdgeDock(PixelRect workingArea, int width, out bool onLeft)
     {
         var distanceToLeft = Math.Abs(Position.X - workingArea.X);
@@ -1268,7 +1319,7 @@ public partial class FloatingWindow : Window
         var isSecondaryContact = e.Pointer.Type == PointerType.Mouse
                                  && e.GetCurrentPoint(this).Properties.IsRightButtonPressed;
 
-        // 闪抽按钮支持长按快选：这里只开始计时并画环，刻意不接管指针，短按仍走按钮自己的 Click。
+        // 启用长按快选时，短按和长按都由快选手势处理松手。
         if ((isPrimaryContact || isSecondaryContact) && TryBeginQuickDrawLongPress(e, e.Source as Visual))
             return;
 
@@ -1284,7 +1335,7 @@ public partial class FloatingWindow : Window
 
             if (_isDocked && IsDockButtonChild(source))
             {
-                ++_dockRevision;
+                _dockTimer.Stop();
                 _isMovingDockHandle = true;
                 _dockHandleWasDragged = false;
                 _dockDragPointer = e.Pointer;
@@ -1307,7 +1358,7 @@ public partial class FloatingWindow : Window
                 && !_edgePinned)
             {
                 ++_snapAnimationRevision;
-                ++_dockRevision;
+                _dockTimer.Stop();
                 _isPendingWindowDrag = true;
                 _isMovingWindow = false;
                 _isNativeWindowDrag = true;
@@ -1395,7 +1446,7 @@ public partial class FloatingWindow : Window
         if (!_isMovingWindow)
         {
             _isMovingWindow = true;
-            ++_dockRevision;
+            _dockTimer.Stop();
         }
 
         e.Pointer.Capture(this);
@@ -1493,39 +1544,12 @@ public partial class FloatingWindow : Window
             return;
 
         if (_isNativeWindowDrag)
-        {
-            var moved = Position != _nativeWindowDragStartPosition;
-            _isNativeWindowDrag = false;
-            if (!moved)
-            {
-                _isPendingWindowDrag = false;
-                _isMovingWindow = false;
-                _windowDragPointer = null;
-                _windowDragScreen = null;
-                return;
-            }
+            _isMovingWindow = Position != _nativeWindowDragStartPosition;
 
-            _isMovingWindow = true;
+        // 普通点击保留按钮的捕获和松手事件，真正拖动才由窗口接管。
+        if (_isMovingWindow)
             e.Handled = true;
-            CompleteWindowDrag(e.Pointer);
-            return;
-        }
-
-        // 还没真正拖动就松手 = 这是一次普通点击：不置 Handled，按钮自己的 Click 才会照常触发。
-        // 拖动状态不能在这里提前清掉：CompleteWindowDrag 靠 _isMovingWindow 判断这次拖动是否
-        // 真的发生过，先清掉会让它直接返回，贴边吸附与自动收纳都不会再排上。
-        var wasMoving = _isMovingWindow;
-        _isPendingWindowDrag = false;
-        _windowDragPointer = null;
-        _windowDragStartedByMouse = false;
-        if (!wasMoving)
-        {
-            _windowDragScreen = null;
-            return;
-        }
-
-        e.Handled = true;
-        CompleteWindowDrag(e.Pointer);
+        CompleteWindowDrag(e.Pointer, releasePointerCapture: _isMovingWindow);
     }
 
     private void OnFloatingWindowPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
@@ -1599,6 +1623,7 @@ public partial class FloatingWindow : Window
         if (!wasMoving)
         {
             _windowDragScreen = null;
+            ScheduleDock();
             return;
         }
 
@@ -1714,57 +1739,43 @@ public partial class FloatingWindow : Window
             height);
     }
 
+    private bool CanAutoDock => !_isClosed && !_isDocked && !_isMovingWindow && !_isNativeWindowDrag
+        && !IsQuickPickActive && !_guideKeepsExpanded && EffectiveFloatingWindowSettings.StickToEdge;
+
     private void ScheduleDock()
     {
-        if (IsQuickPickActive || _guideKeepsExpanded)
-            return;
-
+        _dockTimer.Stop();
         var seconds = Math.Clamp(EffectiveFloatingWindowSettings.StickToEdgeRecoverSeconds, 0, 60);
-        var dockRevision = ++_dockRevision;
-        if (seconds == 0)
+        if (seconds == 0 || !CanAutoDock)
             return;
 
-        DispatcherTimer.RunOnce(() =>
-        {
-            if (dockRevision == _dockRevision
-                && !_isDocked
-                && !_guideKeepsExpanded
-                && !IsQuickPickActive
-                && EffectiveFloatingWindowSettings.StickToEdge)
-                _ = CollapseToDockAsync();
-        }, TimeSpan.FromSeconds(seconds));
+        _dockTimer.Interval = TimeSpan.FromSeconds(seconds);
+        _dockTimer.Start();
     }
 
-    private void ScheduleDockIfAtEdge()
+    private void OnDockTimerTick(object? sender, EventArgs e)
     {
-        if (IsQuickPickActive || _isDocked || _guideKeepsExpanded || !EffectiveFloatingWindowSettings.StickToEdge)
+        _dockTimer.Stop();
+        if (!CanAutoDock || EffectiveFloatingWindowSettings.StickToEdgeRecoverSeconds <= 0)
             return;
 
+        // 等倒计时结束再量展开尺寸。快选刚交回 SizeToContent 时，右侧浮窗仍可能是滑轨的宽度。
         var width = Math.Max(1, (int)Math.Ceiling(Bounds.Width * RenderScaling));
-        var height = Math.Max(1, (int)Math.Ceiling(Bounds.Height * RenderScaling));
-        var workingArea = GetScreenForWindow(Position, width, height)?.WorkingArea;
-        if (workingArea is null)
+        if (GetScreenForWindow(Position, width)?.WorkingArea is not { } area
+            || !TryResolveEdgeDock(area, width, out var onLeft))
             return;
 
-        var distanceToLeft = Math.Abs(Position.X - workingArea.Value.X);
-        var distanceToRight = Math.Abs(workingArea.Value.Right - (Position.X + width));
-        if (Math.Min(distanceToLeft, distanceToRight) > EdgeSnapDistance)
-            return;
-
-        _isDockedOnLeft = distanceToLeft <= distanceToRight;
-        _dockWorkingArea = workingArea.Value;
-        ScheduleDock();
+        _isDockedOnLeft = onLeft;
+        _dockWorkingArea = area;
+        _ = CollapseToDockAsync();
     }
 
     private async Task CollapseToDockAsync()
     {
-        if (_isDocked
-            || _isDockTransitioning
-            || _guideKeepsExpanded
-            || IsQuickPickActive
-            || !EffectiveFloatingWindowSettings.StickToEdge)
+        if (_isDockTransitioning || !CanAutoDock)
             return;
 
+        _dockTimer.Stop();
         _isDockTransitioning = true;
         try
         {
@@ -1878,7 +1889,7 @@ public partial class FloatingWindow : Window
             return;
 
         _isDockTransitioning = true;
-        ++_dockRevision;
+        _dockTimer.Stop();
         var shouldScheduleDock = false;
         try
         {
