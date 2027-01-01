@@ -14,6 +14,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Notification;
@@ -96,7 +97,11 @@ public sealed class FullscreenNotificationBackgroundTests
             settings.AnimationThemeId = "";
             presenter.Begin(kind, seed with { Content = ResultContent.Image });
             var wall = Assert.Single(opened);
-            Assert.Single(wall.FindControl<Panel>("RootPanel")!.Children.OfType<FullscreenImageWall>());
+            var layers = wall.FindControl<Panel>("RootPanel")!.Children;
+            var imageWall = Assert.Single(layers.OfType<FullscreenImageWall>());
+            Assert.True(layers.IndexOf(imageWall) < layers.IndexOf(wall.FindControl<Panel>("CountdownOverlay")!));
+            wall.StartCountdown(3);
+            Assert.True(wall.FindControl<Border>("EdgeTop")!.IsEffectivelyVisible);
             Assert.Empty(fixture.Sessions);
             presenter.Cancel(kind);
             Assert.True(wall.IsClosed);
@@ -184,6 +189,39 @@ public sealed class FullscreenNotificationBackgroundTests
     }
 
     [AvaloniaFact]
+    public async Task FullscreenCountdownSwitchesIndicatorsAndStillExpiresWhenHidden()
+    {
+        using var fixture = new AnimationFixture();
+        var settings = fixture.Handler.Data.NotificationSettings.Fullscreen;
+        using var stage = new FullscreenNotificationStage(fixture.Handler);
+        var badge = stage.FindControl<Border>("CountdownBadge")!;
+        var edges = new[] { "EdgeTop", "EdgeBottom", "EdgeLeft", "EdgeRight" }
+            .Select(name => stage.FindControl<Border>(name)!).ToArray();
+        var elapsed = 0;
+        stage.StartCountdown(1, () => elapsed++);
+        Assert.All(edges, edge => Assert.True(edge.IsVisible));
+        Assert.False(badge.IsVisible);
+        settings.CountdownStyle = (int)NotificationCountdownStyle.Text;
+        stage.StartCountdown(4, () => elapsed++);
+        Assert.True(badge.IsVisible);
+        Assert.All(edges, edge => Assert.False(edge.IsVisible));
+        Assert.Equal(string.Format(Langs.Fullscreen.Resources.Fullscreen_RemainingCountdown, 4),
+            stage.FindControl<TextBlock>("CountdownText")!.Text);
+        settings.CountdownStyle = (int)NotificationCountdownStyle.Hidden;
+        stage.StartCountdown(1, () => elapsed++);
+        Assert.False(badge.IsVisible);
+        Assert.All(edges, edge => Assert.False(edge.IsVisible));
+        await Task.Delay(150);
+        Assert.Equal(0, elapsed);
+        for (var i = 0; i < 100 && elapsed == 0; i++) await Task.Delay(20);
+        Assert.Equal(1, elapsed);
+        settings.CountdownStyle = (int)NotificationCountdownStyle.Text;
+        stage.StartCountdown(0, () => elapsed++);
+        Assert.False(badge.IsVisible);
+        Assert.Equal(1, elapsed);
+    }
+
+    [AvaloniaFact]
     public async Task AdvancedKeepsFinalThemeUntilClosedAndFallsBackOnLateFailure()
     {
         using var fixture = new AnimationFixture();
@@ -208,8 +246,16 @@ public sealed class FullscreenNotificationBackgroundTests
             Assert.False(first.Disposed);
             window.StartCountdown(4);
             Assert.Equal(4, first.Seconds);
+            Assert.Equal(string.Empty, first.Format);
+            var settings = fixture.Handler.Data.NotificationSettings.Fullscreen;
+            settings.CountdownStyle = (int)NotificationCountdownStyle.Text;
+            window.StartCountdown(5);
+            Assert.Equal(5, first.Seconds);
+            Assert.Equal(Langs.Fullscreen.Resources.Fullscreen_RemainingCountdown, first.Format);
             first.Failed();
             Assert.True(first.Disposed);
+            Assert.True(window.FindControl<Border>("CountdownBadge")!.IsVisible);
+            Assert.False(window.FindControl<Border>("EdgeTop")!.IsVisible);
             Assert.True(host.IsVisible);
             Assert.Equal(1, cues);
 
@@ -241,7 +287,11 @@ public sealed class FullscreenNotificationBackgroundTests
                 window.Show();
                 await window.PlayAsync(result, FullscreenAnimationStyle.Advanced, 2500, CancellationToken.None);
                 var session = fixture.Sessions.Last();
+                fixture.Handler.Data.NotificationSettings.Fullscreen.CountdownStyle = (int)NotificationCountdownStyle.Hidden;
                 window.StartCountdown(action == "countdown" ? 1 : 0);
+                Assert.Equal(0, session.Seconds);
+                Assert.False(window.FindControl<Border>("CountdownBadge")!.IsVisible);
+                Assert.False(window.FindControl<Border>("EdgeTop")!.IsVisible);
                 Assert.False(session.Disposed);
                 switch (action)
                 {
@@ -377,6 +427,7 @@ public sealed class FullscreenNotificationBackgroundTests
             Assert.Empty(fixture.Sessions);
             page.Presentation.Selected.Add(name);
             page.Presentation.Selected.Remove(image);
+            page.FindControl<ComboBox>("CountdownStylePicker")!.SelectedIndex = 1;
             var advanced = await Next(wall);
             for (var i = 0; i < 100 && fixture.Sessions.LastOrDefault()?.Disposed != true; i++) await Task.Delay(20);
             var session = Assert.Single(fixture.Sessions);
@@ -461,13 +512,15 @@ public sealed class FullscreenNotificationBackgroundTests
         public required Action Escape { get; init; }
         public required Action Press { get; init; }
         public bool Disposed { get; private set; }
-        public int Seconds { get; private set; }
+        public int Seconds { get; private set; } = -1;
+        public string? Format { get; private set; }
         public string[] Results { get; private set; } = [];
         public void Dispose() => Disposed = true;
         public void Resize() { }
         public Task SetCountdownAsync(int seconds, string format)
         {
             Seconds = seconds;
+            Format = format;
             return Task.CompletedTask;
         }
         public Task RevealAsync(string[] results, int milliseconds, string remaining, CancellationToken cancellationToken)

@@ -26,14 +26,17 @@
     function startCountdown(seconds, format) {
         cancelAnimationFrame(timer);
         countdown.textContent = '';
-        progress.hidden = !(seconds > 0);
-        if (progress.hidden) return;
+        progress.hidden = !(seconds > 0) || !!format;
+        if (!(seconds > 0)) return;
         const end = performance.now() + seconds * 1000;
         function tick() {
             const left = Math.max(0, (end - performance.now()) / 1000);
-            const text = format.replace('{0}', Math.ceil(left));
-            if (text !== countdown.textContent) countdown.textContent = text;
-            progress.style.setProperty('--left', left / seconds * 100 + '%');
+            if (format) {
+                const text = format.replace('{0}', Math.ceil(left));
+                if (text !== countdown.textContent) countdown.textContent = text;
+            } else {
+                progress.style.setProperty('--left', left / seconds * 100 + '%');
+            }
             if (left > 0) timer = requestAnimationFrame(tick);
         }
         tick();

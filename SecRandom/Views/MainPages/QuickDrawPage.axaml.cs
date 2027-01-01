@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,7 +12,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using SecRandom.Core.Abstraction;
-using SecRandom.Core.Behaviors;
 using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers;
@@ -21,6 +19,7 @@ using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Presentation;
 using SecRandom.Helpers;
 using SecRandom.Shared;
+using SecRandom.Services.Notification;
 using SecRandom.ViewModels.MainPages;
 using CommonResources = SecRandom.Langs.Common.Resources;
 
@@ -37,13 +36,14 @@ public partial class QuickDrawPage : UserControl
     private readonly ItemsControl? _resultPresenter;
     private CancellationTokenSource? _clickSequenceCts;
     private int _clickCount;
-    private int _remainingAutoCloseSeconds;
     private Bitmap? _notificationBackgroundBitmap;
     private string? _loadedBackgroundImage;
     private Window? _notificationWindow;
-
-    /// <summary>本次自动关闭是否走四周描边；描边创建失败时回退到原有的文字倒计时。</summary>
-    private bool _usesEdgeCountdown;
+    internal NotificationMonitor? TargetMonitor { get; set; }
+    internal bool IsPositioning { get; set; }
+    internal bool IsMirror { get; set; }
+    private AdaptiveTheme? _mirrorTheme;
+    private AdaptiveTheme? CurrentTheme => IsMirror ? _mirrorTheme : ViewModel.NotificationTheme;
 
     public QuickDrawPage()
     {
@@ -60,7 +60,7 @@ public partial class QuickDrawPage : UserControl
         _notificationSettings.PropertyChanged += NotificationSettings_OnPropertyChanged;
         _performanceSettings.PropertyChanged += NotificationSettings_OnPropertyChanged;
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
-        ApplyNotificationTheme(ViewModel.NotificationTheme);
+        ApplyNotificationTheme(CurrentTheme);
         Loaded += OnLoaded;
         Unloaded += (_, _) => ReleaseWindowResources();
     }
@@ -80,7 +80,7 @@ public partial class QuickDrawPage : UserControl
             return;
 
         _notificationWindow = window;
-        ApplyNotificationTheme(ViewModel.NotificationTheme);
+        ApplyNotificationTheme(CurrentTheme);
     }
 
     public void StartDraw()
@@ -113,7 +113,7 @@ public partial class QuickDrawPage : UserControl
     private void FloatingWindowSettings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(FloatingWindowSettingsConfig.FloatingWindowOpacity) && ViewModel.NotificationOpacity is null)
-            ApplyNotificationTheme(ViewModel.NotificationTheme);
+            ApplyNotificationTheme(CurrentTheme);
     }
 
     private void UpdateFloatingWindowOpacity()
@@ -134,18 +134,20 @@ public partial class QuickDrawPage : UserControl
             ViewModel.NotificationOpacity = Math.Clamp(ViewModel.Config.NotificationSettings.Default.Transparency, 20, 100);
             return;
         }
-        ApplyNotificationTheme(ViewModel.NotificationTheme);
+        ApplyNotificationTheme(CurrentTheme);
     }
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
         // 采样失败时保留的是上一种应用主题的回退色。切换主题只更新回退，不重新采样。
-        if (ViewModel.NotificationTheme is { SampledBackdrop: null })
+        if (CurrentTheme is { SampledBackdrop: null })
         {
-            ViewModel.ApplyNotificationTheme(AdaptiveBackdropResolver.FromAppTheme(ActualThemeVariant == ThemeVariant.Dark));
+            var fallback = AdaptiveBackdropResolver.FromAppTheme(ActualThemeVariant == ThemeVariant.Dark);
+            if (IsMirror) ApplyNotificationTheme(fallback);
+            else ViewModel.ApplyNotificationTheme(fallback);
             return;
         }
-        ApplyNotificationTheme(ViewModel.NotificationTheme);
+        ApplyNotificationTheme(CurrentTheme);
     }
 
     /// <summary>
@@ -159,6 +161,7 @@ public partial class QuickDrawPage : UserControl
         if (RootBorder is null)
             return;
 
+        if (IsMirror) _mirrorTheme = theme;
         var settings = ViewModel.Config.NotificationSettings.Default;
         var hasImage = TryLoadNotificationBackgroundImage(settings.BackgroundStyle == WindowBackgroundStyle.Image);
         UpdateFloatingWindowOpacity();
@@ -206,7 +209,8 @@ public partial class QuickDrawPage : UserControl
         };
 
         SetNotificationTextBrushes(palette.Foreground, palette.SecondaryForeground);
-        ViewModel.ApplyNotificationInk(StatusTextBlock.Foreground);
+        // 结果数据共享，每个窗口通过自己的资源决定字色，副屏不能改写共享的文字画刷。
+        if (!IsMirror) ViewModel.ApplyNotificationInk(StatusTextBlock.Foreground);
     }
 
     private static SolidColorBrush CreateImageOverlayBrush()
@@ -234,6 +238,7 @@ public partial class QuickDrawPage : UserControl
     {
         StatusTextBlock.Foreground = new SolidColorBrush(foreground);
         AutoCloseHintTextBlock.Foreground = new SolidColorBrush(secondary);
+        ImageCountdownText.Foreground = AutoCloseHintTextBlock.Foreground;
         HistoryGroupHintTextBlock.Foreground = new SolidColorBrush(secondary);
         HistoryGroupMissingHintTextBlock.Foreground = new SolidColorBrush(secondary);
     }
@@ -345,8 +350,9 @@ public partial class QuickDrawPage : UserControl
         if (_isUnloaded)
             return;
 
-        if (e.PropertyName is nameof(QuickDrawPageViewModel.NotificationOpacity) or nameof(QuickDrawPageViewModel.NotificationTheme))
-            ApplyNotificationTheme(ViewModel.NotificationTheme);
+        if (e.PropertyName == nameof(QuickDrawPageViewModel.NotificationOpacity)
+            || !IsMirror && e.PropertyName == nameof(QuickDrawPageViewModel.NotificationTheme))
+            ApplyNotificationTheme(CurrentTheme);
 
         if (e.PropertyName == nameof(QuickDrawPageViewModel.IsDrawBlockedNoticeVisible)
             && !ViewModel.IsDrawBlockedNoticeVisible
@@ -433,8 +439,8 @@ public partial class QuickDrawPage : UserControl
 
     private Task<bool> TryPresentAsync(DrawPresentationPhase phase)
     {
-        // 纯图没有插件可用的文本标题，旧插件会退回显示姓名。
-        if (ViewModel.IsImageOnly)
+        // 每次展示只向插件发出一次请求，副屏按内置样式展示同一结果。
+        if (IsMirror || ViewModel.IsImageOnly)
             return Task.FromResult(false);
         var students = ViewModel.LastResultStudents;
         return ResultPresentationBridge.TryPresentAsync(
@@ -450,43 +456,20 @@ public partial class QuickDrawPage : UserControl
         if (_isUnloaded || autoCloseRevision != _autoCloseRevision)
             return;
         var seconds = ViewModel.ResultAutoCloseTime;
-        _remainingAutoCloseSeconds = seconds;
-        _usesEdgeCountdown = seconds > 0 && TryApplyEdgeCountdownAppearance();
-        UpdateAutoCloseHint();
-        if (seconds == 0)
+        if (seconds <= 0)
             return;
+
+        var settings = ViewModel.Config.NotificationSettings.Default;
+        var style = (NotificationCountdownStyle)settings.CountdownStyle;
+        if (style == NotificationCountdownStyle.Edge && !TryApplyEdgeCountdownAppearance(settings))
+            style = NotificationCountdownStyle.Text;
 
         var cts = new CancellationTokenSource();
         _autoCloseCts = cts;
-        var total = TimeSpan.FromSeconds(seconds);
-        var stopwatch = Stopwatch.StartNew();
         try
         {
-            if (_usesEdgeCountdown)
-            {
-                // 描边按真实剩余时间逐帧收缩，而不是每秒跳一格：窗口缩小时也不会突然加快。
-                while (true)
-                {
-                    var remaining = total - stopwatch.Elapsed;
-                    if (remaining <= TimeSpan.Zero)
-                        break;
-
-                    CountdownRing.Progress = remaining / total;
-                    await Task.Delay(AnimationFramePolicy.FrameIntervalMs, cts.Token);
-                }
-
-                _remainingAutoCloseSeconds = 0;
-            }
-            else
-            {
-                while (_remainingAutoCloseSeconds > 0)
-                {
-                    await Task.Delay(TimeSpan.FromSeconds(1), cts.Token);
-                    _remainingAutoCloseSeconds--;
-                    UpdateAutoCloseHint();
-                }
-            }
-
+            await NotificationCountdown.RunAsync(seconds, style, progress => CountdownRing.Progress = progress,
+                UpdateAutoCloseHint, cts.Token);
             if (!_isUnloaded && autoCloseRevision == _autoCloseRevision && ReferenceEquals(_autoCloseCts, cts)
                 && TopLevel.GetTopLevel(this) is Window window)
                 SecRandom.App.FinishQuickDrawNotification(window);
@@ -511,21 +494,15 @@ public partial class QuickDrawPage : UserControl
     {
         _autoCloseCts?.Cancel();
         _autoCloseCts = null;
-        _remainingAutoCloseSeconds = 0;
-        _usesEdgeCountdown = false;
         HideCountdownRing();
-        UpdateAutoCloseHint();
+        ImageCountdownText.IsVisible = false;
+        AutoCloseHintTextBlock.Text = CommonResources.ResourceManager.GetString("C_QuickDrawManualCloseHint", CommonResources.Culture);
     }
 
-    /// <summary>按配置决定这次自动关闭画不画四周描边；任何失败都退回文字倒计时。</summary>
-    private bool TryApplyEdgeCountdownAppearance()
+    private bool TryApplyEdgeCountdownAppearance(NotificationChannelSettings settings)
     {
         try
         {
-            var settings = ViewModel.Config.NotificationSettings.Default;
-            if (!settings.UsesEdgeCountdown)
-                return false;
-
             CountdownRing.SetPalette(
                 settings.CountdownColorMode == (int)NotificationCountdownColorMode.Gradient,
                 settings.ResolvedCountdownStart,
@@ -547,24 +524,18 @@ public partial class QuickDrawPage : UserControl
         CountdownRing.Progress = 1;
     }
 
-    private void UpdateAutoCloseHint()
+    private void UpdateAutoCloseHint(int seconds)
     {
-        // 描边已经在表达剩余时间，这一行只留「三连击关闭」的静态说明，避免两个倒计时同时读秒。
-        if (_usesEdgeCountdown && _remainingAutoCloseSeconds > 0)
+        if (ViewModel.IsImageOnly)
         {
-            AutoCloseHintTextBlock.Text =
-                CommonResources.ResourceManager.GetString("C_QuickDrawManualCloseHint", CommonResources.Culture)
-                ?? throw new InvalidOperationException("Quick draw manual-close localization is missing.");
+            ImageCountdownText.Text = string.Format(Langs.Fullscreen.Resources.Fullscreen_RemainingCountdown, seconds);
+            ImageCountdownText.IsVisible = true;
             return;
         }
 
-        AutoCloseHintTextBlock.Text = _remainingAutoCloseSeconds > 0
-            ? string.Format(
-                CommonResources.ResourceManager.GetString("C_QuickDrawAutoCloseHint", CommonResources.Culture)
-                ?? throw new InvalidOperationException("Quick draw auto-close localization is missing."),
-                _remainingAutoCloseSeconds)
-            : CommonResources.ResourceManager.GetString("C_QuickDrawManualCloseHint", CommonResources.Culture)
-              ?? throw new InvalidOperationException("Quick draw manual-close localization is missing.");
+        AutoCloseHintTextBlock.Text = string.Format(
+            CommonResources.ResourceManager.GetString("C_QuickDrawAutoCloseHint", CommonResources.Culture)
+            ?? throw new InvalidOperationException("Quick draw auto-close localization is missing."), seconds);
     }
 
     private void RegisterClick()

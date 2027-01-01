@@ -5,6 +5,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -13,8 +15,8 @@ using SecRandom.Core.Models.SubConfigs;
 namespace SecRandom.Core.Controls;
 
 /// <summary>
-///     位置下拉框：收起时是一行当前位置的名称（和原来的下拉框文案完全一致），
-///     点开之后展开的是 <see cref="AnchorGridPicker" /> 的 3×3 圆点九宫格。
+///     位置下拉框提供九宫格固定位置和可选的跟随模式。
+///     跟随时保留 <see cref="SelectedValue" />，供没有触发位置的通知使用。
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -45,6 +47,19 @@ public sealed class AnchorGridDropDown : Button
     public static readonly StyledProperty<IReadOnlyList<string>?> LabelsProperty =
         AvaloniaProperty.Register<AnchorGridDropDown, IReadOnlyList<string>?>(nameof(Labels));
 
+    /// <summary>提供文案时，在九宫格上方增加跟随选项。其他位置选择器仍然只有九格。</summary>
+    public static readonly StyledProperty<string?> FollowLabelProperty =
+        AvaloniaProperty.Register<AnchorGridDropDown, string?>(nameof(FollowLabel));
+
+    public static readonly StyledProperty<bool> FollowSourceProperty =
+        AvaloniaProperty.Register<AnchorGridDropDown, bool>(nameof(FollowSource), defaultBindingMode: BindingMode.TwoWay);
+
+    private readonly Button _follow = new()
+    {
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        HorizontalContentAlignment = HorizontalAlignment.Center
+    };
+
     private readonly TextBlock _valueText = new()
     {
         VerticalAlignment = VerticalAlignment.Center,
@@ -60,6 +75,10 @@ public sealed class AnchorGridDropDown : Button
             static (dropdown, _) => dropdown.SyncSelection());
         LabelsProperty.Changed.AddClassHandler<AnchorGridDropDown>(
             static (dropdown, _) => dropdown.SyncSelection());
+        FollowLabelProperty.Changed.AddClassHandler<AnchorGridDropDown>(
+            static (dropdown, _) => dropdown.SyncSelection());
+        FollowSourceProperty.Changed.AddClassHandler<AnchorGridDropDown>(
+            static (dropdown, _) => dropdown.SyncSelection());
     }
 
     public AnchorGridDropDown()
@@ -73,13 +92,33 @@ public sealed class AnchorGridDropDown : Button
             Content = new Border
             {
                 Padding = new Thickness(12),
-                Child = _picker
+                Child = new StackPanel { Spacing = 8, Children = { _follow, _picker } }
             }
         };
-        // 弹层展开后把焦点放到当前格子上，键盘用户从“现在在哪”开始移动，
-        // 而不是从左上角重新走一遍。Post 到 Input 优先级是为了赢过 Flyout 自己的首次聚焦。
+        _follow.Click += (_, _) =>
+        {
+            // 没有触发控件时，还需要上次选定的固定位置。
+            SetCurrentValue(FollowSourceProperty, true);
+            _flyout.Hide();
+        };
+        _follow.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Down) return;
+            _picker.FocusSelectedCell();
+            e.Handled = true;
+        };
+        _picker.AddHandler(KeyDownEvent, OnGridKeyDown, RoutingStrategies.Tunnel);
         _flyout.Opened += (_, _) =>
-            Dispatcher.UIThread.Post(_picker.FocusSelectedCell, DispatcherPriority.Input);
+        {
+            // 放弃方向键浏览后再次打开时，从实际保存的位置开始。
+            SyncSelection();
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_flyout.IsOpen) return;
+                if (_follow.IsVisible && FollowSource) _follow.Focus();
+                else _picker.FocusSelectedCell();
+            }, DispatcherPriority.Input);
+        };
         Flyout = _flyout;
 
         SyncSelection();
@@ -97,6 +136,27 @@ public sealed class AnchorGridDropDown : Button
         set => SetValue(LabelsProperty, value);
     }
 
+    public string? FollowLabel
+    {
+        get => GetValue(FollowLabelProperty);
+        set => SetValue(FollowLabelProperty, value);
+    }
+
+    public bool FollowSource
+    {
+        get => GetValue(FollowSourceProperty);
+        set => SetValue(FollowSourceProperty, value);
+    }
+
+    private void OnGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!_follow.IsVisible || e.Key != Key.Up || e.Source is not Button cell) return;
+        var index = _picker.Children.IndexOf(cell);
+        if (index < 0 || index >= _picker.Columns) return;
+        _follow.Focus();
+        e.Handled = true;
+    }
+
     private string LabelFor(NotificationWindowPosition value)
     {
         var labels = Labels;
@@ -108,7 +168,13 @@ public sealed class AnchorGridDropDown : Button
     private void SyncSelection()
     {
         var value = NotificationWindowAnchorLayout.Normalize(SelectedValue);
-        var label = LabelFor(value);
+        _follow.IsVisible = !string.IsNullOrWhiteSpace(FollowLabel);
+        _follow.Content = FollowLabel;
+        var following = _follow.IsVisible && FollowSource;
+        _follow.Classes.Set("accent", following);
+        _picker.ShowSelection = !following;
+        _picker.Labels = Labels;
+        var label = following ? FollowLabel! : LabelFor(value);
         if (_valueText.Text != label)
             _valueText.Text = label;
         AutomationProperties.SetName(this, label);
@@ -118,7 +184,8 @@ public sealed class AnchorGridDropDown : Button
 
     private void OnPickerSelectionCommitted(object? sender, EventArgs e)
     {
-        SelectedValue = _picker.SelectedValue;
+        SetCurrentValue(SelectedValueProperty, _picker.SelectedValue);
+        if (_follow.IsVisible) SetCurrentValue(FollowSourceProperty, false);
         _flyout.Hide();
     }
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -33,7 +32,6 @@ namespace SecRandom.Views.Fullscreen;
 /// <summary>全屏窗口与设置页共用的展示区域。预览只接收示例快照，不创建窗口。</summary>
 public partial class FullscreenNotificationStage : UserControl, IDisposable
 {
-    private const int CountdownFrameMilliseconds = 16;
 
     /// <summary>结果画面上最多显示几个头像；再多就只是一排缩略图，不如留给结果文字。</summary>
     private const int MaxAvatars = 8;
@@ -223,6 +221,7 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
                 return;
 
             CancelCountdown();
+            HideCountdownChrome();
 
             var settings = GetFullscreenSettings();
             _accentColor = ResolveAccent(settings);
@@ -362,7 +361,7 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
     }
 
     /// <summary>
-    ///     动画落定后开始倒计时：右上角读秒 + 四边进度条随剩余时间收缩，归零时先回调再关窗。
+    ///     动画落定后按全屏渠道的样式提示剩余时间，隐藏提示时仍会在归零时回调并关窗。
     /// </summary>
     /// <param name="seconds">剩余秒数；0 或负数表示不自动关闭。</param>
     /// <param name="onElapsed">归零回调（可以为 null）。</param>
@@ -378,43 +377,32 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
             return;
 
         CancelCountdown();
-        _ = UpdateAdvancedCountdownAsync(seconds);
+        var style = (NotificationCountdownStyle)GetFullscreenSettings().CountdownStyle;
+        _ = UpdateAdvancedCountdownAsync(seconds, style);
         if (seconds <= 0)
         {
             HideCountdownChrome();
             return;
         }
 
-        var totalMilliseconds = seconds * 1000.0;
         var cts = new CancellationTokenSource();
         lock (_gate)
         {
             _countdownCts = cts;
         }
 
-        CountdownBadge.IsVisible = true;
-        SetEdgesVisible(true);
-        UpdateCountdownVisual(totalMilliseconds, totalMilliseconds);
-        _ = RunCountdownAsync(totalMilliseconds, onElapsed, cts.Token);
+        CountdownBadge.IsVisible = style == NotificationCountdownStyle.Text;
+        SetEdgesVisible(style == NotificationCountdownStyle.Edge);
+        _ = RunCountdownAsync(seconds, style, onElapsed, cts.Token);
     }
 
-    private async Task RunCountdownAsync(double totalMilliseconds, Action? onElapsed, CancellationToken cancellationToken)
+    private async Task RunCountdownAsync(int seconds, NotificationCountdownStyle style, Action? onElapsed,
+        CancellationToken cancellationToken)
     {
-        var stopwatch = Stopwatch.StartNew();
         try
         {
-            while (true)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var remaining = totalMilliseconds - stopwatch.Elapsed.TotalMilliseconds;
-                if (remaining <= 0)
-                    break;
-
-                UpdateCountdownVisual(remaining, totalMilliseconds);
-                await Task.Delay(CountdownFrameMilliseconds, cancellationToken);
-            }
-
-            UpdateCountdownVisual(0, totalMilliseconds);
+            await NotificationCountdown.RunAsync(seconds, style, UpdateEdgeProgress, UpdateCountdownText, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException)
         {
@@ -430,22 +418,17 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
             _logger.LogWarning(ex, "全屏通知窗口：倒计时归零回调失败。");
         }
 
-        if (_window is not null) Dispatcher.UIThread.Post(_window.CloseSafely);
-        else HideCountdownChrome();
+        if (_window is not null)
+            Dispatcher.UIThread.Post(() => { if (!cancellationToken.IsCancellationRequested) _window.CloseSafely(); });
+        else if (!cancellationToken.IsCancellationRequested)
+            HideCountdownChrome();
     }
 
-    private void UpdateCountdownVisual(double remainingMilliseconds, double totalMilliseconds)
+    private void UpdateCountdownText(int seconds) => CountdownText.Text = string.Format(
+        CultureInfo.CurrentCulture, FullscreenResources.Fullscreen_RemainingCountdown, seconds);
+
+    private void UpdateEdgeProgress(double progress)
     {
-        var seconds = (int)Math.Ceiling(Math.Max(0, remainingMilliseconds) / 1000.0);
-        CountdownText.Text = string.Format(
-            CultureInfo.CurrentCulture,
-            FullscreenResources.Fullscreen_RemainingCountdown,
-            seconds);
-
-        var progress = totalMilliseconds <= 0
-            ? 1
-            : Math.Clamp(remainingMilliseconds / totalMilliseconds, 0, 1);
-
         _topEdgeScale.ScaleX = progress;
         _bottomEdgeScale.ScaleX = progress;
         _leftEdgeScale.ScaleY = progress;
@@ -486,9 +469,10 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
     private void BeginImageWall(IReadOnlyList<FullscreenResultItem> pool, bool animate)
     {
         _imageWall = new FullscreenImageWall();
-        // A pure-image result owns the whole canvas. Adding it above the chrome also keeps
-        // kind labels, countdown text and close hints out of the image-only presentation.
-        RootPanel.Children.Add(_imageWall);
+        // 图片墙盖住结果与说明文字，只保留独立的倒计时层。
+        RootPanel.Children.Insert(RootPanel.Children.IndexOf(CountdownOverlay), _imageWall);
+        CountdownText.Foreground = Brushes.White;
+        CountdownBadge.Background = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0));
         _imageWall.Begin(pool, animate);
     }
 
@@ -789,7 +773,7 @@ public partial class FullscreenNotificationStage : UserControl, IDisposable
 
     /// <summary>
     /// 左上角只写抽取类型（点名结果 / 闪抽结果 / 抽奖结果）。
-    /// 总条数与抽中时刻都不在这里重复：左下角的"剩余 x · 共 y"已经有总数，多写一遍只会互相打架。
+    /// 左下角已有总数，这里省略总条数和抽中时刻。
     /// </summary>
     private static string BuildKindLabel(NotificationSettingsType kind)
     {

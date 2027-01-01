@@ -165,7 +165,7 @@ internal sealed partial class FullscreenThemeService
 
     // 只传投影后的文字。编号、标签等是否显示由 Composer 决定，不从原条目补全。
     internal static string[] DisplayTexts(IEnumerable<FullscreenResultItem> items) =>
-        items.Select(item => item.DisplayText.ReplaceLineEndings(" · ")).ToArray();
+        items.Select(item => item.DisplayText.ReplaceLineEndings(" ")).ToArray();
 
     internal FullscreenAnimationScene CreateScene(string id, FullscreenPresentationSeed seed,
         string label, string closeHint, string remaining)

@@ -25,7 +25,7 @@ public sealed class AnimationMarketDrawerTests
         using var client = new HttpClient(site);
         FullscreenThemeService.Package? selected = null;
         CancellationToken token = default;
-        var drawer = new AnimationMarketDrawer(new AnimationMarketService(client), id => id == "sectl.ink", (pack, closed) =>
+        var drawer = new AnimationMarketDrawer(new AnimationMarketService(client), id => id == "sectl.chalk", (pack, closed) =>
         {
             selected = pack;
             token = closed;
@@ -109,7 +109,7 @@ public sealed class AnimationMarketDrawerTests
             if (path == "/_secrandom/markets/counts.json")
             {
                 Assert.False(request.Headers.Contains("X-SecRandom-Api-Key"));
-                bytes = """{"animations/ink":27}"""u8.ToArray();
+                bytes = """{"animations/chalk":27}"""u8.ToArray();
             }
             else if (path.StartsWith("/_secrandom/markets/animations/", StringComparison.Ordinal))
             {

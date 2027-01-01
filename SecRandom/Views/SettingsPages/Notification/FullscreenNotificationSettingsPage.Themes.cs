@@ -36,7 +36,7 @@ public partial class FullscreenNotificationSettingsPage
     private void RefreshAnimationThemes()
     {
         AnimationThemes = (_themes?.List() ?? []).Select(theme => new AnimationThemeOption(theme.Id,
-            theme.Name, $"{theme.PackageId} · {theme.Version}", theme.PackageId)).ToArray();
+            theme.Name, $"{theme.PackageId} {theme.Version}", theme.PackageId)).ToArray();
         OnPropertyChanged(nameof(HasAnimationThemes));
         OnPropertyChanged(nameof(AnimationThemes));
         NotifyAnimationTheme();

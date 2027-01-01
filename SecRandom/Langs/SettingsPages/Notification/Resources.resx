@@ -18,9 +18,6 @@
   <data name="Page_Title" xml:space="preserve">
     <value>默认通知设置</value>
   </data>
-  <data name="S_Default" xml:space="preserve">
-    <value>默认提醒设置</value>
-  </data>
   <data name="S_Default_Enabled" xml:space="preserve">
     <value>启用通知</value>
   </data>
@@ -31,7 +28,7 @@
     <value>通知动画</value>
   </data>
   <data name="S_Default_Animation_D" xml:space="preserve">
-    <value>播放通知动画。支持动画的联动应用会先滚动，再显示本轮全部结果。</value>
+    <value>开启后，支持动画的联动应用会先滚动展示，再显示本轮全部结果</value>
   </data>
   <data name="S_Default_DisplayDuration" xml:space="preserve">
     <value>通知显示时长</value>
@@ -105,14 +102,11 @@
   <data name="O_NotificationService_SecRandom" xml:space="preserve">
     <value>SecRandom 浮窗通知</value>
   </data>
-  <data name="S_FloatingWindow" xml:space="preserve">
-    <value>内置通知浮窗</value>
-  </data>
   <data name="S_FloatingWindow_EnabledMonitor" xml:space="preserve">
-    <value>浮窗显示器</value>
+    <value>通知显示器</value>
   </data>
   <data name="S_FloatingWindow_EnabledMonitor_D" xml:space="preserve">
-    <value>指定内置通知浮窗显示在哪个显示器；不指定时使用主显示器</value>
+    <value>浮窗和全屏通知共用所选显示器，可多选&#10;未选择或所选显示器均未连接时使用主显示器</value>
   </data>
   <data name="S_FloatingWindow_WindowPosition" xml:space="preserve">
     <value>浮窗位置</value>
@@ -142,7 +136,7 @@
     <value>通知渠道</value>
   </data>
   <data name="S_Common_NotificationServiceType_D" xml:space="preserve">
-    <value>可多选。请在抽取或闪抽通知设置中启用对应的通知。</value>
+    <value>可选择多个通知渠道，并在「抽取」或「闪抽」的通知设置中启用通知</value>
   </data>
   <data name="C_NotificationServiceTargets" xml:space="preserve">
     <value>选择通知渠道</value>
@@ -168,6 +162,7 @@
   <data name="O_Monitor_Unspecified" xml:space="preserve">
     <value>不指定</value>
   </data>
+  <data name="O_Monitor_Disconnected" xml:space="preserve"><value>{0}（未连接）</value></data>
   <data name="O_Monitor_Label" xml:space="preserve">
     <value>{0}: {1}x{2} @ {3},{4}{5}</value>
   </data>
@@ -176,9 +171,6 @@
   </data>
   <data name="Page_Fullscreen" xml:space="preserve">
     <value>全屏通知渠道</value>
-  </data>
-  <data name="S_Fullscreen" xml:space="preserve">
-    <value>全屏通知</value>
   </data>
   <data name="S_Fullscreen_Appearance" xml:space="preserve">
     <value>外观</value>
@@ -200,7 +192,7 @@
     <value>强调色</value>
   </data>
   <data name="S_Fullscreen_AccentColor_D" xml:space="preserve">
-    <value>结果与强调元素使用的颜色，可跟随主题色或自行取色</value>
+    <value>结果和重点内容可使用主题色或自选颜色</value>
   </data>
   <data name="C_FullscreenImportImage" xml:space="preserve">
     <value>导入图片</value>
@@ -254,7 +246,7 @@
     <value>文案库</value>
   </data>
   <data name="S_Fullscreen_TextLibrary_D" xml:space="preserve">
-    <value>模板决定结果页的整句文案，支持 {result} 占位符</value>
+    <value>选择结果页的文案模板，用 {result} 插入抽取结果</value>
   </data>
   <data name="S_Fullscreen_ShowVoiceAnnouncement" xml:space="preserve">
     <value>语音播报</value>
@@ -265,6 +257,8 @@
   <data name="S_Fullscreen_Playback" xml:space="preserve">
     <value>播放</value>
   </data>
+  <data name="S_Fullscreen_CountdownStyle" xml:space="preserve"><value>倒计时样式</value></data>
+  <data name="S_Fullscreen_CountdownStyle_D" xml:space="preserve"><value>选择「不显示」可隐藏描边和秒数，通知仍会按时自动关闭</value></data>
   <data name="S_Fullscreen_AnimationStyle" xml:space="preserve">
     <value>动画样式</value>
   </data>
@@ -292,15 +286,6 @@
   <data name="S_Fullscreen_DisplayContent_Elements_D" xml:space="preserve">
     <value>至少选择一项，可只显示图片；随机组员仅用于小组抽取</value>
   </data>
-  <data name="O_FullscreenContent_Number" xml:space="preserve">
-    <value>序号</value>
-  </data>
-  <data name="O_FullscreenContent_Name" xml:space="preserve">
-    <value>名称</value>
-  </data>
-  <data name="O_FullscreenContent_Avatar" xml:space="preserve">
-    <value>头像</value>
-  </data>
   <data name="S_Fullscreen_ShowRemainingCount" xml:space="preserve">
     <value>显示剩余人数</value>
   </data>
@@ -311,7 +296,7 @@
     <value>字体大小</value>
   </data>
   <data name="S_Fullscreen_ResultFontSize_D" xml:space="preserve">
-    <value>结果正文的最大字号，多结果时自动缩小以免超出屏幕</value>
+    <value>设置结果文字的最大字号，结果较多时自动缩小</value>
   </data>
   <data name="M_FullscreenResultFontSizeFormat" xml:space="preserve">
     <value>{0} 像素</value>
@@ -374,15 +359,6 @@
   <data name="O_FullscreenAccent_Custom" xml:space="preserve">
     <value>自定义颜色</value>
   </data>
-  <data name="S_Fullscreen_TypewriterSpeed" xml:space="preserve">
-    <value>打字机速度</value>
-  </data>
-  <data name="S_Fullscreen_TypewriterSpeed_D" xml:space="preserve">
-    <value>每秒显示的字数，数值越大打字越快</value>
-  </data>
-  <data name="M_FullscreenTypewriterSpeedFormat" xml:space="preserve">
-    <value>{0} 字/秒</value>
-  </data>
   <data name="S_Fullscreen_AccentFollowTheme" xml:space="preserve">
     <value>强调色模式</value>
   </data>
@@ -402,7 +378,7 @@
     <value>自适应前景色</value>
   </data>
   <data name="S_FloatingWindow_AdaptiveForeground_D" xml:space="preserve">
-    <value>按浮窗背后的桌面亮度自动选用白色或黑色文字与描边，让结果卡片在任何壁纸上都清晰可读；低配模式下此项会被强制关闭</value>
+    <value>根据浮窗背后的亮度自动选用黑色或白色文字和描边，低配模式下始终关闭</value>
   </data>
   <data name="S_FloatingWindow_BackgroundImage" xml:space="preserve">
     <value>背景图片</value>
@@ -426,7 +402,7 @@
     <value>倒计时样式</value>
   </data>
   <data name="S_FloatingWindow_CountdownStyle_D" xml:space="preserve">
-    <value>选择内置通知浮窗关闭前如何提示剩余时间</value>
+    <value>选择「不显示」可隐藏描边和秒数，通知仍会按时自动关闭</value>
   </data>
   <data name="O_CountdownStyle_Text" xml:space="preserve">
     <value>文字提示</value>
@@ -471,7 +447,7 @@
   <data name="C_FloatingWindowPreview" xml:space="preserve"><value>显示预览</value></data>
   <data name="C_TestNotification" xml:space="preserve"><value>显示测试</value></data>
   <data name="M_NotificationTestUnavailable" xml:space="preserve"><value>通知测试暂时不可用</value></data>
-  <data name="M_NotificationSaveFailed" xml:space="preserve"><value>通知设置已生效，但尚未保存到磁盘，请检查配置文件是否被占用或缺少写入权限</value></data>
+  <data name="M_NotificationSaveFailed" xml:space="preserve"><value>通知设置已生效，但未能保存&#10;请检查配置文件是否被占用，以及是否有写入权限</value></data>
   <data name="M_NotificationTestClass" xml:space="preserve"><value>SecRandom 测试</value></data>
   <data name="M_NotificationTestStudent1" xml:space="preserve"><value>示例结果 1</value></data>
   <data name="M_NotificationTestStudent2" xml:space="preserve"><value>示例结果 2</value></data>
@@ -504,13 +480,13 @@
   <data name="S_Fullscreen_AnimationTheme_D" xml:space="preserve"><value>选择揭晓结果时使用的主题</value></data>
   <data name="S_Fullscreen_AnimationPack" xml:space="preserve"><value>动画包</value></data>
   <data name="S_Fullscreen_AnimationPack_D" xml:space="preserve"><value>导入 .sranim 或 .zip 文件，移除时会删除包内所有主题</value></data>
-  <data name="M_ThemeEmpty" xml:space="preserve"><value>尚未安装动画包，可在线获取或从本地导入</value></data>
+  <data name="M_ThemeEmpty" xml:space="preserve"><value>还没有动画包，可在线下载或从本地导入</value></data>
   <data name="M_ThemeSelect" xml:space="preserve"><value>选择已安装的主题</value></data>
-  <data name="M_ThemeMissing" xml:space="preserve"><value>请选择已安装的主题，未选择时直接显示结果</value></data>
+  <data name="M_ThemeMissing" xml:space="preserve"><value>未选中已安装的主题时，直接显示抽取结果</value></data>
   <data name="C_ThemeImport" xml:space="preserve"><value>导入动画包</value></data>
   <data name="C_ThemeRemove" xml:space="preserve"><value>移除动画包</value></data>
   <data name="C_ThemeReplace" xml:space="preserve"><value>替换动画包</value></data>
-  <data name="M_ThemeTrust" xml:space="preserve"><value>动画包 {0} 包含 {1} 个主题&#10;{2}&#10;&#10;脚本会在本机读取候选和结果的展示文字，并绘制最终画面，请仅安装可信来源的动画包</value></data>
+  <data name="M_ThemeTrust" xml:space="preserve"><value>动画包「{0}」包含 {1} 个主题&#10;{2}&#10;&#10;脚本会在本机读取候选和结果的展示文字，用于绘制最终画面&#10;请仅安装来源可信的动画包</value></data>
   <data name="M_ThemeReplace" xml:space="preserve"><value>将替换同一 ID 动画包中的所有主题</value></data>
   <data name="M_ThemeConfirmRemove" xml:space="preserve"><value>移除动画包 {0} 及其所有主题？重新选择主题前将直接显示结果</value></data>
   <data name="M_ThemeImported" xml:space="preserve"><value>已导入动画包并选中主题</value></data>
@@ -528,4 +504,78 @@
   <data name="M_ThemeInstalled" xml:space="preserve"><value>已安装</value></data>
   <data name="M_ThemeMarketNetwork" xml:space="preserve"><value>无法连接动画包市场，请检查网络后重试</value></data>
   <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>动画包市场访问或校验失败，请更新客户端后重试</value></data>
+  <data name="Page_Capsule" xml:space="preserve"><value>胶囊通知渠道</value></data>
+  <data name="S_Capsule_Preview" xml:space="preserve"><value>试播胶囊</value></data>
+  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>跟随抽取位置时在测试按钮上显示，使用示例结果，不写入抽取历史</value></data>
+  <data name="S_Capsule_Faces" xml:space="preserve"><value>颜文字</value></data>
+  <data name="S_Capsule_Mode" xml:space="preserve"><value>颜文字选择方式</value></data>
+  <data name="S_Capsule_Group" xml:space="preserve"><value>表情分组</value></data>
+  <data name="S_Capsule_Group_D" xml:space="preserve"><value>所选分组为空时从全部颜文字中随机选取</value></data>
+  <data name="S_Capsule_Fixed" xml:space="preserve"><value>固定颜文字</value></data>
+  <data name="S_Capsule_Manage" xml:space="preserve"><value>管理颜文字</value></data>
+  <data name="S_Capsule_Manage_D" xml:space="preserve"><value>每行一个颜文字，可直接修改或删除，新增的颜文字会放入自定义组</value></data>
+  <data name="S_Capsule_Play" xml:space="preserve"><value>动画</value></data>
+  <data name="S_Capsule_Motion" xml:space="preserve"><value>颜文字动作</value></data>
+  <data name="S_Capsule_Motion_D" xml:space="preserve"><value>关闭通知动画或开启低配模式时直接显示静态结果</value></data>
+  <data name="S_Capsule_Speed" xml:space="preserve"><value>动画速度</value></data>
+  <data name="S_Capsule_Amplitude" xml:space="preserve"><value>晃动幅度</value></data>
+  <data name="S_Capsule_Pop" xml:space="preserve"><value>结果逐字弹出</value></data>
+  <data name="S_Capsule_Pop_D" xml:space="preserve"><value>较长的结果会自动换行并直接显示全文</value></data>
+  <data name="S_Capsule_Layout" xml:space="preserve"><value>位置</value></data>
+  <data name="O_Capsule_Follow" xml:space="preserve"><value>跟随抽取位置</value></data>
+  <data name="S_Capsule_Position_D" xml:space="preserve"><value>跟随抽取位置时，胶囊显示在闪抽浮窗旁或抽取按钮上，其他入口沿用上次选定的固定位置</value></data>
+  <data name="S_Capsule_Position" xml:space="preserve"><value>显示位置</value></data>
+  <data name="S_Capsule_Monitors" xml:space="preserve"><value>通知显示器</value></data>
+  <data name="S_Capsule_Monitors_D" xml:space="preserve"><value>仅用于固定位置，未选择或所选屏幕都断开时使用主显示器</value></data>
+  <data name="S_Capsule_Offset" xml:space="preserve"><value>固定位置偏移</value></data>
+  <data name="S_Capsule_Offset_D" xml:space="preserve"><value>从左到右分别是水平和垂直偏移，单位为像素</value></data>
+  <data name="S_Capsule_Appearance" xml:space="preserve"><value>外观</value></data>
+  <data name="S_Capsule_Theme" xml:space="preserve"><value>背景样式</value></data>
+  <data name="S_Capsule_Size" xml:space="preserve"><value>结果字号</value></data>
+  <data name="S_Capsule_Opacity" xml:space="preserve"><value>不透明度</value></data>
+  <data name="S_Capsule_Actions" xml:space="preserve"><value>交互与试播</value></data>
+  <data name="S_Capsule_Copy" xml:space="preserve"><value>显示复制按钮</value></data>
+  <data name="S_Capsule_Copy_D" xml:space="preserve"><value>仅复制结果文字，多名单按行分列，仅图片时隐藏按钮</value></data>
+  <data name="S_Capsule_DoNotStealFocus" xml:space="preserve"><value>无焦点模式</value></data>
+  <data name="S_Capsule_DoNotStealFocus_D" xml:space="preserve"><value>点击胶囊或复制结果时，尽量让当前窗口保持焦点</value></data>
+  <data name="S_Capsule_AutoCloseTime" xml:space="preserve"><value>自动关闭时间（秒）</value></data>
+  <data name="S_Capsule_AutoCloseTime_D" xml:space="preserve"><value>结果显示后开始计时，修改时长会影响共用该设置的通知渠道</value></data>
+  <data name="S_Capsule_CountdownStyle" xml:space="preserve"><value>倒计时样式</value></data>
+  <data name="S_Capsule_CountdownStyle_D" xml:space="preserve"><value>选择「不显示」可隐藏描边和秒数，通知仍会按时自动关闭</value></data>
+  <data name="O_CountdownStyle_Hidden" xml:space="preserve"><value>不显示</value></data>
+  <data name="C_CapsuleDefaultDuration" xml:space="preserve"><value>默认时长</value></data>
+  <data name="C_CapsuleDurationSummary" xml:space="preserve"><value>抽取 {0} 秒 | 闪抽 {1} 秒</value></data>
+  <data name="C_CapsuleSeconds" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="C_CapsuleAutoCloseHint" xml:space="preserve"><value>自动关闭剩余 {0} 秒</value></data>
+  <data name="S_Capsule_Pause" xml:space="preserve"><value>悬停时暂停倒计时</value></data>
+  <data name="O_Capsule_Random" xml:space="preserve"><value>全部随机</value></data>
+  <data name="O_Capsule_Group" xml:space="preserve"><value>分组随机</value></data>
+  <data name="O_Capsule_Fixed" xml:space="preserve"><value>固定一个</value></data>
+  <data name="O_Capsule_Hidden" xml:space="preserve"><value>关闭颜文字</value></data>
+  <data name="O_Capsule_Jump" xml:space="preserve"><value>起跳顶出结果</value></data>
+  <data name="O_Capsule_Cheer" xml:space="preserve"><value>欢呼雀跃</value></data>
+  <data name="O_Capsule_Sway" xml:space="preserve"><value>轻轻摇晃</value></data>
+  <data name="O_Capsule_Wave" xml:space="preserve"><value>波浪跳动</value></data>
+  <data name="O_Capsule_Shuffle" xml:space="preserve"><value>随机动作</value></data>
+  <data name="O_Capsule_Still" xml:space="preserve"><value>静态显示</value></data>
+  <data name="O_Capsule_Auto" xml:space="preserve"><value>跟随主题</value></data>
+  <data name="O_Capsule_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="O_Capsule_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="O_Capsule_Smiles" xml:space="preserve"><value>笑脸</value></data>
+  <data name="O_Capsule_Party" xml:space="preserve"><value>欢呼</value></data>
+  <data name="O_Capsule_Cats" xml:space="preserve"><value>猫咪</value></data>
+  <data name="O_Capsule_Animals" xml:space="preserve"><value>小动物</value></data>
+  <data name="O_Capsule_Go" xml:space="preserve"><value>加油</value></data>
+  <data name="O_Capsule_Love" xml:space="preserve"><value>爱心</value></data>
+  <data name="O_Capsule_Wow" xml:space="preserve"><value>惊喜</value></data>
+  <data name="O_Capsule_Dance" xml:space="preserve"><value>舞蹈</value></data>
+  <data name="O_Capsule_Custom" xml:space="preserve"><value>自定义</value></data>
+  <data name="C_CapsuleCopy" xml:space="preserve"><value>复制结果</value></data>
+  <data name="C_CapsuleCopied" xml:space="preserve"><value>已复制</value></data>
+  <data name="C_CapsuleCopyFailed" xml:space="preserve"><value>复制失败，点击重试</value></data>
+  <data name="C_CapsuleEdit" xml:space="preserve"><value>编辑列表</value></data>
+  <data name="C_CapsuleSave" xml:space="preserve"><value>保存</value></data>
+  <data name="C_CapsuleCancel" xml:space="preserve"><value>取消</value></data>
+  <data name="C_CapsuleReset" xml:space="preserve"><value>恢复内置列表</value></data>
+  <data name="M_CapsuleInvalid" xml:space="preserve"><value>请至少保留一个颜文字，每行最多 32 个字符，不能包含制表符</value></data>
 </root>

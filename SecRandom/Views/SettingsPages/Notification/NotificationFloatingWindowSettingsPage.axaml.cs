@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -37,8 +38,6 @@ namespace SecRandom.Views.SettingsPages.Notification;
 [PageInfo("settings.notification.floatingWindow", FluentIcons.PictureInPictureFilled, "settings.notification")]
 public partial class NotificationFloatingWindowSettingsPage : UserControl, INotifyPropertyChanged
 {
-    private const string MonitorLabelFormatKey = "O_Monitor_Label";
-    private const string MonitorPrimaryKey = "O_Monitor_Primary";
     private const string BackgroundImageFolderName = "notification";
 
     private bool _savePending;
@@ -53,11 +52,6 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         Settings = ConfigHandler.Data.NotificationSettings.Default;
         Presentation = new(ConfigHandler.Data, () => ConfigHandler.Save(), floating: true);
         Settings.PropertyChanged += SettingsOnPropertyChanged;
-        CountdownStyleOptions =
-        [
-            new CountdownStyleOption((int)NotificationCountdownStyle.Text, Text("Text hint", "O_CountdownStyle_Text")),
-            new CountdownStyleOption((int)NotificationCountdownStyle.Edge, Text("Window outline", "O_CountdownStyle_Edge"))
-        ];
         CountdownColorModeOptions =
         [
             new CountdownColorModeOption((int)NotificationCountdownColorMode.Gradient,
@@ -68,9 +62,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         BackgroundStyleOptions = NotificationBackgroundCatalog.FloatingStyles.Select(style =>
             new BackgroundStyleOption(style, Text(style.ToString(),
                 $"O_FullscreenBackground_{NotificationBackgroundCatalog.ToFullscreenMode(style)}"))).ToArray();
-        MonitorOptions = [new MonitorOption("", Text("Not specified", "O_Monitor_Unspecified"))];
-        if (!string.IsNullOrWhiteSpace(Settings.EnabledMonitor))
-            MonitorOptions.Add(new MonitorOption(Settings.EnabledMonitor, Settings.EnabledMonitor));
+        SelectedMonitors.CollectionChanged += OnSelectedMonitorsChanged;
 
         // 顺序必须与 NotificationWindowAnchorLayout.GridOrder 一致：左上 → 上 → 右上 → 左 → 中 → 右 → 左下 → 下 → 右下。
         WindowPositionLabels =
@@ -144,22 +136,13 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         }
     }
 
-    public ObservableCollection<MonitorOption> MonitorOptions { get; }
+    private Screens? _screens;
+    private bool _syncingMonitors;
+    public ObservableCollection<MonitorOption> MonitorOptions { get; } = [];
+    public ObservableCollection<MonitorOption> SelectedMonitors { get; } = [];
 
     /// <summary>九宫格各格的文本，顺序与 <see cref="NotificationWindowAnchorLayout.GridOrder" /> 一致。</summary>
     public IReadOnlyList<string> WindowPositionLabels { get; }
-
-    public MonitorOption? SelectedMonitor
-    {
-        get => MonitorOptions.FirstOrDefault(option => option.Value == Settings.EnabledMonitor);
-        set
-        {
-            if (value is null || value.Value == Settings.EnabledMonitor)
-                return;
-
-            Settings.EnabledMonitor = value.Value;
-        }
-    }
 
     /// <summary>低配模式会强制关闭自适应前景色，开关因此置灰。</summary>
     public bool IsAdaptiveForegroundAvailable => !UiRenderQuality.IsLowSpecMode;
@@ -186,20 +169,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         remove => NotifyPropertyChanged -= value;
     }
 
-    /// <summary>倒计时样式下拉框的候选：文字提示 / 四周描边。</summary>
-    public IReadOnlyList<CountdownStyleOption> CountdownStyleOptions { get; }
-
-    public CountdownStyleOption? SelectedCountdownStyleOption
-    {
-        get => CountdownStyleOptions.FirstOrDefault(option => option.Value == Settings.CountdownStyle);
-        set
-        {
-            if (value is null || value.Value == Settings.CountdownStyle)
-                return;
-
-            Settings.CountdownStyle = value.Value;
-        }
-    }
+    public CountdownStyleOption[] CountdownStyles { get; } = CountdownStyleOption.CreateOptions();
 
     /// <summary>颜色模式下拉框的候选：渐变 / 统一纯色。</summary>
     public IReadOnlyList<CountdownColorModeOption> CountdownColorModeOptions { get; }
@@ -263,6 +233,8 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         Settings.PropertyChanged += SettingsOnPropertyChanged;
         Presentation.Refresh();
 
+        _screens = TopLevel.GetTopLevel(this)?.Screens;
+        if (_screens is not null) _screens.Changed += OnScreensChanged;
         RefreshMonitorOptions();
 
         // 低配模式可能在基本设置页刚被改过；回到本页时按当前值重算开关的可用性与显示态。
@@ -270,7 +242,6 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         Notify(nameof(AdaptiveForegroundEnabled));
 
         // 页面可能被缓存后重新显示，倒计时相关的派生值同样按当前配置重算。
-        Notify(nameof(SelectedCountdownStyleOption));
         Notify(nameof(SelectedCountdownColorModeOption));
         Notify(nameof(ShowCountdownColors));
         Notify(nameof(IsCountdownGradientMode));
@@ -285,6 +256,8 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         CommitSettings();
 
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
+        if (_screens is not null) _screens.Changed -= OnScreensChanged;
+        _screens = null;
         Presentation.Detach();
         _saveTimer?.Stop();
         _saveTimer = null;
@@ -293,47 +266,35 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         preview?.Dispose();
     }
 
-    /// <summary>显示器名称随显示器插拔变化，每次加载与打开下拉框时都重建一次候选列表。</summary>
-    private void RefreshMonitorOptions()
+    private void OnScreensChanged(object? sender, EventArgs e) => RefreshMonitorOptions();
+
+    private void RefreshMonitorOptions() => RefreshMonitorOptions(NotificationMonitor.Read(_screens));
+
+    internal void RefreshMonitorOptions(IReadOnlyList<NotificationMonitor> monitors)
     {
-        var selectedMonitor = Settings.EnabledMonitor;
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel?.Screens is not null)
+        _syncingMonitors = true;
+        try
         {
-            var nativeNames = WindowsMonitorNameProvider.GetNames();
-            for (var index = 0; index < topLevel.Screens.All.Count; index++)
-            {
-                var screen = topLevel.Screens.All[index];
-                nativeNames.TryGetValue(screen.Bounds.Position, out var nativeName);
-                var displayName = string.IsNullOrWhiteSpace(screen.DisplayName) ? nativeName : screen.DisplayName;
-                var identifier = NotificationMonitorIdentifier.Get(displayName, screen.Bounds);
-                if (MonitorOptions.All(option => option.Value != identifier))
-                {
-                    var label = NotificationMonitorIdentifier.GetLabel(
-                        displayName,
-                        screen.Bounds,
-                        screen.IsPrimary,
-                        index,
-                        Text("{0}: {1}x{2} @ {3},{4}{5}", MonitorLabelFormatKey),
-                        Text("（主显示器）", MonitorPrimaryKey));
-                    MonitorOptions.Add(new MonitorOption(identifier, label));
-                }
-            }
+            NotificationMonitorOptions.Populate(monitors, Settings.EnabledMonitors, MonitorOptions, SelectedMonitors);
         }
+        finally { _syncingMonitors = false; }
+    }
 
-        if (!string.IsNullOrWhiteSpace(selectedMonitor)
-            && MonitorOptions.All(option => option.Value != selectedMonitor))
-            MonitorOptions.Add(new MonitorOption(selectedMonitor, selectedMonitor));
-
-        NotifyPropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedMonitor)));
+    private void OnSelectedMonitorsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_syncingMonitors) return;
+        // MultiComboBox 正在分发集合事件，写回配置时不能重建选中项。
+        _syncingMonitors = true;
+        try { Settings.EnabledMonitors = SelectedMonitors.Select(option => option.Value).ToArray(); }
+        finally { _syncingMonitors = false; }
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (Presentation.IsWriting) return;
 
-        if (e.PropertyName == nameof(NotificationChannelSettings.EnabledMonitor))
-            Notify(nameof(SelectedMonitor));
+        if (e.PropertyName == nameof(NotificationChannelSettings.EnabledMonitors) && !_syncingMonitors)
+            RefreshMonitorOptions();
 
         if (e.PropertyName == nameof(NotificationChannelSettings.BackgroundImage))
             RefreshBackgroundImagePreview();
@@ -352,7 +313,6 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
             Notify(nameof(ShowCountdownColors));
             Notify(nameof(IsCountdownGradientMode));
             Notify(nameof(IsCountdownSolidMode));
-            Notify(nameof(SelectedCountdownStyleOption));
         }
         else if (e.PropertyName == nameof(NotificationChannelSettings.CountdownColorMode))
         {
@@ -565,11 +525,22 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
     }
 }
 
-/// <summary>显示器下拉框的一项。<see cref="Value" /> 是持久化的显示器标识，空串表示跟随主显示器。</summary>
-public sealed record MonitorOption(string Value, string Label);
+/// <summary>下拉列表显示分辨率与位置，已选标签只显示序号和名称。</summary>
+public sealed record MonitorOption(string Value, string Label, string ShortLabel)
+{
+    public override string ToString() => ShortLabel;
+}
 
 /// <summary>倒计时样式下拉框的一项。<see cref="Value" /> 是持久化的 <see cref="NotificationCountdownStyle" />。</summary>
-public sealed record CountdownStyleOption(int Value, string Label);
+public sealed record CountdownStyleOption(int Value, string Label)
+{
+    public static CountdownStyleOption[] CreateOptions() =>
+    [
+        new((int)NotificationCountdownStyle.Edge, LR.O_CountdownStyle_Edge),
+        new((int)NotificationCountdownStyle.Text, LR.O_CountdownStyle_Text),
+        new((int)NotificationCountdownStyle.Hidden, LR.O_CountdownStyle_Hidden)
+    ];
+}
 
 /// <summary>倒计时配色模式下拉框的一项。</summary>
 public sealed record CountdownColorModeOption(int Value, string Label);

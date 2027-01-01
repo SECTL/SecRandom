@@ -14,5 +14,6 @@
   <data name="Fullscreen_RemainingPrizes" xml:space="preserve"><value>剩余 {0} 件</value></data>
   <data name="Fullscreen_RemainingPeopleWithTotal" xml:space="preserve"><value>剩余 {0} / {1} 人</value></data>
   <data name="Fullscreen_RemainingPrizesWithTotal" xml:space="preserve"><value>剩余 {0} / {1} 件</value></data>
-  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>候选过多，网格只铺前 {0} 人</value></data>
+  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>候选人数较多，网格仅显示前 {0} 人</value></data>
+  <data name="Fullscreen_DefaultCaption" xml:space="preserve"><value>恭喜 {result}</value></data>
 </root>

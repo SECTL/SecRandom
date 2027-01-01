@@ -5,6 +5,36 @@ namespace SecRandom.Core.Tests;
 
 public class NotificationMonitorIdentifierTests
 {
+    private static readonly NotificationMonitor Primary = new("Laptop", new PixelRect(0, 0, 1920, 1080),
+        new PixelRect(0, 0, 1920, 1040), 1, true);
+    private static readonly NotificationMonitor Left = new("Projector", new PixelRect(-2560, 0, 2560, 1440),
+        new PixelRect(-2560, 0, 2560, 1400), 1.5, false);
+
+    [Fact]
+    public void TargetsFollowSelectionOrderAndIgnoreOfflineScreensAndAliases()
+    {
+        var all = new[] { Primary, Left };
+        var alias = NotificationMonitorIdentifier.Get(null, Left.Bounds);
+        Assert.Collection(NotificationMonitor.Resolve(all, ["projector", "Laptop", alias], true),
+            m => Assert.Same(Left, m), m => Assert.Same(Primary, m));
+        Assert.Same(Left, Assert.Single(NotificationMonitor.Resolve(all, ["missing", alias], true)));
+        Assert.Same(Primary, Assert.Single(NotificationMonitor.Resolve(all, [], true)));
+        Assert.Same(Primary, Assert.Single(NotificationMonitor.Resolve(all, ["missing"], true)));
+        Assert.Same(Primary, Assert.Single(NotificationMonitor.Resolve(all, ["projector", "Laptop"], false)));
+        Assert.Null(Assert.Single(NotificationMonitor.Resolve([], [], true)));
+    }
+
+    [Fact]
+    public void SameNameMonitorsAreIndividuallySelectableAndLegacyNameStillOpensOneWindow()
+    {
+        var right = Primary with { Name = "PROJECTOR" };
+        var all = new[] { right, Left };
+        Assert.NotEqual(right.Identifier(all), Left.Identifier(all));
+        Assert.Collection(NotificationMonitor.Resolve(all, [Left.Identifier(all), right.Identifier(all)], true),
+            m => Assert.Same(Left, m), m => Assert.Same(right, m));
+        Assert.Same(right, Assert.Single(NotificationMonitor.Resolve(all, ["Projector"], true)));
+    }
+
     [Fact]
     public void UsesDisplayNameWhenThePlatformProvidesOne()
     {

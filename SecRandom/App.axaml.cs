@@ -169,14 +169,12 @@ public partial class App : Application
         bool WantedVisible);
     private static readonly HashSet<string> _integrationLinkageLeases = new(StringComparer.Ordinal);
     private static readonly List<FloatingWindow> _integrationSuppressedWindows = [];
-    private static Window? _quickDrawWindow;
+    // 一次通知只更新一次共享的抽取结果，每个屏幕复用自己的视图和窗口。
+    private static readonly List<Window> _quickDrawWindows = [];
     private static IDisposable? _quickDrawWindowExpiry;
     private static int _quickDrawNotificationRevision;
     private static NotificationChannelSettings? _quickDrawNotificationSettings;
-    private static bool _positioningQuickDrawWindow;
-
-    // 只有闪抽的滚动预览和揭晓分两次进窗。预览配色仅供紧接着的揭晓使用一次。
-    private static AdaptiveTheme? _quickDrawPreviewTheme;
+    private static bool _quickDrawPreviewActive;
 
     /// <summary>采样区在卡片矩形之外再向外扩一圈：贴着卡片的桌面才是肉眼看到的对比背景。</summary>
     private const int NotificationBackdropSampleMarginPixels = 48;
@@ -3208,7 +3206,7 @@ public partial class App : Application
             var quickDraw = IAppHost.GetService<QuickDrawPageViewModel>();
             await PrepareQuickDrawNotificationWindowAsync(quickDraw, windowSettings);
             if (revision == _quickDrawNotificationRevision)
-                _quickDrawPreviewTheme = quickDraw.NotificationTheme;
+                _quickDrawPreviewActive = true;
         });
     }
 
@@ -3226,10 +3224,44 @@ public partial class App : Application
         bool completesPreview = false)
     {
         var revision = _quickDrawNotificationRevision;
-        var window = GetOrCreateQuickDrawWindow();
-        (window.Content as QuickDrawPage)?.BeginNotification();
-        ApplyQuickDrawWindowBackgroundStyle(window);
+        var first = GetOrCreateQuickDrawWindow();
+        var targets = NotificationMonitor.Resolve(NotificationMonitor.Read(first.Screens), settings.EnabledMonitors,
+            SupportsProgrammaticWindowPositioning);
+        var reusePreview = completesPreview && _quickDrawPreviewActive;
+        _quickDrawPreviewActive = false;
         quickDraw.NotificationOpacity = Math.Clamp(settings.Transparency, 20, 100);
+        try
+        {
+            // 已移除的显示器先退出本组，关闭时就不会把仍在使用的窗口一起关掉。
+            while (_quickDrawWindows.Count > targets.Length)
+            {
+                var last = _quickDrawWindows[^1];
+                _quickDrawWindows.RemoveAt(_quickDrawWindows.Count - 1);
+                last.Close();
+            }
+            while (_quickDrawWindows.Count < targets.Length) CreateQuickDrawWindow();
+
+            var windows = _quickDrawWindows.ToArray();
+            await Task.WhenAll(windows.Select((window, index) => PrepareQuickDrawScreenAsync(
+                window, targets[index], quickDraw, settings, revision, reusePreview)));
+            return first;
+        }
+        catch
+        {
+            if (revision == _quickDrawNotificationRevision) CloseQuickDrawWindows();
+            throw;
+        }
+    }
+
+    private static async Task PrepareQuickDrawScreenAsync(Window window, NotificationMonitor? target,
+        QuickDrawPageViewModel quickDraw, NotificationChannelSettings settings, int revision, bool reusePreview)
+    {
+        var page = (QuickDrawPage)window.Content!;
+        var reuseTheme = reusePreview && window.IsVisible && page.TargetMonitor == target;
+        page.TargetMonitor = target;
+        page.BeginNotification();
+        ApplyQuickDrawWindowBackgroundStyle(window);
+        ApplyQuickDrawWindowBounds(window);
 
         // 旧配置可能按渠道覆盖窗口位置和不透明度，自适应开关始终来自全局浮窗设置。
         var adaptiveForeground = quickDraw.Config.NotificationSettings.Default.AdaptiveForeground;
@@ -3239,11 +3271,6 @@ public partial class App : Application
         var predictedRect = TryResolveQuickDrawNotificationTargetRect(window, settings, null, out var predicted)
             ? predicted
             : (PixelRect?)null;
-        // 窗口可能连续展示多条通知。新通知必须重采，当前预览即使还在淡入也沿用原配色。
-        var reuseTheme = completesPreview && _quickDrawPreviewTheme is { } cached
-                         && ReferenceEquals(quickDraw.NotificationTheme, cached)
-                         && window.IsVisible;
-        _quickDrawPreviewTheme = null;
         var themeTask = reuseTheme
             ? null
             : ResolveQuickDrawNotificationThemeAsync(window, settings, adaptiveForeground);
@@ -3260,8 +3287,7 @@ public partial class App : Application
         // Show 之后先跑一轮渲染/排版：SizeToContent 窗口的尺寸与 RenderScaling 到这里才是最终值，
         // 而窗口定位必须用它算出来。
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render).GetTask();
-        if (revision != _quickDrawNotificationRevision || !ReferenceEquals(window, _quickDrawWindow))
-            return window;
+        if (revision != _quickDrawNotificationRevision || !_quickDrawWindows.Contains(window)) return;
         PositionQuickDrawNotificationWindow(window, settings);
 
         if (themeTask is not null)
@@ -3272,18 +3298,15 @@ public partial class App : Application
                 themeTask = ResolveQuickDrawNotificationThemeAsync(window, settings, adaptiveForeground, window.Bounds.Size);
 
             var theme = await themeTask;
-            if (revision != _quickDrawNotificationRevision || !ReferenceEquals(window, _quickDrawWindow))
-                return window;
-            quickDraw.ApplyNotificationTheme(theme);
+            if (revision != _quickDrawNotificationRevision || !_quickDrawWindows.Contains(window)) return;
+            if (page.IsMirror) page.ApplyNotificationTheme(theme);
+            else quickDraw.ApplyNotificationTheme(theme);
         }
 
         if (fadeIn || (reuseTheme && window.Opacity < 1))
-            // 淡入不 await：抽取已经开始，绝不能为了 90ms 的视觉过渡把开抽往后推。
             ObserveTask(FadeInQuickDrawWindowAsync(window, revision), "Quick draw notification fade-in failed.");
         else if (!reuseTheme && window.Opacity < 1)
             window.Opacity = 1;
-
-        return window;
     }
 
     /// <summary>
@@ -3337,11 +3360,11 @@ public partial class App : Application
         // 只有窗口真的在画东西时才需要剔除自己：那时采到的会是上一轮通知的卡片，颜色会自我循环。
         // 以 Opacity=0 占位时整窗不显示任何像素，桌面是原样的，因此保留卡片区域反而更准。
         List<PlatformPixelRect> exclusions = [];
-        if (window.IsVisible && window.Opacity > 0.01)
+        foreach (var visible in _quickDrawWindows)
         {
-            // 上一次通知可能被拖动，或本次已经换了显示器。只剔除当前窗口实际覆盖的位置。
-            var size = PixelSize.FromSize(window.Bounds.Size, window.RenderScaling);
-            exclusions.Add(new PlatformPixelRect(window.Position.X, window.Position.Y, size.Width, size.Height));
+            if (!visible.IsVisible || visible.Opacity <= 0.01) continue;
+            var size = PixelSize.FromSize(visible.Bounds.Size, visible.RenderScaling);
+            exclusions.Add(new PlatformPixelRect(visible.Position.X, visible.Position.Y, size.Width, size.Height));
         }
 
         ScreenLuminanceSample? sample;
@@ -3377,7 +3400,7 @@ public partial class App : Application
         var firstStep = (int)(window.Opacity * NotificationFadeInSteps) + 1;
         for (var step = firstStep; step <= NotificationFadeInSteps; step++)
         {
-            if (revision != _quickDrawNotificationRevision || !ReferenceEquals(window, _quickDrawWindow))
+            if (revision != _quickDrawNotificationRevision || !_quickDrawWindows.Contains(window))
                 return;
 
             window.Opacity = step / (double)NotificationFadeInSteps;
@@ -3387,23 +3410,38 @@ public partial class App : Application
 
     internal static void FinishQuickDrawNotification(Window window)
     {
-        if (!ReferenceEquals(window, _quickDrawWindow))
+        if (!_quickDrawWindows.Contains(window))
         {
             window.Close();
             return;
         }
 
-        // 连续闪抽复用一个已排版的窗口。倒计时结束立即隐藏，空闲后释放图片和页面订阅。
+        if (!window.IsVisible) return;
         var revision = ++_quickDrawNotificationRevision;
         _quickDrawNotificationSettings = null;
-        _quickDrawPreviewTheme = null;
+        _quickDrawPreviewActive = false;
         _quickDrawWindowExpiry?.Dispose();
         _quickDrawWindowExpiry = DispatcherTimer.RunOnce(() =>
         {
-            if (revision == _quickDrawNotificationRevision && ReferenceEquals(window, _quickDrawWindow) && !window.IsVisible)
-                window.Close();
+            if (revision == _quickDrawNotificationRevision) CloseQuickDrawWindows();
         }, TimeSpan.FromSeconds(15));
-        window.Hide();
+        foreach (var member in _quickDrawWindows.ToArray())
+        {
+            (member.Content as QuickDrawPage)?.BeginNotification();
+            member.Hide();
+        }
+    }
+
+    private static void CloseQuickDrawWindows()
+    {
+        ++_quickDrawNotificationRevision;
+        _quickDrawWindowExpiry?.Dispose();
+        _quickDrawWindowExpiry = null;
+        _quickDrawNotificationSettings = null;
+        _quickDrawPreviewActive = false;
+        var windows = _quickDrawWindows.ToArray();
+        _quickDrawWindows.Clear();
+        foreach (var window in windows) window.Close();
     }
 
     public static void HideQuickDrawNotificationWindow()
@@ -3411,7 +3449,7 @@ public partial class App : Application
         // 主动取消必须立即释放，即使还没有完成首次排版。
         if (Dispatcher.UIThread.CheckAccess())
         {
-            _quickDrawWindow?.Close();
+            CloseQuickDrawWindows();
             return;
         }
 
@@ -3420,7 +3458,7 @@ public partial class App : Application
         Dispatcher.UIThread.Post(() =>
         {
             if (revision == _quickDrawNotificationRevision)
-                _quickDrawWindow?.Close();
+                CloseQuickDrawWindows();
         });
     }
 
@@ -3468,8 +3506,9 @@ public partial class App : Application
             content);
         Dispatcher.UIThread.Post(() =>
         {
-            if (revision == _quickDrawNotificationRevision && ReferenceEquals(window, _quickDrawWindow))
-                PositionQuickDrawNotificationWindow(window, windowSettings);
+            if (revision != _quickDrawNotificationRevision) return;
+            foreach (var member in _quickDrawWindows)
+                PositionQuickDrawNotificationWindow(member, windowSettings);
         }, DispatcherPriority.Render);
     }
 
@@ -3533,12 +3572,14 @@ public partial class App : Application
     {
         _quickDrawWindowExpiry?.Dispose();
         _quickDrawWindowExpiry = null;
-        // 首次排版前也复用同一个实例，直到 Closed 解除页面订阅并清空引用。
-        if (_quickDrawWindow is not null)
-            return _quickDrawWindow;
+        return _quickDrawWindows.FirstOrDefault() ?? CreateQuickDrawWindow();
+    }
 
+    private static Window CreateQuickDrawWindow()
+    {
         var quickDrawPage = IAppHost.GetService<QuickDrawPage>();
-        var window = _quickDrawWindow = new Window
+        quickDrawPage.IsMirror = _quickDrawWindows.Count > 0;
+        var window = new Window
         {
             Content = quickDrawPage,
             Title = @"SecRandom",
@@ -3557,6 +3598,7 @@ public partial class App : Application
             // 宿主保持透明，背景来源与模糊由通知页面的独立背景层负责。
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent]
         };
+        _quickDrawWindows.Add(window);
         // 结果卡片随名字长短变化时窗口会自适应缩放；每次尺寸变化都必须按新尺寸重新居中，
         // 否则窗口以左上角为锚点扩张，视觉中心就会漂移——这正是"名字长短不一画面就跑偏"的根因。
         EventHandler resultLayoutChanged = (_, _) => RequestQuickDrawWindowCentering(window);
@@ -3577,15 +3619,7 @@ public partial class App : Application
         {
             quickDrawPage.ResultLayoutChanged -= resultLayoutChanged;
             quickDrawPage.ReleaseWindowResources();
-            if (!ReferenceEquals(window, _quickDrawWindow))
-                return;
-
-            ++_quickDrawNotificationRevision;
-            _quickDrawWindowExpiry?.Dispose();
-            _quickDrawWindowExpiry = null;
-            _quickDrawWindow = null;
-            _quickDrawNotificationSettings = null;
-            _quickDrawPreviewTheme = null;
+            if (_quickDrawWindows.Remove(window)) CloseQuickDrawWindows();
         };
         return window;
     }
@@ -3625,7 +3659,7 @@ public partial class App : Application
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (!ReferenceEquals(window, _quickDrawWindow))
+                if (!_quickDrawWindows.Contains(window))
                     return;
 
                 RepositionQuickDrawWindow(window, window.Bounds.Size);
@@ -3635,12 +3669,12 @@ public partial class App : Application
 
     private static void RepositionQuickDrawWindow(Window? window, Size logicalSize)
     {
-        if (window is null || _positioningQuickDrawWindow)
+        if (window?.Content is not QuickDrawPage page || page.IsPositioning)
             return;
 
         try
         {
-            _positioningQuickDrawWindow = true;
+            page.IsPositioning = true;
             if (_quickDrawNotificationSettings is { } settings)
                 PositionQuickDrawNotificationWindow(window, settings, logicalSize);
             else
@@ -3648,7 +3682,7 @@ public partial class App : Application
         }
         finally
         {
-            _positioningQuickDrawWindow = false;
+            page.IsPositioning = false;
         }
     }
 
@@ -3682,11 +3716,10 @@ public partial class App : Application
     {
         target = default;
 
-        var screen = ResolveQuickDrawNotificationScreen(window, settings);
-        if (screen is null)
+        if (!SupportsProgrammaticWindowPositioning || window.Content is not QuickDrawPage { TargetMonitor: { } screen })
             return false;
 
-        var scale = window.RenderScaling;
+        var scale = screen.Scale(window);
         var size = logicalSize ?? window.Bounds.Size;
         if (size.Width <= 0 || size.Height <= 0)
             size = new Size(window.MinWidth, window.MinHeight);
@@ -3720,36 +3753,11 @@ public partial class App : Application
         return true;
     }
 
-    private static Screen? ResolveQuickDrawNotificationScreen(Window window, NotificationChannelSettings settings)
+    private static void ApplyQuickDrawWindowBounds(Window window)
     {
-        var nativeNames = WindowsMonitorNameProvider.GetNames();
-        return window.Screens.All.FirstOrDefault(candidate =>
-                   {
-                       nativeNames.TryGetValue(candidate.Bounds.Position, out var nativeName);
-                       var displayName = string.IsNullOrWhiteSpace(candidate.DisplayName)
-                           ? nativeName
-                           : candidate.DisplayName;
-                       return !string.IsNullOrWhiteSpace(settings.EnabledMonitor)
-                              && NotificationMonitorIdentifier.Matches(
-                                  displayName,
-                                  candidate.Bounds,
-                                  settings.EnabledMonitor);
-                   })
-               ?? window.Screens.Primary
-               ?? window.Screens.All.FirstOrDefault();
-    }
-
-    private static void ApplyQuickDrawWindowBounds(Window? window)
-    {
-        if (window is null)
-            return;
-
-        var screen = window.Screens.ScreenFromWindow(window);
-        if (screen is null)
-            return;
-
+        if (window.Content is not QuickDrawPage { TargetMonitor: { } screen }) return;
         const double edgePadding = 32;
-        var scale = window.RenderScaling;
+        var scale = screen.Scale(window);
         window.MaxWidth = Math.Max(window.MinWidth, screen.WorkingArea.Width / scale - edgePadding);
         window.MaxHeight = Math.Max(window.MinHeight, screen.WorkingArea.Height / scale - edgePadding);
     }

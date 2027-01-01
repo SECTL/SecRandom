@@ -31,28 +31,12 @@
             <StackPanel x:Name="ThemeAvatars" Orientation="Horizontal" HorizontalAlignment="Center"
                         VerticalAlignment="Top" Spacing="8" IsVisible="False" />
 
-            <!-- 四边倒计时进度：随剩余时间收缩（缩放由后台代码逐帧驱动）。 -->
-            <Border x:Name="EdgeTop" Height="6" VerticalAlignment="Top" IsVisible="False" IsHitTestVisible="False" />
-            <Border x:Name="EdgeBottom" Height="6" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False" />
-            <Border x:Name="EdgeLeft" Width="6" HorizontalAlignment="Left" IsVisible="False" IsHitTestVisible="False" />
-            <Border x:Name="EdgeRight" Width="6" HorizontalAlignment="Right" IsVisible="False" IsHitTestVisible="False" />
-
             <!-- 内容层：左右只留 40，正文才不会被挤在中间一条（列宽由后台按舞台宽度算出）。 -->
             <Grid Margin="40,32,40,28" RowDefinitions="Auto,*,Auto">
-                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock x:Name="ScopeText" FontSize="22" Foreground="#CCFFFFFF" />
-                        <TextBlock x:Name="KindText" FontSize="16" Foreground="#99FFFFFF" />
-                    </StackPanel>
-
-                    <!-- 倒计时读秒："剩余 N 秒"整句来自资源，数字用 tnum 等宽数字避免跳动。 -->
-                    <Border x:Name="CountdownBadge" Grid.Column="1" IsVisible="False"
-                            Background="#66000000" CornerRadius="18" Padding="18,8"
-                            VerticalAlignment="Top">
-                        <TextBlock x:Name="CountdownText" Text="" FontSize="26" FontFeatures="+tnum"
-                                   FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center" />
-                    </Border>
-                </Grid>
+                <StackPanel Grid.Row="0" Spacing="6" VerticalAlignment="Center" Margin="0,0,240,0">
+                    <TextBlock x:Name="ScopeText" FontSize="22" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="KindText" FontSize="16" Foreground="#99FFFFFF" />
+                </StackPanel>
 
                 <Grid Grid.Row="1">
                     <!-- 动画层：网格由动画器在后台代码里构建。 -->
@@ -69,6 +53,21 @@
                 <TextBlock Grid.Row="2" x:Name="CloseHintText" FontSize="16" Foreground="#66FFFFFF"
                            HorizontalAlignment="Right" VerticalAlignment="Bottom" />
             </Grid>
+
+            <Panel x:Name="CountdownOverlay" IsHitTestVisible="False">
+                <!-- 四边倒计时进度：随剩余时间收缩（缩放由后台代码逐帧驱动）。 -->
+                <Border x:Name="EdgeTop" Height="6" VerticalAlignment="Top" IsVisible="False" IsHitTestVisible="False" />
+                <Border x:Name="EdgeBottom" Height="6" VerticalAlignment="Bottom" IsVisible="False" IsHitTestVisible="False" />
+                <Border x:Name="EdgeLeft" Width="6" HorizontalAlignment="Left" IsVisible="False" IsHitTestVisible="False" />
+                <Border x:Name="EdgeRight" Width="6" HorizontalAlignment="Right" IsVisible="False" IsHitTestVisible="False" />
+                <!-- 倒计时读秒："剩余 N 秒"整句来自资源，数字用 tnum 等宽数字避免跳动。 -->
+                <Border x:Name="CountdownBadge" HorizontalAlignment="Right" Margin="40,32,40,0" IsVisible="False"
+                        Background="#66000000" CornerRadius="18" Padding="18,8"
+                        VerticalAlignment="Top">
+                    <TextBlock x:Name="CountdownText" Text="" FontSize="26" FontFeatures="+tnum"
+                               FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center" />
+                </Border>
+            </Panel>
         </Panel>
     </Border>
 </UserControl>

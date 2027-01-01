@@ -114,7 +114,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     private bool _hasExplicitEnabled;
     [ObservableProperty] private ResultContentOverride _contentOverride;
     [ObservableProperty] private bool _animation = true;
-    private string _enabledMonitor = "";
+    private IReadOnlyList<string>? _enabledMonitors;
     private int _windowPosition = (int)NotificationWindowPosition.Center;
     [ObservableProperty] private int _horizontalOffset = 0;
     [ObservableProperty] private int _verticalOffset = 0;
@@ -181,16 +181,28 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
         }
     }
 
+    /// <summary>浮窗和全屏共用的有序显示器标识，空选跟随主显示器。</summary>
     [AllowNull]
+    public IReadOnlyList<string> EnabledMonitors
+    {
+        get => _enabledMonitors ?? [];
+        set
+        {
+            var monitors = (value ?? [])
+                .Where(id => !string.IsNullOrWhiteSpace(id) && !id.Equals("OFF", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (_enabledMonitors is not null && _enabledMonitors.SequenceEqual(monitors)) return;
+            SetProperty(ref _enabledMonitors, Array.AsReadOnly(monitors));
+            OnPropertyChanged(nameof(EnabledMonitor));
+        }
+    }
+
+    /// <summary>兼容按单屏读写的调用方。</summary>
+    [JsonIgnore, AllowNull]
     public string EnabledMonitor
     {
-        get => _enabledMonitor;
-        set => SetProperty(
-            ref _enabledMonitor,
-            string.IsNullOrWhiteSpace(value)
-            || string.Equals(value, "OFF", StringComparison.OrdinalIgnoreCase)
-                ? ""
-                : value);
+        get => EnabledMonitors.FirstOrDefault() ?? "";
+        set => EnabledMonitors = value is null ? [] : [value];
     }
 
     /// <summary>
@@ -283,7 +295,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     }
 
     /// <summary>
-    ///     内置通知浮窗的倒计时样式：0 = 文字提示，1 = 四周描边。
+    ///     内置通知浮窗的倒计时样式，隐藏提示仍按时关闭。
     /// </summary>
     /// <remarks>
     ///     和浮窗几何一样是全局外观，只读 <see cref="NotificationSettingsConfig.Default" />，
@@ -293,11 +305,7 @@ public partial class NotificationChannelSettings : ObservableObject, IJsonOnDese
     public int CountdownStyle
     {
         get => _countdownStyle;
-        set => SetProperty(
-            ref _countdownStyle,
-            value is (int)NotificationCountdownStyle.Text or (int)NotificationCountdownStyle.Edge
-                ? value
-                : (int)NotificationCountdownStyle.Edge);
+        set => SetProperty(ref _countdownStyle, NotificationCountdownStyles.Normalize(value));
     }
 
     /// <summary>倒计时颜色模式：0 = 渐变，1 = 纯色。</summary>
@@ -410,14 +418,23 @@ public partial class OverridableNotificationChannelSettings : NotificationChanne
     }
 }
 
-/// <summary>内置通知浮窗的倒计时样式。</summary>
+/// <summary>内置通知渠道共用的倒计时样式，各渠道独立保存。</summary>
 public enum NotificationCountdownStyle
 {
     /// <summary>结果区的文字秒数提示（旧行为）。</summary>
     Text = 0,
 
-    /// <summary>沿浮窗四周收缩的描边（默认）。</summary>
-    Edge = 1
+    /// <summary>沿通知四周收缩的描边（默认）。</summary>
+    Edge = 1,
+
+    /// <summary>隐藏提示，计时结束仍自动关闭。</summary>
+    Hidden = 2
+}
+
+internal static class NotificationCountdownStyles
+{
+    internal static int Normalize(int value) => Enum.IsDefined((NotificationCountdownStyle)value)
+        ? value : (int)NotificationCountdownStyle.Edge;
 }
 
 /// <summary>倒计时描边的配色模式。</summary>

@@ -49,16 +49,16 @@
                                    Description="{x:Static lsp:Resources.S_FloatingWindow_EnabledMonitor_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi DesktopFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <ComboBox ItemsSource="{Binding MonitorOptions}"
-                              SelectedItem="{Binding SelectedMonitor, Mode=TwoWay}"
-                              PlaceholderText="{x:Static lsp:Resources.O_Monitor_Unspecified}"
-                              MinWidth="180">
-                        <ComboBox.ItemTemplate>
+                    <sr:MultiComboBox ItemsSource="{Binding MonitorOptions}"
+                                      SelectedItems="{Binding SelectedMonitors}"
+                                      PlaceholderText="{x:Static lsp:Resources.O_Monitor_Unspecified}"
+                                      MinWidth="180" MaxWidth="340">
+                        <sr:MultiComboBox.ItemTemplate>
                             <DataTemplate x:DataType="notification:MonitorOption">
-                                <TextBlock Text="{Binding Label}" />
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        </sr:MultiComboBox.ItemTemplate>
+                    </sr:MultiComboBox>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
@@ -235,16 +235,10 @@
                                    Description="{x:Static lsp:Resources.S_FloatingWindow_CountdownStyle_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi TimerFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <ComboBox MinWidth="180"
-                              HorizontalAlignment="Left"
-                              ItemsSource="{Binding CountdownStyleOptions}"
-                              SelectedItem="{Binding SelectedCountdownStyleOption, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="notification:CountdownStyleOption">
-                                <TextBlock Text="{Binding Label}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <ComboBox x:Name="CountdownStylePicker" MinWidth="180" ItemsSource="{Binding CountdownStyles}"
+                              DisplayMemberBinding="{Binding Label, x:DataType=notification:CountdownStyleOption}"
+                              SelectedValueBinding="{Binding Value, x:DataType=notification:CountdownStyleOption}"
+                              SelectedValue="{Binding Settings.CountdownStyle, Mode=TwoWay}" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 

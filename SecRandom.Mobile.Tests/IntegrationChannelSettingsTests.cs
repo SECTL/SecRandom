@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -5,6 +6,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
@@ -26,6 +28,7 @@ using SecRandom.Core.Models.UI;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.Messaging;
+using SecRandom.Core.Services.Presentation;
 using SecRandom.Services.Draw;
 using SecRandom.Services.Integration;
 using SecRandom.Services.Linkage;
@@ -140,6 +143,151 @@ public sealed class IntegrationChannelSettingsTests
             App.HideQuickDrawNotificationWindow();
             foreach (var window in opened) window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public async Task NotificationMonitorPickerPreservesDisconnectedScreensAndSavesExplicitChanges()
+    {
+        await using var scope = new SettingsScope();
+        var settings = IAppHost.GetService<MainConfigHandler>().Data.NotificationSettings.Default;
+        settings.EnabledMonitor = "Laptop";
+        var page = new NotificationFloatingWindowSettingsPage();
+        scope.Show(page);
+        var box = Assert.Single(page.GetVisualDescendants().OfType<MultiComboBox>(),
+            control => ReferenceEquals(control.SelectedItems, page.SelectedMonitors));
+        var main = new NotificationMonitor("Laptop", new PixelRect(0, 0, 1920, 1080),
+            new PixelRect(0, 0, 1920, 1040), 1, true);
+        var second = new NotificationMonitor("Projector", new PixelRect(-2560, 0, 2560, 1440),
+            new PixelRect(-2560, 0, 2560, 1400), 2, false);
+        var saves = scope.Store.SaveCount;
+        page.RefreshMonitorOptions([main, second]);
+        Assert.Equal("Laptop", Assert.Single(page.SelectedMonitors).Value);
+        box.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        var options = box.Presenter!.Panel!.Children.OfType<MultiComboBoxItem>().ToArray();
+        Assert.Equal(2, options.Length);
+        Assert.True(options[0].IsSelected);
+        options[1].IsSelected = true;
+        Assert.Equal(["Laptop", "Projector"], settings.EnabledMonitors);
+        box.IsDropDownOpen = false;
+        page.RefreshMonitorOptions([main]);
+        Assert.Equal(2, page.SelectedMonitors.Count);
+        Assert.Equal(["Laptop", "Projector"], settings.EnabledMonitors);
+        page.RefreshMonitorOptions([second, main]);
+        Assert.Same(page.MonitorOptions[0], page.SelectedMonitors[1]);
+        box.Remove(page.SelectedMonitors[0]);
+        Assert.Equal(["Projector"], settings.EnabledMonitors);
+        scope.Show(new Border());
+        Assert.True(scope.Store.SaveCount > saves);
+        scope.Show(page);
+        Assert.Equal("Projector", Assert.Single(page.SelectedMonitors).Value);
+        box.Remove(page.SelectedMonitors[0]);
+        Assert.Empty(settings.EnabledMonitors);
+    }
+
+    [AvaloniaFact]
+    public async Task SelectedMonitorsShareOneResultAndCloseTogetherPerChannel()
+    {
+        await using var scope = new SettingsScope();
+        var config = IAppHost.GetService<MainConfigHandler>().Data.NotificationSettings;
+        config.Default.EnabledMonitors = ["Laptop", "Projector"];
+        config.Default.AdaptiveForeground = false;
+        config.Fullscreen.AnimationStyle = FullscreenAnimationStyle.Direct;
+        var windows = new List<Window>();
+        using var screens = ContentControl.ContentProperty.Changed.AddClassHandler<Window>((window, _) =>
+        {
+            if (window.Content is QuickDrawPage || window is FullscreenNotificationWindow)
+                SetHeadlessDisplays(window);
+        });
+        using var opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => windows.Add(window));
+        var presenter = IAppHost.GetService<FullscreenNotificationPresenter>();
+        const NotificationSettingsType kind = NotificationSettingsType.QuickDraw;
+        try
+        {
+            await App.ShowQuickDrawNotificationPreviewWindowAsync(config.Default);
+            var floating = windows.Where(w => w.Content is QuickDrawPage).ToArray();
+            Assert.Equal(2, floating.Length);
+            var model = IAppHost.GetService<QuickDrawPageViewModel>();
+            var revision = model.NotificationDisplayRevision;
+            App.ShowQuickDrawNotificationWindow(["Winner"], 30, false, false, config.Default, showPreview: false);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Assert.Equal(revision + 1, model.NotificationDisplayRevision);
+            Assert.All(floating, window =>
+            {
+                Assert.Same(model, Assert.IsType<QuickDrawPage>(window.Content).ViewModel);
+                Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "Winner");
+            });
+            Assert.True(floating[0].Position.X > 0);
+            Assert.True(floating[1].Position.X < 0);
+            Assert.Equal(1248, floating[1].MaxWidth);
+            config.Default.AdaptiveForeground = true;
+            model.ApplyNotificationTheme(AdaptiveBackdropResolver.FromAppTheme(false));
+            ((QuickDrawPage)floating[1].Content!).ApplyNotificationTheme(AdaptiveBackdropResolver.FromAppTheme(true));
+            Dispatcher.UIThread.RunJobs();
+            Color ResultColor(Window window) => Assert.IsAssignableFrom<ISolidColorBrush>(
+                Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "Winner").Foreground).Color;
+            Assert.Equal(Colors.Black, ResultColor(floating[0]));
+            Assert.Equal(Colors.White, ResultColor(floating[1]));
+
+            App.FinishQuickDrawNotification(floating[1]);
+            Assert.All(floating, window => Assert.False(window.IsVisible));
+            config.Default.EnabledMonitors = ["Projector"];
+            await App.ShowQuickDrawNotificationPreviewWindowAsync(config.Default);
+            Assert.True(floating[0].IsVisible);
+            Assert.True(floating[0].Position.X < 0);
+            Assert.Null(floating[1].PlatformImpl);
+            config.Default.EnabledMonitors = ["Laptop", "Projector"];
+            await App.ShowQuickDrawNotificationPreviewWindowAsync(config.Default);
+            windows.Last(w => w.Content is QuickDrawPage).Close();
+            Assert.All(floating, window => Assert.Null(window.PlatformImpl));
+
+            var items = new[] { new FullscreenResultItem("Winner") };
+            presenter.Begin(kind, new FullscreenPresentationSeed(kind, items, 1, 1));
+            presenter.Complete(kind, new FullscreenResultSnapshot(kind, items, items, 1, 0,
+                null, null, null, DateTimeOffset.Now, "{result}", false, null), autoCloseSecondsOverride: 0);
+            Dispatcher.UIThread.RunJobs();
+            var fullscreen = windows.OfType<FullscreenNotificationWindow>().ToArray();
+            Assert.Equal(2, fullscreen.Length);
+            Assert.Equal(new PixelPoint(-2560, 0), fullscreen[1].Position);
+            Assert.Equal(1280, fullscreen[1].Width);
+            Assert.All(fullscreen, window =>
+            {
+                var host = window.FindControl<Panel>("ResultHost")!;
+                var text = Assert.IsType<TextBlock>(Assert.Single(host.Children));
+                Assert.Equal("Winner", string.Concat(text.Inlines!.OfType<Run>().Select(run => run.Text)));
+            });
+            fullscreen[0].Close();
+            Assert.False(presenter.HasActiveSession);
+            Assert.All(fullscreen, window => Assert.True(window.IsClosed));
+        }
+        finally
+        {
+            App.HideQuickDrawNotificationWindow();
+            presenter.Cancel(kind);
+        }
+    }
+
+    // Avalonia Headless 12 supplies a single display per window and has no public screen configuration.
+    private static void SetHeadlessDisplays(Window window)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var screens = window.Screens;
+        var backend = typeof(Screens).GetField("_iScreenImpl", flags)!.GetValue(screens)!;
+        var type = screens.All[0].GetType();
+        var displays = Array.CreateInstance(type, 2);
+        for (var i = 0; i < 2; i++)
+        {
+            var display = Activator.CreateInstance(type, flags | BindingFlags.Public, null, [i], null)!;
+            var bounds = i == 0 ? new PixelRect(0, 0, 1920, 1080) : new PixelRect(-2560, 0, 2560, 1440);
+            void Set(string key, object value) => typeof(Avalonia.Platform.Screen).GetProperty(key)!.SetValue(display, value);
+            Set("DisplayName", i == 0 ? "Laptop" : "Projector");
+            Set("Bounds", bounds);
+            Set("WorkingArea", bounds);
+            Set("Scaling", i == 0 ? 1d : 2d);
+            Set("IsPrimary", i == 0);
+            displays.SetValue(display, i);
+        }
+        backend.GetType().BaseType!.GetField("_allScreens", flags)!.SetValue(backend, displays);
     }
 
     [AvaloniaFact]

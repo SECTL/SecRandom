@@ -14,5 +14,6 @@
   <data name="Fullscreen_RemainingPrizes" xml:space="preserve"><value>{0} prizes remaining</value></data>
   <data name="Fullscreen_RemainingPeopleWithTotal" xml:space="preserve"><value>{0} of {1} students remaining</value></data>
   <data name="Fullscreen_RemainingPrizesWithTotal" xml:space="preserve"><value>{0} of {1} prizes remaining</value></data>
-  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>Too many candidates, the grid shows only the first {0}</value></data>
+  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>The grid shows only the first {0} candidates</value></data>
+  <data name="Fullscreen_DefaultCaption" xml:space="preserve"><value>Congratulations, {result}</value></data>
 </root>

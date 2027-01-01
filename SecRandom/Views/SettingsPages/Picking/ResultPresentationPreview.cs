@@ -158,9 +158,9 @@ public sealed partial class ResultPresentationPreview : UserControl
             var stage = new FullscreenNotificationStage(handler) { Width = 1920, Height = 1080 };
             _fullscreen = stage;
             if (TopLevel.GetTopLevel(this) is { } top &&
-                FullscreenNotificationWindow.GetTargetScreen(top, handler, Kind) is { Bounds.Width: > 0, Bounds.Height: > 0 } screen)
+                FullscreenNotificationWindow.GetTargetScreens(top, handler, Kind)[0] is { Bounds.Width: > 0, Bounds.Height: > 0 } screen)
             {
-                var scale = FullscreenNotificationWindow.GetRenderScale(top, screen);
+                var scale = screen.Scale(top);
                 stage.PreviewScale = scale;
                 stage.Width = screen.Bounds.Width / scale;
                 stage.Height = screen.Bounds.Height / scale;

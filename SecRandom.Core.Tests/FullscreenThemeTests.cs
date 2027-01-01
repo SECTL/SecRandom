@@ -150,7 +150,7 @@ public sealed class FullscreenThemeTests : IDisposable
         _themes.Install(FullscreenThemeService.Inspect(file), false);
         var scene = Scene("example.show.one", items);
         Assert.Equal(256, scene.Candidates.Length);
-        Assert.All(scene.Candidates, text => Assert.Equal("07 · A", text));
+        Assert.All(scene.Candidates, text => Assert.Equal("07 A", text));
         var data = JsonSerializer.Serialize(scene);
         Assert.DoesNotContain("private-", data);
         Assert.DoesNotContain(item.RecordId.ToString(), data);

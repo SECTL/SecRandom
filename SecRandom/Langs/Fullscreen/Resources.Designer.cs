@@ -52,4 +52,6 @@ internal static class Resources
         Text(nameof(Fullscreen_RemainingPrizesWithTotal));
 
     internal static string Fullscreen_GridOverflow => Text(nameof(Fullscreen_GridOverflow));
+
+    internal static string Fullscreen_DefaultCaption => Text(nameof(Fullscreen_DefaultCaption));
 }

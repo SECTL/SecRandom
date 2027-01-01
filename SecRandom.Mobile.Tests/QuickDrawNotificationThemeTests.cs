@@ -16,6 +16,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
+using SecRandom.Core.Controls;
+using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Presentation;
 using SecRandom.Platforms;
@@ -61,6 +64,46 @@ public sealed class QuickDrawNotificationThemeTests
         var excluded = Assert.Single(desktop.Requests.ElementAt(previews).Exclusions!);
         Assert.Equal(moved, new PixelPoint(excluded.X, excluded.Y));
         session.AssertTextColor(Colors.White);
+    }
+
+    [AvaloniaFact]
+    public async Task ReusedPopupClearsPreviousIndicatorsAndClosesWithHiddenCountdown()
+    {
+        using var session = new NotificationSession();
+        using var desktop = new TestDesktop { Brightness = 1 };
+        var settings = session.Model.Config.NotificationSettings.Default;
+        await App.ShowQuickDrawNotificationPreviewWindowAsync(settings);
+        var window = Assert.IsType<Window>(TopLevel.GetTopLevel(session.Page));
+        var ring = session.Page.FindControl<EdgeCountdownRing>("CountdownRing")!;
+        var hint = session.Page.FindControl<TextBlock>("AutoCloseHintTextBlock")!;
+        var imageHint = session.Page.FindControl<TextBlock>("ImageCountdownText")!;
+        session.ShowResult();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ring.IsEffectivelyVisible);
+        Assert.Equal(Langs.Common.Resources.C_QuickDrawManualCloseHint, hint.Text);
+
+        settings.CountdownStyle = (int)NotificationCountdownStyle.Text;
+        session.ShowResult();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(ring.IsVisible);
+        Assert.Equal(string.Format(Langs.Common.Resources.C_QuickDrawAutoCloseHint, 30), hint.Text);
+        session.Model.ShowNotificationResult([], 10, false, false,
+            presentation: [new FullscreenResultItem("sample")], content: ResultContent.Image);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(imageHint.IsEffectivelyVisible);
+        Assert.False(hint.IsEffectivelyVisible);
+        Assert.Equal(string.Format(Langs.Fullscreen.Resources.Fullscreen_RemainingCountdown, 10), imageHint.Text);
+
+        settings.CountdownStyle = (int)NotificationCountdownStyle.Hidden;
+        session.Model.ShowNotificationResult(["最后一轮"], 1, false, false);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(imageHint.IsVisible);
+        Assert.False(ring.IsVisible);
+        Assert.Equal(Langs.Common.Resources.C_QuickDrawManualCloseHint, hint.Text);
+        await Task.Delay(150);
+        Assert.True(window.IsVisible);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (window.IsVisible) await Task.Delay(25, timeout.Token);
     }
 
     [AvaloniaFact]

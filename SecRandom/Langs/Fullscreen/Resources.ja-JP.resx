@@ -14,5 +14,6 @@
   <data name="Fullscreen_RemainingPrizes" xml:space="preserve"><value>残り {0} 件</value></data>
   <data name="Fullscreen_RemainingPeopleWithTotal" xml:space="preserve"><value>残り {0} / {1} 人</value></data>
   <data name="Fullscreen_RemainingPrizesWithTotal" xml:space="preserve"><value>残り {0} / {1} 件</value></data>
-  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>候補が多すぎます、グリッドには先頭 {0} 人だけを表示します</value></data>
+  <data name="Fullscreen_GridOverflow" xml:space="preserve"><value>候補者が多いため、グリッドには先頭の {0} 人だけを表示します</value></data>
+  <data name="Fullscreen_DefaultCaption" xml:space="preserve"><value>{result} さん、おめでとうございます</value></data>
 </root>

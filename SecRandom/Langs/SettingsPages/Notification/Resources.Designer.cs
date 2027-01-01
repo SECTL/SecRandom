@@ -80,6 +80,15 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to {0}（未连接）.
+        /// </summary>
+        public static string O_Monitor_Disconnected {
+            get {
+                return ResourceManager.GetString("O_Monitor_Disconnected", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to 不指定.
         /// </summary>
         public static string O_Monitor_Unspecified {
@@ -178,15 +187,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized string similar to 内置通知浮窗.
-        /// </summary>
-        public static string S_FloatingWindow {
-            get {
-                return ResourceManager.GetString("S_FloatingWindow", resourceCulture);
-            }
-        }
-
         public static string S_FloatingWindow_Appearance {
             get {
                 return ResourceManager.GetString("S_FloatingWindow_Appearance", resourceCulture);
@@ -200,7 +200,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 浮窗显示器.
+        ///   Looks up a localized string similar to 通知显示器.
         /// </summary>
         public static string S_FloatingWindow_EnabledMonitor {
             get {
@@ -209,7 +209,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 指定内置通知浮窗显示在哪个显示器；不指定时使用主显示器。.
+        ///   Looks up a localized string similar to 可多选，浮窗和全屏通知共用所选显示器，未选择或所选显示器均未连接时使用主显示器.
         /// </summary>
         public static string S_FloatingWindow_EnabledMonitor_D {
             get {
@@ -331,15 +331,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         public static string C_EnableOverride {
             get {
                 return ResourceManager.GetString("C_EnableOverride", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 默认提醒设置.
-        /// </summary>
-        public static string S_Default {
-            get {
-                return ResourceManager.GetString("S_Default", resourceCulture);
             }
         }
         
@@ -520,15 +511,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         public static string Page_FloatingWindow {
             get {
                 return ResourceManager.GetString("Page_FloatingWindow", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 全屏通知.
-        /// </summary>
-        public static string S_Fullscreen {
-            get {
-                return ResourceManager.GetString("S_Fullscreen", resourceCulture);
             }
         }
         
@@ -872,33 +854,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 序号.
-        /// </summary>
-        public static string O_FullscreenContent_Number {
-            get {
-                return ResourceManager.GetString("O_FullscreenContent_Number", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 名称.
-        /// </summary>
-        public static string O_FullscreenContent_Name {
-            get {
-                return ResourceManager.GetString("O_FullscreenContent_Name", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 头像.
-        /// </summary>
-        public static string O_FullscreenContent_Avatar {
-            get {
-                return ResourceManager.GetString("O_FullscreenContent_Avatar", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 显示剩余人数.
         /// </summary>
         public static string S_Fullscreen_ShowRemainingCount {
@@ -1051,33 +1006,6 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 打字机速度.
-        /// </summary>
-        public static string S_Fullscreen_TypewriterSpeed {
-            get {
-                return ResourceManager.GetString("S_Fullscreen_TypewriterSpeed", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 每秒显示的字数，数值越大打字越快.
-        /// </summary>
-        public static string S_Fullscreen_TypewriterSpeed_D {
-            get {
-                return ResourceManager.GetString("S_Fullscreen_TypewriterSpeed_D", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} 字/秒.
-        /// </summary>
-        public static string M_FullscreenTypewriterSpeedFormat {
-            get {
-                return ResourceManager.GetString("M_FullscreenTypewriterSpeedFormat", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 强调色跟随主题.
         /// </summary>
         public static string S_Fullscreen_AccentFollowTheme {
@@ -1159,7 +1087,7 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 选择内置通知浮窗关闭前如何提示剩余时间.
+        ///   Looks up a localized string similar to 选择「不显示」可隐藏描边和秒数，通知仍会按时自动关闭.
         /// </summary>
         public static string S_FloatingWindow_CountdownStyle_D {
             get {
@@ -1547,5 +1475,81 @@ namespace SecRandom.Langs.SettingsPages.Notification {
 
         public static string M_ThemeRemoveFailed => ResourceManager.GetString("M_ThemeRemoveFailed", resourceCulture);
 
+        public static string Page_Capsule => ResourceManager.GetString("Page_Capsule", resourceCulture);
+        public static string S_Capsule_Preview => ResourceManager.GetString("S_Capsule_Preview", resourceCulture);
+        public static string S_Capsule_Preview_D => ResourceManager.GetString("S_Capsule_Preview_D", resourceCulture);
+        public static string S_Capsule_Faces => ResourceManager.GetString("S_Capsule_Faces", resourceCulture);
+        public static string S_Capsule_Mode => ResourceManager.GetString("S_Capsule_Mode", resourceCulture);
+        public static string S_Capsule_Group => ResourceManager.GetString("S_Capsule_Group", resourceCulture);
+        public static string S_Capsule_Group_D => ResourceManager.GetString("S_Capsule_Group_D", resourceCulture);
+        public static string S_Capsule_Fixed => ResourceManager.GetString("S_Capsule_Fixed", resourceCulture);
+        public static string S_Capsule_Manage => ResourceManager.GetString("S_Capsule_Manage", resourceCulture);
+        public static string S_Capsule_Manage_D => ResourceManager.GetString("S_Capsule_Manage_D", resourceCulture);
+        public static string S_Capsule_Play => ResourceManager.GetString("S_Capsule_Play", resourceCulture);
+        public static string S_Capsule_Motion => ResourceManager.GetString("S_Capsule_Motion", resourceCulture);
+        public static string S_Capsule_Motion_D => ResourceManager.GetString("S_Capsule_Motion_D", resourceCulture);
+        public static string S_Capsule_Speed => ResourceManager.GetString("S_Capsule_Speed", resourceCulture);
+        public static string S_Capsule_Amplitude => ResourceManager.GetString("S_Capsule_Amplitude", resourceCulture);
+        public static string S_Capsule_Pop => ResourceManager.GetString("S_Capsule_Pop", resourceCulture);
+        public static string S_Capsule_Pop_D => ResourceManager.GetString("S_Capsule_Pop_D", resourceCulture);
+        public static string S_Capsule_Layout => ResourceManager.GetString("S_Capsule_Layout", resourceCulture);
+        public static string O_Capsule_Follow => ResourceManager.GetString("O_Capsule_Follow", resourceCulture);
+        public static string S_Capsule_Position_D => ResourceManager.GetString("S_Capsule_Position_D", resourceCulture);
+        public static string S_Capsule_Position => ResourceManager.GetString("S_Capsule_Position", resourceCulture);
+        public static string S_Capsule_Monitors => ResourceManager.GetString("S_Capsule_Monitors", resourceCulture);
+        public static string S_Capsule_Monitors_D => ResourceManager.GetString("S_Capsule_Monitors_D", resourceCulture);
+        public static string S_Capsule_Offset => ResourceManager.GetString("S_Capsule_Offset", resourceCulture);
+        public static string S_Capsule_Offset_D => ResourceManager.GetString("S_Capsule_Offset_D", resourceCulture);
+        public static string S_Capsule_Appearance => ResourceManager.GetString("S_Capsule_Appearance", resourceCulture);
+        public static string S_Capsule_Theme => ResourceManager.GetString("S_Capsule_Theme", resourceCulture);
+        public static string S_Capsule_Size => ResourceManager.GetString("S_Capsule_Size", resourceCulture);
+        public static string S_Capsule_Opacity => ResourceManager.GetString("S_Capsule_Opacity", resourceCulture);
+        public static string S_Capsule_Actions => ResourceManager.GetString("S_Capsule_Actions", resourceCulture);
+        public static string S_Capsule_Copy => ResourceManager.GetString("S_Capsule_Copy", resourceCulture);
+        public static string S_Capsule_Copy_D => ResourceManager.GetString("S_Capsule_Copy_D", resourceCulture);
+        public static string S_Capsule_DoNotStealFocus => ResourceManager.GetString("S_Capsule_DoNotStealFocus", resourceCulture);
+        public static string S_Capsule_DoNotStealFocus_D => ResourceManager.GetString("S_Capsule_DoNotStealFocus_D", resourceCulture);
+        public static string S_Capsule_AutoCloseTime => ResourceManager.GetString("S_Capsule_AutoCloseTime", resourceCulture);
+        public static string S_Capsule_AutoCloseTime_D => ResourceManager.GetString("S_Capsule_AutoCloseTime_D", resourceCulture);
+        public static string S_Fullscreen_CountdownStyle => ResourceManager.GetString("S_Fullscreen_CountdownStyle", resourceCulture);
+        public static string S_Fullscreen_CountdownStyle_D => ResourceManager.GetString("S_Fullscreen_CountdownStyle_D", resourceCulture);
+        public static string S_Capsule_CountdownStyle => ResourceManager.GetString("S_Capsule_CountdownStyle", resourceCulture);
+        public static string S_Capsule_CountdownStyle_D => ResourceManager.GetString("S_Capsule_CountdownStyle_D", resourceCulture);
+        public static string O_CountdownStyle_Hidden => ResourceManager.GetString("O_CountdownStyle_Hidden", resourceCulture);
+        public static string C_CapsuleDefaultDuration => ResourceManager.GetString("C_CapsuleDefaultDuration", resourceCulture);
+        public static string C_CapsuleDurationSummary => ResourceManager.GetString("C_CapsuleDurationSummary", resourceCulture);
+        public static string C_CapsuleSeconds => ResourceManager.GetString("C_CapsuleSeconds", resourceCulture);
+        public static string C_CapsuleAutoCloseHint => ResourceManager.GetString("C_CapsuleAutoCloseHint", resourceCulture);
+        public static string S_Capsule_Pause => ResourceManager.GetString("S_Capsule_Pause", resourceCulture);
+        public static string O_Capsule_Random => ResourceManager.GetString("O_Capsule_Random", resourceCulture);
+        public static string O_Capsule_Group => ResourceManager.GetString("O_Capsule_Group", resourceCulture);
+        public static string O_Capsule_Fixed => ResourceManager.GetString("O_Capsule_Fixed", resourceCulture);
+        public static string O_Capsule_Hidden => ResourceManager.GetString("O_Capsule_Hidden", resourceCulture);
+        public static string O_Capsule_Jump => ResourceManager.GetString("O_Capsule_Jump", resourceCulture);
+        public static string O_Capsule_Cheer => ResourceManager.GetString("O_Capsule_Cheer", resourceCulture);
+        public static string O_Capsule_Sway => ResourceManager.GetString("O_Capsule_Sway", resourceCulture);
+        public static string O_Capsule_Wave => ResourceManager.GetString("O_Capsule_Wave", resourceCulture);
+        public static string O_Capsule_Shuffle => ResourceManager.GetString("O_Capsule_Shuffle", resourceCulture);
+        public static string O_Capsule_Still => ResourceManager.GetString("O_Capsule_Still", resourceCulture);
+        public static string O_Capsule_Auto => ResourceManager.GetString("O_Capsule_Auto", resourceCulture);
+        public static string O_Capsule_Light => ResourceManager.GetString("O_Capsule_Light", resourceCulture);
+        public static string O_Capsule_Dark => ResourceManager.GetString("O_Capsule_Dark", resourceCulture);
+        public static string O_Capsule_Smiles => ResourceManager.GetString("O_Capsule_Smiles", resourceCulture);
+        public static string O_Capsule_Party => ResourceManager.GetString("O_Capsule_Party", resourceCulture);
+        public static string O_Capsule_Cats => ResourceManager.GetString("O_Capsule_Cats", resourceCulture);
+        public static string O_Capsule_Animals => ResourceManager.GetString("O_Capsule_Animals", resourceCulture);
+        public static string O_Capsule_Go => ResourceManager.GetString("O_Capsule_Go", resourceCulture);
+        public static string O_Capsule_Love => ResourceManager.GetString("O_Capsule_Love", resourceCulture);
+        public static string O_Capsule_Wow => ResourceManager.GetString("O_Capsule_Wow", resourceCulture);
+        public static string O_Capsule_Dance => ResourceManager.GetString("O_Capsule_Dance", resourceCulture);
+        public static string O_Capsule_Custom => ResourceManager.GetString("O_Capsule_Custom", resourceCulture);
+        public static string C_CapsuleCopy => ResourceManager.GetString("C_CapsuleCopy", resourceCulture);
+        public static string C_CapsuleCopied => ResourceManager.GetString("C_CapsuleCopied", resourceCulture);
+        public static string C_CapsuleCopyFailed => ResourceManager.GetString("C_CapsuleCopyFailed", resourceCulture);
+        public static string C_CapsuleEdit => ResourceManager.GetString("C_CapsuleEdit", resourceCulture);
+        public static string C_CapsuleSave => ResourceManager.GetString("C_CapsuleSave", resourceCulture);
+        public static string C_CapsuleCancel => ResourceManager.GetString("C_CapsuleCancel", resourceCulture);
+        public static string C_CapsuleReset => ResourceManager.GetString("C_CapsuleReset", resourceCulture);
+        public static string M_CapsuleInvalid => ResourceManager.GetString("M_CapsuleInvalid", resourceCulture);
     }
 }

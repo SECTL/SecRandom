@@ -7,6 +7,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Behaviors;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Notification;
 using FullscreenResources = SecRandom.Langs.Fullscreen.Resources;
@@ -153,10 +154,12 @@ public partial class FullscreenNotificationStage : IFullscreenAnimationHost
         catch (Exception) { AdvancedFailed(); }
     }
 
-    private async Task UpdateAdvancedCountdownAsync(int seconds)
+    private async Task UpdateAdvancedCountdownAsync(int seconds, NotificationCountdownStyle style)
     {
         if (_animation is not { } session || _revealed is null) return;
-        try { await session.SetCountdownAsync(seconds, FullscreenResources.Fullscreen_RemainingCountdown); }
+        // 画布只负责提示，关窗始终由舞台的计时器负责。
+        var format = style == NotificationCountdownStyle.Text ? FullscreenResources.Fullscreen_RemainingCountdown : string.Empty;
+        try { await session.SetCountdownAsync(style == NotificationCountdownStyle.Hidden ? 0 : seconds, format); }
         catch (Exception) { if (_animation == session) AdvancedFailed(); }
     }
 

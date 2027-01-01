@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -25,7 +27,7 @@ namespace SecRandom.Services.Notification;
 ///         并静默返回，绝不影响抽取流程。
 ///     </para>
 ///     <para>
-///         窗口单实例：每次 <see cref="Begin" /> 先取消旧会话。窗口只在用户关闭、三连击、
+///         同一会话每个目标屏幕一个窗口，任一窗口关闭时整组关闭。每次 <see cref="Begin" /> 先取消旧会话。窗口只在用户关闭、三连击、
 ///         ESC 或倒计时归零时关闭，<see cref="Complete" /> 播完动画后不会主动关窗。
 ///     </para>
 ///     <para>
@@ -41,9 +43,7 @@ public sealed class FullscreenNotificationPresenter
 
     private readonly MainConfigHandler _configHandler;
     private readonly ILogger<FullscreenNotificationPresenter> _logger;
-    private readonly object _gate = new();
-
-    private FullscreenNotificationWindow? _window;
+    private readonly List<FullscreenNotificationWindow> _windows = [];
     private CancellationTokenSource? _sessionCts;
     private NotificationSettingsType _kind;
     private volatile bool _hasActiveSession;
@@ -110,7 +110,7 @@ public sealed class FullscreenNotificationPresenter
                 return;
             }
 
-            if (_window is null && _sessionAbandoned)
+            if (_windows.Count == 0 && _sessionAbandoned)
             {
                 _logger.LogDebug("全屏通知：{Kind} 会话已结束，忽略迟到的结果。", kind);
                 return;
@@ -143,7 +143,7 @@ public sealed class FullscreenNotificationPresenter
         try
         {
             _sessionAbandoned = true;
-            ResetSession(closeWindow: true);
+            ResetSession();
         }
         catch (Exception ex)
         {
@@ -155,7 +155,7 @@ public sealed class FullscreenNotificationPresenter
     {
         try
         {
-            ResetSession(closeWindow: true);
+            ResetSession();
             _sessionAbandoned = false;
 
             _kind = kind;
@@ -166,12 +166,12 @@ public sealed class FullscreenNotificationPresenter
             var settings = GetFullscreenSettings();
             if (seed.Content == ResultContent.Image ||
                 (ResolveStyle(settings) == FullscreenAnimationStyle.Advanced && HasSelectedTheme(settings.AnimationThemeId)))
-                OpenWindow(kind, seed);
+                OpenWindows(kind, seed);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "全屏通知：打开全屏结果窗口失败。");
-            ResetSession(closeWindow: true);
+            ResetSession();
         }
     }
 
@@ -186,8 +186,7 @@ public sealed class FullscreenNotificationPresenter
         {
             var settings = GetFullscreenSettings();
             var style = animate ? ResolveStyle(settings) : FullscreenAnimationStyle.Direct;
-            var window = _window;
-            if (window is null || window.IsClosed)
+            if (_windows.Count == 0)
             {
                 if (_sessionAbandoned) return;
                 // 调用方也可以直接提交快照。仅高级动画需要额外初始化主题候选池。
@@ -196,21 +195,20 @@ public sealed class FullscreenNotificationPresenter
                     ? new FullscreenPresentationSeed(kind, snapshot.FrozenPool, snapshot.TotalCount,
                         snapshot.RemainingCount, snapshot.ScopeName) { Content = snapshot.Content }
                     : null;
-                window = OpenWindow(kind, seed);
+                OpenWindows(kind, seed);
             }
 
-            if (window.IsClosed || cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return;
+            var windows = _windows.ToArray();
             var duration = ResolveDuration(style, kind);
             var voiceCue = BuildVoiceCue(settings, snapshot);
+            // 每屏播放同一份已提交的快照。只让第一扇窗触发语音，所有屏幕就绪后一起倒计时。
+            await Task.WhenAll(windows.Select((window, index) => window.PlayAsync(snapshot, style, duration,
+                cancellationToken, index == 0 ? voiceCue : null)));
 
-            await window.PlayAsync(snapshot, style, duration, cancellationToken, voiceCue);
-
-            if (cancellationToken.IsCancellationRequested || window.IsClosed)
-                return;
-
-            // 动画落定之后才开始倒计时。秒数不再来自全屏自己的设置，而是通知渠道那份
-            // "通知显示时长"（与浮窗共用同一个值），0 = 不自动关闭。
-            window.StartCountdown(autoCloseSecondsOverride ?? ResolveChannelDisplaySeconds(kind));
+            if (cancellationToken.IsCancellationRequested) return;
+            var seconds = autoCloseSecondsOverride ?? ResolveChannelDisplaySeconds(kind);
+            foreach (var window in windows) window.StartCountdown(seconds);
         }
         catch (OperationCanceledException)
         {
@@ -222,96 +220,67 @@ public sealed class FullscreenNotificationPresenter
         }
     }
 
-    private FullscreenNotificationWindow OpenWindow(NotificationSettingsType kind, FullscreenPresentationSeed? seed)
+    private void OpenWindows(NotificationSettingsType kind, FullscreenPresentationSeed? seed)
     {
         try
         {
-            var window = new FullscreenNotificationWindow(_configHandler, kind);
-            window.Closed += OnWindowClosed;
-            _window = window;
             _kind = kind;
             _hasActiveSession = true;
-            if (seed is not null) window.BeginIdle(seed);
-            window.Show();
-            return window;
+            var first = new FullscreenNotificationWindow(_configHandler, kind);
+            _windows.Add(first);
+            var monitors = FullscreenNotificationWindow.GetTargetScreens(first, _configHandler, kind);
+            for (var index = 0; index < monitors.Length; index++)
+            {
+                var window = index == 0 ? first : new FullscreenNotificationWindow(_configHandler, kind);
+                if (index != 0) _windows.Add(window);
+                window.TargetMonitor = monitors[index];
+                window.Closed += OnWindowClosed;
+                if (seed is not null) window.BeginIdle(seed);
+                window.Show();
+                if (!_windows.Contains(window)) return;
+            }
         }
         catch
         {
-            ResetSession(closeWindow: true);
+            ResetSession();
             throw;
         }
     }
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
-        if (sender is FullscreenNotificationWindow window)
-            window.Closed -= OnWindowClosed;
-
-        // Closed 由窗口自身触发；若关闭发生在 ResetSession 内部，_window 已被置空，这里自然 no-op。
-        if (ReferenceEquals(_window, sender))
-        {
-            _sessionAbandoned = true;
-            ClearSessionState();
-        }
+        if (sender is not FullscreenNotificationWindow window || !_windows.Remove(window)) return;
+        window.Closed -= OnWindowClosed;
+        _sessionAbandoned = true;
+        ResetSession();
     }
 
-    private void ClearSessionState()
+    private void ResetSession()
     {
-        _window = null;
+        var windows = _windows.ToArray();
+        _windows.Clear();
         _hasActiveSession = false;
-
-        var cts = _sessionCts;
-        _sessionCts = null;
-        if (cts is null)
-            return;
-
-        try
-        {
-            cts.Cancel();
-        }
-        catch
-        {
-            // 取消令牌本身失败无需上报。
-        }
-
-        cts.Dispose();
-    }
-
-    /// <summary>取消令牌、关掉窗口并清空会话状态。</summary>
-    private void ResetSession(bool closeWindow)
-    {
-        var window = _window;
-        _window = null;
-        _hasActiveSession = false;
-
         var cts = _sessionCts;
         _sessionCts = null;
         if (cts is not null)
         {
-            try
-            {
-                cts.Cancel();
-            }
-            catch
-            {
-                // 忽略取消令牌异常。
-            }
-
+            try { cts.Cancel(); }
+            catch (Exception ex) { _logger.LogDebug(ex, "全屏通知：取消会话失败。"); }
             cts.Dispose();
         }
 
-        if (window is null || !closeWindow)
-            return;
-
-        try
+        foreach (var window in windows)
         {
-            window.Cancel();
-            if (!window.IsClosed)
-                window.Close();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "全屏通知：关闭全屏结果窗口失败。");
+            window.Closed -= OnWindowClosed;
+            try
+            {
+                window.Cancel();
+                if (!window.IsClosed) window.Close();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "全屏通知：关闭全屏结果窗口失败。");
+            }
         }
     }
 

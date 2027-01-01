@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -8,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Platform;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -49,6 +47,7 @@ public partial class FullscreenNotificationWindow : Window
     private const int TopmostReassertDelayMilliseconds = 160;
     private readonly MainConfigHandler _configHandler;
     private readonly NotificationSettingsType _kind;
+    internal NotificationMonitor? TargetMonitor { get; set; }
     private readonly ILogger _logger;
     private bool _applyingGeometry;
     private int _clickCount;
@@ -179,7 +178,7 @@ public partial class FullscreenNotificationWindow : Window
                 return;
             }
 
-            var target = GetTargetScreen(this, _configHandler, _kind);
+            var target = TargetMonitor ??= GetTargetScreens(this, _configHandler, _kind)[0];
             if (target is null)
                 return;
 
@@ -187,7 +186,7 @@ public partial class FullscreenNotificationWindow : Window
             if (bounds.Width <= 0 || bounds.Height <= 0)
                 return;
 
-            var scale = GetRenderScale(this, target);
+            var scale = target.Scale(this);
 
             WindowState = WindowState.Normal;
             Width = bounds.Width / scale;
@@ -264,53 +263,20 @@ public partial class FullscreenNotificationWindow : Window
         }
     }
 
-    internal static double GetRenderScale(TopLevel top, Screen screen)
+    internal static NotificationMonitor?[] GetTargetScreens(TopLevel top, MainConfigHandler config,
+        NotificationSettingsType kind)
     {
         try
         {
-            var scaling = screen.Scaling;
-            if (double.IsFinite(scaling) && scaling > 0)
-                return scaling;
-        }
-        catch
-        {
-            // 部分后端在窗口尚未落到该屏时读不到缩放，退回窗口缩放。
-        }
-
-        try
-        {
-            var scaling = top.RenderScaling;
-            if (double.IsFinite(scaling) && scaling > 0)
-                return scaling;
-        }
-        catch
-        {
-            // 同上。
-        }
-
-        return 1;
-    }
-
-    internal static Screen? GetTargetScreen(TopLevel top, MainConfigHandler config, NotificationSettingsType kind)
-    {
-        try
-        {
-            var screens = top.Screens;
-            if (screens?.All is not { Count: > 0 } all) return null;
-            var identifier = config.Data.GetOverrideNotificationSettings(kind,
-                OverridableNotificationSettingsType.NotificationWindow).EnabledMonitor;
-            if (!string.IsNullOrWhiteSpace(identifier))
-            {
-                var target = all.FirstOrDefault(screen =>
-                    NotificationMonitorIdentifier.Matches(screen.DisplayName, screen.Bounds, identifier));
-                if (target is not null) return target;
-            }
-            return screens.Primary ?? all[0];
+            var settings = config.Data.GetOverrideNotificationSettings(kind,
+                OverridableNotificationSettingsType.NotificationWindow);
+            return NotificationMonitor.Resolve(NotificationMonitor.Read(top.Screens), settings.EnabledMonitors,
+                App.SupportsProgrammaticWindowPositioning);
         }
         catch (Exception ex)
         {
             IAppHost.TryGetService<ILogger<FullscreenNotificationWindow>>()?.LogDebug(ex, "无法获取全屏通知显示器");
-            return null;
+            return [null];
         }
     }
 

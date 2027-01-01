@@ -9,18 +9,18 @@ using SecRandom.Core.Models.SubConfigs;
 namespace SecRandom.Core.Controls;
 
 /// <summary>
-///     内置通知浮窗的四周倒计时环。
+///     内置通知浮窗和胶囊通知的四周倒计时环。
 /// </summary>
 /// <remarks>
-///     一整条 6px 圆角描边，起点与悬浮窗长按闪抽的进度环相同：左上角之后的顶边上，顺时针推进。
+///     一整条圆角描边，起点与悬浮窗长按闪抽的进度环相同：左上角之后的顶边上，顺时针推进。
 ///     剩余长度 = 进度 × 周长，缺口从起点顺时针扩大，所以读到的是「边框还剩多少」，
-///     而不是四条各自收缩的碎条。描边颜色按窗口横向铺开（左端 = 第一个色标、右端 = 最后一个），
+///     而不是四条各自收缩的碎条。渐变模式下整圈颜色随时间从起始色过渡到终止色，
 ///     缺口处留一圈很淡的底槽，避免看起来像断线。控件只负责画，计时与取色都由宿主页面驱动。
 /// </remarks>
 public sealed class EdgeCountdownRing : Control
 {
-    /// <summary>描边粗细，与全屏通知渠道的四边进度条一致。</summary>
-    private const double Thickness = 6;
+    /// <summary>胶囊使用较细的描边，两端半圆随内容高度变化。</summary>
+    internal bool IsCapsule { get; init; }
 
     /// <summary>与浮窗 RootBorder 的 8px 圆角配套、略收一点以贴合边框内侧。</summary>
     private const double CornerRadius = 9;
@@ -73,8 +73,9 @@ public sealed class EdgeCountdownRing : Control
         if (size.Width <= 0 || size.Height <= 0)
             return;
 
-        var thickness = Math.Min(Thickness, Math.Min(size.Width, size.Height) / 4);
-        var radius = Math.Min(CornerRadius, Math.Min(size.Width, size.Height) / 4);
+        var shortSide = Math.Min(size.Width, size.Height);
+        var thickness = Math.Min(IsCapsule ? 4 : 6, shortSide / 4);
+        var radius = IsCapsule ? (shortSide - thickness) / 2 : Math.Min(CornerRadius, shortSide / 4);
         EnsureBuilt(size, thickness, radius);
 
         var count = _points.Length - 1;

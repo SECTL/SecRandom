@@ -64,6 +64,8 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
 
     public FullscreenNotificationSettings Settings { get; }
 
+    public CountdownStyleOption[] CountdownStyles { get; } = CountdownStyleOption.CreateOptions();
+
     public ResultContentSelection Presentation { get; }
 
     public IReadOnlyList<AnimationStyleOption> AnimationStyleOptions { get; private set; }

@@ -20,7 +20,7 @@ namespace SecRandom.Services.Notification;
 /// <summary>冻结实际结果与候选。各本地渠道只投影这份数据，不回查名单、不重新选择组员。</summary>
 public static class FullscreenNotificationComposer
 {
-    public const string FallbackTemplate = "恭喜 {result}";
+    public static string FallbackTemplate => Langs.Fullscreen.Resources.Fullscreen_DefaultCaption;
     private static readonly Guid ImageSettingId = Guid.Parse(GlobalConstants.DrawImageAttachedSettings);
 
     public static IReadOnlyList<FullscreenResultItem> MapStudents(IEnumerable<Student> students,

@@ -107,6 +107,32 @@ public class NotificationSettingsConfigTests
         Assert.Equal("classroom.png", restored.BackgroundImage);
     }
 
+    [Fact]
+    public void MonitorSelectionMigratesAndRoundTripsWithoutDuplicates()
+    {
+        var options = ConfigServiceBase.JsonOptions;
+        var settings = JsonSerializer.Deserialize<NotificationChannelSettings>(
+            """{"enabled_monitor":"Projector"}""", options)!;
+        Assert.Equal(["Projector"], settings.EnabledMonitors);
+        settings.EnabledMonitors = ["Projector", "", "off", "projector", "Display, 2", " "];
+        var json = JsonSerializer.Serialize(settings, options);
+        Assert.DoesNotContain("\"enabled_monitor\"", json);
+        var restored = JsonSerializer.Deserialize<NotificationChannelSettings>(json, options)!;
+        Assert.Equal(["Projector", "Display, 2"], restored.EnabledMonitors);
+        Assert.Equal("Projector", restored.EnabledMonitor);
+        restored.EnabledMonitor = "OFF";
+        Assert.Empty(restored.EnabledMonitors);
+    }
+
+    [Theory]
+    [InlineData("""{"enabled_monitor":"old","enabled_monitors":[]}""")]
+    [InlineData("""{"enabled_monitors":[],"enabled_monitor":"old"}""")]
+    public void EmptySelectionOverridesLegacyMonitorRegardlessOfKeyOrder(string json)
+    {
+        var settings = JsonSerializer.Deserialize<NotificationChannelSettings>(json, ConfigServiceBase.JsonOptions)!;
+        Assert.Empty(settings.EnabledMonitors);
+    }
+
     [Theory]
     [InlineData("\"OFF\"")]
     [InlineData("\"off\"")]

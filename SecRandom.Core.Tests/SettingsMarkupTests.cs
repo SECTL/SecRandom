@@ -250,20 +250,13 @@ public class SettingsMarkupTests
     }
 
     [Fact]
-    public void NotificationMonitorRefreshDoesNotClearTheCurrentSelection()
+    public void NotificationMonitorBindsTheMultiSelectToOneSelectionCollection()
     {
         var monitor = GetNotificationMonitorPicker();
-        string source = File.ReadAllText(GetNotificationWindowMarkupPath() + ".cs");
         Assert.Equal("{Binding MonitorOptions}", (string?)monitor.Attribute("ItemsSource"));
-        Assert.Equal("{Binding SelectedMonitor, Mode=TwoWay}", (string?)monitor.Attribute("SelectedItem"));
+        Assert.Equal("{Binding SelectedMonitors}", (string?)monitor.Attribute("SelectedItems"));
+        Assert.Null(monitor.Attribute("SelectedItem"));
         Assert.Null(monitor.Attribute("SelectedValue"));
-        Assert.Null(monitor.Attribute("SelectionChanged"));
-        Assert.DoesNotContain("MonitorOptions.Clear()", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("MonitorOptions.Remove", source, StringComparison.Ordinal);
-        Assert.Contains("MonitorOptions.Add(new MonitorOption(Settings.EnabledMonitor, Settings.EnabledMonitor))", source, StringComparison.Ordinal);
-        Assert.Contains("if (value is null || value.Value == Settings.EnabledMonitor)", source, StringComparison.Ordinal);
-        Assert.Contains("MonitorOptions.Add(new MonitorOption(selectedMonitor, selectedMonitor))", source, StringComparison.Ordinal);
-        Assert.Contains("WindowsMonitorNameProvider.GetNames()", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -516,7 +509,7 @@ public class SettingsMarkupTests
 
     private static System.Xml.Linq.XElement GetNotificationMonitorPicker() =>
         Assert.Single(GetNotificationWindowRow("S_FloatingWindow_EnabledMonitor").Descendants(),
-            element => element.Name.LocalName == "ComboBox");
+            element => element.Name.LocalName == "MultiComboBox");
 
     private static string GetAutomaticNotificationQueueSource()
     {

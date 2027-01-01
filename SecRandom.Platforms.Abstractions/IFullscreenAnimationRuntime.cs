@@ -31,6 +31,7 @@ public sealed record FullscreenAnimationPreview(int Width, int Height, Action<by
 public interface IFullscreenAnimationSession : IDisposable
 {
     void Resize();
+    /// <summary>更新画布提示。非正秒数清除提示，空格式显示描边，其余格式显示秒数。</summary>
     Task SetCountdownAsync(int seconds, string format);
     Task RevealAsync(string[] results, int milliseconds, string remaining, CancellationToken cancellationToken);
 }

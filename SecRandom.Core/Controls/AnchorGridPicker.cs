@@ -181,11 +181,22 @@ public sealed class AnchorGridPicker : UniformGrid
         }
     }
 
+    internal bool ShowSelection
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            RefreshSelection();
+        }
+    } = true;
+
     private void RefreshSelection()
     {
         var selected = NotificationWindowAnchorLayout.Normalize(SelectedValue);
         foreach (var cell in _cells)
-            cell.Button.Classes.Set(SelectedClass, cell.Value == selected);
+            cell.Button.Classes.Set(SelectedClass, ShowSelection && cell.Value == selected);
     }
 
     /// <summary>方向键在九宫格里移动并顺带选中；回车/空格由每格自己的按钮处理。</summary>

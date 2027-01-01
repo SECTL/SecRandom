@@ -63,6 +63,15 @@ public partial class NotificationChannelSettings
     private bool? _legacyUseBuiltInOnClassIslandFailure;
     private List<Color>? _legacyCountdownGradientColors;
 
+    // 新列表（包括空选）优先，兼容旧版的单屏设置和 OFF，保存时只写 enabled_monitors。
+    [JsonPropertyName("enabled_monitor")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyEnabledMonitor
+    {
+        get => null;
+        set { if (_enabledMonitors is null) EnabledMonitor = value; }
+    }
+
     [JsonPropertyName("auto_close_time")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? LegacyAutoCloseTime
@@ -108,11 +117,7 @@ public partial class NotificationChannelSettings
         if (!_hasUseBuiltInOnServiceFailure && _legacyUseBuiltInOnClassIslandFailure is { } legacyValue)
             _useBuiltInOnServiceFailure = legacyValue;
 
-        // 手改/旧版配置文件里的越界值在这里兜底；字段初始化器已保证缺键时采用新倒计时。
-        _countdownStyle = _countdownStyle
-            is (int)NotificationCountdownStyle.Text or (int)NotificationCountdownStyle.Edge
-            ? _countdownStyle
-            : (int)NotificationCountdownStyle.Edge;
+        // CountdownStyle 的 setter 已在读取时校验样式，缺键时保留默认描边。
         _countdownColorMode = _countdownColorMode
             is (int)NotificationCountdownColorMode.Gradient or (int)NotificationCountdownColorMode.Solid
             ? _countdownColorMode

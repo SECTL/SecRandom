@@ -69,6 +69,15 @@ public partial class FullscreenNotificationSettings : ObservableObject, IJsonOnD
     /// <summary>全屏呈现是否语音播报文案整句。默认关，避免与抽取设置里的语音播报叠加。</summary>
     [ObservableProperty] private bool _showVoiceAnnouncement;
 
+    private int _countdownStyle = (int)NotificationCountdownStyle.Edge;
+
+    /// <summary>仅控制倒计时的显示方式，关闭时间沿用本次通知的显示时长。</summary>
+    public int CountdownStyle
+    {
+        get => _countdownStyle;
+        set => SetProperty(ref _countdownStyle, NotificationCountdownStyles.Normalize(value));
+    }
+
     private FullscreenAnimationStyle _animationStyle = FullscreenAnimationStyle.Typewriter;
 
     public const string DefaultAnimationThemeId = "";
