@@ -26,7 +26,10 @@ namespace SecRandom.Core.Services.SimpleMode;
 /// </remarks>
 public static class SimpleModeDefaults
 {
-    private static readonly Lazy<MainConfigModel> LazyModel = new(() => new MainConfigModel());
+    private static readonly Lazy<MainConfigModel> LazyModel = new(() => new MainConfigModel
+    {
+        DefaultDrawSettings = { ReminderText = string.Empty }
+    });
 
     /// <summary>默认配置模型。所有读取都只读，调用方不得写入。</summary>
     public static MainConfigModel Model => LazyModel.Value;

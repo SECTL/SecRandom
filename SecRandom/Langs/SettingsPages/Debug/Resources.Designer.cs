@@ -30,9 +30,6 @@ public class DebugStrings
     public string C_ShowCrashRecovery => Get(nameof(C_ShowCrashRecovery));
     public string C_ThrowDispatcherException => Get(nameof(C_ThrowDispatcherException));
     public string C_RestartProgram => Get(nameof(C_RestartProgram));
-    public string S_Plugins => Get(nameof(S_Plugins));
-    public string C_ShowPluginSettings => Get(nameof(C_ShowPluginSettings));
-    public string C_ShowPluginSettings_D => Get(nameof(C_ShowPluginSettings_D));
     public string S_UpdateDiagnostics => Get(nameof(S_UpdateDiagnostics));
     public string C_RefreshUpdate => Get(nameof(C_RefreshUpdate));
     public string C_RefreshUpdate_D => Get(nameof(C_RefreshUpdate_D));

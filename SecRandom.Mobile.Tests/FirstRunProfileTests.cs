@@ -1,4 +1,5 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -81,6 +82,16 @@ public sealed class FirstRunProfileTests
             choices[1].IsChecked = true;
             Assert.Equal(0, tools.Height);
             vm.SelectedStep = 0;
+            Dispatcher.UIThread.RunJobs();
+            var welcomeButtons = window.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.IsEffectivelyVisible && button.Content is string text &&
+                    (text == Langs.FirstRunOobe.Resources.C_WelcomeLegalLink ||
+                     text == Langs.FirstRunOobe.Resources.C_Skip || text == vm.NextButtonText))
+                .Select(button => new Rect(button.TranslatePoint(default, window)!.Value, button.Bounds.Size))
+                .OrderBy(bounds => bounds.Left).ToArray();
+            Assert.Equal(3, welcomeButtons.Length);
+            Assert.Equal(8, welcomeButtons[1].Left - welcomeButtons[0].Right);
+            Assert.Equal(8, welcomeButtons[2].Left - welcomeButtons[1].Right);
             await vm.SkipAsync();
             Assert.False(config.SimpleMode.Enabled);
             Assert.False(vm.ProfileChanged);

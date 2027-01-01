@@ -35,8 +35,6 @@
   <data name="C_RefreshPaths" xml:space="preserve"><value>刷新数据路径</value></data>
   <data name="C_RefreshPaths_D" xml:space="preserve"><value>刷新应用数据路径信息</value></data>
   <data name="M_TestToast" xml:space="preserve"><value>测试通知</value></data>
-  <data name="M_DebugShown" xml:space="preserve"><value>已显示调试入口</value></data>
-  <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="C_CurrentVersion" xml:space="preserve"><value>当前版本</value></data>
   <data name="C_UpdateChannel" xml:space="preserve"><value>更新通道</value></data>
   <data name="C_CheckPhase" xml:space="preserve"><value>检查阶段</value></data>

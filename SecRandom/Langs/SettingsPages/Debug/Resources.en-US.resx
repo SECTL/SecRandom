@@ -9,9 +9,6 @@
   <data name="C_Hide" xml:space="preserve">
     <value>Hide</value>
   </data>
-  <data name="M_DebugShown" xml:space="preserve">
-    <value>Debug entry is now visible</value>
-  </data>
   <data name="Page_Title" xml:space="preserve">
     <value>Debug</value>
   </data>
@@ -59,9 +56,6 @@
   </data>
   <data name="C_RestartProgram" xml:space="preserve">
     <value>Restart application</value>
-  </data>
-  <data name="C_Cancel" xml:space="preserve">
-    <value>Cancel</value>
   </data>
   <data name="S_UpdateDiagnostics" xml:space="preserve">
     <value>Update diagnostics</value>

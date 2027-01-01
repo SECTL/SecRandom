@@ -69,12 +69,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_WelcomeCaption {
-            get {
-                return ResourceManager.GetString("C_WelcomeCaption", resourceCulture);
-            }
-        }
-        
         public static string C_Language {
             get {
                 return ResourceManager.GetString("C_Language", resourceCulture);
@@ -369,18 +363,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_OpenControlPlane_Official {
-            get {
-                return ResourceManager.GetString("C_OpenControlPlane_Official", resourceCulture);
-            }
-        }
-        
-        public static string C_OpenControlPlane_ThirdParty {
-            get {
-                return ResourceManager.GetString("C_OpenControlPlane_ThirdParty", resourceCulture);
-            }
-        }
-        
         public static string M_ControlConnectAfterSetup {
             get {
                 return ResourceManager.GetString("M_ControlConnectAfterSetup", resourceCulture);
@@ -455,57 +437,9 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_CompleteTitle {
-            get {
-                return ResourceManager.GetString("C_CompleteTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_CompleteDescription {
-            get {
-                return ResourceManager.GetString("C_CompleteDescription", resourceCulture);
-            }
-        }
-
         public static string C_CompleteGreeting {
             get {
                 return ResourceManager.GetString("C_CompleteGreeting", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedItems {
-            get {
-                return ResourceManager.GetString("C_CompletedItems", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedClass {
-            get {
-                return ResourceManager.GetString("C_CompletedClass", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedAppearance {
-            get {
-                return ResourceManager.GetString("C_CompletedAppearance", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedIntegration {
-            get {
-                return ResourceManager.GetString("C_CompletedIntegration", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedControl {
-            get {
-                return ResourceManager.GetString("C_CompletedControl", resourceCulture);
-            }
-        }
-        
-        public static string C_CompletedPrivacy {
-            get {
-                return ResourceManager.GetString("C_CompletedPrivacy", resourceCulture);
             }
         }
         
@@ -518,12 +452,6 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string C_Overwrite {
             get {
                 return ResourceManager.GetString("C_Overwrite", resourceCulture);
-            }
-        }
-        
-        public static string C_ResourcesTitle {
-            get {
-                return ResourceManager.GetString("C_ResourcesTitle", resourceCulture);
             }
         }
         
@@ -557,12 +485,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_CommunityAnswer {
-            get {
-                return ResourceManager.GetString("C_CommunityAnswer", resourceCulture);
-            }
-        }
-        
         public static string C_Previous {
             get {
                 return ResourceManager.GetString("C_Previous", resourceCulture);
@@ -593,18 +515,6 @@ namespace SecRandom.Langs.FirstRunOobe {
             }
         }
         
-        public static string C_ImportSettingsTitle {
-            get {
-                return ResourceManager.GetString("C_ImportSettingsTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_ImportAllDataTitle {
-            get {
-                return ResourceManager.GetString("C_ImportAllDataTitle", resourceCulture);
-            }
-        }
-        
         public static string C_ImportTitle {
             get {
                 return ResourceManager.GetString("C_ImportTitle", resourceCulture);
@@ -626,18 +536,6 @@ namespace SecRandom.Langs.FirstRunOobe {
         public static string C_Close {
             get {
                 return ResourceManager.GetString("C_Close", resourceCulture);
-            }
-        }
-        
-        public static string C_JsonFileType {
-            get {
-                return ResourceManager.GetString("C_JsonFileType", resourceCulture);
-            }
-        }
-        
-        public static string C_ZipFileType {
-            get {
-                return ResourceManager.GetString("C_ZipFileType", resourceCulture);
             }
         }
         

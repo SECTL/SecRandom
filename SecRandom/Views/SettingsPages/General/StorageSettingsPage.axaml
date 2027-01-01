@@ -9,6 +9,12 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="SecRandom.Views.SettingsPages.General.StorageSettingsPage"
              x:DataType="local:StorageSettingsPage">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.usage-value">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Classes="page-container animated-intro settings">
             <TextBlock Text="{x:Static lsp:Resources.M_LegacyNotice}"
@@ -21,40 +27,54 @@
                                    Description="{Binding TotalText}" IsExpanded="True"
                                    IconSource="{sr:FluentIconSource {sr:Fi HardDriveFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <Grid>
-                        <Button Content="{x:Static lsp:Resources.C_Refresh}" Click="Refresh_OnClick" IsEnabled="{Binding IsIdle}" />
-                        <ProgressBar VerticalAlignment="Bottom" Height="2" IsIndeterminate="True"
-                                     AutomationProperties.Name="{x:Static lsp:Resources.M_Working}" IsVisible="{Binding !IsIdle}" />
-                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="{x:Static lsp:Resources.C_Open}" Theme="{StaticResource TransparentButton}"
+                                Click="Open_OnClick" />
+                        <Grid>
+                            <Button Content="{x:Static lsp:Resources.C_Refresh}" Theme="{StaticResource TransparentButton}"
+                                    Click="Refresh_OnClick" IsEnabled="{Binding IsIdle}" />
+                            <ProgressBar VerticalAlignment="Bottom" Height="2" IsIndeterminate="True"
+                                         AutomationProperties.Name="{x:Static lsp:Resources.M_Working}" IsVisible="{Binding !IsIdle}" />
+                        </Grid>
+                    </StackPanel>
                 </fa:FASettingsExpander.Footer>
-                <StackPanel Spacing="6" Margin="16 8">
-                    <TextBlock Text="{Binding CurrentRoot}" TextWrapping="Wrap" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Database}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding DatabaseSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Resources}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding ResourcesSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Plugins}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding PluginsSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Backups}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding BackupsSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Runtime}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding RuntimeSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static lsp:Resources.S_Other}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Column="1" Text="{Binding OtherSize}" Margin="12 0 0 0" />
-                    </Grid>
-                    <Button Content="{x:Static lsp:Resources.C_Open}" Click="Open_OnClick" />
-                </StackPanel>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Location}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <SelectableTextBlock Text="{Binding CurrentRoot}" FontSize="12" MaxWidth="360"
+                                             TextWrapping="Wrap" TextAlignment="Right"
+                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Database}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding DatabaseSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Resources}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding ResourcesSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Plugins}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding PluginsSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Backups}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding BackupsSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Runtime}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding RuntimeSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_Other}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <TextBlock Classes="usage-value" Text="{Binding OtherSize}" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
             </fa:FASettingsExpander>
 
             <fa:FASettingsExpander x:Name="S_Maintain" Header="{x:Static lsp:Resources.S_Maintain}"

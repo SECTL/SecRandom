@@ -281,15 +281,6 @@ namespace SecRandom.Langs.SettingsPages.About {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 用户信息.
-        /// </summary>
-        public static string S_UserInformation {
-            get {
-                return ResourceManager.GetString("S_UserInformation", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to 复制本机信息.
         /// </summary>
         public static string C_CopyMachine {

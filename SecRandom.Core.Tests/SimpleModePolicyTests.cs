@@ -1,4 +1,5 @@
-﻿using SecRandom.Core.Services.FeatureConfiguration;
+﻿using SecRandom.Core.Enums;
+using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.SimpleMode;
 
 namespace SecRandom.Core.Tests;
@@ -126,6 +127,24 @@ public sealed class SimpleModePolicyTests
     {
         Assert.False(SimpleModeDefaults.Model.General.SimpleMode.Enabled);
         Assert.True(SimpleModeDefaults.MoreSettings.LotteryEnabled);
+    }
+
+    [Fact]
+    public void DrawReminder_IsBlankInSimpleModeAndRestoredInFullMode()
+    {
+        var config = new SecRandom.Core.Models.MainConfigModel();
+        string Reminder() => config.GetOverrideDrawSettings(DrawSettingsType.RollCall,
+            OverridableDrawSettingsType.Reminder).ReminderText;
+
+        Assert.Equal("别紧张", Reminder());
+        config.DefaultDrawSettings.ReminderText = "准备好了吗";
+        config.General.SimpleMode.SelectedProfileId = StartupFeatureCatalog.SimpleProfile;
+
+        Assert.Empty(Reminder());
+        Assert.Equal("准备好了吗", config.DefaultDrawSettings.ReminderText);
+
+        config.General.SimpleMode.SelectedProfileId = StartupFeatureCatalog.FullProfile;
+        Assert.Equal("准备好了吗", Reminder());
     }
 
     [Fact]

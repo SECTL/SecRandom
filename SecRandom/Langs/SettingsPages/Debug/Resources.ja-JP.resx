@@ -9,9 +9,6 @@
   <data name="C_Hide" xml:space="preserve">
     <value>非表示</value>
   </data>
-  <data name="M_DebugShown" xml:space="preserve">
-    <value>デバッグ入口を表示しました</value>
-  </data>
   <data name="Page_Title" xml:space="preserve">
     <value>デバッグ</value>
   </data>
@@ -59,9 +56,6 @@
   </data>
   <data name="C_RestartProgram" xml:space="preserve">
     <value>アプリを再起動</value>
-  </data>
-  <data name="C_Cancel" xml:space="preserve">
-    <value>キャンセル</value>
   </data>
   <data name="S_UpdateDiagnostics" xml:space="preserve">
     <value>更新診断</value>

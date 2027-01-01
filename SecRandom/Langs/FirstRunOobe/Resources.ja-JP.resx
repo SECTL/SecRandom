@@ -4,16 +4,15 @@
   <data name="C_WelcomeGreeting" xml:space="preserve"><value>こんにちは</value></data>
   <data name="C_WelcomeLegalLink" xml:space="preserve"><value>プライバシーポリシーとオープンソースライセンス</value></data>
   <data name="C_WelcomeTitle" xml:space="preserve"><value>SecRandom へようこそ</value></data>
-  <data name="C_WelcomeCaption" xml:space="preserve"><value>名簿から一人をランダムに選ぶ</value></data>
   <data name="C_Language" xml:space="preserve"><value>言語</value></data>
   <data name="C_DataTitle" xml:space="preserve"><value>リストとデータ</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>SecRandom v3 のデータを復元するか、リストを新規作成できます。この手順をスキップして後で設定することもできます</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>SecRandom v3 のデータを復元するか、リストを新規作成するか、この手順をスキップして後で設定できます</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>既存データを復元</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>v3 のエクスポートファイルのみ受け付けます</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>v3 設定をインポート</value></data>
   <data name="C_ImportAllData" xml:space="preserve"><value>v3 の全データをインポート</value></data>
   <data name="C_DrawList" xml:space="preserve"><value>抽選に使う既定のリスト</value></data>
-  <data name="C_DrawListDescription" xml:space="preserve"><value>既存のリストを選ぶか、抽選方法を指定して新しいリストを作成します。選択したリストにファイルから項目をインポートできます</value></data>
+  <data name="C_DrawListDescription" xml:space="preserve"><value>既存のリストを選ぶか、抽選方法を指定して新規作成し、ファイルから項目を取り込みます</value></data>
   <data name="C_ImportRoster" xml:space="preserve"><value>リストをインポート</value></data>
   <data name="C_RefreshList" xml:space="preserve"><value>更新</value></data>
   <data name="C_AddList" xml:space="preserve"><value>追加</value></data>
@@ -38,7 +37,7 @@
   <data name="C_Opacity" xml:space="preserve"><value>フローティングウィンドウの不透明度</value></data>
   <data name="C_OpacityDescription" xml:space="preserve"><value>設定完了後に適用されます</value></data>
   <data name="C_DesktopTitle" xml:space="preserve"><value>デスクトップ連携</value></data>
-  <data name="C_DesktopDescription" xml:space="preserve"><value>これらの設定は完了時に適用されます。プラットフォームが操作を拒否した場合は、後から設定で再試行できます</value></data>
+  <data name="C_DesktopDescription" xml:space="preserve"><value>設定完了時に適用され、システムが許可しなかった項目はオフのまま後で設定から再試行できます</value></data>
   <data name="C_Autostart" xml:space="preserve"><value>サインイン時に起動</value></data>
   <data name="C_AutostartDescription" xml:space="preserve"><value>システムへのサインイン後に SecRandom を自動で起動します</value></data>
   <data name="C_ShowStartupWindow" xml:space="preserve"><value>起動時にメインウィンドウを表示</value></data>
@@ -46,19 +45,17 @@
   <data name="C_ExternalIntegration" xml:space="preserve"><value>外部リンクと連携</value></data>
   <data name="C_ExternalIntegrationDescription" xml:space="preserve"><value>外部アプリケーションから SecRandom を開けるよう secrandom:// を登録します</value></data>
   <data name="C_ControlTitle" xml:space="preserve"><value>遠隔管理</value></data>
-  <data name="C_ControlDescription" xml:space="preserve"><value>有効にすると、この端末は集控ノードとして集控プラットフォームへ接続し、状態の参照、抽選のロック、遠隔からの抽選を受け取れるようになります。スイッチと身元は本機専用の状態ファイルに保存され、設定のインポートで有効になることはありません</value></data>
+  <data name="C_ControlDescription" xml:space="preserve"><value>接続すると、管理者が遠隔でこの端末の状態を確認し、抽選をロックしたり実行したりできます&#10;スイッチと端末情報はこの端末だけに保存され、設定を取り込んでも自動で有効にはなりません</value></data>
   <data name="C_ControlRemoteEnabled" xml:space="preserve"><value>リモート制御を許可</value></data>
-  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>有効にすると集控からこの端末をロックできます。解除にはこの端末でのサインインが必要です。無効にすると遠隔コマンドを受け付けません</value></data>
+  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>オンにすると管理画面から端末をロックでき、解除には端末でのサインインが必要です&#10;オフにすると遠隔操作を受け付けません</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>表示名</value></data>
-  <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>集控プラットフォームの端末一覧に表示される名前で、空欄ならホスト名を報告します</value></data>
-  <data name="C_ControlPlatform" xml:space="preserve"><value>集控プラットフォーム</value></data>
-  <data name="C_ControlPlatformDescription" xml:space="preserve"><value>ブラウザーで集控プラットフォームの Web コンソールを開き、このグループの端末を管理します</value></data>
-  <data name="C_OpenControlPlane_Official" xml:space="preserve"><value>SecRandom 集控プラットフォームを開く</value></data>
-  <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>サードパーティ運用の集控プラットフォームを開く</value></data>
-  <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>この端末は設定完了と起動後に集控プラットフォームへ接続します。接続状態は「設定 > 一般 > 遠隔管理」で確認できます</value></data>
+  <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>遠隔管理プラットフォームの端末一覧に表示される名前で、空欄ならホスト名を報告します</value></data>
+  <data name="C_ControlPlatform" xml:space="preserve"><value>遠隔管理プラットフォーム</value></data>
+  <data name="C_ControlPlatformDescription" xml:space="preserve"><value>ブラウザーで遠隔管理プラットフォームの Web コンソールを開き、このグループの端末を管理します</value></data>
+  <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>初期設定後は起動時に自動で接続します&#10;接続状況は設定の「遠隔管理」で確認できます</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>プライバシー</value></data>
-  <data name="C_PrivacyDescription" xml:space="preserve"><value>オンライン状態、バージョン、集計利用統計の報告方法を選択します。設定から後で変更できます</value></data>
-  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>この設定は情報の報告方法のみに影響し、アプリの機能は引き続き利用できます</value></data>
+  <data name="C_PrivacyDescription" xml:space="preserve"><value>オンライン状態、バージョン、利用統計の送信方法を選択し、後から設定で変更できます</value></data>
+  <data name="C_PrivacyEncouragement" xml:space="preserve"><value>この設定は情報の送信だけに適用され、アプリの機能には影響しません</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>オンライン状態</value></data>
    <data name="C_OnlineStatusDescription" xml:space="preserve"><value>この設定ではオンライン状態、バージョン、集計利用統計の報告方法を選択できます</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>通常報告</value></data>
@@ -67,67 +64,50 @@
   <data name="C_OnlineStatusModeFullDescription" xml:space="preserve"><value>オンライン状態を報告し、おおよその位置情報を含めます</value></data>
   <data name="C_OnlineStatusModeAnonymousDescription" xml:space="preserve"><value>位置情報を送信せず、集計人数には含めます</value></data>
   <data name="C_OnlineStatusModeOffDescription" xml:space="preserve"><value>オンライン状態、バージョン、集計利用統計の報告を停止します</value></data>
-  <data name="C_CompleteTitle" xml:space="preserve"><value>設定を完了</value></data>
   <data name="C_CompleteGreeting" xml:space="preserve"><value>準備が整いました</value></data>
-  <data name="C_CompleteDescription" xml:space="preserve"><value>「完了」を押すと SecRandom が開きます。設定はあとからいつでも変更できます</value></data>
-  <data name="C_CompletedItems" xml:space="preserve"><value>設定済みの項目</value></data>
-  <data name="C_CompletedClass" xml:space="preserve"><value>リスト管理で抽選に使うリストを編集できます</value></data>
-  <data name="C_CompletedAppearance" xml:space="preserve"><value>テーマとフローティングウィンドウの外観は設定で変更できます</value></data>
-  <data name="C_CompletedIntegration" xml:space="preserve"><value>外部リンクの設定は、アプリ内部の単一インスタンス通信を無効にしません</value></data>
-  <data name="C_CompletedControl" xml:space="preserve"><value>リモート制御のスイッチ、表示名、接続情報は遠隔管理の設定で変更できます</value></data>
-  <data name="C_CompletedPrivacy" xml:space="preserve"><value>テレメトリとオンライン状態の報告はプライバシー設定で変更できます</value></data>
   <data name="C_OverwriteTitle" xml:space="preserve"><value>リストの上書きを確認</value></data>
   <data name="C_Overwrite" xml:space="preserve"><value>上書き</value></data>
-  <data name="C_ResourcesTitle" xml:space="preserve"><value>プロジェクトのリソース</value></data>
   <data name="C_SectlWebsite" xml:space="preserve"><value>SECTL website</value></data>
   <data name="C_Documentation" xml:space="preserve"><value>SecRandom&#xA;ドキュメント</value></data>
   <data name="C_AuthorBilibili" xml:space="preserve"><value>作者の Bilibili ページ</value></data>
   <data name="C_Sponsor" xml:space="preserve"><value>Afdian で支援</value></data>
   <data name="C_Community" xml:space="preserve"><value>SECTL コミュニティグループ</value></data>
-  <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ グループ：833875216。参加回答：思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>戻る</value></data>
   <data name="C_Start" xml:space="preserve"><value>開始</value></data>
   <data name="C_Skip" xml:space="preserve"><value>スキップ</value></data>
   <data name="C_Next" xml:space="preserve"><value>次へ</value></data>
   <data name="C_Finish" xml:space="preserve"><value>完了</value></data>
-  <data name="C_ImportSettingsTitle" xml:space="preserve"><value>v3 設定をインポート</value></data>
-  <data name="C_ImportAllDataTitle" xml:space="preserve"><value>v3 の全データをインポート</value></data>
   <data name="C_ImportTitle" xml:space="preserve"><value>インポートの確認</value></data>
   <data name="C_Import" xml:space="preserve"><value>インポート</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>キャンセル</value></data>
   <data name="C_Close" xml:space="preserve"><value>閉じる</value></data>
-  <data name="C_JsonFileType" xml:space="preserve"><value>JSON ファイル</value></data>
-  <data name="C_ZipFileType" xml:space="preserve"><value>ZIP ファイル</value></data>
   <data name="C_ExitTitle" xml:space="preserve"><value>初期設定を終了</value></data>
-  <data name="C_ExitDescription" xml:space="preserve"><value>規約がまだ確認されていません。終了すると SecRandom が閉じ、OOBE の完了状態は保存されません</value></data>
+  <data name="C_ExitDescription" xml:space="preserve"><value>規約に同意せずに終了すると、初期設定が未完了のまま SecRandom が閉じます</value></data>
   <data name="C_Exit" xml:space="preserve"><value>アプリケーションを終了</value></data>
   <data name="C_ContinueSetup" xml:space="preserve"><value>設定を続ける</value></data>
-  <data name="M_ImportConfirmation" xml:space="preserve"><value>ソースのバージョン：{0}
-{1} 個のファイルを処理します。インポート前に復元スナップショットを作成し、セキュリティ資格情報はインポートしません</value></data>
+  <data name="M_ImportConfirmation" xml:space="preserve"><value>エクスポート元のバージョン：{0}&#10;{1} 個のファイルを取り込む前に復元用スナップショットを作成し、認証情報は取り込みません</value></data>
   <data name="M_UnsupportedImportTitle" xml:space="preserve"><value>未対応のインポートファイル</value></data>
-  <data name="M_UnsupportedImport" xml:space="preserve"><value>SecRandom v3 のエクスポートファイルのみ対応しています。検出されたバージョン：{0}。
-{1}
-データは変更されていません</value></data>
+  <data name="M_UnsupportedImport" xml:space="preserve"><value>SecRandom v3 のエクスポートファイルのみ対応しています（検出したバージョン：{0}）&#10;{1}&#10;データは変更されていません</value></data>
   <data name="M_UnknownVersion" xml:space="preserve"><value>不明</value></data>
   <data name="M_UnsupportedImportDetail" xml:space="preserve"><value>このファイルは対応している SecRandom v3 のエクスポートファイルではありません</value></data>
-  <data name="M_ImportCompleted" xml:space="preserve"><value>インポートが完了しました。現在の規約バージョンを確認して続行してください</value></data>
+  <data name="M_ImportCompleted" xml:space="preserve"><value>取り込みが完了したので、現在のバージョンの規約を確認してください</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>インポートに失敗しました</value></data>
-  <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>一部のデスクトップ連携を有効にできなかったため、無効のままです。後から設定で再試行できます</value></data>
+  <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>有効にできなかったデスクトップ連携はオフのままなので、後で設定から再試行してください</value></data>
   <data name="M_RosterImported" xml:space="preserve"><value>{0} 件をインポートし、このリストを抽選の既定リストに設定しました</value></data>
-  <data name="M_ListUnavailable" xml:space="preserve"><value>リストを読み込めませんでした。更新してからもう一度お試しください</value></data>
-  <data name="M_OverwriteListContent" xml:space="preserve"><value>「{0}」には現在 {1} 件の記録があります。{2} 件をインポートすると既存の内容を置き換えます</value></data>
+  <data name="M_ListUnavailable" xml:space="preserve"><value>リストを読み込めないため、更新して再試行してください</value></data>
+  <data name="M_OverwriteListContent" xml:space="preserve"><value>インポートする {2} 件のデータで「{0}」の既存の {1} 件を置き換えます</value></data>
   <data name="M_ListNameEmpty" xml:space="preserve"><value>名前を入力してください</value></data>
-  <data name="M_ListNameInvalid" xml:space="preserve"><value>無効なリスト名です。別の名前を入力してください</value></data>
+  <data name="M_ListNameInvalid" xml:space="preserve"><value>リスト名が無効なため、別の名前を選んでください</value></data>
   <data name="M_ListNameExists" xml:space="preserve"><value>同じ名前のリストが既に存在します</value></data>
   <data name="M_DeleteListContent" xml:space="preserve"><value>「{0}」を削除しますか？この操作は取り消せません</value></data>
   <data name="M_StepProgress" xml:space="preserve"><value>ステップ {0}/{1}</value></data>
     <data name="M_SelectListFirst" xml:space="preserve">
         <value>リストを選択または新規作成</value>
     </data>
-  <data name="M_OpenPolicyFailed" xml:space="preserve"><value>ブラウザーを開けませんでした。次のアドレスに手動でアクセスしてください</value></data>
+  <data name="M_OpenPolicyFailed" xml:space="preserve"><value>ブラウザーを開けないため、次のアドレスに手動でアクセスしてください</value></data>
   <data name="C_FullProfileTitle" xml:space="preserve"><value>授業用のツールをすべて表示</value></data>
   <data name="C_FullProfileDescription" xml:space="preserve"><value>抽選、クイック抽選、履歴に加え、タイマー、音声読み上げ、プラグインなども使えます</value></data>
   <data name="C_SimpleProfileTitle" xml:space="preserve"><value>シンプルな画面</value></data>
-  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>抽選、クイック抽選、履歴はそのままに、タイマー、音声読み上げ、プラグインなどを非表示にします。設定は保持されます</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>抽選、クイック抽選、履歴を残し、保存済みの設定を変えずにタイマー、読み上げ、プラグインなどを非表示にします</value></data>
   <data name="C_ProfileRestart" xml:space="preserve"><value>プランの変更はアプリの再起動後に反映されます</value></data>
 </root>

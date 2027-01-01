@@ -11,16 +11,15 @@
   <data name="C_WelcomeGreeting" xml:space="preserve"><value>你好</value></data>
   <data name="C_WelcomeLegalLink" xml:space="preserve"><value>隐私政策与开源许可</value></data>
   <data name="C_WelcomeTitle" xml:space="preserve"><value>欢迎使用 SecRandom</value></data>
-  <data name="C_WelcomeCaption" xml:space="preserve"><value>从名单里，随机选中一个</value></data>
   <data name="C_Language" xml:space="preserve"><value>语言</value></data>
   <data name="C_DataTitle" xml:space="preserve"><value>名单与数据</value></data>
-  <data name="C_DataDescription" xml:space="preserve"><value>可以恢复 SecRandom v3 数据或新建名单，也可以跳过这一步，稍后再设置</value></data>
+  <data name="C_DataDescription" xml:space="preserve"><value>恢复 SecRandom v3 数据或新建名单，也可以跳过这一步，稍后再设置</value></data>
   <data name="C_RestoreTitle" xml:space="preserve"><value>恢复已有数据</value></data>
   <data name="C_RestoreDescription" xml:space="preserve"><value>导入前会检查导出版本，只接受 v3 文件</value></data>
   <data name="C_ImportSettings" xml:space="preserve"><value>导入 v3 设置</value></data>
   <data name="C_ImportAllData" xml:space="preserve"><value>导入 v3 全部数据</value></data>
   <data name="C_DrawList" xml:space="preserve"><value>默认抽取名单</value></data>
-  <data name="C_DrawListDescription" xml:space="preserve"><value>选择已有名单，或在新建时指定抽取方式；选中名单后，即可从文件导入条目</value></data>
+  <data name="C_DrawListDescription" xml:space="preserve"><value>选择已有名单，或新建名单并指定抽取方式，再从文件导入条目</value></data>
   <data name="C_ImportRoster" xml:space="preserve"><value>导入名单</value></data>
   <data name="C_RefreshList" xml:space="preserve"><value>刷新</value></data>
   <data name="C_AddList" xml:space="preserve"><value>新建</value></data>
@@ -45,7 +44,7 @@
   <data name="C_Opacity" xml:space="preserve"><value>浮窗不透明度</value></data>
   <data name="C_OpacityDescription" xml:space="preserve"><value>不透明度会在完成设置后应用到浮窗</value></data>
   <data name="C_DesktopTitle" xml:space="preserve"><value>桌面集成</value></data>
-  <data name="C_DesktopDescription" xml:space="preserve"><value>这些选项会在完成时写入系统；若平台拒绝操作，设置会保持关闭并可稍后重试</value></data>
+  <data name="C_DesktopDescription" xml:space="preserve"><value>完成设置时会应用这些选项，若系统拒绝，选项将保持关闭，可稍后在设置中重试</value></data>
   <data name="C_Autostart" xml:space="preserve"><value>开机启动</value></data>
   <data name="C_AutostartDescription" xml:space="preserve"><value>登录系统后自动启动 SecRandom</value></data>
   <data name="C_ShowStartupWindow" xml:space="preserve"><value>启动显示主窗口</value></data>
@@ -53,19 +52,17 @@
   <data name="C_ExternalIntegration" xml:space="preserve"><value>外部链接与联动</value></data>
   <data name="C_ExternalIntegrationDescription" xml:space="preserve"><value>注册 secrandom:// 链接以允许外部程序唤起 SecRandom</value></data>
   <data name="C_ControlTitle" xml:space="preserve"><value>集控</value></data>
-  <data name="C_ControlDescription" xml:space="preserve"><value>开启后这台设备会作为集控节点连入集控平台，可被远程查看状态、锁定抽取并下发抽取；开关与身份保存在本机自己的状态文件里，导入设置不会替您打开它</value></data>
+  <data name="C_ControlDescription" xml:space="preserve"><value>接入集控后，管理员可远程查看本机状态、锁定抽取或发起抽取&#10;开关和设备身份仅保存在本机，导入设置不会自动开启集控</value></data>
   <data name="C_ControlRemoteEnabled" xml:space="preserve"><value>允许被远程控制</value></data>
-  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>开启后集控端可锁定这台电脑，解锁需在本机登录，关闭后本机不再执行远程指令</value></data>
+  <data name="C_ControlRemoteEnabledDescription" xml:space="preserve"><value>开启后控制台可远程锁屏，解锁需在本机登录，关闭后本机不再执行远程指令</value></data>
   <data name="C_ControlDisplayName" xml:space="preserve"><value>显示名称</value></data>
   <data name="C_ControlDisplayNameDescription" xml:space="preserve"><value>集控平台设备列表里显示的名字；留空则上报主机名</value></data>
   <data name="C_ControlPlatform" xml:space="preserve"><value>集控平台</value></data>
   <data name="C_ControlPlatformDescription" xml:space="preserve"><value>在浏览器中打开集控平台网页控制台，管理加入本组的设备</value></data>
-  <data name="C_OpenControlPlane_Official" xml:space="preserve"><value>打开SecRandom集控平台</value></data>
-  <data name="C_OpenControlPlane_ThirdParty" xml:space="preserve"><value>打开第三方托管集控平台</value></data>
-  <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>这台设备会在完成设置并启动后连接集控平台，届时可在「设置 > 通用 > 集控」查看连接状态</value></data>
+  <data name="M_ControlConnectAfterSetup" xml:space="preserve"><value>完成设置后，本机会在启动时连接集控平台，可在设置的「集控」页查看连接状态</value></data>
   <data name="C_PrivacyTitle" xml:space="preserve"><value>隐私</value></data>
-    <data name="C_PrivacyDescription" xml:space="preserve"><value>选择在线状态、版本和汇总使用统计的上报方式，之后可在设置中更改</value></data>
-    <data name="C_PrivacyEncouragement" xml:space="preserve"><value>此设置只影响相关信息上报，应用功能不受影响</value></data>
+    <data name="C_PrivacyDescription" xml:space="preserve"><value>选择如何上报在线状态、版本和汇总使用统计，之后可在设置中更改</value></data>
+    <data name="C_PrivacyEncouragement" xml:space="preserve"><value>此设置只影响信息上报，不影响应用功能</value></data>
   <data name="C_OnlineStatus" xml:space="preserve"><value>在线状态</value></data>
    <data name="C_OnlineStatusDescription" xml:space="preserve"><value>这些选项控制在线状态、版本及汇总使用统计的上报方式</value></data>
    <data name="O_OnlineStatusMode_Full" xml:space="preserve"><value>正常上报</value></data>
@@ -74,57 +71,40 @@
   <data name="C_OnlineStatusModeFullDescription" xml:space="preserve"><value>上报在线状态，并包含粗略位置信息</value></data>
   <data name="C_OnlineStatusModeAnonymousDescription" xml:space="preserve"><value>不发送位置，在线人数与使用统计仍计入汇总</value></data>
   <data name="C_OnlineStatusModeOffDescription" xml:space="preserve"><value>停止在线状态、版本和汇总使用统计上报</value></data>
-  <data name="C_CompleteTitle" xml:space="preserve"><value>完成设置</value></data>
   <data name="C_CompleteGreeting" xml:space="preserve"><value>一切就绪</value></data>
-  <data name="C_CompleteDescription" xml:space="preserve"><value>点「完成」进入 SecRandom；刚才的每一项设置之后都能在设置里调整</value></data>
-  <data name="C_CompletedItems" xml:space="preserve"><value>已配置项目</value></data>
-  <data name="C_CompletedClass" xml:space="preserve"><value>可在名单管理中维护抽取名单</value></data>
-  <data name="C_CompletedAppearance" xml:space="preserve"><value>主题和浮窗外观可在设置中修改</value></data>
-  <data name="C_CompletedIntegration" xml:space="preserve"><value>外部链接开关不会关闭应用内部的单实例通信</value></data>
-  <data name="C_CompletedControl" xml:space="preserve"><value>集控开关、显示名称与接入信息均可在集控设置中修改</value></data>
-  <data name="C_CompletedPrivacy" xml:space="preserve"><value>遥测和在线状态均可在隐私设置中更改</value></data>
   <data name="C_OverwriteTitle" xml:space="preserve"><value>确认覆盖名单</value></data>
   <data name="C_Overwrite" xml:space="preserve"><value>覆盖</value></data>
-  <data name="C_ResourcesTitle" xml:space="preserve"><value>项目资源</value></data>
   <data name="C_SectlWebsite" xml:space="preserve"><value>思拓创联官网</value></data>
   <data name="C_Documentation" xml:space="preserve"><value>SecRandom 文档</value></data>
   <data name="C_AuthorBilibili" xml:space="preserve"><value>作者哔哩哔哩主页</value></data>
   <data name="C_Sponsor" xml:space="preserve"><value>爱发电赞助</value></data>
   <data name="C_Community" xml:space="preserve"><value>思拓创联社区</value></data>
-  <data name="C_CommunityAnswer" xml:space="preserve"><value>QQ群：833875216；进群答案：思拓创联/SECTL</value></data>
   <data name="C_Previous" xml:space="preserve"><value>上一步</value></data>
   <data name="C_Start" xml:space="preserve"><value>开始</value></data>
   <data name="C_Skip" xml:space="preserve"><value>跳过</value></data>
   <data name="C_Next" xml:space="preserve"><value>下一步</value></data>
   <data name="C_Finish" xml:space="preserve"><value>完成</value></data>
-  <data name="C_ImportSettingsTitle" xml:space="preserve"><value>导入 v3 设置</value></data>
-  <data name="C_ImportAllDataTitle" xml:space="preserve"><value>导入 v3 全部数据</value></data>
   <data name="C_ImportTitle" xml:space="preserve"><value>确认导入</value></data>
   <data name="C_Import" xml:space="preserve"><value>导入</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="C_Close" xml:space="preserve"><value>关闭</value></data>
-  <data name="C_JsonFileType" xml:space="preserve"><value>JSON 文件</value></data>
-  <data name="C_ZipFileType" xml:space="preserve"><value>ZIP 文件</value></data>
   <data name="C_ExitTitle" xml:space="preserve"><value>退出初始设置</value></data>
-  <data name="C_ExitDescription" xml:space="preserve"><value>尚未确认条款；退出将关闭 SecRandom，不会保存 OOBE 完成状态</value></data>
+  <data name="C_ExitDescription" xml:space="preserve"><value>尚未确认条款，退出将关闭 SecRandom，下次启动时仍需完成初始设置</value></data>
   <data name="C_Exit" xml:space="preserve"><value>退出应用</value></data>
   <data name="C_ContinueSetup" xml:space="preserve"><value>继续设置</value></data>
-  <data name="M_ImportConfirmation" xml:space="preserve"><value>来源版本：{0}
-将处理 {1} 个文件；导入前会创建恢复快照，安全凭据不会导入</value></data>
+  <data name="M_ImportConfirmation" xml:space="preserve"><value>来源版本：{0}&#10;共 {1} 个文件，导入前会创建恢复快照，安全凭据不会导入</value></data>
   <data name="M_UnsupportedImportTitle" xml:space="preserve"><value>不支持的导入文件</value></data>
-  <data name="M_UnsupportedImport" xml:space="preserve"><value>仅支持 SecRandom v3 导出文件；检测到的版本：{0}；
-{1}
-未修改任何数据</value></data>
+  <data name="M_UnsupportedImport" xml:space="preserve"><value>仅支持 SecRandom v3 导出文件，检测到的版本为 {0}&#10;{1}&#10;未修改任何数据</value></data>
   <data name="M_UnknownVersion" xml:space="preserve"><value>未识别</value></data>
   <data name="M_UnsupportedImportDetail" xml:space="preserve"><value>该文件不是受支持的 SecRandom v3 导出文件</value></data>
-  <data name="M_ImportCompleted" xml:space="preserve"><value>导入完成；请继续确认当前版本的条款</value></data>
+  <data name="M_ImportCompleted" xml:space="preserve"><value>导入完成，请继续确认当前版本的条款</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>导入失败</value></data>
-  <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>部分桌面集成未能启用，已保留为关闭状态；可在设置中稍后重试</value></data>
+  <data name="M_DesktopIntegrationFailed" xml:space="preserve"><value>未能启用的桌面集成仍保持关闭，可稍后在设置中重试</value></data>
   <data name="M_RosterImported" xml:space="preserve"><value>已导入 {0} 条记录，并将此名单设为默认抽取名单</value></data>
-  <data name="M_ListUnavailable" xml:space="preserve"><value>无法读取名单，请刷新后重试</value></data>
-  <data name="M_OverwriteListContent" xml:space="preserve"><value>“{0}”当前包含 {1} 条记录；导入 {2} 条记录将覆盖现有内容</value></data>
+  <data name="M_ListUnavailable" xml:space="preserve"><value>无法加载名单，请刷新后重试</value></data>
+  <data name="M_OverwriteListContent" xml:space="preserve"><value>导入的 {2} 条记录将替换「{0}」中现有的 {1} 条记录</value></data>
   <data name="M_ListNameEmpty" xml:space="preserve"><value>名称不能为空</value></data>
-  <data name="M_ListNameInvalid" xml:space="preserve"><value>名单名称无效，请换一个名称</value></data>
+  <data name="M_ListNameInvalid" xml:space="preserve"><value>名单名称无效，请换个名称</value></data>
   <data name="M_ListNameExists" xml:space="preserve"><value>同名名单已存在</value></data>
   <data name="M_DeleteListContent" xml:space="preserve"><value>确定要删除“{0}”吗？此操作无法撤销</value></data>
   <data name="M_StepProgress" xml:space="preserve"><value>步骤 {0}/{1}</value></data>
@@ -135,6 +115,6 @@
   <data name="C_FullProfileTitle" xml:space="preserve"><value>完整的课堂工具</value></data>
   <data name="C_FullProfileDescription" xml:space="preserve"><value>除了抽取、闪抽和历史记录，还能使用计时器、语音播报和插件等功能</value></data>
   <data name="C_SimpleProfileTitle" xml:space="preserve"><value>界面更简洁</value></data>
-  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>保留抽取、闪抽和历史记录，隐藏计时器、语音播报和插件等入口，原有设置会保留</value></data>
+  <data name="C_SimpleProfileDescription" xml:space="preserve"><value>保留抽取、闪抽和历史记录，隐藏计时器、语音播报和插件等入口，原有设置不变</value></data>
   <data name="C_ProfileRestart" xml:space="preserve"><value>切换方案后，重启应用即可生效</value></data>
 </root>

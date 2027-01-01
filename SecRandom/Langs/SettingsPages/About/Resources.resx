@@ -49,7 +49,7 @@
         <value>捐赠支持</value>
     </data>
     <data name="S_Author_Donate_D" xml:space="preserve">
-        <value>访问 黎泽懿_Aionflux 的爱发电账号，支持项目发展，感谢您的捐赠</value>
+        <value>前往黎泽懿_Aionflux 的爱发电主页，支持项目开发</value>
     </data>
     <data name="S_Author_Org" xml:space="preserve">
         <value>SECTL 思拓创联</value>
@@ -86,9 +86,6 @@
     </data>
     <data name="M_ContributorsLoadFailed" xml:space="preserve">
         <value>无法加载贡献者名单：{0}</value>
-    </data>
-    <data name="S_UserInformation" xml:space="preserve">
-        <value>用户信息</value>
     </data>
     <data name="S_Author" xml:space="preserve">
         <value>应用作者</value>
@@ -145,13 +142,13 @@
         <value>算法引擎版本</value>
     </data>
     <data name="S_DrawModes_D" xml:space="preserve">
-        <value>内置抽取算法随主程序发布，所有抽取模式共用同一算法引擎代际。</value>
+        <value>所有抽取方式共用同一套算法引擎，随 SecRandom 一起更新</value>
     </data>
     <data name="C_DebugEntry" xml:space="preserve">
         <value>调试页面</value>
     </data>
     <data name="C_DebugEntry_D" xml:space="preserve">
-        <value>隐藏的高级诊断与界面测试入口，仅在排查问题时使用</value>
+        <value>用于排查问题的高级诊断和界面测试入口</value>
     </data>
     <data name="C_DebugEntry_Open" xml:space="preserve">
         <value>进入调试页面</value>

@@ -61,7 +61,7 @@
         <value>場所の種類</value>
     </data>
     <data name="S_Mode_D" xml:space="preserve">
-        <value>ポータブルパッケージ内はパッケージに追従し、システム標準の場所はプログラムフォルダーと分離され、カスタムは任意の場所を指定します</value>
+        <value>データはポータブル版と一緒に保存するか、システムの標準フォルダーや指定したフォルダーに分けて保存できます</value>
     </data>
     <data name="O_Mode_Package" xml:space="preserve">
         <value>ポータブルパッケージ内（既定）</value>
@@ -91,7 +91,7 @@
         <value>これらのフォルダーにもデータがありますが、現在は使用されていません；誤った統合を避けるため、自動的な移行や削除は行わないので、確認後に手動で整理してください</value>
     </data>
     <data name="M_LegacyNotice" xml:space="preserve">
-        <value>データがまだプログラムフォルダーに保存されています。アプリの更新でこのフォルダーが置き換わるため、システム標準の場所への移行を推奨します</value>
+        <value>更新時に現在の保存先であるアプリのフォルダーが置き換わるため、先にシステム標準の場所への移行をおすすめします</value>
     </data>
     <data name="M_NoOtherRoots" xml:space="preserve">
         <value>他のデータフォルダーは見つかりませんでした</value>
@@ -100,7 +100,7 @@
         <value>移行して再起動</value>
     </data>
     <data name="M_RestartContent" xml:space="preserve">
-        <value>現在のデータを次の場所へ複製します:&#10;{0}&#10;&#10;複製後に検証して切り替え、自動的に再起動します。元のフォルダーは名前を変えて残ります</value>
+        <value>現在のデータを次の場所にコピーします&#10;{0}&#10;&#10;コピーを確認してから保存先を切り替え、アプリを自動で再起動します&#10;元のフォルダーは名前を変えて残します</value>
     </data>
     <data name="M_Start" xml:space="preserve">
         <value>移行を開始</value>
@@ -112,7 +112,7 @@
         <value>現在のデータフォルダーが存在しないため移行できません</value>
     </data>
     <data name="M_Err_TargetInvalid" xml:space="preserve">
-        <value>移行先フォルダーが無効です。別の場所を選択してください</value>
+        <value>移行先が無効なため、別のフォルダーを選んでください</value>
     </data>
     <data name="M_Err_SameRoot" xml:space="preserve">
         <value>移行先が現在のデータフォルダーと同じです</value>
@@ -121,16 +121,16 @@
         <value>移行先は現在のデータフォルダーを含む、またはその中にある場所にできません</value>
     </data>
     <data name="M_Err_InsideApp" xml:space="preserve">
-        <value>移行先はアプリのインストール先フォルダー内にできません。更新時にデータが失われます</value>
+        <value>更新時のデータ消失を防ぐため、インストール先の外にあるフォルダーを選んでください</value>
     </data>
     <data name="M_Err_NotEmpty" xml:space="preserve">
         <value>移行先は空であるか、まだ存在しない必要があります</value>
     </data>
     <data name="M_Err_NotWritable" xml:space="preserve">
-        <value>移行先に書き込めません。権限を確認するか別の場所を選択してください</value>
+        <value>移行先に書き込めないため、権限を確認するか別のフォルダーを選んでください</value>
     </data>
     <data name="M_Err_Journal" xml:space="preserve">
-        <value>移行記録を書き込めません。アプリのデータフォルダーの権限を確認してください</value>
+        <value>移行記録を書き込めないため、アプリのデータフォルダーの権限を確認してください</value>
     </data>
     <data name="Src_CommandLine" xml:space="preserve">
         <value>起動オプション</value>
@@ -208,22 +208,22 @@
         <value>データベースを最適化</value>
     </data>
     <data name="S_Compact_D" xml:space="preserve">
-        <value>確認後に空き領域を解放します。履歴は保持されます。完了まで抽選をお待ちください</value>
+        <value>データベースを確認し、記録を残したまま空き領域を回収するため、完了まで抽選をお待ちください</value>
     </data>
     <data name="S_Voice" xml:space="preserve">
         <value>音声キャッシュを消去</value>
     </data>
     <data name="M_Voice" xml:space="preserve">
-        <value>使用量 {0}。合成音声は最大 90 日、256 MiB まで保持します</value>
+        <value>使用量は {0} で、過去 90 日間に合成した音声を最大 256 MiB 保存します</value>
     </data>
     <data name="M_ConfirmVoice" xml:space="preserve">
-        <value>オフライン読み上げには音声の再生成が必要になる場合があります。音楽と効果音は保持されます</value>
+        <value>音楽と効果音は保持されますが、オフライン読み上げの音声は再生成が必要になる場合があります</value>
     </data>
     <data name="S_Images" xml:space="preserve">
         <value>未使用のアイコンを確認</value>
     </data>
     <data name="S_Images_D" xml:space="preserve">
-        <value>現在と過去の名簿を確認し、1 日以上前に追加された未使用のアイコンのみを移動します</value>
+        <value>現在と過去のリストを確認し、取り込みから 1 日を超えた未使用の画像だけを移動します</value>
     </data>
     <data name="M_ConfirmImages" xml:space="preserve">
         <value>未使用のアイコン {0} 件を backup/recovery/images に移動しますか？後で手動で復元できます</value>
@@ -241,7 +241,7 @@
         <value>確認 {0} 件、最適化 {1} 件、解放した領域 {2}</value>
     </data>
     <data name="M_Issues" xml:space="preserve">
-        <value>一部のデータベースの確認または最適化に失敗しました。バックアップ後に使用状況を確認してください</value>
+        <value>確認や最適化ができなかったデータベースがあるため、バックアップを取ってからファイルの使用状況を確認してください</value>
     </data>
     <data name="M_Cleared" xml:space="preserve">
         <value>音声キャッシュを {0} 消去しました</value>
@@ -289,7 +289,7 @@
         <value>終了日は開始日以降にしてください</value>
     </data>
     <data name="M_Archived" xml:space="preserve">
-        <value>抽選履歴を {0} 件エクスポートしました。元の履歴は保持されます</value>
+        <value>元の履歴を残したまま、抽選記録を {0} 件エクスポートしました</value>
     </data>
     <data name="M_Empty" xml:space="preserve">
         <value>指定した期間に抽選履歴はありません</value>

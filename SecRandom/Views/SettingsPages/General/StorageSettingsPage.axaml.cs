@@ -141,7 +141,7 @@ public partial class StorageSettingsPage : UserControl, INotifyPropertyChanged
     public bool IsIdle => !_isBusy;
     public string TotalText => _usage is null ? LR.S_Usage_D :
         string.Format(LR.M_Total, Size(_usage.Total), Size(_usage.Reclaimable)) +
-        (_usage.Unreadable == 0 ? "" : " · " + string.Format(LR.M_Unreadable, _usage.Unreadable));
+        (_usage.Unreadable == 0 ? "" : " | " + string.Format(LR.M_Unreadable, _usage.Unreadable));
     public string DatabaseSize => Size(_usage?.Database);
     public string ResourcesSize => Size(_usage?.Resources);
     public string PluginsSize => Size(_usage?.Plugins);

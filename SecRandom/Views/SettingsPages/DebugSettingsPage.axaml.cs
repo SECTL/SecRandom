@@ -14,6 +14,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Services.Config;
+using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Linkage;
 using SecRandom.Services.CrashRecovery;
 using SecRandom.Services.Updates;
@@ -66,7 +67,10 @@ public partial class DebugSettingsPage : UserControl, INotifyPropertyChanged
     }
 
     public DebugResources Strings { get; } = new();
-    public bool IsDesktop => App.IsDesktop;
+
+    // 平板也会使用桌面导航，单视图宿主仍不能打开独立的调试窗口。
+    public bool IsDesktop { get; } = App.IsDesktop &&
+        !IAppHost.GetService<IPlatformServiceRoot>().Capabilities.SupportsSingleView;
 
     private event PropertyChangedEventHandler? DiagnosticsPropertyChanged;
 

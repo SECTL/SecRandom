@@ -61,7 +61,7 @@
         <value>位置类型</value>
     </data>
     <data name="S_Mode_D" xml:space="preserve">
-        <value>便携包目录跟随便携包；系统标准位置与程序目录分离；自定义目录由你指定</value>
+        <value>数据可随便携包一起保存，也可独立保存在系统标准位置或自定义目录</value>
     </data>
     <data name="O_Mode_Package" xml:space="preserve">
         <value>便携包目录（默认）</value>
@@ -91,7 +91,7 @@
         <value>这些目录里也有数据，但当前没有被使用；为避免误合并，不会自动迁移或删除，请确认后自行清理</value>
     </data>
     <data name="M_LegacyNotice" xml:space="preserve">
-        <value>检测到数据仍保存在程序目录中，应用更新会替换这个目录，建议迁移到系统标准位置</value>
+        <value>更新会替换当前存放数据的程序目录，建议先将数据迁移到系统标准位置</value>
     </data>
     <data name="M_NoOtherRoots" xml:space="preserve">
         <value>未发现其它数据目录</value>
@@ -208,13 +208,13 @@
         <value>整理数据库</value>
     </data>
     <data name="S_Compact_D" xml:space="preserve">
-        <value>先检查再回收空闲页，保留全部记录，整理期间请暂停抽取</value>
+        <value>整理前会先检查数据库，回收空闲空间并保留全部记录，期间请暂停抽取</value>
     </data>
     <data name="S_Voice" xml:space="preserve">
         <value>清理语音缓存</value>
     </data>
     <data name="M_Voice" xml:space="preserve">
-        <value>已用 {0}，自动保留最近 90 天、最多 256 MiB 的合成语音</value>
+        <value>已用 {0}，保留最近 90 天内合成的语音，最多 256 MiB</value>
     </data>
     <data name="M_ConfirmVoice" xml:space="preserve">
         <value>清除已生成的语音后，离线播报可能需要重新生成语音，音乐和音效会保留</value>
@@ -223,7 +223,7 @@
         <value>检查未使用的头像</value>
     </data>
     <data name="S_Images_D" xml:space="preserve">
-        <value>检查当前名单和历史版本，仅转存一天前导入的未引用头像</value>
+        <value>检查当前和历史名单，仅转存已导入超过一天且未被引用的头像</value>
     </data>
     <data name="M_ConfirmImages" xml:space="preserve">
         <value>找到 {0} 张未引用头像，移入 backup/recovery/images 后可手动找回</value>

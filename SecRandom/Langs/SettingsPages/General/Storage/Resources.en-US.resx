@@ -61,7 +61,7 @@
         <value>Location type</value>
     </data>
     <data name="S_Mode_D" xml:space="preserve">
-        <value>The portable package directory follows the package; the standard location keeps data out of the program directory; a custom directory is whatever you choose</value>
+        <value>Keep data with the portable package or store it separately in the standard location or a folder you choose</value>
     </data>
     <data name="O_Mode_Package" xml:space="preserve">
         <value>Portable package directory (default)</value>
@@ -91,7 +91,7 @@
         <value>These directories also hold data but are not in use; they are never migrated or deleted automatically, so review and clean them up yourself</value>
     </data>
     <data name="M_LegacyNotice" xml:space="preserve">
-        <value>The data still lives in the program directory. An app update replaces that directory, so migrating to the system standard location is recommended</value>
+        <value>Move your data to the standard system location before an update replaces the application folder where it’s stored</value>
     </data>
     <data name="M_NoOtherRoots" xml:space="preserve">
         <value>No other data directories were found</value>
@@ -100,7 +100,7 @@
         <value>Migrate and restart</value>
     </data>
     <data name="M_RestartContent" xml:space="preserve">
-        <value>The current data will be copied to:&#10;{0}&#10;&#10;It is then verified, the location is switched, and the app restarts automatically. The old directory is renamed and kept</value>
+        <value>SecRandom will copy your data to the following location&#10;{0}&#10;&#10;After verifying the copy, SecRandom will switch locations and restart automatically&#10;The original folder will be renamed and kept</value>
     </data>
     <data name="M_Start" xml:space="preserve">
         <value>Start migration</value>
@@ -208,22 +208,22 @@
         <value>Compact databases</value>
     </data>
     <data name="S_Compact_D" xml:space="preserve">
-        <value>Check first and reclaim free pages. All records are kept. Pause draws until finished</value>
+        <value>Pause draws while SecRandom checks the database and reclaims unused space without deleting records</value>
     </data>
     <data name="S_Voice" xml:space="preserve">
         <value>Clear voice cache</value>
     </data>
     <data name="M_Voice" xml:space="preserve">
-        <value>{0} used. Generated audio is kept for up to 90 days and 256 MiB</value>
+        <value>Using {0} for up to 256 MiB of speech generated in the last 90 days</value>
     </data>
     <data name="M_ConfirmVoice" xml:space="preserve">
-        <value>Offline announcements may need to be generated again. Music and sound effects will be kept</value>
+        <value>Music and sound effects are kept, but you may need to regenerate offline speech</value>
     </data>
     <data name="S_Images" xml:space="preserve">
         <value>Find unused avatars</value>
     </data>
     <data name="S_Images_D" xml:space="preserve">
-        <value>Check current and previous list versions. Move only unreferenced avatars older than one day</value>
+        <value>Archive only images imported over a day ago that no current or previous list version uses</value>
     </data>
     <data name="M_ConfirmImages" xml:space="preserve">
         <value>You can recover these {0} unused avatars manually after moving them to backup/recovery/images</value>
@@ -241,7 +241,7 @@
         <value>Checked {0} databases, compacted {1} and reclaimed {2}</value>
     </data>
     <data name="M_Issues" xml:space="preserve">
-        <value>Some databases could not be checked or compacted. Back up your data and check for open files</value>
+        <value>Some databases could not be checked or compacted&#10;Back up your data and check whether any files are in use</value>
     </data>
     <data name="M_Cleared" xml:space="preserve">
         <value>Cleared {0} of cached audio</value>
@@ -289,7 +289,7 @@
         <value>The end date cannot be earlier than the start date</value>
     </data>
     <data name="M_Archived" xml:space="preserve">
-        <value>Exported {0} draw records. Your original history is unchanged</value>
+        <value>Exported {0} draw records without changing your history</value>
     </data>
     <data name="M_Empty" xml:space="preserve">
         <value>No draws were recorded in the selected date range</value>

@@ -53,6 +53,13 @@ public sealed class StorageSettingsPageTests
             Assert.Equal("2 KiB", storage.ResourcesSize);
             Assert.Equal("3 B", storage.BackupsSize);
             Assert.Equal(root.FullName, storage.CurrentRoot);
+            var usage = storage.FindControl<FASettingsExpander>("S_Usage")!;
+            Assert.True(usage.IsExpanded);
+            var rows = usage.Items.Select(item => Assert.IsType<FASettingsExpanderItem>(item)).ToArray();
+            Assert.Equal(root.FullName, Assert.IsType<SelectableTextBlock>(rows[0].Footer).Text);
+            Assert.Equal(new[] { storage.DatabaseSize, storage.ResourcesSize, storage.PluginsSize,
+                    storage.BackupsSize, storage.RuntimeSize, storage.OtherSize },
+                rows.Skip(1).Select(row => Assert.IsType<TextBlock>(row.Footer).Text));
             Assert.Empty(toasts.Messages);
             await CheckMaintenanceToastsAsync(storage, toasts);
             await CheckArchiveDatesAsync(storage, toasts);

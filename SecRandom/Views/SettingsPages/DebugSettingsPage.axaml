@@ -16,7 +16,7 @@
     </UserControl.Resources>
 
     <ScrollViewer>
-        <StackPanel Classes="page-container animated-intro">
+        <StackPanel Classes="page-container" Classes.animated-intro="{Binding IsDesktop}">
             <fa:FASettingsExpander Header="{Binding Strings.C_HideDebugEntry}"
                                    Description="{Binding Strings.C_HideDebugEntry_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi BugFilled}}">
@@ -33,7 +33,7 @@
                                            Click="OpenDrawer_Test" />
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="ReplayOobeCard" IsVisible="{Binding IsDesktop}"
+            <fa:FASettingsExpander x:Name="ReplayOobeCard" IsVisible="{Binding IsDesktop, FallbackValue=False}"
                                    IconSource="{sr:FluentIconSource {sr:Fi PlayFilled}}"
                                    Header="{Binding Strings.C_ReplayOobe}"
                                    Description="{Binding Strings.C_ReplayOobe_D}">
@@ -42,7 +42,7 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="ReplaySplashCard" IsVisible="{Binding IsDesktop}"
+            <fa:FASettingsExpander x:Name="ReplaySplashCard" IsVisible="{Binding IsDesktop, FallbackValue=False}"
                                    IconSource="{sr:FluentIconSource {sr:Fi WindowFilled}}"
                                    Header="{Binding Strings.C_ReplayStartupSplash}"
                                    Description="{Binding Strings.C_ReplayStartupSplash_D}">
@@ -51,7 +51,7 @@
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
-            <fa:FASettingsExpander x:Name="CrashRecoveryCard" IsVisible="{Binding IsDesktop}"
+            <fa:FASettingsExpander x:Name="CrashRecoveryCard" IsVisible="{Binding IsDesktop, FallbackValue=False}"
                                    IconSource="{sr:FluentIconSource {sr:Fi ArrowSyncFilled}}"
                                    Header="{Binding Strings.S_CrashRecovery}" IsExpanded="False">
                 <fa:FASettingsExpanderItem Content="{Binding Strings.C_ShowCrashRecovery}" IsClickEnabled="True"

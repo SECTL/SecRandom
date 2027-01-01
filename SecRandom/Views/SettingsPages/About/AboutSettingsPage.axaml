@@ -284,9 +284,13 @@
                                    IconSource="{sr:FluentIconSource {sr:Fi DesktopFilled}}"
                                    IsExpanded="False">
                 <fa:FASettingsExpander.Footer>
-                    <Button Content="{x:Static lsa:Resources.C_CopyMachine}"
-                            Theme="{StaticResource TransparentButton}"
-                            Click="CopyMachineInfo_OnClick" />
+                    <Button AutomationProperties.Name="{x:Static lsa:Resources.C_CopyMachine}"
+                            Click="CopyMachineInfo_OnClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <sr:FluentIcon Glyph="{sr:Fi CopyFilled}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static lsa:Resources.C_CopyMachine}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </fa:FASettingsExpander.Footer>
 
                 <fa:FASettingsExpanderItem x:Name="S_Machine_Host"
