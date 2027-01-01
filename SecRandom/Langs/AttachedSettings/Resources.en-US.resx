@@ -31,4 +31,14 @@
     <data name="C_SpecificVoiceSuffix" xml:space="preserve"><value>Announcement suffix</value></data>
     <data name="C_SpecificVoiceOptional" xml:space="preserve"><value>Optional</value></data>
     <data name="C_SpecificVoiceDescription" xml:space="preserve"><value>When enabled, announcements use this item's alias, prefix, and suffix</value></data>
+    <data name="C_DisplayImage" xml:space="preserve"><value>Display image</value></data>
+    <data name="C_ImagePath" xml:space="preserve"><value>Choose an image file</value></data>
+    <data name="C_BrowseImage" xml:space="preserve"><value>Browse</value></data>
+    <data name="C_SelectImage" xml:space="preserve"><value>Choose a display image</value></data>
+    <data name="C_ImageFiles" xml:space="preserve"><value>Image files</value></data>
+    <data name="C_ImageDescription" xml:space="preserve"><value>Show the selected image when this entry is drawn, or a placeholder if no image is set</value></data>
+    <data name="C_SpecificMusic" xml:space="preserve"><value>Custom music</value></data>
+    <data name="C_AnimationMusic" xml:space="preserve"><value>Animation music</value></data>
+    <data name="C_ResultMusic" xml:space="preserve"><value>Result music</value></data>
+    <data name="C_MusicDescription" xml:space="preserve"><value>Use the selected animation and result music when this entry is drawn</value></data>
 </root>

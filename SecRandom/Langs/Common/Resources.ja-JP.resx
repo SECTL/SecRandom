@@ -47,12 +47,7 @@
     <data name="C_QuickDrawManualCloseHint" xml:space="preserve"><value>3 回連続クリックで閉じます</value></data>
     <data name="C_Close" xml:space="preserve"><value>閉じる</value></data>
     <data name="M_DataRootUnavailableTitle" xml:space="preserve"><value>データフォルダーを使用できません</value></data>
-    <data name="M_DataRootUnavailableContent" xml:space="preserve"><value>SecRandom はデータフォルダーを作成または書き込みできないため、起動を続行できません。
-
-データフォルダー: {0}
-エラー: {1}
-
-このフォルダーのアクセス権を確認するか、--data-root で別の場所を指定してください</value></data>
+    <data name="M_DataRootUnavailableContent" xml:space="preserve"><value>SecRandom はデータフォルダーを作成または書き込みできないため、起動を続行できません&#10;&#10;データフォルダー: {0}&#10;エラー: {1}&#10;&#10;このフォルダーのアクセス権を確認するか、--data-root で別の場所を指定してください</value></data>
     <data name="M_PortableDataDirectoryUnavailableTitle" xml:space="preserve"><value>ポータブル版のデータフォルダーに書き込めません</value></data>
     <data name="M_PortableDataDirectoryUnavailableContent" xml:space="preserve"><value>SecRandom ポータブル版は、同梱の data フォルダーに書き込める必要があります
 
@@ -64,19 +59,16 @@
     <data name="Feat_Lottery" xml:space="preserve"><value>抽選</value></data>
     <data name="Settings_About" xml:space="preserve"><value>SecRandom について</value></data>
     <data name="Settings_Basic" xml:space="preserve"><value>基本</value></data>
-    <data name="Settings_RosterManagement" xml:space="preserve"><value>名簿管理</value></data>
     <data name="Settings_Draw" xml:space="preserve"><value>抽選設定</value></data>
     <data name="Settings_FloatingWindow" xml:space="preserve"><value>フローティングウィンドウ</value></data>
     <data name="Settings_Notification" xml:space="preserve"><value>通知設定</value></data>
     <data name="Settings_RollCallNotification" xml:space="preserve"><value>抽選通知設定</value></data>
     <data name="Settings_QuickDrawNotification" xml:space="preserve"><value>クイック抽選通知設定</value></data>
-    <data name="Settings_LotteryNotification" xml:space="preserve"><value>抽選通知設定</value></data>
     <data name="Settings_Security" xml:space="preserve"><value>セキュリティ設定</value></data>
     <data name="Settings_Linkage" xml:space="preserve"><value>連携設定</value></data>
     <data name="Settings_Voice" xml:space="preserve"><value>音声設定</value></data>
     <data name="Feat_History" xml:space="preserve"><value>履歴</value></data>
     <data name="Feat_RollCallHistory" xml:space="preserve"><value>抽選履歴</value></data>
-    <data name="Feat_LotteryHistory" xml:space="preserve"><value>抽選履歴</value></data>
     <data name="Settings_HistoryManagement" xml:space="preserve"><value>履歴管理</value></data>
     <data name="Settings_Update" xml:space="preserve"><value>更新設定</value></data>
     <data name="Menu_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
@@ -99,7 +91,7 @@
         <value>アプリケーションは既に実行中です</value>
     </data>
     <data name="MultiInstance_Unreachable" xml:space="preserve">
-        <value>実行中の SecRandom を開けませんでした。タスクバーまたはトレイから探してください</value>
+        <value>起動中の SecRandom を開けないため、タスクバーまたはシステムトレイを確認してください</value>
     </data>
     <data name="C_PickButtonText" xml:space="preserve">
         <value>抽</value>
@@ -109,7 +101,7 @@
         <value>起動中</value>
     </data>
     <data name="Guide_BarrierMessage" xml:space="preserve">
-        <value>チュートリアルが進行中です。まずこのステップを終えましょう</value>
+        <value>先にこのガイドの手順を完了してください</value>
     </data>
     <data name="Guide_BarrierSkip" xml:space="preserve">
         <value>チュートリアルをスキップ</value>
@@ -118,12 +110,13 @@
     <data name="C_MarketCompatible" xml:space="preserve"><value>対応のみ</value></data>
     <data name="C_MarketFilter" xml:space="preserve"><value>絞り込み</value></data>
     <data name="C_MarketRetry" xml:space="preserve"><value>再試行</value></data>
-    <data name="C_MarketStats" xml:space="preserve"><value>{0}  ·  {1} 回ダウンロード  ·  最低バージョン {2}</value></data>
+    <data name="C_MarketStats" xml:space="preserve"><value>{0} | {1} 回ダウンロード | 最低バージョン {2}</value></data>
     <data name="C_MarketUpgrade" xml:space="preserve"><value>SecRandom を更新してください</value></data>
     <data name="C_MarketGetting" xml:space="preserve"><value>{0} をダウンロード中</value></data>
-    <data name="C_MarketAccess" xml:space="preserve"><value>マーケットに接続できません。ネットワークを確認するか、キーを設定した公式版をお使いください</value></data>
+    <data name="C_MarketAccess" xml:space="preserve"><value>マーケットに接続できないため、ネットワークを確認するか、アクセスキーを設定済みの公式版をお使いください</value></data>
     <data name="C_MarketSearchPacks" xml:space="preserve"><value>名前または説明で検索</value></data>
     <data name="C_MarketInstalled" xml:space="preserve"><value>インストール済み</value></data>
     <data name="C_MarketAvailable" xml:space="preserve"><value>未インストール</value></data>
     <data name="C_MarketNoPacks" xml:space="preserve"><value>一致するパックはありません</value></data>
+    <data name="C_DrawWeight" xml:space="preserve"><value>重み {0:0.##}</value></data>
 </root>

@@ -50,7 +50,7 @@ internal sealed class MarketDrawerState(Button refresh, Control tools, ScrollVie
             {
                 bar.IsIndeterminate = false;
                 bar.Value = 100d * value.Received / value.Total.Value;
-                transfer.Text = $"{Size(value.Received)} / {Size(value.Total.Value)}  ·  {bar.Value:0}%";
+                transfer.Text = $"{Size(value.Received)} / {Size(value.Total.Value)} {bar.Value:0}%";
             }
             else transfer.Text = Size(value.Received);
         });

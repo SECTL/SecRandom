@@ -10,9 +10,9 @@
   <data name="M_NoMembers" xml:space="preserve"><value>没有可抽取的条目</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>正在抽取</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>闪抽失败</value></data>
-  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>闪抽未获授权，请完成验证后重试</value></data>
+  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>请完成验证后再试一次闪抽</value></data>
   <data name="M_DrawLocked" xml:space="preserve"><value>当前闪抽已被控制台锁定</value></data>
-  <data name="M_Cooldown" xml:space="preserve"><value>抽取后暂时禁用，请稍候再试</value></data>
+  <data name="M_Cooldown" xml:space="preserve"><value>刚完成抽取，请稍后再试</value></data>
   <data name="M_DrawnCountFormat" xml:space="preserve"><value>已抽取 {0} 项</value></data>
   <data name="M_NumbersDrawnFormat" xml:space="preserve"><value>已抽取 {0} 个随机数</value></data>
   <data name="M_NumbersReset" xml:space="preserve"><value>已重置本轮随机数</value></data>

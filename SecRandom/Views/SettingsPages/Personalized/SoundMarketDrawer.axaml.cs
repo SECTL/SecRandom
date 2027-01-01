@@ -186,13 +186,13 @@ internal sealed class SoundMarketCard(MarketItem entry, SoundInstallState state,
     internal bool Installed => state == SoundInstallState.Installed;
     public string Title => Localized(entry.Title, entry.TitleEn, entry.TitleJa!);
     public string Version => "v" + entry.Version;
-    public string Subtitle => string.Join("  ·  ", Theme ? LR.C_Themes : Label(entry.Sounds![0].Trigger),
+    public string Subtitle => string.Join(" | ", Theme ? LR.C_Themes : Label(entry.Sounds![0].Trigger),
         string.Format(LR.C_Time, entry.Sounds!.Sum(s => s.DurationMs) / 1000d), entry.Author);
     public string Stats => MarketDrawerState.Stats(entry);
     public bool Compatible { get; } = entry.Supports(version ?? MarketCatalog.HostVersion);
     public string ChoiceLabel => Theme ? LR.C_Sample : LR.C_Target;
     public string[] Choices { get; } = entry.Sounds!.Length > 1
-        ? entry.Sounds.Select(s => Label(s.Trigger) + " · " + Name(s)).ToArray() : Labels;
+        ? entry.Sounds.Select(s => Label(s.Trigger) + " " + Name(s)).ToArray() : Labels;
     public int Selection { get; set; } = entry.Sounds!.Length > 1 ? 0 : Array.FindIndex(Events, e => e.ToString() == entry.Sounds![0].Trigger);
     public string ApplyLabel => Theme ? LR.C_Apply : LR.C_Bind;
     public bool CanDownload => Compatible && !Installed;

@@ -5,13 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Page_Title" xml:space="preserve"><value>セキュリティ設定</value></data>
-  <data name="S_Verification" xml:space="preserve"><value>認証方式</value></data>
-  <data name="S_Verification_Password" xml:space="preserve"><value>パスワード認証を有効にする</value></data>
-  <data name="S_Verification_Totp" xml:space="preserve"><value>TOTP 認証を有効にする</value></data>
-  <data name="S_Verification_UsbBinding" xml:space="preserve"><value>USB 登録を有効にする</value></data>
   <data name="S_Protection" xml:space="preserve"><value>保護対象</value></data>
-  <data name="S_Protection_SensitiveOperations" xml:space="preserve"><value>重要な操作の前に認証</value></data>
-  <data name="S_Protection_LinkageOperations" xml:space="preserve"><value>連携操作の前に認証</value></data>
   <data name="S_Credentials" xml:space="preserve"><value>セキュリティ状態と認証情報</value></data>
   <data name="S_Enabled" xml:space="preserve"><value>セキュリティ保護を有効にする</value></data>
   <data name="S_Enabled_D" xml:space="preserve"><value>有効にすると、選択した操作の前に認証が必要になります</value></data>
@@ -78,7 +72,6 @@
   <data name="M_TotpManualKey" xml:space="preserve"><value>手動キー</value></data>
   <data name="M_TotpCode" xml:space="preserve"><value>認証コード</value></data>
   <data name="C_Copy" xml:space="preserve"><value>コピー</value></data>
-  <data name="M_Copied" xml:space="preserve"><value>コピーしました</value></data>
   <data name="M_UsbDialogTitle" xml:space="preserve"><value>USB 登録を管理</value></data>
   <data name="M_UsbShortDescription" xml:space="preserve"><value>認証に使用する USB ドライブを選択します</value></data>
   <data name="M_NoBindableUsb" xml:space="preserve"><value>登録できるリムーバブル USB ドライブがありません</value></data>
@@ -86,23 +79,22 @@
   <data name="M_VerificationDialogTitle" xml:space="preserve"><value>セキュリティ認証</value></data>
   <data name="M_VerificationAllFactors" xml:space="preserve"><value>選択したすべての認証方式を完了してください</value></data>
   <data name="M_VerificationAnyFactor" xml:space="preserve"><value>選択した認証方式のいずれかを完了すると続行できます</value></data>
-  <data name="M_VerificationLockedFormat" xml:space="preserve"><value>認証がロックされています、{0} 秒後に再試行してください</value></data>
+  <data name="M_VerificationLockedFormat" xml:space="preserve"><value>認証がロックされているため、{0} 秒後にもう一度お試しください</value></data>
   <data name="M_VerificationInvalid" xml:space="preserve"><value>パスワードまたは認証コードが正しくありません</value></data>
-  <data name="M_VerificationTotpStandalonePending" xml:space="preserve"><value>この端末では TOTP 単独認証はまだ有効ではありません。まずパスワードで一度認証してください</value></data>
-  <data name="M_VerificationUnavailable" xml:space="preserve"><value>認証を完了できません、しばらくしてから再試行してください</value></data>
-  <data name="M_LockoutFormat" xml:space="preserve"><value>認証がロックされています、{0} 秒後に再試行してください</value></data>
+  <data name="M_VerificationTotpStandalonePending" xml:space="preserve"><value>この端末で TOTP 単独認証を有効にするには、最初に一度マスターパスワードで認証してください</value></data>
+  <data name="M_VerificationUnavailable" xml:space="preserve"><value>認証できないため、しばらくしてからもう一度お試しください</value></data>
   <data name="M_UsbPresent" xml:space="preserve"><value>登録済み USB ドライブが接続されています</value></data>
   <data name="M_UsbMissing" xml:space="preserve"><value>登録済み USB ドライブが検出されません</value></data>
   <data name="M_PasswordRemoved" xml:space="preserve"><value>パスワードを削除し、セキュリティ保護を無効にしました</value></data>
   <data name="M_PasswordSaved" xml:space="preserve"><value>パスワードを保存しました</value></data>
-  <data name="M_PasswordSaveFailed" xml:space="preserve"><value>パスワードを保存できません。6 文字以上で、変更時は現在のパスワードを確認してください</value></data>
+  <data name="M_PasswordSaveFailed" xml:space="preserve"><value>パスワードを保存できませんでした&#10;6 文字以上で入力し、変更する場合は現在のパスワードも確認してください</value></data>
   <data name="M_SetPasswordFirst" xml:space="preserve"><value>先にパスワードを設定してください</value></data>
   <data name="M_TotpSaved" xml:space="preserve"><value>TOTP 設定を保存しました</value></data>
-  <data name="M_TotpSaveFailed" xml:space="preserve"><value>コードが無効です。TOTP 設定は保存されませんでした</value></data>
+  <data name="M_TotpSaveFailed" xml:space="preserve"><value>コードが無効なため、TOTP 設定を保存できませんでした</value></data>
   <data name="M_TotpRemoved" xml:space="preserve"><value>TOTP を削除しました</value></data>
-  <data name="M_TotpRemoveFailed" xml:space="preserve"><value>TOTP を削除できませんでした。現在のパスワードを確認して再試行してください</value></data>
+  <data name="M_TotpRemoveFailed" xml:space="preserve"><value>TOTP を解除できなかったため、現在のパスワードを確認してから再試行してください</value></data>
   <data name="M_UsbUpdated" xml:space="preserve"><value>USB 登録を更新しました</value></data>
-<data name="M_UsbUpdateFailed" xml:space="preserve"><value>USB 登録を更新できません。ドライブの接続と書き込み権限を確認してください</value></data>
+<data name="M_UsbUpdateFailed" xml:space="preserve"><value>USB 登録を更新できないため、ドライブの接続と書き込み権限を確認してください</value></data>
   <data name="S_SudoMode" xml:space="preserve"><value>Sudo モード</value></data>
   <data name="S_SudoMode_D" xml:space="preserve"><value>一度認証すると一定時間は再認証を省略でき、操作と設定ウィンドウはそれぞれ独立して計時します</value></data>
   <data name="S_SudoMode_Enabled" xml:space="preserve"><value>Sudo モードを有効にする</value></data>
@@ -111,9 +103,8 @@
   <data name="S_SudoMode_Duration_D" xml:space="preserve"><value>認証成功後に再認証を省略する時間</value></data>
   <data name="C_SudoModeDurationUnit" xml:space="preserve"><value>秒</value></data>
   <data name="C_SudoMode_OperationScope" xml:space="preserve"><value>操作：抽選、リセット、ウィンドウの表示切り替え、アプリの終了、ショートカット、IPC コマンド</value></data>
-  <data name="C_SudoMode_SettingsScope" xml:space="preserve"><value>設定ウィンドウ：設定を開く際の認証後はこのウィンドウ内の変更も省略できますが、閉じると即座に無効になります。保護を緩める変更（セキュリティ保護の停止、認証方式の解除、この時間の延長など）は常にパスワードの再入力が必要です</value></data>
+  <data name="C_SudoMode_SettingsScope" xml:space="preserve"><value>設定ウィンドウ：設定を開く際の認証後はこのウィンドウ内の変更も省略できますが、閉じると即座に無効になります&#10;保護を緩める変更（セキュリティ保護の停止、認証方式の解除、この時間の延長など）は常にパスワードの再入力が必要です</value></data>
   <data name="C_SudoMode_CredentialScope" xml:space="preserve"><value>影響を受けない操作：TOTP の設定・削除、パスワードの変更・削除、USB デバイスの登録は常に再認証が必要です</value></data>
-  <data name="Menu_ExitSudoMode" xml:space="preserve"><value>Sudo モードを終了</value></data>
   <data name="M_PasswordStrength" xml:space="preserve"><value>強度</value></data>
   <data name="M_StrengthPlaceholder" xml:space="preserve"><value>新しいパスワードを入力すると強度を表示します</value></data>
   <data name="M_Strength_0" xml:space="preserve"><value>非常に弱い</value></data>

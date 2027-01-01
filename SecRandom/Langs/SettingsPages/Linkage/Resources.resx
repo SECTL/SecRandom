@@ -25,7 +25,7 @@
     <value>允许验证后继续</value>
   </data>
   <data name="S_External_VerificationRequired_D" xml:space="preserve">
-    <value>仅在已启用非上课时段限制时生效；开启后，通过已配置的安全验证可以临时继续抽取或重置；关闭后课间直接阻止并给出提示</value>
+    <value>限制非上课时段抽取时，开启此项可在通过安全验证后临时抽取或重置&#10;关闭后，课间尝试抽取或重置时会显示拦截提示</value>
   </data>
   <data name="S_External_RestrictWhenUnavailable" xml:space="preserve">
     <value>数据源不可用时维持限制</value>
@@ -65,9 +65,6 @@
   </data>
   <data name="C_CsesImport" xml:space="preserve">
     <value>导入课程表</value>
-  </data>
-  <data name="C_CsesView" xml:space="preserve">
-    <value>查看摘要</value>
   </data>
   <data name="C_CsesClear" xml:space="preserve">
     <value>清除课程表</value>
@@ -156,7 +153,7 @@
   <data name="S_ClassTime_PreClassEnableTime_D" xml:space="preserve">
     <value>上课前多少秒提前解除课间禁用</value>
   </data>
-  <data name="M_ClassTimeDrawBlocked" xml:space="preserve"><value>当前处于课间或下课期间，暂时不能抽取；下一节“{0}”还有 {1} 分钟</value></data>
+  <data name="M_ClassTimeDrawBlocked" xml:space="preserve"><value>课间或下课后暂时不能抽取，距离下一节「{0}」还有 {1} 分钟</value></data>
   <data name="M_ClassTimeDrawBlockedGeneric" xml:space="preserve"><value>当前处于课间或下课期间，暂时不能抽取</value></data>
   <data name="M_CsesSummary" xml:space="preserve"><value>共 {0} 节课，最早 {1:HH:mm}，最晚 {2:HH:mm}</value></data>
   <data name="M_CsesErrorEmpty" xml:space="preserve"><value>CSES 课程表文件为空</value></data>
@@ -178,7 +175,6 @@
   <data name="C_RollCallList" xml:space="preserve"><value>抽取名单</value></data>
   <data name="M_CourseListMissing" xml:space="preserve"><value>{0}（名单不存在）</value></data>
   <data name="C_QuickDrawList" xml:space="preserve"><value>闪抽名单</value></data>
-  <data name="C_LotteryPool" xml:space="preserve"><value>名单（数量与权重）</value></data>
   <data name="M_CourseSearch" xml:space="preserve"><value>搜索科目</value></data>
   <data name="M_AddCoursePrompt" xml:space="preserve"><value>输入科目名称</value></data>
   <data name="M_CourseNameRequired" xml:space="preserve"><value>请输入科目名称</value></data>

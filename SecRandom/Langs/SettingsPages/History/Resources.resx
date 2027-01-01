@@ -33,7 +33,7 @@
     <value>移到另一组…</value>
   </data>
   <data name="S_HistoryGroup_MoveHint" xml:space="preserve">
-    <value>只修改记录组标记，不新增记录、不影响权重；总览行按成员移动，筛选到某个组时只移动该组的记录</value>
+    <value>移动只修改记录组，不新增记录或改变权重&#10;总览中按成员移动，筛选后只移动所选组的记录</value>
   </data>
   <data name="S_HistoryGroup_MoveDone" xml:space="preserve">
     <value>已移动 {0} 条记录</value>

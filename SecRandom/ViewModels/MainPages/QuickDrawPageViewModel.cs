@@ -1044,7 +1044,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             accentBrush,
             ResolveNotificationTextBrush(accentBrush),
             weight.HasValue,
-            weight.HasValue ? $"权重 {weight:0.##}" : string.Empty,
+            weight.HasValue ? string.Format(SecRandom.Langs.Common.Resources.C_DrawWeight, weight) : string.Empty,
             weight.HasValue ? BuildResultOpacity(weight.Value) : 1,
             image,
             content.HasFlag(ResultContent.Image),

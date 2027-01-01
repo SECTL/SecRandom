@@ -33,7 +33,7 @@
     <value>別のグループへ移動…</value>
   </data>
   <data name="S_HistoryGroup_MoveHint" xml:space="preserve">
-    <value>記録グループの印だけを変更し、記録の追加や重みへの影響はありません。概要行はメンバー単位で移動し、グループで絞り込み中はそのグループの記録だけを移動します</value>
+    <value>移動しても記録グループだけが変わり、件数や重みは変わりません&#10;概要ではメンバーごとに、絞り込み時は選択したグループの記録だけを移動します</value>
   </data>
   <data name="S_HistoryGroup_MoveDone" xml:space="preserve">
     <value>{0} 件を移動しました</value>

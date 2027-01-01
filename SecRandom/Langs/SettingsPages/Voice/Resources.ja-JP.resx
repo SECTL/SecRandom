@@ -99,9 +99,6 @@
   <data name="S_Playback_WaitComplete">
     <value>読み上げの完了を待つ</value>
   </data>
-  <data name="S_SystemVolume">
-    <value>システム音量</value>
-  </data>
   <data name="O_VoiceEngine_OmniTts">
     <value>Omni TTS</value>
   </data>
@@ -174,12 +171,6 @@
   <data name="S_OmniTts_BatchGenerate_D">
     <value>現在のモデルと音声で読み上げ音声を事前生成、ローカルキャッシュを優先して再生するため、音声ソースに接続できない場合も読み上げ可能</value>
   </data>
-  <data name="O_OmniTtsBatchSource_Students">
-    <value>グループ・性別</value>
-  </data>
-  <data name="O_OmniTtsBatchSource_Prizes">
-    <value>数量・重み</value>
-  </data>
   <data name="C_OmniTtsStartBatch">
     <value>生成開始</value>
   </data>
@@ -223,7 +214,7 @@
     <value>音声一覧を更新しました</value>
   </data>
   <data name="M_OmniTtsVoicesEmpty">
-    <value>利用可能な音声が見つかりませんでした。音声 ID を手動で追加できます</value>
+    <value>利用可能な音声が見つからない場合は、音声 ID を手動で追加できます</value>
   </data>
   <data name="M_OmniTtsVoicesRefreshFailed">
     <value>音声一覧の取得に失敗しました</value>
@@ -259,5 +250,7 @@
   <data name="S_OmniTtsBatchScope_D">
     <value>リストを選択し、現在のエンジンと音声で各項目の読み上げ音声を端末に保存します</value>
   </data>
-  <data name="M_OmniTtsInvalidBaseUrl"><value>有効な HTTPS API URL を入力してください、HTTP はループバックのみ許可され、ユーザー情報・クエリ・フラグメントは使用できません</value></data>
+  <data name="M_OmniTtsInvalidBaseUrl"><value>ユーザー情報、クエリ、フラグメントを含まない HTTPS の API URL を入力してください&#10;HTTP を使えるのはループバックアドレスのみです</value></data>
+    <data name="S_SystemVolume_Control_D" xml:space="preserve"><value>読み上げ時に指定したシステム音量を使います</value></data>
+    <data name="S_SystemVolume_Size_D" xml:space="preserve"><value>読み上げ時のシステム音量を設定します</value></data>
 </root>

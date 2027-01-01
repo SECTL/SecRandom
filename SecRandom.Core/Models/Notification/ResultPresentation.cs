@@ -187,7 +187,7 @@ public static partial class ResultPresentation
             var text = showName && showNumber && number.Length > 0 && name.Length > 0 && number != name
                 ? $"{number} {name}" : showNumber && number.Length > 0 ? number : showName || showNumber ? identity : string.Empty;
             if (content.HasFlag(ResultContent.Group) && group.Length > 0 && group != text)
-                return text.Length == 0 ? group : $"{text} · {group}";
+                return text.Length == 0 ? group : $"{text} | {group}";
             if (text.Length > 0) return text;
         }
 

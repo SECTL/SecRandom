@@ -61,7 +61,7 @@
     <value>准备就绪</value>
   </data>
   <data name="M_ResetDone" xml:space="preserve">
-    <value>已重置本轮，历史记录已保留</value>
+    <value>已重置本轮进度，历史记录已保留</value>
   </data>
   <data name="M_AutoResetDone" xml:space="preserve">
     <value>本轮已抽完，已进入下一轮</value>
@@ -72,11 +72,8 @@
   <data name="M_NoRemainingPrizes" xml:space="preserve">
     <value>本轮已抽完，重置本轮后可重新抽取</value>
   </data>
-  <data name="M_NoStudents" xml:space="preserve">
-    <value>当前筛选条件下没有成员</value>
-  </data>
   <data name="M_NoRemainingStudents" xml:space="preserve">
-    <value>当前范围内可匹配的成员或小组不足，请减少抽取数量或调整筛选条件</value>
+    <value>可匹配的成员或小组不足，请减少抽取数量或调整筛选条件</value>
   </data>
   <data name="M_DrawnCountFormat" xml:space="preserve">
     <value>已抽取 {0} 项</value>
@@ -112,7 +109,7 @@
     <value>没有符合权重条件的条目</value>
   </data>
   <data name="M_RepeatLimitExhausted" xml:space="preserve">
-    <value>剩余条目不足，请调整抽取范围或重置本轮</value>
+    <value>剩余条目不足，请调整筛选条件或重置本轮</value>
   </data>
   <data name="M_InvalidWeight" xml:space="preserve">
     <value>权重设置无效</value>

@@ -100,5 +100,16 @@ namespace SecRandom.Langs.AttachedSettings {
                 return ResourceManager.GetString("C_SpecificVoiceDescription", resourceCulture);
             }
         }
+
+        public static string C_DisplayImage => ResourceManager.GetString("C_DisplayImage", resourceCulture);
+        public static string C_ImagePath => ResourceManager.GetString("C_ImagePath", resourceCulture);
+        public static string C_BrowseImage => ResourceManager.GetString("C_BrowseImage", resourceCulture);
+        public static string C_SelectImage => ResourceManager.GetString("C_SelectImage", resourceCulture);
+        public static string C_ImageFiles => ResourceManager.GetString("C_ImageFiles", resourceCulture);
+        public static string C_ImageDescription => ResourceManager.GetString("C_ImageDescription", resourceCulture);
+        public static string C_SpecificMusic => ResourceManager.GetString("C_SpecificMusic", resourceCulture);
+        public static string C_AnimationMusic => ResourceManager.GetString("C_AnimationMusic", resourceCulture);
+        public static string C_ResultMusic => ResourceManager.GetString("C_ResultMusic", resourceCulture);
+        public static string C_MusicDescription => ResourceManager.GetString("C_MusicDescription", resourceCulture);
     }
 }

@@ -7,7 +7,7 @@
   <data name="C_Reset" xml:space="preserve"><value>Reset round</value></data>
   <data name="C_RestoreStock" xml:space="preserve"><value>Restore stock</value></data>
   <data name="C_Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="M_RestoreStock" xml:space="preserve"><value>Restore the original stock for “{0}”? Previously drawn entries will be available again. Draw history will be kept</value></data>
+  <data name="M_RestoreStock" xml:space="preserve"><value>Restore the original stock for “{0}”? Previously drawn entries will be available again and draw history will be kept</value></data>
   <data name="M_ResetRecipients" xml:space="preserve"><value>This also resets this round for the filtered entries in “{0}”</value></data>
   <data name="C_Start" xml:space="preserve"><value>Start</value></data>
   <data name="C_Stop" xml:space="preserve"><value>Stop</value></data>
@@ -19,24 +19,23 @@
   <data name="O_AllGroups" xml:space="preserve"><value>Draw from all members</value></data>
   <data name="O_AllGenders" xml:space="preserve"><value>All genders</value></data>
   <data name="M_Ready" xml:space="preserve"><value>Ready</value></data>
-  <data name="M_ResetDone" xml:space="preserve"><value>Round reset. Draw history was kept</value></data>
-  <data name="M_AutoResetDone" xml:space="preserve"><value>Round complete. A new round has started</value></data>
+  <data name="M_ResetDone" xml:space="preserve"><value>Reset this round and kept all history</value></data>
+  <data name="M_AutoResetDone" xml:space="preserve"><value>Started the next round after drawing all entries</value></data>
   <data name="M_NoPrizes" xml:space="preserve"><value>No entries are available to draw</value></data>
-  <data name="M_NoRemainingPrizes" xml:space="preserve"><value>No entries remain. Reset the round to draw again</value></data>
-  <data name="M_NoStudents" xml:space="preserve"><value>No members match the current filters</value></data>
-  <data name="M_NoRemainingStudents" xml:space="preserve"><value>Not enough matching members or groups. Reduce the draw count or adjust the filters</value></data>
+  <data name="M_NoRemainingPrizes" xml:space="preserve"><value>Reset this round to draw again after all entries have been drawn</value></data>
+  <data name="M_NoRemainingStudents" xml:space="preserve"><value>Reduce the count or change filters to match more members or groups</value></data>
   <data name="M_DrawnCountFormat" xml:space="preserve"><value>Entries drawn: {0}</value></data>
   <data name="M_CountSummaryFormat" xml:space="preserve"><value>Total: {0} | Remaining: {1}</value></data>
   <data name="M_NumberCountSummary" xml:space="preserve"><value>Remaining: {0}/{1}</value></data>
   <data name="M_NumberRangeStart" xml:space="preserve"><value>Start</value></data>
   <data name="M_NumberRangeEnd" xml:space="preserve"><value>End</value></data>
   <data name="M_DrawFailed" xml:space="preserve"><value>Draw failed</value></data>
-  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>Drawing was not authorized. Complete verification and try again</value></data>
+  <data name="M_DrawAuthorizationDenied" xml:space="preserve"><value>Complete verification to authorize the draw and try again</value></data>
   <data name="M_DrawLocked" xml:space="preserve"><value>Drawing is locked by the control console</value></data>
   <data name="M_LotteryDisabled" xml:space="preserve"><value>The draw method for this list is unavailable</value></data>
   <data name="M_NoCandidates" xml:space="preserve"><value>No entries are available to draw</value></data>
   <data name="M_NoEligibleCandidates" xml:space="preserve"><value>No entries meet the weighting criteria</value></data>
-  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>Not enough entries remain. Adjust the selection or reset the round</value></data>
+  <data name="M_RepeatLimitExhausted" xml:space="preserve"><value>Change the filters or reset this round to make more entries available</value></data>
   <data name="M_InvalidWeight" xml:space="preserve"><value>Invalid weight settings</value></data>
   <data name="M_Drawing" xml:space="preserve"><value>Drawing...</value></data>
   <data name="M_RemainingCountFormat" xml:space="preserve"><value>Remaining: {0} / Drawn: {1}</value></data>

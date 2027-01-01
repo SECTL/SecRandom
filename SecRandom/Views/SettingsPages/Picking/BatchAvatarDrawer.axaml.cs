@@ -109,7 +109,7 @@ public partial class BatchAvatarDrawer : UserControl
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("图片文件")
+                new FilePickerFileType(Langs.SettingsPages.Picking.Resources.C_BatchAvatarFile)
                 {
                     Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp"]
                 },

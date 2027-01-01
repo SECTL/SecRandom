@@ -1838,7 +1838,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             DrawColorHelper.ResolveTextBrush(accentBrush, Config.Appearance.Theme),
             inColumn ? 1 : BuildResultOpacity(weight),
             !inColumn && DisplaySettings.ShowWeightTransparency,
-            $"权重 {weight:0.##}",
+            string.Format(SecRandom.Langs.Common.Resources.C_DrawWeight, weight),
             showImage ? BuildImage(student) : null,
             showImage,
             StudentImageSettings.StudentImagePosition,

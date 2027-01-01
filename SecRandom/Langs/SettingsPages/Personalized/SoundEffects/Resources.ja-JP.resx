@@ -7,7 +7,7 @@
   <data name="Page_Title" xml:space="preserve"><value>効果音を管理</value></data>
   <data name="C_ImportEffect" xml:space="preserve"><value>効果音をインポート</value></data>
   <data name="M_EffectImported" xml:space="preserve"><value>効果音を {0} 件インポートしました</value></data>
-  <data name="M_EffectSkipped" xml:space="preserve"><value>{0} 件をインポートし、{1} 件をスキップしました。形式と長さ（最大 10 秒）を確認してください</value></data>
+  <data name="M_EffectSkipped" xml:space="preserve"><value>{0} 件を取り込み、{1} 件をスキップしたため、形式と長さ（最大 10 秒）を確認してください</value></data>
   <data name="M_EffectImportFailed" xml:space="preserve"><value>効果音をインポートできませんでした</value></data>
   <data name="M_DeleteEffect" xml:space="preserve"><value>効果音を削除</value></data>
   <data name="M_DeleteEffectContent" xml:space="preserve"><value>「{0}」を削除すると、使用している操作の効果音が解除され、関連するフローティングウィンドウのボタンが無効になります</value></data>
@@ -25,12 +25,12 @@
   <data name="C_Sample" xml:space="preserve"><value>試聴する効果音を選択</value></data>
   <data name="C_Time" xml:space="preserve"><value>{0:0.##} 秒</value></data>
   <data name="M_Loading" xml:space="preserve"><value>効果音を読み込み中…</value></data>
-  <data name="M_Network" xml:space="preserve"><value>効果音を取得できません。接続を確認して再試行してください</value></data>
-  <data name="M_Invalid" xml:space="preserve"><value>効果音の検証に失敗しました。更新して再試行してください</value></data>
+  <data name="M_Network" xml:space="preserve"><value>効果音を取得できないため、接続を確認して再試行してください</value></data>
+  <data name="M_Invalid" xml:space="preserve"><value>効果音の検証に失敗したため、更新して再試行してください</value></data>
   <data name="M_NoSounds" xml:space="preserve"><value>一致する効果音がありません</value></data>
-  <data name="M_Confirm" xml:space="preserve"><value>以下の割り当てを変更します。音量と自動再生の設定は変わりません</value></data>
+  <data name="M_Confirm" xml:space="preserve"><value>音量と自動再生の設定を維持したまま、次の割り当てを変更します</value></data>
   <data name="M_Applied" xml:space="preserve"><value>効果音の割り当てを更新しました</value></data>
-  <data name="M_AppliedOff" xml:space="preserve"><value>割り当てました。自動再生するにはオーディオライブラリで効果音の自動再生を有効にしてください</value></data>
+  <data name="M_AppliedOff" xml:space="preserve"><value>割り当てた効果音を自動で再生するには、オーディオライブラリで自動再生を有効にしてください</value></data>
   <data name="M_Installed" xml:space="preserve"><value>効果音ライブラリに保存しました</value></data>
-  <data name="M_SaveFailed" xml:space="preserve"><value>効果音または割り当てを保存できません。空き容量と同名のファイルを確認してください</value></data>
+  <data name="M_SaveFailed" xml:space="preserve"><value>効果音や割り当てを保存できないため、空き容量と同名のファイルを確認してください</value></data>
 </root>

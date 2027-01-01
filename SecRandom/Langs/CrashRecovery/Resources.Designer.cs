@@ -114,24 +114,6 @@ namespace SecRandom.Langs.CrashRecovery {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to GitHub.
-        /// </summary>
-        public static string C_ReportGitHub {
-            get {
-                return ResourceManager.GetString("C_ReportGitHub", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 应用内反馈.
-        /// </summary>
-        public static string C_ReportInApp {
-            get {
-                return ResourceManager.GetString("C_ReportInApp", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to 反馈问题.
         /// </summary>
         public static string C_ReportIssue {
@@ -168,15 +150,6 @@ namespace SecRandom.Langs.CrashRecovery {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 应用发生未处理异常并进入崩溃恢复。.
-        /// </summary>
-        public static string FeedbackActual {
-            get {
-                return ResourceManager.GetString("FeedbackActual", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to ## 崩溃报告
         ///
         ///```text
@@ -190,47 +163,11 @@ namespace SecRandom.Langs.CrashRecovery {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 应用应稳定运行，不应发生未处理异常。.
-        /// </summary>
-        public static string FeedbackExpected {
-            get {
-                return ResourceManager.GetString("FeedbackExpected", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 崩溃报告已自动收集，请参考随附诊断信息。.
-        /// </summary>
-        public static string FeedbackReproduction {
-            get {
-                return ResourceManager.GetString("FeedbackReproduction", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to SecRandom 崩溃报告.
         /// </summary>
         public static string FeedbackTitle {
             get {
                 return ResourceManager.GetString("FeedbackTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 应用内反馈提交失败，请使用 GitHub 反馈。.
-        /// </summary>
-        public static string M_ReportFailed {
-            get {
-                return ResourceManager.GetString("M_ReportFailed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 崩溃报告已通过应用内反馈提交。.
-        /// </summary>
-        public static string M_ReportSuccess {
-            get {
-                return ResourceManager.GetString("M_ReportSuccess", resourceCulture);
             }
         }
 

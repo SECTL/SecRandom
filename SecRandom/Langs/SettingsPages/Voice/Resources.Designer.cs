@@ -296,15 +296,6 @@ namespace SecRandom.Langs.SettingsPages.Voice {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 系统音量.
-        /// </summary>
-        public static string S_SystemVolume {
-            get {
-                return ResourceManager.GetString("S_SystemVolume", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to 启用系统音量控制.
         /// </summary>
         public static string S_SystemVolume_Control {
@@ -463,18 +454,6 @@ namespace SecRandom.Langs.SettingsPages.Voice {
                 return ResourceManager.GetString("S_OmniTts_BatchGenerate_D", resourceCulture);
             }
         }
-        public static string O_OmniTtsBatchSource_Students {
-            get {
-                return ResourceManager.GetString("O_OmniTtsBatchSource_Students", resourceCulture);
-            }
-        }
-
-        public static string O_OmniTtsBatchSource_Prizes {
-            get {
-                return ResourceManager.GetString("O_OmniTtsBatchSource_Prizes", resourceCulture);
-            }
-        }
-
         public static string C_OmniTtsStartBatch {
             get {
                 return ResourceManager.GetString("C_OmniTtsStartBatch", resourceCulture);
@@ -634,5 +613,8 @@ namespace SecRandom.Langs.SettingsPages.Voice {
                 return ResourceManager.GetString("M_OmniTtsCacheEmpty", resourceCulture);
             }
         }
+
+        public static string S_SystemVolume_Control_D => ResourceManager.GetString("S_SystemVolume_Control_D", resourceCulture);
+        public static string S_SystemVolume_Size_D => ResourceManager.GetString("S_SystemVolume_Size_D", resourceCulture);
     }
 }

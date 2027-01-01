@@ -45,4 +45,14 @@
     <data name="C_SpecificVoiceDescription" xml:space="preserve">
         <value>启用后，播报将使用此条目的别名、前缀和后缀</value>
     </data>
+    <data name="C_DisplayImage" xml:space="preserve"><value>展示图片</value></data>
+    <data name="C_ImagePath" xml:space="preserve"><value>选择图片文件</value></data>
+    <data name="C_BrowseImage" xml:space="preserve"><value>浏览</value></data>
+    <data name="C_SelectImage" xml:space="preserve"><value>选择展示图片</value></data>
+    <data name="C_ImageFiles" xml:space="preserve"><value>图片文件</value></data>
+    <data name="C_ImageDescription" xml:space="preserve"><value>抽中此条目时优先显示所选图片，留空则显示占位头像</value></data>
+    <data name="C_SpecificMusic" xml:space="preserve"><value>专属音乐</value></data>
+    <data name="C_AnimationMusic" xml:space="preserve"><value>动画音乐</value></data>
+    <data name="C_ResultMusic" xml:space="preserve"><value>结果音乐</value></data>
+    <data name="C_MusicDescription" xml:space="preserve"><value>抽中此条目时优先播放这里选择的动画音乐和结果音乐</value></data>
 </root>

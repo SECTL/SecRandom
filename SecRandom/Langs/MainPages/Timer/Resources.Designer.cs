@@ -159,12 +159,6 @@ namespace SecRandom.Langs.MainPages.Timer {
             }
         }
         
-        public static string M_Ready {
-            get {
-                return ResourceManager.GetString("M_Ready", resourceCulture);
-            }
-        }
-        
         public static string M_StopwatchDetails {
             get {
                 return ResourceManager.GetString("M_StopwatchDetails", resourceCulture);

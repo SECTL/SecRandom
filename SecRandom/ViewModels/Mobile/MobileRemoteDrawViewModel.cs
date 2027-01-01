@@ -917,7 +917,7 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
 /// <summary>可选择的地点。</summary>
 public sealed record RemoteSiteOption(string PublicId, string Name, string Role)
 {
-    public string DisplayLabel => string.IsNullOrWhiteSpace(Role) ? Name : $"{Name} · {Role}";
+    public string DisplayLabel => string.IsNullOrWhiteSpace(Role) ? Name : $"{Name} | {Role}";
 }
 
 /// <summary>可选择年级。</summary>
@@ -929,7 +929,7 @@ public sealed record RemoteGradeOption(string Id, string Name, int ClassCount)
 /// <summary>可选择班级。</summary>
 public sealed record RemoteClassOption(string Id, string Name, string? Floor, int DeviceCount)
 {
-    public string DisplayLabel => string.IsNullOrWhiteSpace(Floor) ? Name : $"{Name} · {Floor}";
+    public string DisplayLabel => string.IsNullOrWhiteSpace(Floor) ? Name : $"{Name} {Floor}";
 }
 
 /// <summary>班级里的一台 SecRandom 设备。</summary>

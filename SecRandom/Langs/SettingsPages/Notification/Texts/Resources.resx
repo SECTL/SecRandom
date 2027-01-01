@@ -88,7 +88,7 @@
     <value>搜索文案</value>
   </data>
   <data name="M_Empty" xml:space="preserve">
-    <value>文案库还是空的，导入或恢复默认文案后即可开始轮换</value>
+    <value>文案库为空，导入文案或恢复默认文案后即可轮换</value>
   </data>
   <data name="M_NoMatch" xml:space="preserve">
     <value>没有匹配的文案</value>
@@ -159,9 +159,6 @@
   <data name="M_TableLoaded" xml:space="preserve">
     <value>{0}：已读取 {1} 条文案</value>
   </data>
-  <data name="M_ImportEmptySelection" xml:space="preserve">
-    <value>没有可导入的文案</value>
-  </data>
   <data name="M_ImportFailed" xml:space="preserve">
     <value>导入失败</value>
   </data>
@@ -226,7 +223,7 @@
     <value>扫描另一台设备上的快速二维码，或输入配对链接</value>
   </data>
   <data name="M_OfflineQrHint" xml:space="preserve">
-    <value>对准离线二维码持续扫描；帧数过多时建议改用文件或会话码</value>
+    <value>持续扫描离线二维码，帧数较多时可改用文件或会话码</value>
   </data>
   <data name="M_OfflineFrameStats" xml:space="preserve">
     <value>已接收 {0}/{1} 帧</value>
@@ -325,7 +322,7 @@
     <value>在另一台设备的文案库导入中选择“扫码快速导入”，再扫描此二维码</value>
   </data>
   <data name="M_OfflineQrExportHint" xml:space="preserve">
-    <value>无网时由另一台设备逐帧扫描；帧数较多时建议改用导出为文件</value>
+    <value>离线时可用另一台设备逐帧扫描，帧数较多时建议导出为文件</value>
   </data>
   <data name="M_SessionCodeExportHint" xml:space="preserve">
     <value>在另一台设备的文案库导入中选择“会话码导入”，再输入下方会话码</value>
@@ -376,17 +373,17 @@
   <data name="C_DefaultLibrary" xml:space="preserve"><value>使用默认文案库</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>文案库名称</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>追加导入</value></data>
-  <data name="M_ImportChoice" xml:space="preserve"><value>追加会保留现有文案及使用次数；替换会清空当前库的文案和使用记录</value></data>
+  <data name="M_ImportChoice" xml:space="preserve"><value>追加会保留现有文案和使用次数，替换会清空当前库的文案和使用记录</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>关联名单</value></data>
   <data name="M_LinkRostersHint" xml:space="preserve"><value>为每份名单选择文案库，未单独指定的名单使用默认文案库</value></data>
   <data name="M_LinkRostersCount" xml:space="preserve"><value>共 {0} 个名单可关联</value></data>
-  <data name="M_LibraryUnavailable" xml:space="preserve"><value>无法加载文案库，原文件已保留；请检查数据文件后重试</value></data>
+  <data name="M_LibraryUnavailable" xml:space="preserve"><value>文案库加载失败，原文件已保留，请检查文件后重试</value></data>
   <data name="C_CurrentLibrary" xml:space="preserve"><value>当前文案库</value></data>
-  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>在这里挑选当前要编辑的文案库，切换后表格只显示该库的文案；新建、复制、重命名和删除也在同一处</value></data>
+  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>表格只显示当前库的文案，可在这里切换、新建、复制、重命名或删除文案库</value></data>
   <data name="C_SelectFileButton" xml:space="preserve"><value>选择 Excel/CSV 文件</value></data>
-  <data name="C_SupportedFormats" xml:space="preserve"><value>支持 .xlsx、.xls 与 .csv，导入区域可自选</value></data>
+  <data name="C_SupportedFormats" xml:space="preserve"><value>支持 .xlsx、.xls 和 .csv 文件，可指定导入范围</value></data>
   <data name="C_ColumnMapping" xml:space="preserve"><value>列映射</value></data>
-  <data name="C_ColumnMapping_D" xml:space="preserve"><value>表格里的文案不一定在第一列：先在「导入区域」里定好表头行和数据范围，再选哪一列是文案</value></data>
+  <data name="C_ColumnMapping_D" xml:space="preserve"><value>先在「导入区域」设置表头行和数据范围，再选择文案所在列</value></data>
   <data name="C_TextColumn" xml:space="preserve"><value>文案列</value></data>
   <data name="C_NoFileSelected" xml:space="preserve"><value>尚未选择文件</value></data>
   <data name="M_SelectFileFirst" xml:space="preserve"><value>请先选择要导入的表格文件</value></data>
@@ -394,7 +391,7 @@
   <data name="M_SelectTextColumn" xml:space="preserve"><value>请选择文案列</value></data>
   <data name="M_LibraryEntryCount" xml:space="preserve"><value>共 {0} 条文案</value></data>
   <data name="M_DeleteLibraryImpactHeader" xml:space="preserve"><value>将影响 {0} 个名单</value></data>
-  <data name="M_DeleteLibraryImpactBody" xml:space="preserve"><value>这些名单将改用默认文案库；之后恢复该文案库时，绑定会自动恢复</value></data>
+  <data name="M_DeleteLibraryImpactBody" xml:space="preserve"><value>这些名单会改用默认文案库，恢复此文案库后会自动重新绑定</value></data>
   <data name="M_DeleteLibraryNoImpact" xml:space="preserve"><value>没有名单使用这个文案库，删除不会影响任何名单</value></data>
   <data name="M_DeleteLibraryIrreversible" xml:space="preserve"><value>删除后无法撤销，库中的文案与使用记录会一并移除</value></data>
   <data name="M_DeleteLibraryExportHint" xml:space="preserve"><value>如需保留这些文案，请先导出该文案库</value></data>

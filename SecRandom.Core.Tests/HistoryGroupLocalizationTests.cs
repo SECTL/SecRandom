@@ -6,25 +6,6 @@ namespace SecRandom.Core.Tests;
 ///     历史记录组功能新增键的**定向**三语守卫：中/英/日三个资源文件里都要有、都不能为空，
 ///     英文与日文都不许照抄中文，日文也不许照抄英文。
 /// </summary>
-/// <remarks>
-///     <para>
-///         为什么要单独一个文件：<see cref="LocalizationHygieneTests" /> 的
-///         <c>移动端新增键三语齐全且不是照抄中文</c> 只扫 <c>Langs/Mobile/**</c>，
-///         其余文件夹的新增键只被「句末标点」那一条规则覆盖——也就是说
-///         「三语齐全 / 不是假翻译」这两个最容易翻车的地方，历史上**没有任何自动化把关**。
-///         这里按文件夹白名单只查本功能自己的键，不去碰 <see cref="LocalizationHygieneTests" /> 的扫描根：
-///         一旦把它扩到全仓库，会把一堆与本 PR 无关的历史遗留键整片炸红。
-///     </para>
-///     <para>
-///         白名单是有意的：只有列在下表里的键受此约束。新增键时请**同步加进表里**，
-///         否则就又回到「靠人眼看几十个文件」的老路上。
-///     </para>
-///     <para>
-///         路径定位照抄 <see cref="LocalizationHygieneTests" />：由测试程序集输出目录
-///         <c>bin/&lt;Configuration&gt;/net10.0</c> 上溯四级得到仓库根，再拼
-///         <c>SecRandom/Langs</c>；不自己发明路径，避免两份实现漂移。
-///     </para>
-/// </remarks>
 public sealed class HistoryGroupLocalizationTests
 {
     /// <summary>
@@ -37,16 +18,13 @@ public sealed class HistoryGroupLocalizationTests
             "S_HistoryGroups",
             "S_HistoryGroups_Manage",
             "S_HistoryGroups_Manage_D",
-            "S_HistoryGroups_Existing",
             "S_HistoryGroups_Add",
             "S_HistoryGroups_Rename",
             "S_HistoryGroups_Delete",
             "S_HistoryGroups_ConfirmDelete",
-            "S_HistoryGroups_DeleteHint",
             "S_HistoryGroups_Save",
             "S_HistoryGroups_Cancel",
             "S_HistoryGroups_Empty",
-            "S_HistoryGroups_RecordCount",
             "S_HistoryGroups_Error_NameEmpty",
             "S_HistoryGroups_Error_NameTooLong",
             "S_HistoryGroups_Error_NameControlChars",

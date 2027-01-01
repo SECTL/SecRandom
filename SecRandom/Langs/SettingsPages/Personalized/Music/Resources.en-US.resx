@@ -17,7 +17,7 @@
   <data name="S_Effects" xml:space="preserve"><value>Sound effects</value></data>
   <data name="S_Effects_D" xml:space="preserve"><value>Use the built-in sounds or import MP3, WAV or FLAC clips up to 10 seconds long</value></data>
   <data name="S_AutomaticEffects" xml:space="preserve"><value>Automatic sound effects</value></data>
-  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>Expand to choose a sound for each action. Previews and floating window buttons still work when this is off</value></data>
+  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>Expand to choose sounds for each action, with previews and toolbar playback available even when this is off</value></data>
   <data name="S_EffectVolume" xml:space="preserve"><value>Sound effect volume</value></data>
   <data name="S_EffectVolume_D" xml:space="preserve"><value>Applies to automatic sounds, previews and floating window buttons</value></data>
   <data name="S_ButtonClick" xml:space="preserve"><value>Button click</value></data>
@@ -30,6 +30,6 @@
   <data name="C_Tick" xml:space="preserve"><value>Tick</value></data>
   <data name="C_Chime" xml:space="preserve"><value>Chime</value></data>
   <data name="C_Bell" xml:space="preserve"><value>Bell</value></data>
-  <data name="M_EffectFailed" xml:space="preserve"><value>Couldn’t play the sound. Check the file and audio device</value></data>
+  <data name="M_EffectFailed" xml:space="preserve"><value>Could not play the sound — check the file and audio device</value></data>
   <data name="M_SaveFailed" xml:space="preserve"><value>Couldn’t save sound settings</value></data>
 </root>

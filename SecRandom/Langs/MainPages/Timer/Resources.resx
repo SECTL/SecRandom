@@ -23,15 +23,10 @@
   <data name="C_Presets" xml:space="preserve"><value>常用预设</value></data>
   <data name="C_CommonPresets" xml:space="preserve"><value>常用</value></data>
   <data name="C_RecentPresets" xml:space="preserve"><value>最近使用</value></data>
-  <data name="M_Ready" xml:space="preserve"><value>准备就绪</value></data>
   <data name="M_StopwatchDetails" xml:space="preserve"><value>使用开始、暂停和重置控制秒表</value></data>
   <data name="M_ClockDetails" xml:space="preserve"><value>显示当前本地时间和日期</value></data>
   <data name="M_NoRecentPresets" xml:space="preserve"><value>暂无最近使用的预设</value></data>
   <data name="C_Tips" xml:space="preserve">
-    <value>钟表的指针周而复始，就像人的困惑、烦恼、软弱…摇摆不停。
-但最终，人们依旧要前进，
-就像你的指针，永远落在前方。
-我的旅途到此为止了。从今以后……
-就是你的路了</value><comment>请不要擅自翻译到其他语言。</comment>
+    <value>钟表的指针周而复始，就像人的困惑、烦恼、软弱…摇摆不停&#10;但最终，人们依旧要前进，&#10;就像你的指针，永远落在前方&#10;我的旅途到此为止了，从今以后……&#10;就是你的路了</value><comment>请不要擅自翻译到其他语言。</comment>
   </data>
 </root>

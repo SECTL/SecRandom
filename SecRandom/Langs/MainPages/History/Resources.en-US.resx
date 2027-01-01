@@ -34,7 +34,7 @@
   <data name="C_Break" xml:space="preserve"><value>Break</value></data>
   <data name="C_PreviousPage" xml:space="preserve"><value>Previous</value></data>
   <data name="C_NextPage" xml:space="preserve"><value>Next</value></data>
-  <data name="C_PageStatus" xml:space="preserve"><value>Page {0} / {1} · {2} rows</value></data>
+  <data name="C_PageStatus" xml:space="preserve"><value>Page {0} / {1} | {2} rows</value></data>
   <data name="C_ModeGroups" xml:space="preserve"><value>Group overview</value></data>
   <data name="H_ObjectType" xml:space="preserve"><value>Object</value></data>
   <data name="H_MemberCount" xml:space="preserve"><value>Members</value></data>

@@ -49,7 +49,6 @@
   <data name="M_PrizeHistoryLoaded" xml:space="preserve"><value>Draw history loaded</value></data>
   <data name="M_AuthorizationDenied" xml:space="preserve"><value>Operation is not authorized</value></data>
   <data name="M_InvalidStartState" xml:space="preserve"><value>The current state cannot start a draw</value></data>
-  <data name="M_NoQuickDrawResult" xml:space="preserve"><value>No quick-draw result was produced</value></data>
   <data name="M_NoEligibleRecordsFormat" xml:space="preserve"><value>{0} has no eligible entries</value></data>
   <data name="M_InvalidParameterFormat" xml:space="preserve"><value>Invalid {0} parameter</value></data>
   <data name="M_InvalidStudentList" xml:space="preserve"><value>Invalid list parameter</value></data>
@@ -61,27 +60,27 @@
   <data name="L_LotteryCount" xml:space="preserve"><value>draw count</value></data>
   <data name="L_LotteryGroup" xml:space="preserve"><value>group filter</value></data>
   <data name="L_LotteryGender" xml:space="preserve"><value>gender filter</value></data>
-  <data name="M_DrawBusy" xml:space="preserve"><value>A draw is in progress. Wait for it to finish and try again</value></data>
-  <data name="M_ClassTime" xml:space="preserve"><value>Drawing is unavailable under the current class time rules. Check the timetable and course integration settings</value></data>
-  <data name="M_LocalVerification" xml:space="preserve"><value>This action requires verification. Complete verification in SecRandom and try again</value></data>
-  <data name="M_LotteryDisabled" xml:space="preserve"><value>The lottery channel is unavailable in this profile. Select the full profile in Basic settings and restart</value></data>
-  <data name="M_QuickDisabled" xml:space="preserve"><value>Quick draw is disabled. Enable it before trying again</value></data>
-  <data name="M_NoCandidate" xml:space="preserve"><value>No entries are available. Check the list, filters, and remaining entries in this round</value></data>
+  <data name="M_DrawBusy" xml:space="preserve"><value>A draw is in progress, so please wait until it finishes before trying again</value></data>
+  <data name="M_ClassTime" xml:space="preserve"><value>Check the timetable and course settings for restrictions on drawing at this time</value></data>
+  <data name="M_LocalVerification" xml:space="preserve"><value>Complete the required verification in SecRandom before trying again</value></data>
+  <data name="M_LotteryDisabled" xml:space="preserve"><value>To enable the lottery channel, select Full in Basic and restart SecRandom</value></data>
+  <data name="M_QuickDisabled" xml:space="preserve"><value>Enable Quick Draw before trying again</value></data>
+  <data name="M_NoCandidate" xml:space="preserve"><value>No eligible entries — check the list, filters and remaining entries in this round</value></data>
   <data name="M_CountRange" xml:space="preserve"><value>Choose a whole number between 1 and {0} for this draw</value></data>
   <data name="M_InvalidCount" xml:space="preserve"><value>The draw count must be a positive integer</value></data>
-  <data name="M_GenderMissing" xml:space="preserve"><value>The selected gender is missing from this list. Change or clear the gender filter</value></data>
-  <data name="M_GroupMissing" xml:space="preserve"><value>This group is missing from the list. Change or clear the group filter</value></data>
-  <data name="M_TagMissing" xml:space="preserve"><value>A specified tag is missing from the list. Check the tag names</value></data>
-  <data name="M_FilterEmpty" xml:space="preserve"><value>No entries match all the filters. Remove a filter and try again</value></data>
+  <data name="M_GenderMissing" xml:space="preserve"><value>Change or clear the gender filter because the list has no matching entries</value></data>
+  <data name="M_GroupMissing" xml:space="preserve"><value>Change or clear the group filter because that group is missing from the list</value></data>
+  <data name="M_TagMissing" xml:space="preserve"><value>A tag is missing from this list — check the tag names</value></data>
+  <data name="M_FilterEmpty" xml:space="preserve"><value>Try fewer filters to find matching entries</value></data>
   <data name="M_RecipientListRequired" xml:space="preserve"><value>Select a member list before filtering recipients by gender or group</value></data>
-  <data name="M_FilterUnsupported" xml:space="preserve"><value>This draw does not support these filters. Change or remove them</value></data>
-  <data name="M_UnsupportedTarget" xml:space="preserve"><value>Unsupported draw channel. Check the target parameter</value></data>
-  <data name="M_DrawParameters" xml:space="preserve"><value>Draw parameters must be sent as an object. Check the request format</value></data>
-  <data name="M_DrawTimeout" xml:space="preserve"><value>Timed out waiting for the result. Check the draw status in SecRandom</value></data>
+  <data name="M_FilterUnsupported" xml:space="preserve"><value>Change or remove filters that this draw method does not support</value></data>
+  <data name="M_UnsupportedTarget" xml:space="preserve"><value>Unsupported draw channel — check the target parameter</value></data>
+  <data name="M_DrawParameters" xml:space="preserve"><value>Send the draw parameters as an object</value></data>
+  <data name="M_DrawTimeout" xml:space="preserve"><value>The request timed out before a result arrived — check the draw status in SecRandom</value></data>
   <data name="M_AutomationDisabled" xml:space="preserve"><value>Automation IPC is disabled in settings</value></data>
   <data name="M_OobeRequired" xml:space="preserve"><value>Complete the initial setup in SecRandom first</value></data>
-  <data name="M_Timeout" xml:space="preserve"><value>The request was cancelled or timed out. Try again later</value></data>
-  <data name="M_CommandFailed" xml:space="preserve"><value>The action failed. Check the SecRandom log</value></data>
+  <data name="M_Timeout" xml:space="preserve"><value>The request was canceled or timed out — try again later</value></data>
+  <data name="M_CommandFailed" xml:space="preserve"><value>Check the SecRandom log for details of the failed action</value></data>
   <data name="M_MissingField" xml:space="preserve"><value>The {0} parameter is required</value></data>
   <data name="M_UrlForbidden" xml:space="preserve"><value>This command requires IPC</value></data>
   <data name="M_MethodUnknown" xml:space="preserve"><value>Unsupported method {0}</value></data>
@@ -92,11 +91,11 @@
   <data name="M_RosterWriteDenied" xml:space="preserve"><value>Writing the list was denied</value></data>
   <data name="M_PageUnavailable" xml:space="preserve"><value>This page is unavailable</value></data>
   <data name="M_InvalidEvent" xml:space="preserve"><value>Invalid event subscription request</value></data>
-  <data name="M_LotteryOff" xml:space="preserve"><value>The lottery channel is disabled. Check the feature profile and draw settings</value></data>
+  <data name="M_LotteryOff" xml:space="preserve"><value>The lottery channel is off — check the feature profile and draw settings</value></data>
   <data name="M_PageNotFound" xml:space="preserve"><value>Page {0} was not found</value></data>
-  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>Simple mode hides this page. Switch to Full in Basic settings and restart the app</value></data>
+  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>To show this page, switch from Simple to Full in Basic and restart SecRandom</value></data>
   <data name="M_InvalidRequest" xml:space="preserve"><value>Check the command and its parameters</value></data>
   <data name="M_InvalidRpcRequest" xml:space="preserve"><value>Send a JSON object with type set to rpc or hello</value></data>
-  <data name="M_UnsupportedVersion" xml:space="preserve"><value>Unsupported protocol version. Use IPC v2</value></data>
+  <data name="M_UnsupportedVersion" xml:space="preserve"><value>Use IPC v2 instead of the unsupported protocol version</value></data>
   <data name="M_ParamsObject" xml:space="preserve"><value>params must be a JSON object</value></data>
 </root>

@@ -165,12 +165,6 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
             }
         }
         
-        public static string C_CsesView {
-            get {
-                return ResourceManager.GetString("C_CsesView", resourceCulture);
-            }
-        }
-        
         public static string C_CsesClear {
             get {
                 return ResourceManager.GetString("C_CsesClear", resourceCulture);
@@ -468,12 +462,6 @@ namespace SecRandom.Langs.SettingsPages.Linkage {
         public static string C_QuickDrawList {
             get {
                 return ResourceManager.GetString("C_QuickDrawList", resourceCulture);
-            }
-        }
-        
-        public static string C_LotteryPool {
-            get {
-                return ResourceManager.GetString("C_LotteryPool", resourceCulture);
             }
         }
         

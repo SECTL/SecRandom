@@ -26,7 +26,7 @@
   <data name="C_QrImporting"><value>受信中…</value></data>
   <data name="C_ReplaceImport"><value>置き換えてインポート</value></data>
   <data name="M_SearchPlaceholder"><value>テキストを検索</value></data>
-  <data name="M_Empty"><value>ライブラリは空です。インポートするか既定に戻すとローテーションを開始できます</value></data>
+  <data name="M_Empty"><value>文案を取り込むか既定の文案に戻すと、順番に表示できます</value></data>
   <data name="M_NoMatch"><value>一致するテキストがありません</value></data>
   <data name="M_RestoreDefaultsTitle"><value>既定のテキストに戻す</value></data>
   <data name="M_RestoreDefaultsContent"><value>現在のテキストと使用記録は既定の内容に置き換わります</value></data>
@@ -50,7 +50,6 @@
   <data name="M_TableReading"><value>表を読み込み中…</value></data>
   <data name="M_TableReadFailed"><value>表を読み込めませんでした</value></data>
   <data name="M_TableLoaded"><value>{0}：テキスト {1} 件を読み取りました</value></data>
-  <data name="M_ImportEmptySelection"><value>インポートできるテキストがありません</value></data>
   <data name="M_ImportFailed"><value>インポートに失敗しました</value></data>
   <data name="M_ImportDone"><value>テキスト {0} 件をインポートしました</value></data>
   <data name="M_JsonHint"><value>JSON の文字列配列、または {"texts":[...]} 形式のオブジェクトを貼り付けてください</value></data>
@@ -72,7 +71,7 @@
   <data name="M_TransferOfflineQr"><value>オフライン QR インポート</value></data>
   <data name="M_TransferSessionCode"><value>セッションコードでインポート</value></data>
   <data name="M_QuickQrHint"><value>もう一方の端末のクイック QR をスキャンするか、ペアリングリンクを入力します</value></data>
-  <data name="M_OfflineQrHint"><value>オフライン QR を連続してスキャンします。フレームが多い場合はファイルかセッションコードを使用してください</value></data>
+  <data name="M_OfflineQrHint"><value>オフライン QR コードを続けて読み取り、フレームが多い場合はファイルかセッションコードを使ってください</value></data>
   <data name="M_OfflineFrameStats"><value>{0}/{1} フレームを受信</value></data>
   <data name="M_SessionCodeHint"><value>12 桁のセッションコードを入力すると自動で読み取ります</value></data>
   <data name="M_SessionCodePlaceholder"><value>セッションコード</value></data>
@@ -82,7 +81,7 @@
   <data name="M_QrTransferFailed"><value>QR 転送に失敗しました：{0}</value></data>
   <data name="M_QrWrongType"><value>この QR コードにはテキストライブラリが含まれていません</value></data>
   <data name="M_QrLoaded"><value>テキスト {0} 件を読み取りました</value></data>
-  <data name="M_ScanUnsupported"><value>この端末ではカメラスキャンを使用できません。ファイルインポートを使用してください</value></data>
+  <data name="M_ScanUnsupported"><value>この端末ではカメラで読み取れないため、ファイルから取り込んでください</value></data>
   <data name="M_CameraPermissionDenied"><value>カメラの権限が拒否されました</value></data>
   <data name="M_CameraStartFailed"><value>カメラを起動できませんでした：{0}</value></data>
   <data name="M_ReplaceConfirmTitle"><value>テキストライブラリを置き換える</value></data>
@@ -109,7 +108,7 @@
   <data name="C_StopExport"><value>エクスポートを停止</value></data>
   <data name="M_ExportGenerating"><value>エクスポート内容を生成しています…</value></data>
   <data name="M_QuickQrExportHint"><value>別の端末のテキストライブラリのインポートで「スキャンで高速インポート」を選び、この QR をスキャンします</value></data>
-  <data name="M_OfflineQrExportHint"><value>ネットワークがないときは別の端末でフレームを順にスキャンします。フレームが多い場合はファイルへのエクスポートをおすすめします</value></data>
+  <data name="M_OfflineQrExportHint"><value>オフラインでは別の端末で順に読み取り、フレームが多い場合はファイルに書き出してください</value></data>
   <data name="M_SessionCodeExportHint"><value>別の端末のテキストライブラリのインポートで「セッションコードでインポート」を選び、下のコードを入力します</value></data>
   <data name="C_ExportSessionCode"><value>セッションコード</value></data>
   <data name="C_ExportCopySessionCode"><value>セッションコードをコピー</value></data>
@@ -121,8 +120,8 @@
   <data name="M_ExportQrStopped"><value>エクスポートを停止しました</value></data>
   <data name="M_ExportHintIdle"><value>エクスポート方法を選んで開始します</value></data>
   <data name="C_ExportClose"><value>閉じる</value></data>
-  <data name="M_QuickQrReady"><value>QR を生成しました。別の端末でスキャンしてください</value></data>
-  <data name="M_SessionCodeReady"><value>セッションコードを生成しました。別の端末で入力してください</value></data>
+  <data name="M_QuickQrReady"><value>表示された QR コードを別の端末で読み取ってください</value></data>
+  <data name="M_SessionCodeReady"><value>表示されたセッションコードを別の端末で入力してください</value></data>
   <data name="M_OfflineQrExporting"><value>オフライン QR を再生しています</value></data>
   <data name="C_NewLibrary" xml:space="preserve"><value>新規ライブラリ</value></data>
   <data name="C_CopyLibrary" xml:space="preserve"><value>ライブラリを複製</value></data>
@@ -131,17 +130,17 @@
   <data name="C_DefaultLibrary" xml:space="preserve"><value>既定のライブラリを使用</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>ライブラリ名</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>追加してインポート</value></data>
-  <data name="M_ImportChoice" xml:space="preserve"><value>追加は既存の文案と使用回数を保持します。置換は現在のライブラリと使用回数を消去します</value></data>
+  <data name="M_ImportChoice" xml:space="preserve"><value>追加では既存の文案と使用回数を保持し、置き換えでは現在の文例集の文案と使用履歴を消去します</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>関連する名簿</value></data>
   <data name="M_LinkRostersHint" xml:space="preserve"><value>名簿ごとに文例集を選択します（未指定の場合は既定の文例集を使用します）</value></data>
   <data name="M_LinkRostersCount" xml:space="preserve"><value>関連付けできる名簿は {0} 件です</value></data>
-  <data name="M_LibraryUnavailable" xml:space="preserve"><value>文案ライブラリを読み込めません。元のファイルは保持されています。データファイルを確認して再試行してください</value></data>
+  <data name="M_LibraryUnavailable" xml:space="preserve"><value>文例集を読み込めなかったため、保存されている元のファイルを確認して再試行してください</value></data>
   <data name="C_CurrentLibrary" xml:space="preserve"><value>現在の文例集</value></data>
-  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>ここで編集する文例集を選びます。切り替えると表にはその文例集の文案だけが表示されます。新規作成・複製・名前の変更・削除もここで行えます。</value></data>
+  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>表には選択中の文例集の文案だけが表示され、ここで文例集の切り替え・作成・複製・名前の変更・削除ができます</value></data>
   <data name="C_SelectFileButton" xml:space="preserve"><value>Excel/CSV ファイルを選択</value></data>
-  <data name="C_SupportedFormats" xml:space="preserve"><value>.xlsx、.xls、.csv に対応しています。取り込み範囲は選択できます</value></data>
+  <data name="C_SupportedFormats" xml:space="preserve"><value>.xlsx、.xls、.csv ファイルから取り込む範囲を指定できます</value></data>
   <data name="C_ColumnMapping" xml:space="preserve"><value>列の対応</value></data>
-  <data name="C_ColumnMapping_D" xml:space="preserve"><value>文案が 1 列目にあるとは限りません。「インポート範囲」で見出し行とデータ範囲を決めてから、文案の列を選びます</value></data>
+  <data name="C_ColumnMapping_D" xml:space="preserve"><value>「インポート範囲」で見出し行とデータ範囲を設定し、文案が入っている列を選びます</value></data>
   <data name="C_TextColumn" xml:space="preserve"><value>文案の列</value></data>
   <data name="C_NoFileSelected" xml:space="preserve"><value>ファイル未選択</value></data>
   <data name="M_SelectFileFirst" xml:space="preserve"><value>先にインポートする表ファイルを選んでください</value></data>
@@ -149,9 +148,9 @@
   <data name="M_SelectTextColumn" xml:space="preserve"><value>文案の列を選んでください</value></data>
   <data name="M_LibraryEntryCount" xml:space="preserve"><value>{0} 件の文案</value></data>
   <data name="M_DeleteLibraryImpactHeader" xml:space="preserve"><value>{0} 件のリストに影響します</value></data>
-  <data name="M_DeleteLibraryImpactBody" xml:space="preserve"><value>これらのリストは既定のライブラリを使用します。このライブラリを復元すると関連付けは自動的に戻ります</value></data>
+  <data name="M_DeleteLibraryImpactBody" xml:space="preserve"><value>これらのリストは既定のライブラリに切り替わり、このライブラリを復元すると自動的に元の設定に戻ります</value></data>
   <data name="M_DeleteLibraryNoImpact" xml:space="preserve"><value>このライブラリを使用しているリストはないため、削除しても影響はありません</value></data>
-  <data name="M_DeleteLibraryIrreversible" xml:space="preserve"><value>削除すると元に戻せません。ライブラリ内の文案と使用回数も一緒に削除されます</value></data>
+  <data name="M_DeleteLibraryIrreversible" xml:space="preserve"><value>ライブラリ内の文案と使用履歴も削除され、元に戻せません</value></data>
   <data name="M_DeleteLibraryExportHint" xml:space="preserve"><value>文案を残したい場合は、先にこのライブラリをエクスポートしてください</value></data>
-  <data name="M_DeleteEntryIrreversible" xml:space="preserve"><value>削除すると元に戻せません。この文案の使用回数も一緒に削除されます</value></data>
+  <data name="M_DeleteEntryIrreversible" xml:space="preserve"><value>この文案の使用履歴も削除され、元に戻せません</value></data>
 </root>

@@ -51,9 +51,6 @@
   <data name="C_Delete" xml:space="preserve">
     <value>削除</value>
   </data>
-  <data name="C_Copy" xml:space="preserve">
-    <value>複製</value>
-  </data>
   <data name="C_MoveUp" xml:space="preserve">
     <value>上へ</value>
   </data>
@@ -115,7 +112,7 @@
     <value>対象</value>
   </data>
   <data name="M_Empty" xml:space="preserve">
-    <value>カスタムボタンはまだありません。「ボタンを追加」から始めてください</value>
+    <value>「ボタンを追加」で最初のカスタムボタンを作成できます</value>
   </data>
   <data name="M_CountFormat" xml:space="preserve">
     <value>{0}/{1}</value>
@@ -157,7 +154,7 @@
     <value>アイコン名を検索</value>
   </data>
   <data name="M_IconCountFormat" xml:space="preserve">
-    <value>{0} 個のアイコンを表示中。キーワードで絞り込めます</value>
+    <value>表示中の {0} 個のアイコンをキーワードで絞り込めます</value>
   </data>
   <data name="M_InvalidTargetOption" xml:space="preserve">
     <value>（対象は利用できません）</value>
@@ -178,7 +175,7 @@
     <value>この対象を開けません</value>
   </data>
   <data name="M_InvalidTarget" xml:space="preserve">
-    <value>ボタンの対象が利用できません。選び直してください</value>
+    <value>ボタンの操作先を利用できないため、選び直してください</value>
   </data>
   <data name="M_SaveFailed" xml:space="preserve">
     <value>カスタムボタンを保存できませんでした</value>
@@ -214,10 +211,10 @@
     <value>画像を読み込めません</value>
   </data>
   <data name="E_TooLarge" xml:space="preserve">
-    <value>画像が大きすぎます。小さい画像を選んでください</value>
+    <value>画像が大きすぎるため、小さい画像を選んでください</value>
   </data>
   <data name="E_UnsupportedFormat" xml:space="preserve">
-    <value>このアイコン形式には対応していません。画像として読み込んでください</value>
+    <value>このアイコン形式には対応していないため、画像として読み込んでください</value>
   </data>
   <data name="E_NotAnApplication" xml:space="preserve">
     <value>選択したファイルはアプリケーションではありません</value>
@@ -241,7 +238,7 @@
     <value>クイックボタンを編集</value>
   </data>
   <data name="M_EditorHint" xml:space="preserve">
-    <value>アイコンと名前を設定し、クリック時に開くページまたはファイルを指定します。保存するとすぐに反映されます</value>
+    <value>アイコンと名前、開くページやファイルを指定して保存すると、すぐに反映されます</value>
   </data>
 <data name="A_Integration"><value>SDK アプリを呼び出す：{0}</value></data><data name="A_IntegrationGeneric"><value>SDK アプリを呼び出す</value></data><data name="A_IntegrationUnavailable"><value>利用できない SDK アプリ：{0}</value></data>
 </root>

@@ -10,7 +10,7 @@
     <value>Allow verified continuation</value>
   </data>
   <data name="S_External_VerificationRequired_D">
-    <value>When off-class restrictions are enabled, allow temporary drawing or reset after configured security verification; when disabled, breaks are blocked outright with a notice</value>
+    <value>When draws outside class are restricted, allow a temporary draw or reset after verification&#10;With this option off, attempts during breaks are blocked with a notice</value>
   </data>
   <data name="S_External_RestrictWhenUnavailable">
     <value>Keep restricting when data is unavailable</value>
@@ -50,9 +50,6 @@
   </data>
   <data name="C_CsesImport">
     <value>Import timetable</value>
-  </data>
-  <data name="C_CsesView">
-    <value>View summary</value>
   </data>
   <data name="C_CsesClear">
     <value>Clear timetable</value>
@@ -163,7 +160,6 @@
   <data name="C_RollCallList"><value>Draw list</value></data>
   <data name="M_CourseListMissing"><value>{0} (list not found)</value></data>
   <data name="C_QuickDrawList"><value>Quick Draw list</value></data>
-  <data name="C_LotteryPool"><value>List (quantity and weight)</value></data>
   <data name="M_CourseSearch"><value>Search subjects</value></data>
   <data name="M_AddCoursePrompt"><value>Enter a subject name</value></data>
   <data name="M_CourseNameRequired"><value>Enter a subject name</value></data>
@@ -195,7 +191,7 @@
   <data name="M_IntegrationRemoved"><value>App unpaired</value></data>
   <data name="S_IntegrationPending"><value>Find apps</value></data>
   <data name="S_IntegrationPending_D"><value>Only pair apps you trust</value></data>
-  <data name="M_IntegrationNoPending"><value>No new apps found. Open the app and scan again</value></data>
+  <data name="M_IntegrationNoPending"><value>Open the app and scan again to find new apps</value></data>
   <data name="S_IntegrationSaved"><value>Paired apps</value></data>
   <data name="S_IntegrationSaved_D"><value>Expand an app to change permissions or unpair it</value></data>
   <data name="C_IntegrationMatch"><value>Pair</value></data>
@@ -204,7 +200,7 @@
   <data name="M_IntegrationMatchContent"><value>Pair with “{0}” ({1})?&#10;{2}</value></data>
   <data name="M_IntegrationMatched"><value>App paired</value></data>
   <data name="M_IntegrationDismissed"><value>App ignored</value></data>
-  <data name="M_IntegrationMatchUnavailable"><value>The app is offline or could not be verified. Scan again</value></data>
+  <data name="M_IntegrationMatchUnavailable"><value>The app is offline or failed verification — scan again</value></data>
   <data name="C_IntegrationNotifications" xml:space="preserve"><value>Notifications</value></data>
   <data name="C_IntegrationButton" xml:space="preserve"><value>Custom floating button</value></data>
   <data name="C_IntegrationWindowLinkage" xml:space="preserve"><value>Window linkage</value></data>

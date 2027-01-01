@@ -83,12 +83,7 @@
         <value>Close</value>
     </data>
     <data name="M_DataRootUnavailableTitle" xml:space="preserve"><value>Data directory unavailable</value></data>
-    <data name="M_DataRootUnavailableContent" xml:space="preserve"><value>SecRandom cannot create or write to its data directory, so it cannot start.
-
-Data directory: {0}
-Error: {1}
-
-Check that directory's permissions, or pass --data-root to use another location</value></data>
+    <data name="M_DataRootUnavailableContent" xml:space="preserve"><value>SecRandom cannot create or write to its data directory, so it cannot start&#10;&#10;Data directory: {0}&#10;Error: {1}&#10;&#10;Check that directory's permissions, or pass --data-root to use another location</value></data>
     <data name="M_PortableDataDirectoryUnavailableTitle" xml:space="preserve">
         <value>Portable Data Directory Is Not Writable</value>
     </data>
@@ -109,9 +104,6 @@ Move the entire portable package to a writable location, or adjust the directory
     <data name="Settings_Basic" xml:space="preserve">
         <value>Basic</value>
     </data>
-    <data name="Settings_RosterManagement" xml:space="preserve">
-        <value>List Management</value>
-    </data>
     <data name="Settings_Draw" xml:space="preserve">
         <value>Draw Settings</value>
     </data>
@@ -127,9 +119,6 @@ Move the entire portable package to a writable location, or adjust the directory
     <data name="Settings_QuickDrawNotification" xml:space="preserve">
         <value>Quick Pick Notification Settings</value>
     </data>
-    <data name="Settings_LotteryNotification" xml:space="preserve">
-        <value>Draw Notification Settings</value>
-    </data>
     <data name="Settings_Security" xml:space="preserve">
         <value>Security Settings</value>
     </data>
@@ -143,9 +132,6 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>History</value>
     </data>
     <data name="Feat_RollCallHistory" xml:space="preserve">
-        <value>Draw History</value>
-    </data>
-    <data name="Feat_LotteryHistory" xml:space="preserve">
         <value>Draw History</value>
     </data>
     <data name="Settings_HistoryManagement" xml:space="preserve">
@@ -207,7 +193,7 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>Application Already Running</value>
     </data>
     <data name="MultiInstance_Unreachable" xml:space="preserve">
-        <value>Could not open the running SecRandom instance. Find it in the taskbar or the system tray</value>
+        <value>Look for SecRandom in the taskbar or system tray if its window won’t open</value>
     </data>
     <data name="C_PickButtonText" xml:space="preserve">
         <value>Go</value>
@@ -219,7 +205,7 @@ Move the entire portable package to a writable location, or adjust the directory
         <value>Starting</value>
     </data>
     <data name="Guide_BarrierMessage" xml:space="preserve">
-        <value>A tutorial is in progress. Finish this step first</value>
+        <value>Finish this tutorial step to continue</value>
     </data>
     <data name="Guide_BarrierSkip" xml:space="preserve">
         <value>Skip tutorial</value>
@@ -228,12 +214,13 @@ Move the entire portable package to a writable location, or adjust the directory
     <data name="C_MarketCompatible" xml:space="preserve"><value>Compatible</value></data>
     <data name="C_MarketFilter" xml:space="preserve"><value>Filter</value></data>
     <data name="C_MarketRetry" xml:space="preserve"><value>Retry</value></data>
-    <data name="C_MarketStats" xml:space="preserve"><value>{0}  ·  {1} downloads  ·  Requires {2}+</value></data>
+    <data name="C_MarketStats" xml:space="preserve"><value>{0} | {1} downloads | Requires {2}+</value></data>
     <data name="C_MarketUpgrade" xml:space="preserve"><value>Update SecRandom</value></data>
     <data name="C_MarketGetting" xml:space="preserve"><value>Downloading {0}</value></data>
-    <data name="C_MarketAccess" xml:space="preserve"><value>Market unavailable. Check your connection or use an official build with access keys</value></data>
+    <data name="C_MarketAccess" xml:space="preserve"><value>Check your connection or use an official build with access keys to reach the market</value></data>
     <data name="C_MarketSearchPacks" xml:space="preserve"><value>Search names or descriptions</value></data>
     <data name="C_MarketInstalled" xml:space="preserve"><value>Installed</value></data>
     <data name="C_MarketAvailable" xml:space="preserve"><value>Not installed</value></data>
     <data name="C_MarketNoPacks" xml:space="preserve"><value>No matching packs</value></data>
+    <data name="C_DrawWeight" xml:space="preserve"><value>Weight {0:0.##}</value></data>
 </root>

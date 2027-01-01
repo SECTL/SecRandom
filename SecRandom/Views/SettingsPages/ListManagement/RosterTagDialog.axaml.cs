@@ -34,7 +34,8 @@ internal sealed class RosterTagRow : ObservableObject
     private RosterTagRow(object entry, string id, string name, string group, string tags, Action<string> write)
     {
         Entry = entry;
-        Label = string.Join(" · ", new[] { id, name, group }.Where(text => !string.IsNullOrWhiteSpace(text)));
+        var identity = string.Join(" ", new[] { id, name }.Where(text => !string.IsNullOrWhiteSpace(text)));
+        Label = string.Join(" | ", new[] { identity, group }.Where(text => !string.IsNullOrWhiteSpace(text)));
         Tags = tags ?? string.Empty;
         Values = RosterImportParser.SplitTags(Tags);
         Write = write;

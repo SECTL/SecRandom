@@ -3,13 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             xmlns:las="clr-namespace:SecRandom.Langs.AttachedSettings"
              xmlns:local="clr-namespace:SecRandom.Controls.AttachedSettings"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="180"
              x:Class="SecRandom.Controls.AttachedSettings.DrawMusicAttachedSettingsControl"
              x:Name="RootControl">
     <StackPanel Spacing="8"
                 DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=local:DrawMusicAttachedSettingsControl}}">
-        <sr:Field Label="动画音乐">
+        <sr:Field Label="{x:Static las:Resources.C_AnimationMusic}">
             <ComboBox ItemsSource="{Binding MusicSelections}"
                       SelectedValue="{Binding AnimationMusic, Mode=TwoWay}"
                       SelectedValueBinding="{Binding Id}">
@@ -24,7 +25,7 @@
             </ComboBox>
         </sr:Field>
 
-        <sr:Field Label="结果音乐">
+        <sr:Field Label="{x:Static las:Resources.C_ResultMusic}">
             <ComboBox ItemsSource="{Binding MusicSelections}"
                       SelectedValue="{Binding ResultMusic, Mode=TwoWay}"
                       SelectedValueBinding="{Binding Id}">
@@ -39,7 +40,7 @@
             </ComboBox>
         </sr:Field>
 
-        <TextBlock Text="启用后，抽取到该记录时会优先使用这里选择的动画和结果音乐。"
+        <TextBlock Text="{x:Static las:Resources.C_MusicDescription}"
                    TextWrapping="Wrap"
                    FontSize="12"
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

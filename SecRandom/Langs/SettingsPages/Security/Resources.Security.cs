@@ -81,7 +81,6 @@ public partial class Resources
     public static string M_VerificationInvalid => Text(nameof(M_VerificationInvalid));
     public static string M_VerificationTotpStandalonePending => Text(nameof(M_VerificationTotpStandalonePending));
     public static string M_VerificationUnavailable => Text(nameof(M_VerificationUnavailable));
-    public static string M_LockoutFormat => Text(nameof(M_LockoutFormat));
     public static string M_UsbPresent => Text(nameof(M_UsbPresent));
     public static string M_UsbMissing => Text(nameof(M_UsbMissing));
     public static string M_PasswordRemoved => Text(nameof(M_PasswordRemoved));
@@ -94,7 +93,6 @@ public partial class Resources
     public static string M_TotpRemoveFailed => Text(nameof(M_TotpRemoveFailed));
     public static string M_UsbUpdated => Text(nameof(M_UsbUpdated));
     public static string M_UsbUpdateFailed => Text(nameof(M_UsbUpdateFailed));
-    public static string M_Copied => Text(nameof(M_Copied));
     public static string S_SudoMode => Text(nameof(S_SudoMode));
     public static string S_SudoMode_D => Text(nameof(S_SudoMode_D));
     public static string S_SudoMode_Enabled => Text(nameof(S_SudoMode_Enabled));
@@ -105,7 +103,6 @@ public partial class Resources
     public static string C_SudoMode_OperationScope => Text(nameof(C_SudoMode_OperationScope));
     public static string C_SudoMode_SettingsScope => Text(nameof(C_SudoMode_SettingsScope));
     public static string C_SudoMode_CredentialScope => Text(nameof(C_SudoMode_CredentialScope));
-    public static string Menu_ExitSudoMode => Text(nameof(Menu_ExitSudoMode));
     public static string M_PasswordStrength => Text(nameof(M_PasswordStrength));
     public static string M_StrengthPlaceholder => Text(nameof(M_StrengthPlaceholder));
     public static string M_Strength_0 => Text(nameof(M_Strength_0));

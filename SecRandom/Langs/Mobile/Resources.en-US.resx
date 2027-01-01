@@ -36,7 +36,7 @@
         <value>Opening the system installer</value>
     </data>
     <data name="M_StartupFailed" xml:space="preserve">
-        <value>Mobile initialization failed. Please restart the app; if the problem persists, submit the Android log</value>
+        <value>Restart the app and share the device log if startup still fails</value>
     </data>
     <data name="M_InstallerOpened" xml:space="preserve">
         <value>Handed off to the system installer</value>
@@ -89,35 +89,8 @@
     <data name="N_Settings" xml:space="preserve">
         <value>Settings</value>
     </data>
-    <data name="C_RollCall" xml:space="preserve">
-        <value>Draw</value>
-    </data>
-    <data name="C_Lottery" xml:space="preserve">
-        <value>Draw</value>
-    </data>
-    <data name="C_DrawOne" xml:space="preserve">
-        <value>Draw one entry</value>
-    </data>
-    <data name="C_DrawPrize" xml:space="preserve">
-        <value>Draw one entry</value>
-    </data>
     <data name="C_ManageStudentList" xml:space="preserve">
         <value>Manage lists</value>
-    </data>
-    <data name="C_ManagePrizePool" xml:space="preserve">
-        <value>Manage lists</value>
-    </data>
-    <data name="C_ClearTemporaryRecords" xml:space="preserve">
-        <value>Clear Temporary Draw Records</value>
-    </data>
-    <data name="C_AddStudent" xml:space="preserve">
-        <value>Add entry</value>
-    </data>
-    <data name="C_AddPrize" xml:space="preserve">
-        <value>Add entry</value>
-    </data>
-    <data name="C_Remove" xml:space="preserve">
-        <value>Remove</value>
     </data>
     <data name="C_CheckUpdates" xml:space="preserve">
         <value>Check for Updates</value>
@@ -127,24 +100,6 @@
     </data>
     <data name="S_CurrentList" xml:space="preserve">
         <value>Current list</value>
-    </data>
-    <data name="S_CurrentPool" xml:space="preserve">
-        <value>Current list</value>
-    </data>
-    <data name="S_RecentDraws" xml:space="preserve">
-        <value>Recent Draws</value>
-    </data>
-    <data name="S_DataOverview" xml:space="preserve">
-        <value>Data Overview</value>
-    </data>
-    <data name="S_StudentList" xml:space="preserve">
-        <value>List</value>
-    </data>
-    <data name="S_PrizePool" xml:space="preserve">
-        <value>List</value>
-    </data>
-    <data name="S_AppUpdates" xml:space="preserve">
-        <value>App Updates</value>
     </data>
     <data name="P_Draw" xml:space="preserve">
         <value>Draw</value>
@@ -158,573 +113,55 @@
     <data name="P_Settings" xml:space="preserve">
         <value>Settings</value>
     </data>
-    <data name="W_StudentName" xml:space="preserve">
-        <value>Name</value>
-    </data>
-    <data name="W_StudentId" xml:space="preserve">
-        <value>ID (optional)</value>
-    </data>
-    <data name="W_PrizeName" xml:space="preserve">
-        <value>Name</value>
-    </data>
-    <data name="W_PrizeId" xml:space="preserve">
-        <value>ID (optional)</value>
-    </data>
-    <data name="M_Ready" xml:space="preserve">
-        <value>Ready to start</value>
-    </data>
-    <data name="M_DefaultList" xml:space="preserve">
-        <value>Default list</value>
-    </data>
-    <data name="M_DefaultPool" xml:space="preserve">
-        <value>Default list</value>
-    </data>
-    <data name="M_NoStudents" xml:space="preserve">
-        <value>This list has no eligible entries</value>
-    </data>
-    <data name="M_AddStudentsPrompt" xml:space="preserve">
-        <value>Add entries in Settings</value>
-    </data>
-    <data name="M_AddMemberHistoryResetTitle" xml:space="preserve">
-        <value>Clear list history</value>
-    </data>
-    <data name="M_AddMemberHistoryResetContent" xml:space="preserve">
-        <value>Every existing member in “{0}” has been drawn at least once
-After adding a new member, fair drawing may give the new member a higher chance
-Would you like to clear the history for the current list
-Clearing history before fair drawing helps keep the new member’s chance from becoming too high</value>
-    </data>
-    <data name="M_AddMemberHistoryResetPrimary" xml:space="preserve">
-        <value>Clear history</value>
-    </data>
-    <data name="M_AddMemberHistoryResetSecondary" xml:space="preserve">
-        <value>Keep history</value>
-    </data>
-    <data name="M_NoPrizes" xml:space="preserve">
-        <value>This list has no eligible entries</value>
-    </data>
-    <data name="M_AddPrizesPrompt" xml:space="preserve">
-        <value>Add entries in Settings</value>
-    </data>
-    <data name="M_CandidateStudents" xml:space="preserve">
-        <value>Available entries: {0}</value>
-    </data>
-    <data name="M_CandidatePrizes" xml:space="preserve">
-        <value>Available entries: {0}</value>
-    </data>
-    <data name="M_DrawCompleted" xml:space="preserve">
-        <value>Draw completed</value>
-    </data>
-    <data name="M_StudentId" xml:space="preserve">
-        <value>ID: {0}</value>
-    </data>
-    <data name="M_PrizeId" xml:space="preserve">
-        <value>ID: {0}</value>
-    </data>
-    <data name="M_NoHistory" xml:space="preserve">
-        <value>No draw records yet</value>
-    </data>
-    <data name="M_Students" xml:space="preserve">
-        <value>Entries</value>
-    </data>
-    <data name="M_Prizes" xml:space="preserve">
-        <value>Entries</value>
-    </data>
-    <data name="M_RollCallRounds" xml:space="preserve">
-        <value>Draw rounds</value>
-    </data>
-    <data name="M_LotteryRounds" xml:space="preserve">
-        <value>Draw rounds</value>
-    </data>
-    <data name="M_Enabled" xml:space="preserve">
-        <value>Enabled</value>
-    </data>
-    <data name="M_Disabled" xml:space="preserve">
-        <value>Disabled</value>
-    </data>
-    <data name="M_NoCandidates" xml:space="preserve">
-        <value>No candidates available to draw</value>
-    </data>
-    <data name="M_NoEligibleCandidates" xml:space="preserve">
-        <value>No eligible candidates</value>
-    </data>
-    <data name="M_RepeatLimitExhausted" xml:space="preserve">
-        <value>No candidates available under the current repeat limit</value>
-    </data>
-    <data name="M_InvalidWeight" xml:space="preserve">
-        <value>Invalid candidate weights</value>
-    </data>
-    <data name="M_DrawFailed" xml:space="preserve">
-        <value>The draw could not be completed</value>
-    </data>
     <data name="M_OpenSettingsFailed" xml:space="preserve">
         <value>Could not open Settings</value>
-    </data>
-    <data name="M_GeneralMobileOnly" xml:space="preserve">
-        <value>The mobile app adapts to the system language, window, and background policies automatically; desktop-only options are not shown here</value>
-    </data>
-    <data name="M_BackupMobileUnavailable" xml:space="preserve">
-        <value>Mobile backup and restore will become available once a full transaction with system file access authorization is provided</value>
-    </data>
-    <data name="M_AboutLicense" xml:space="preserve">
-        <value>SecRandom is a fair drawing tool for events and organizations, released under the GPLv3 license</value>
-    </data>
-    <data name="C_Back" xml:space="preserve">
-        <value>Back to Settings</value>
-    </data>
-    <data name="C_Home" xml:space="preserve">
-        <value>Home</value>
-    </data>
-    <data name="S_SettingsCategories" xml:space="preserve">
-        <value>Settings Categories</value>
-    </data>
-    <data name="S_General" xml:space="preserve">
-        <value>General</value>
-    </data>
-    <data name="S_General_D" xml:space="preserve">
-        <value>System adaptation and basic behavior on mobile</value>
-    </data>
-    <data name="S_Personalization" xml:space="preserve">
-        <value>Personalization</value>
-    </data>
-    <data name="S_Personalization_D" xml:space="preserve">
-        <value>Theme and appearance</value>
-    </data>
-    <data name="S_ListManagement" xml:space="preserve">
-        <value>List Management</value>
-    </data>
-    <data name="S_ListManagement_D" xml:space="preserve">
-        <value>Create and edit lists and manage their entries</value>
-    </data>
-    <data name="S_DrawSettings" xml:space="preserve">
-        <value>Draw</value>
-    </data>
-    <data name="S_DrawSettings_D" xml:space="preserve">
-        <value>Draw methods and repeat rules</value>
-    </data>
-    <data name="S_Backup" xml:space="preserve">
-        <value>Backup</value>
-    </data>
-    <data name="S_Backup_D" xml:space="preserve">
-        <value>Data backup and restore</value>
-    </data>
-    <data name="S_AppUpdates_D" xml:space="preserve">
-        <value>Check for signed app updates</value>
-    </data>
-    <data name="S_About" xml:space="preserve">
-        <value>About</value>
-    </data>
-    <data name="S_About_D" xml:space="preserve">
-        <value>Version and license</value>
-    </data>
-    <data name="S_Theme" xml:space="preserve">
-        <value>Theme</value>
-    </data>
-    <data name="S_RollCall" xml:space="preserve">
-        <value>Groups and gender</value>
-    </data>
-    <data name="S_Lottery" xml:space="preserve">
-        <value>Quantity and weight</value>
-    </data>
-    <data name="S_RepeatMode" xml:space="preserve">
-        <value>Repeat Rule</value>
-    </data>
-    <data name="S_Version" xml:space="preserve">
-        <value>Version</value>
-    </data>
-    <data name="O_ThemeAuto" xml:space="preserve">
-        <value>System</value>
-    </data>
-    <data name="O_ThemeLight" xml:space="preserve">
-        <value>Light</value>
-    </data>
-    <data name="O_ThemeDark" xml:space="preserve">
-        <value>Dark</value>
-    </data>
-    <data name="O_Fair" xml:space="preserve">
-        <value>Fair Draw</value>
-    </data>
-    <data name="O_Random" xml:space="preserve">
-        <value>Random Draw</value>
-    </data>
-    <data name="O_NoRepeat" xml:space="preserve">
-        <value>No Repeat</value>
-    </data>
-    <data name="O_Repeat" xml:space="preserve">
-        <value>Allow Repeats</value>
-    </data>
-    <data name="O_Count" xml:space="preserve">
-        <value>Draw from stock</value>
-    </data>
-    <data name="O_Pan" xml:space="preserve">
-        <value>Weighted draw</value>
-    </data>
-    <data name="O_HalfRepeat" xml:space="preserve">
-        <value>Half Repeat</value>
-    </data>
-    <data name="O_Restarted" xml:space="preserve">
-        <value>Clear After Restart</value>
-    </data>
-    <data name="O_Cleared" xml:space="preserve">
-        <value>Clear Manually</value>
-    </data>
-    <data name="S_HalfRepeat" xml:space="preserve">
-        <value>Half-Repeat Threshold</value>
-    </data>
-    <data name="S_ClearRecord" xml:space="preserve">
-        <value>Clear Records</value>
-    </data>
-    <data name="M_Drawing" xml:space="preserve">
-        <value>Drawing…</value>
-    </data>
-    <data name="C_GoToDraw" xml:space="preserve">
-        <value>Go to Draw</value>
-    </data>
-    <data name="M_NoHistoryPrompt" xml:space="preserve">
-        <value>Draw results will appear here</value>
-    </data>
-    <data name="M_TimeJustNow" xml:space="preserve">
-        <value>Just now</value>
-    </data>
-    <data name="M_TimeMinutesAgo" xml:space="preserve">
-        <value>{0} min ago</value>
-    </data>
-    <data name="M_TimeHoursAgo" xml:space="preserve">
-        <value>{0} hr ago</value>
-    </data>
-    <data name="M_TimeDaysAgo" xml:space="preserve">
-        <value>{0} days ago</value>
-    </data>
-    <data name="M_Unknown" xml:space="preserve">
-        <value>Unknown</value>
-    </data>
-    <data name="S_OnlineStatus" xml:space="preserve">
-        <value>Online Status Reporting</value>
-    </data>
-    <data name="O_Off" xml:space="preserve">
-        <value>Off</value>
-    </data>
-    <data name="O_Anonymous" xml:space="preserve">
-        <value>Anonymous</value>
-    </data>
-    <data name="O_Full" xml:space="preserve">
-        <value>Full</value>
-    </data>
-    <data name="O_LanguageChinese" xml:space="preserve">
-        <value>Chinese (Simplified)</value>
-    </data>
-    <data name="O_LanguageEnglish" xml:space="preserve">
-        <value>English</value>
-    </data>
-    <data name="O_LanguageJapanese" xml:space="preserve">
-        <value>Japanese</value>
-    </data>
-    <data name="S_Language" xml:space="preserve">
-        <value>Language</value>
-    </data>
-    <data name="S_Language_D" xml:space="preserve">
-        <value>Language changes take effect immediately without restarting the app</value>
-    </data>
-    <data name="S_GroupPreferences" xml:space="preserve">
-        <value>General settings</value>
-    </data>
-    <data name="S_GroupData" xml:space="preserve">
-        <value>Data</value>
-    </data>
-    <data name="S_GroupApp" xml:space="preserve">
-        <value>App</value>
-    </data>
-    <data name="M_EmptyStudentList" xml:space="preserve">
-        <value>The list is empty</value>
-    </data>
-    <data name="M_EmptyStudentListHint" xml:space="preserve">
-        <value>Add entries to start drawing</value>
-    </data>
-    <data name="M_EmptyPrizePool" xml:space="preserve">
-        <value>The list is empty</value>
-    </data>
-    <data name="M_EmptyPrizePoolHint" xml:space="preserve">
-        <value>Add entries to start drawing</value>
-    </data>
-    <data name="C_ExportAllData" xml:space="preserve">
-        <value>Export All Data</value>
-    </data>
-    <data name="C_ImportAllData" xml:space="preserve">
-        <value>Import / Restore All Data</value>
-    </data>
-    <data name="C_ExportSettings" xml:space="preserve">
-        <value>Export Settings</value>
-    </data>
-    <data name="C_ImportSettings" xml:space="preserve">
-        <value>Import Settings</value>
-    </data>
-    <data name="M_BackupPickerHint" xml:space="preserve">
-        <value>Export and import through the system file picker. Files are validated against the SecRandom v3 format before import; unsupported files will not change any data</value>
-    </data>
-    <data name="S_AllData" xml:space="preserve">
-        <value>All Data</value>
-    </data>
-    <data name="S_AllData_D" xml:space="preserve">
-        <value>Package lists, history, settings and all other data in a ZIP file</value>
-    </data>
-    <data name="S_SettingsSection" xml:space="preserve">
-        <value>Settings</value>
-    </data>
-    <data name="S_SettingsSection_D" xml:space="preserve">
-        <value>Export or import app settings only</value>
-    </data>
-    <data name="M_ExportingAllData" xml:space="preserve">
-        <value>Exporting all data…</value>
-    </data>
-    <data name="M_SaveAllDataTitle" xml:space="preserve">
-        <value>Save All-Data Backup</value>
-    </data>
-    <data name="M_DataArchiveFileType" xml:space="preserve">
-        <value>SecRandom Data Archive</value>
-    </data>
-    <data name="M_ExportCancelled" xml:space="preserve">
-        <value>Export cancelled</value>
-    </data>
-    <data name="M_WritingToTarget" xml:space="preserve">
-        <value>Writing to the selected location…</value>
-    </data>
-    <data name="M_AllDataExported" xml:space="preserve">
-        <value>All data exported to the selected location</value>
-    </data>
-    <data name="M_ExportFailed" xml:space="preserve">
-        <value>Export failed: {0}</value>
-    </data>
-    <data name="M_ExportingSettings" xml:space="preserve">
-        <value>Exporting settings…</value>
-    </data>
-    <data name="M_SaveSettingsTitle" xml:space="preserve">
-        <value>Save Settings Backup</value>
-    </data>
-    <data name="M_SettingsFileType" xml:space="preserve">
-        <value>SecRandom Settings File</value>
-    </data>
-    <data name="M_SettingsExported" xml:space="preserve">
-        <value>Settings exported to the selected location</value>
-    </data>
-    <data name="M_PickingBackupFile" xml:space="preserve">
-        <value>Choosing a backup file…</value>
-    </data>
-    <data name="M_PickAllDataTitle" xml:space="preserve">
-        <value>Choose an All-Data Backup</value>
-    </data>
-    <data name="M_PickSettingsTitle" xml:space="preserve">
-        <value>Choose a Settings Backup</value>
-    </data>
-    <data name="M_ImportCancelled" xml:space="preserve">
-        <value>Import cancelled</value>
-    </data>
-    <data name="M_ReadingBackup" xml:space="preserve">
-        <value>Reading the backup file…</value>
-    </data>
-    <data name="M_ValidatingBackup" xml:space="preserve">
-        <value>Validating the backup…</value>
-    </data>
-    <data name="M_ValidationPassed" xml:space="preserve">
-        <value>Validation passed. Confirm to start importing</value>
-    </data>
-    <data name="M_ValidationUnsupported" xml:space="preserve">
-        <value>This file is not a supported SecRandom v3 export and cannot be imported</value>
-    </data>
-    <data name="M_ReadOrValidateFailed" xml:space="preserve">
-        <value>Failed to read or validate: {0}</value>
-    </data>
-    <data name="M_SourceVersion" xml:space="preserve">
-        <value>Source version: {0}</value>
-    </data>
-    <data name="M_UnrecognizedVersion" xml:space="preserve">
-        <value>Unrecognized</value>
-    </data>
-    <data name="M_ImportFileCount" xml:space="preserve">
-        <value>Contains {0} files ({1} MB)</value>
-    </data>
-    <data name="S_ConfirmImport" xml:space="preserve">
-        <value>Confirm Import</value>
-    </data>
-    <data name="C_ConfirmImport" xml:space="preserve">
-        <value>Confirm Import</value>
-    </data>
-    <data name="C_Cancel" xml:space="preserve">
-        <value>Cancel</value>
-    </data>
-    <data name="M_BackupServiceUnavailable" xml:space="preserve">
-        <value>The backup service is unavailable</value>
-    </data>
-    <data name="M_Importing" xml:space="preserve">
-        <value>Importing…</value>
-    </data>
-    <data name="M_ImportCompleted" xml:space="preserve">
-        <value>Import completed. {0} files imported</value>
-    </data>
-    <data name="M_ImportFailed" xml:space="preserve">
-        <value>Import failed: {0}</value>
-    </data>
-    <data name="M_PendingImportExists" xml:space="preserve">
-        <value>Please confirm or cancel the current import first</value>
-    </data>
-    <data name="M_StorageUnavailable" xml:space="preserve">
-        <value>This platform does not support the system file picker, so backup operations are unavailable</value>
-    </data>
-    <data name="C_ViewOnGitHub" xml:space="preserve">
-        <value>View Project on GitHub</value>
-    </data>
-    <data name="M_BrowserUnavailable" xml:space="preserve">
-        <value>A browser cannot be opened on this platform</value>
-    </data>
-    <data name="M_OpenBrowserFailed" xml:space="preserve">
-        <value>Unable to open a browser. Please visit github.com/SECTL/SecRandom manually</value>
     </data>
     <data name="M_InAppUpdateUnsupported" xml:space="preserve">
         <value>In-app updates are not supported on this platform</value>
     </data>
     <data name="M_IosUpdateDeferred" xml:space="preserve">
-        <value>iOS distribution and updates will be provided in a future release. Please get new versions from the project release page</value>
+        <value>Get the latest release from the project page while in-app updates are unavailable on iOS</value>
     </data>
     <data name="M_UpdateSecurityNote" xml:space="preserve">
         <value>Update packages are verified for length and hash against an Ed25519-signed manifest, then handed to the system installer</value>
     </data>
-    <data name="C_StartDraw" xml:space="preserve"><value>Start</value></data>
     <data name="C_RemainingList" xml:space="preserve"><value>Show remaining entries</value></data>
     <data name="C_More" xml:space="preserve"><value>More</value></data>
-    <data name="C_ResetRange" xml:space="preserve"><value>Reset Current Scope</value></data>
     <data name="C_DrawSettings" xml:space="preserve"><value>Draw Settings</value></data>
     <data name="C_Close" xml:space="preserve"><value>Close</value></data>
     <data name="C_Save" xml:space="preserve"><value>Save</value></data>
-    <data name="C_Edit" xml:space="preserve"><value>Edit</value></data>
-    <data name="C_Refresh" xml:space="preserve"><value>Refresh</value></data>
-    <data name="S_DrawCount" xml:space="preserve"><value>Draw Count</value></data>
     <data name="S_Group" xml:space="preserve"><value>Group</value></data>
     <data name="S_Gender" xml:space="preserve"><value>Gender</value></data>
-    <data name="S_Profile" xml:space="preserve"><value>List</value></data>
-    <data name="S_HistoryMode" xml:space="preserve"><value>View</value></data>
-    <data name="S_Tags" xml:space="preserve"><value>Tags</value></data>
-    <data name="S_Weight" xml:space="preserve"><value>Weight</value></data>
-    <data name="S_Inventory" xml:space="preserve"><value>Inventory</value></data>
-    <data name="O_All" xml:space="preserve"><value>All</value></data>
-    <data name="O_HistoryOverview" xml:space="preserve"><value>Overview</value></data>
-    <data name="O_HistoryRecords" xml:space="preserve"><value>Records</value></data>
-    <data name="M_CountSummary" xml:space="preserve"><value>Total: {0}  |  Remaining: {1}</value></data>
-    <data name="M_RemainingTitle" xml:space="preserve"><value>Remaining entries</value></data>
-    <data name="M_NoRemaining" xml:space="preserve"><value>No entries remain in the selected range</value></data>
-    <data name="M_DrawResultCount" xml:space="preserve"><value>Entries drawn: {0}</value></data>
-    <data name="M_ListTableHint" xml:space="preserve"><value>Swipe the table horizontally to view more fields</value></data>
-    <data name="M_MoreStudentTitle" xml:space="preserve"><value>Entry details</value></data>
-    <data name="M_MorePrizeTitle" xml:space="preserve"><value>Entry details</value></data>
-    <data name="H_Enabled" xml:space="preserve"><value>Enabled</value></data>
-    <data name="H_Id" xml:space="preserve"><value>ID</value></data>
-    <data name="H_Name" xml:space="preserve"><value>Name</value></data>
-    <data name="H_Gender" xml:space="preserve"><value>Gender</value></data>
-    <data name="H_Group" xml:space="preserve"><value>Group</value></data>
-    <data name="H_Tags" xml:space="preserve"><value>Tags</value></data>
-    <data name="H_Weight" xml:space="preserve"><value>Weight</value></data>
-    <data name="H_Inventory" xml:space="preserve"><value>Inventory</value></data>
-    <data name="H_Time" xml:space="preserve"><value>Time</value></data>
-    <data name="H_Count" xml:space="preserve"><value>Count / Quantity</value></data>
-    <data name="H_DrawScope" xml:space="preserve"><value>Draw Scope</value></data>
-    <data name="H_Operations" xml:space="preserve"><value>Actions</value></data>
-    <data name="H_AttachedSettings" xml:space="preserve"><value>Attached settings</value></data>
-    <data name="S_AttachedImage" xml:space="preserve"><value>Display image</value></data>
-    <data name="S_AttachedMusic" xml:space="preserve"><value>Custom music</value></data>
-    <data name="S_AttachedVoice" xml:space="preserve"><value>Custom voice</value></data>
-    <data name="S_AnimationMusic" xml:space="preserve"><value>Animation music</value></data>
-    <data name="S_ResultMusic" xml:space="preserve"><value>Result music</value></data>
-    <data name="S_Music" xml:space="preserve"><value>Music</value></data>
-    <data name="S_UseCustomMusic" xml:space="preserve"><value>Use music for this draw</value></data>
-    <data name="S_AnimationMusicLoop" xml:space="preserve"><value>Loop animation music</value></data>
-    <data name="S_AnimationMusicVolume" xml:space="preserve"><value>Animation music volume</value></data>
-    <data name="S_ResultMusicVolume" xml:space="preserve"><value>Result music volume</value></data>
-    <data name="S_VoiceAlias" xml:space="preserve"><value>Announcement alias</value></data>
-    <data name="S_VoicePrefix" xml:space="preserve"><value>Announcement prefix</value></data>
-    <data name="S_VoiceSuffix" xml:space="preserve"><value>Announcement suffix</value></data>
-    <data name="S_VoiceAnnouncements" xml:space="preserve"><value>Voice announcements</value></data>
-    <data name="S_AnnounceId" xml:space="preserve"><value>Announce ID</value></data>
-    <data name="S_AnnounceName" xml:space="preserve"><value>Announce name</value></data>
-    <data name="S_VoiceVolume" xml:space="preserve"><value>Voice volume</value></data>
-    <data name="S_VoiceRate" xml:space="preserve"><value>Voice rate</value></data>
-    <data name="C_SelectImage" xml:space="preserve"><value>Select image</value></data>
-    <data name="C_RemoveImage" xml:space="preserve"><value>Remove image</value></data>
-    <data name="C_ImportMusic" xml:space="preserve"><value>Import music</value></data>
-    <data name="C_Preview" xml:space="preserve"><value>Preview</value></data>
-    <data name="C_Stop" xml:space="preserve"><value>Stop</value></data>
-    <data name="M_NoImageSelected" xml:space="preserve"><value>No image selected</value></data>
-    <data name="M_RecordRequiresName" xml:space="preserve"><value>Enter an ID or name</value></data>
-    <data name="M_InvalidPrizeValues" xml:space="preserve"><value>Weight and inventory must be non-negative</value></data>
-    <data name="M_MediaImportFailed" xml:space="preserve"><value>The selected media file could not be imported</value></data>
-    <data name="M_SaveFailed" xml:space="preserve"><value>The changes could not be saved</value></data>
     <data name="O_NoMusic" xml:space="preserve"><value>No music</value></data>
     <data name="O_RandomMusic" xml:space="preserve"><value>Play randomly</value></data>
     <data name="N_RemoteDraw" xml:space="preserve"><value>Remote</value></data>
     <data name="P_RemoteDraw" xml:space="preserve"><value>Remote draw</value></data>
-    <data name="RD_Hint" xml:space="preserve"><value>Sign in with your SECTL account, pick a site, grade and class, then draw. The draw runs on the classroom device</value></data>
-    <data name="RD_Group" xml:space="preserve"><value>Group</value></data>
-    <data name="RD_Device" xml:space="preserve"><value>Device</value></data>
+    <data name="RD_Hint" xml:space="preserve"><value>Sign in to SECTL and choose a site, grade and class to run a draw on the classroom device</value></data>
     <data name="RD_Online" xml:space="preserve"><value>Online</value></data>
     <data name="RD_Offline" xml:space="preserve"><value>Offline</value></data>
-    <data name="RD_OfflineHint" xml:space="preserve"><value>The device is offline; the command is delivered once it reconnects</value></data>
     <data name="RD_Refresh" xml:space="preserve"><value>Refresh</value></data>
-    <data name="RD_LoadRoster" xml:space="preserve"><value>Load rosters</value></data>
-    <data name="RD_List" xml:space="preserve"><value>Roster</value></data>
     <data name="RD_Count" xml:space="preserve"><value>Count</value></data>
-    <data name="RD_Gender" xml:space="preserve"><value>Gender</value></data>
-    <data name="RD_GroupScope" xml:space="preserve"><value>Group filter</value></data>
-    <data name="RD_Any" xml:space="preserve"><value>Any</value></data>
     <data name="RD_Draw" xml:space="preserve"><value>Draw</value></data>
     <data name="RD_Drawing" xml:space="preserve"><value>Drawing…</value></data>
-    <data name="RD_Loading" xml:space="preserve"><value>Loading…</value></data>
-    <data name="RD_Drawn" xml:space="preserve"><value>Drawn</value></data>
     <data name="RD_DrawnCount" xml:space="preserve"><value>Drew {0}</value></data>
     <data name="RD_SignedOut" xml:space="preserve"><value>Sign in to your SECTL account in Settings first</value></data>
-    <data name="RD_NoGroups" xml:space="preserve"><value>This account has not joined any group yet</value></data>
-    <data name="RD_NoNodes" xml:space="preserve"><value>This group has no devices yet</value></data>
-    <data name="RD_NoRoster" xml:space="preserve"><value>No roster loaded yet</value></data>
-    <data name="RD_NotAdmin" xml:space="preserve"><value>Reading rosters requires the admin role</value></data>
-    <data name="RD_NotOperator" xml:space="preserve"><value>Triggering a draw requires the operator role</value></data>
-    <data name="RD_Truncated" xml:space="preserve"><value>The list is large; only the first {0} entries were loaded</value></data>
     <data name="RD_Total" xml:space="preserve"><value>Total: {0}</value></data>
     <data name="RD_Failed" xml:space="preserve"><value>The draw failed</value></data>
-    <data name="RD_CommandTimeout" xml:space="preserve"><value>The device has not reported back yet; check again later</value></data>
-    <data name="RD_ListNotFound" xml:space="preserve"><value>That roster does not exist on this device</value></data>
-    <data name="RD_NotInList" xml:space="preserve"><value>The roster has no member matching the selected filters</value></data>
-    <data name="RD_OutOfRange" xml:space="preserve"><value>The count is outside the allowed range</value></data>
+    <data name="RD_CommandTimeout" xml:space="preserve"><value>Check again later for a response from the classroom device</value></data>
     <data name="RD_NoCandidate" xml:space="preserve"><value>No entries match the filters</value></data>
-    <data name="RD_InvalidValue" xml:space="preserve"><value>The request was rejected as invalid</value></data>
-    <data name="RD_InvalidValueField" xml:space="preserve"><value>The value of {0} was rejected</value></data>
-    <data name="RD_LocalRemoteDisabled" xml:space="preserve"><value>That device has remote control turned off locally</value></data>
     <data name="RD_DrawLocked" xml:space="preserve"><value>Drawing is locked on that device</value></data>
-    <data name="RD_Busy" xml:space="preserve"><value>The device is drawing; try again shortly</value></data>
-    <data name="RD_NoCapability" xml:space="preserve"><value>That device does not declare the remote-draw capability</value></data>
-    <data name="RD_Expired" xml:space="preserve"><value>The command expired before it could run</value></data>
-    <data name="RD_RateLimited" xml:space="preserve"><value>Too many commands; try again later</value></data>
+    <data name="RD_RateLimited" xml:space="preserve"><value>Wait a moment before sending another command</value></data>
     <data name="RD_Denied" xml:space="preserve"><value>The device refused the draw</value></data>
-    <data name="RD_ClassTime" xml:space="preserve"><value>The device’s course schedule settings prevent draws at this time</value></data>
     <data name="RD_Network" xml:space="preserve"><value>Network unavailable; check your connection</value></data>
-    <data name="RD_Unauthorized" xml:space="preserve"><value>Your session expired; sign in again</value></data>
-    <data name="RD_Forbidden" xml:space="preserve"><value>Your account is not allowed to do this</value></data>
     <data name="RD_NotFound" xml:space="preserve"><value>The target was not found</value></data>
-    <data name="RD_Error" xml:space="preserve"><value>Error: {0}</value></data>
-    <data name="RD_SelectedDevice" xml:space="preserve"><value>Current device</value></data>
-    <data name="RD_DevicesCount" xml:space="preserve"><value>{0} devices</value></data>
-    <data name="RD_LoadingDevices" xml:space="preserve"><value>Loading devices…</value></data>
-    <data name="RD_NoDevicesHint" xml:space="preserve"><value>These groups have no devices yet. A classroom machine must sign in with the same account and join this group</value></data>
-    <data name="RD_SelectDevice" xml:space="preserve"><value>Pick the device to control</value></data>
-    <data name="RD_RemoteDisabled" xml:space="preserve"><value>Remote control disabled on the device</value></data>
-    <data name="RD_MissingRosterCapability" xml:space="preserve"><value>Does not declare roster read; cannot pick a roster</value></data>
-    <data name="RD_MissingDrawCapability" xml:space="preserve"><value>Does not declare remote draw</value></data>
-    <data name="RD_OfflineQueued" xml:space="preserve"><value>Offline; runs after it reconnects</value></data>
-    <data name="RD_GroupLoadFailed" xml:space="preserve"><value>Could not load {0} (code: {1})</value></data>
+    <data name="RD_NoDevicesHint" xml:space="preserve"><value>No device is available for this class yet, so connect the classroom computer to the control center and select this class</value></data>
     <data name="RD_SignIn" xml:space="preserve"><value>Sign in</value></data>
     <data name="RD_FailureWithCode" xml:space="preserve"><value>{0} (code: {1})</value></data>
-    <data name="RD_GroupsUnavailable" xml:space="preserve"><value>{0} group(s) could not be read; try again</value></data>
     <data name="MA_SignIn" xml:space="preserve"><value>Sign in with your SECTL account</value></data>
     <data name="MA_SignOut" xml:space="preserve"><value>Sign out</value></data>
     <data name="MA_SignedOutHint" xml:space="preserve"><value>Not signed in</value></data>
-    <data name="MA_Reauthorize" xml:space="preserve"><value>Your session expired; sign in again</value></data>
+    <data name="MA_Reauthorize" xml:space="preserve"><value>Sign in again to renew your session</value></data>
     <data name="RD_ResultUnreadable" xml:space="preserve"><value>The device ran the draw but returned no results to display</value></data>
-    <data name="RD_NoRosterCandidate" xml:space="preserve"><value>This list has no eligible entries</value></data>
     <data name="RD_Roster" xml:space="preserve"><value>List</value></data>
     <data name="RD_ResetTargetWarning" xml:space="preserve"><value>Reset is unavailable because the current list could not be matched to the last draw</value></data>
     <data name="RD_Reset" xml:space="preserve"><value>Reset this round</value></data>
@@ -733,25 +170,8 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="RD_ResetConfirm" xml:space="preserve"><value>Tap again to confirm</value></data>
     <data name="RD_NoResult" xml:space="preserve"><value>No result yet</value></data>
     <data name="RD_NoResult_D" xml:space="preserve"><value>Results from the classroom device will appear here after the draw</value></data>
-    <data name="RD_SelfBadge" xml:space="preserve"><value>This device</value></data>
-    <data name="RD_SelfSelectedHint" xml:space="preserve"><value>This is your device. You can also use the Draw page in the main window</value></data>
-    <data name="RD_Conditions" xml:space="preserve"><value>Draw conditions</value></data>
-    <data name="RD_Recipient" xml:space="preserve"><value>Recipients</value></data>
-    <data name="RD_RecipientNone" xml:space="preserve"><value>Not specified</value></data>
-    <data name="RD_ConditionsUnsupported" xml:space="preserve"><value>This device does not support filters, so the draw uses the whole list</value></data>
-    <data name="RD_EnrollmentRequired" xml:space="preserve"><value>Not enrolled in a self-hosted control platform yet. Enter the console-issued enrollment code to start</value></data>
-    <data name="RD_EnrollmentExpired" xml:space="preserve"><value>The enrollment token has expired. Enter a new enrollment code to reconnect</value></data>
-    <data name="RD_Reenroll" xml:space="preserve"><value>Re-enroll</value></data>
     <data name="RD_SignInInstead" xml:space="preserve"><value>Sign in instead</value></data>
-    <data name="RD_EnrollTitle" xml:space="preserve"><value>Enroll in a self-hosted control platform</value></data>
-    <data name="RD_EnrollHint" xml:space="preserve"><value>Enter the site ID and pairing code. The credential stays in this device's encrypted store</value></data>
-    <data name="RD_EnrollCode" xml:space="preserve"><value>Pairing code</value></data>
-    <data name="RD_SiteId" xml:space="preserve"><value>Site ID (SC-XXXXXX)</value></data>
-    <data name="RD_EnrollAction" xml:space="preserve"><value>Enroll</value></data>
-    <data name="RD_EnrollClear" xml:space="preserve"><value>Clear enrollment</value></data>
-    <data name="RD_EnrollFailed" xml:space="preserve"><value>Enrollment failed: {0}</value></data>
-    <data name="RD_EndpointInvalid" xml:space="preserve"><value>The control platform address is not valid</value></data>
-    <data name="RD_SignInFailed" xml:space="preserve"><value>Sign-in didn't finish. Try again</value></data>
+    <data name="RD_SignInFailed" xml:space="preserve"><value>Sign-in was interrupted, please try again</value></data>
     <data name="RD_NoSites" xml:space="preserve"><value>This account has no manageable sites</value></data>
     <data name="RD_SelectSite" xml:space="preserve"><value>Choose a site</value></data>
     <data name="RD_NoGrades" xml:space="preserve"><value>This site has no grades yet</value></data>
@@ -762,7 +182,7 @@ Clearing history before fair drawing helps keep the new member’s chance from b
     <data name="RD_NoTargetDevice" xml:space="preserve"><value>No SecRandom device is holding this class</value></data>
     <data name="RD_TargetOffline" xml:space="preserve"><value>The class device is offline</value></data>
     <data name="RD_NotTargetDevice" xml:space="preserve"><value>Not the class device</value></data>
-    <data name="RD_ClassDetail" xml:space="preserve"><value>Class: {0} · {1}</value></data>    <data name="RD_AccountHint" xml:space="preserve"><value>Sign in to list the sites you can manage</value></data>
+    <data name="RD_ClassDetail" xml:space="preserve"><value>Class: {0} {1}</value></data>    <data name="RD_AccountHint" xml:space="preserve"><value>Sign in to list the sites you can manage</value></data>
     <data name="RD_Site" xml:space="preserve"><value>Site</value></data>
     <data name="RD_Grade" xml:space="preserve"><value>Grade</value></data>
     <data name="RD_Class" xml:space="preserve"><value>Class</value></data>

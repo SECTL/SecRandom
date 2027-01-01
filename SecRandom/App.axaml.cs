@@ -1827,9 +1827,9 @@ public partial class App : Application
                 services.AddSecRandomControlNodeServices(hostShape, mobilePlatform, featureSnapshot);
                 services.AddSecRandomSecurityServices();
 
-                services.AddAttachedSettingsControl<DrawImageAttachedSettingsControl>("展示图片");
+                services.AddAttachedSettingsControl<DrawImageAttachedSettingsControl>(Langs.AttachedSettings.Resources.C_DisplayImage);
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Music))
-                    services.AddAttachedSettingsControl<DrawMusicAttachedSettingsControl>("专属音乐");
+                    services.AddAttachedSettingsControl<DrawMusicAttachedSettingsControl>(Langs.AttachedSettings.Resources.C_SpecificMusic);
                 if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Voice))
                     services.AddAttachedSettingsControl<SpecificAnnouncementAttachedSettingsControl>(
                         Langs.AttachedSettings.Resources.C_SpecificVoice);

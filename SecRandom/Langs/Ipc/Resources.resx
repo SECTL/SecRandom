@@ -49,7 +49,6 @@
   <data name="M_PrizeHistoryLoaded" xml:space="preserve"><value>已获取抽取历史</value></data>
   <data name="M_AuthorizationDenied" xml:space="preserve"><value>操作未获授权</value></data>
   <data name="M_InvalidStartState" xml:space="preserve"><value>当前状态无法开始抽取</value></data>
-  <data name="M_NoQuickDrawResult" xml:space="preserve"><value>未产生闪抽结果</value></data>
   <data name="M_NoEligibleRecordsFormat" xml:space="preserve"><value>{0}没有可抽取的条目</value></data>
   <data name="M_InvalidParameterFormat" xml:space="preserve"><value>{0}参数无效</value></data>
   <data name="M_InvalidStudentList" xml:space="preserve"><value>名单参数无效</value></data>
@@ -64,7 +63,7 @@
   <data name="M_DrawBusy" xml:space="preserve"><value>正在抽取，请等本次抽取结束后再试</value></data>
   <data name="M_ClassTime" xml:space="preserve"><value>课程联动限制了当前时段的抽取，请检查课表和联动设置</value></data>
   <data name="M_LocalVerification" xml:space="preserve"><value>此操作需要安全验证，请在 SecRandom 中完成验证后重试</value></data>
-  <data name="M_LotteryDisabled" xml:space="preserve"><value>当前功能方案未启用抽奖通道，请在基本设置中选择全功能并重启</value></data>
+  <data name="M_LotteryDisabled" xml:space="preserve"><value>当前功能方案未启用抽奖通道，请在「基础」中选择「全功能」并重启</value></data>
   <data name="M_QuickDisabled" xml:space="preserve"><value>闪抽已关闭，请先启用闪抽</value></data>
   <data name="M_NoCandidate" xml:space="preserve"><value>没有可抽取的条目，请检查名单、筛选条件或本轮剩余数量</value></data>
   <data name="M_CountRange" xml:space="preserve"><value>本次抽取数量须为 1 到 {0} 之间的整数</value></data>
@@ -94,7 +93,7 @@
   <data name="M_InvalidEvent" xml:space="preserve"><value>事件订阅请求格式无效</value></data>
   <data name="M_LotteryOff" xml:space="preserve"><value>抽奖通道已关闭，请检查功能方案和抽取设置</value></data>
   <data name="M_PageNotFound" xml:space="preserve"><value>找不到页面 {0}</value></data>
-  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>简洁模式已隐藏此页，请在基本设置中切换到全功能并重启</value></data>
+  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>简洁模式下此页已隐藏，请在「基础」中选择「全功能」并重启</value></data>
   <data name="M_InvalidRequest" xml:space="preserve"><value>请求格式或参数无效，请检查命令和参数</value></data>
   <data name="M_InvalidRpcRequest" xml:space="preserve"><value>请求必须是 JSON 对象，type 应为 rpc 或 hello</value></data>
   <data name="M_UnsupportedVersion" xml:space="preserve"><value>不支持此协议版本，请使用 IPC v2</value></data>

@@ -137,9 +137,9 @@ internal sealed class RosterMarketCard(MarketItem entry, bool compatible) : Obse
 
     private static string FormatRow(RosterSeedRow row) => row switch
     {
-        { Count: { } count } => $"{row.Name} · {Get("C_RosterField_Count")} {count}",
-        { Weight: { } weight } => $"{row.Name} · {Get("C_RosterField_Weight")} {weight}",
-        { Group: { } group } => $"{row.Name} · {group}",
+        { Count: { } count } => $"{row.Name} | {Get("C_RosterField_Count")} {count}",
+        { Weight: { } weight } => $"{row.Name} | {Get("C_RosterField_Weight")} {weight}",
+        { Group: { } group } => $"{row.Name} | {group}",
         _ => row.Name
     };
 

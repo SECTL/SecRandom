@@ -59,7 +59,7 @@
         <value>主窗口置顶模式</value>
     </data>
     <data name="S_Behavior_MainWindowTopmostMode_D" xml:space="preserve">
-        <value>选择主窗口置顶方式（UIAccess 在重启时请求管理员权限以获取系统 UIAccess 令牌；取消或失败时本次启动回退为普通置顶）</value>
+        <value>选择主窗口的置顶方式&#10;启用 UIAccess 后，重启时会请求管理员权限，若取消或授权失败，本次启动使用普通置顶</value>
     </data>
     <data name="S_Behavior_MainWindowTopmostMode_NonWindows_D" xml:space="preserve">
         <value>选择主窗口是否保持在其他窗口上方</value>
@@ -80,7 +80,7 @@
         <value>自动化 IPC 服务</value>
     </data>
     <data name="S_Behavior_AutomationIpc_D" xml:space="preserve">
-        <value>允许本机同一用户的其他程序通过命名管道读取状态并执行受保护操作，URL 激活不受此开关影响</value>
+        <value>允许同一系统账号下的其他程序通过命名管道读取状态、执行受保护操作，不影响 URL 启动</value>
     </data>
     <data name="O_MainWindowTopmostMode_None" xml:space="preserve">
         <value>关闭置顶</value>
@@ -95,7 +95,7 @@
         <value>显示语言</value>
     </data>
     <data name="S_Behavior_Language_D" xml:space="preserve">
-        <value>切换软件界面语言（重启软件后生效）</value>
+        <value>重启 SecRandom 后使用所选语言</value>
     </data>
     <data name="S_Behavior_CrashRecovery" xml:space="preserve">
         <value>崩溃恢复</value>
@@ -134,7 +134,7 @@
         <value>功能方案</value>
     </data>
     <data name="S_SimpleMode_Enabled_D" xml:space="preserve">
-        <value>选择启动时使用的功能方案，切换后需要重启</value>
+        <value>选择启动时使用的功能方案，重启后生效</value>
     </data>
     <data name="O_FeatureProfile_Full" xml:space="preserve">
         <value>全功能</value>

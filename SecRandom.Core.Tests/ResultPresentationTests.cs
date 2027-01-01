@@ -13,6 +13,15 @@ namespace SecRandom.Core.Tests;
 
 public sealed class ResultPresentationTests
 {
+    [Theory]
+    [InlineData("A组", "07 阿·明 | A组")]
+    [InlineData("", "07 阿·明")]
+    public void MemberIdentityKeepsNamePunctuationAndSeparatesOnlyPresentGroups(string group, string expected)
+    {
+        var content = ResultContent.Number | ResultContent.Name | ResultContent.Group;
+        Assert.Equal(expected, ResultPresentation.Format(content, "阿·明", "07", group));
+    }
+
     [Fact]
     public void ImageOnlyIsAValidSelectionAndDoesNotFallBackToText()
     {

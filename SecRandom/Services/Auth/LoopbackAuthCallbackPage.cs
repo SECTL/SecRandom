@@ -109,7 +109,7 @@ footer span+span::before{content:"\00b7";margin:0 .45em}
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta name="color-scheme" content="light dark">
             <meta name="referrer" content="no-referrer">
-            <title>{{title}} · SecRandom</title>
+            <title>{{title}} | SecRandom</title>
             <style>{{Css}}</style>
             </head>
             <body>

@@ -199,7 +199,7 @@ public sealed class IntegrationChannelRow(IntegrationChannel channel, Integratio
         if (channel.SupportsNotificationResults) features.Add(LR.C_IntegrationNotifications);
         if (channel.SupportsFloatingWindowButton) features.Add(LR.C_IntegrationButton);
         if (channel.SupportsWindowLinkage) features.Add(LR.C_IntegrationWindowLinkage);
-        return features.Count == 0 ? LR.M_IntegrationNoFeatures : string.Join(" · ", features);
+        return features.Count == 0 ? LR.M_IntegrationNoFeatures : string.Join(" | ", features);
     }
 
     public bool IsEnabled

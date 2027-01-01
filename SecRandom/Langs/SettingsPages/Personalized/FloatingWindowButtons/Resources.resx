@@ -51,9 +51,6 @@
   <data name="C_Delete" xml:space="preserve">
     <value>删除</value>
   </data>
-  <data name="C_Copy" xml:space="preserve">
-    <value>复制</value>
-  </data>
   <data name="C_MoveUp" xml:space="preserve">
     <value>上移</value>
   </data>
@@ -115,7 +112,7 @@
     <value>目标</value>
   </data>
   <data name="M_Empty" xml:space="preserve">
-    <value>还没有自定义按钮，点击“添加按钮”开始</value>
+    <value>点击「添加按钮」创建第一个自定义按钮</value>
   </data>
   <data name="M_CountFormat" xml:space="preserve">
     <value>{0}/{1}</value>
@@ -157,7 +154,7 @@
     <value>搜索图标名称</value>
   </data>
   <data name="M_IconCountFormat" xml:space="preserve">
-    <value>显示 {0} 个图标，输入关键字可继续筛选</value>
+    <value>当前显示 {0} 个图标，可输入关键词筛选</value>
   </data>
   <data name="M_InvalidTargetOption" xml:space="preserve">
     <value>（目标已失效）</value>
@@ -241,7 +238,7 @@
     <value>编辑快捷按钮</value>
   </data>
   <data name="M_EditorHint" xml:space="preserve">
-    <value>选择图标并填写名称，再指定点击后要打开的页面或文件；保存后立即生效</value>
+    <value>选好图标、名称和要打开的页面或文件，保存后立即生效</value>
   </data>
   <data name="A_Integration" xml:space="preserve">
     <value>调用 SDK 应用：{0}</value>

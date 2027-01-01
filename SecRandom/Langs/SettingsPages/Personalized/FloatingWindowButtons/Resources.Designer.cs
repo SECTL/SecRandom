@@ -164,15 +164,6 @@ namespace SecRandom.Langs.SettingsPages.Personalized.FloatingWindowButtons {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to C_Copy.
-        /// </summary>
-        public static string C_Copy {
-            get {
-                return ResourceManager.GetString("C_Copy", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to C_MoveUp.
         /// </summary>
         public static string C_MoveUp {

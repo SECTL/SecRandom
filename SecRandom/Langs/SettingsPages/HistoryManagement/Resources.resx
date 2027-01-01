@@ -10,9 +10,6 @@
   <data name="Page_Title" xml:space="preserve">
     <value>历史记录管理</value>
   </data>
-  <data name="S_History" xml:space="preserve">
-    <value>历史记录</value>
-  </data>
   <data name="S_History_ShowRollCall" xml:space="preserve">
     <value>显示分组字段名单的历史</value>
   </data>
@@ -21,9 +18,6 @@
   </data>
   <data name="S_History_SelectWeight" xml:space="preserve">
     <value>显示权重信息</value>
-  </data>
-  <data name="S_Filter" xml:space="preserve">
-    <value>筛选</value>
   </data>
   <data name="S_Filter_SelectedClassName" xml:space="preserve">
     <value>默认名单筛选（分组字段）</value>
@@ -51,9 +45,6 @@
   </data>
   <data name="M_ClearConfirm_Title" xml:space="preserve">
     <value>确认清除历史记录</value>
-  </data>
-  <data name="M_ClearConfirm_Content" xml:space="preserve">
-    <value>确认清除“{0}”的全部历史记录？此操作不可撤销</value>
   </data>
   <data name="M_ClearConfirm_MetricRounds" xml:space="preserve"><value>累计轮次</value></data>
   <data name="M_ClearConfirm_MetricRecords" xml:space="preserve"><value>历史记录数</value></data>
@@ -223,9 +214,6 @@
   <data name="S_HistoryGroups_Manage_D" xml:space="preserve">
     <value>在这里打开记录组管理，新建、改名或删除记录组</value>
   </data>
-  <data name="S_HistoryGroups_Existing" xml:space="preserve">
-    <value>已有记录组</value>
-  </data>
   <data name="S_HistoryGroups_Add" xml:space="preserve">
     <value>新建记录组</value>
   </data>
@@ -238,9 +226,6 @@
   <data name="S_HistoryGroups_ConfirmDelete" xml:space="preserve">
     <value>确认删除</value>
   </data>
-  <data name="S_HistoryGroups_DeleteHint" xml:space="preserve">
-    <value>删除后该组记录会移回默认组，不会被删除</value>
-  </data>
   <data name="S_HistoryGroups_Save" xml:space="preserve">
     <value>保存</value>
   </data>
@@ -249,9 +234,6 @@
   </data>
   <data name="S_HistoryGroups_Empty" xml:space="preserve">
     <value>还没有记录组</value>
-  </data>
-  <data name="S_HistoryGroups_RecordCount" xml:space="preserve">
-    <value>{0} 条记录</value>
   </data>
   <data name="S_HistoryGroups_Error_NameEmpty" xml:space="preserve">
     <value>组名不能为空</value>
@@ -332,4 +314,7 @@
     <value>适用名单：{0}</value>
   </data>
   <data name="M_ClearUnavailable" xml:space="preserve"><value>未找到所选名单的历史记录，请重新选择</value></data>
+    <data name="S_History_SelectWeight_D" xml:space="preserve"><value>在历史记录中显示条目的抽取权重</value></data>
+    <data name="S_History_ShowRollCall_D" xml:space="preserve"><value>查看使用分组字段的名单的抽取记录</value></data>
+    <data name="S_Filter_SelectedClassName_D" xml:space="preserve"><value>选择查看抽取记录时默认筛选的分组名单</value></data>
 </root>

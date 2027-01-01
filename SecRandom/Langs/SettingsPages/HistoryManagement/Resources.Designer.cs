@@ -54,15 +54,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 筛选.
-        /// </summary>
-        public static string S_Filter {
-            get {
-                return ResourceManager.GetString("S_Filter", resourceCulture);
-            }
-        }
-
-        /// <summary>
         ///   Looks up a localized string similar to 默认名单筛选（分组字段）.
         /// </summary>
         public static string S_Filter_SelectedClassName {
@@ -78,15 +69,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
                 return ResourceManager.GetString("S_Filter_SelectedPoolName", resourceCulture);
             }
         }
-        /// <summary>
-        ///   Looks up a localized string similar to 历史记录.
-        /// </summary>
-        public static string S_History {
-            get {
-                return ResourceManager.GetString("S_History", resourceCulture);
-            }
-        }
-
         /// <summary>
         ///   Looks up a localized string similar to 显示权重信息.
         /// </summary>
@@ -150,12 +132,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string M_ClearConfirm_Title {
             get {
                 return ResourceManager.GetString("M_ClearConfirm_Title", resourceCulture);
-            }
-        }
-
-        public static string M_ClearConfirm_Content {
-            get {
-                return ResourceManager.GetString("M_ClearConfirm_Content", resourceCulture);
             }
         }
 
@@ -489,12 +465,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
 
-        public static string S_HistoryGroups_Existing {
-            get {
-                return ResourceManager.GetString("S_HistoryGroups_Existing", resourceCulture);
-            }
-        }
-
         public static string S_HistoryGroups_Add {
             get {
                 return ResourceManager.GetString("S_HistoryGroups_Add", resourceCulture);
@@ -519,12 +489,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
             }
         }
 
-        public static string S_HistoryGroups_DeleteHint {
-            get {
-                return ResourceManager.GetString("S_HistoryGroups_DeleteHint", resourceCulture);
-            }
-        }
-
         public static string S_HistoryGroups_Save {
             get {
                 return ResourceManager.GetString("S_HistoryGroups_Save", resourceCulture);
@@ -540,12 +504,6 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
         public static string S_HistoryGroups_Empty {
             get {
                 return ResourceManager.GetString("S_HistoryGroups_Empty", resourceCulture);
-            }
-        }
-
-        public static string S_HistoryGroups_RecordCount {
-            get {
-                return ResourceManager.GetString("S_HistoryGroups_RecordCount", resourceCulture);
             }
         }
 
@@ -740,5 +698,9 @@ namespace SecRandom.Langs.SettingsPages.HistoryManagement {
                 return ResourceManager.GetString("M_ClearConfirm_Advice", resourceCulture);
             }
         }
+
+        public static string S_History_SelectWeight_D => ResourceManager.GetString("S_History_SelectWeight_D", resourceCulture);
+        public static string S_History_ShowRollCall_D => ResourceManager.GetString("S_History_ShowRollCall_D", resourceCulture);
+        public static string S_Filter_SelectedClassName_D => ResourceManager.GetString("S_Filter_SelectedClassName_D", resourceCulture);
     }
 }

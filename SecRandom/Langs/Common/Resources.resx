@@ -88,9 +88,6 @@
     <data name="Settings_Basic" xml:space="preserve">
         <value>基础</value>
     </data>
-    <data name="Settings_RosterManagement" xml:space="preserve">
-        <value>名单管理</value>
-    </data>
     <data name="Settings_Draw" xml:space="preserve">
         <value>抽取设置</value>
     </data>
@@ -106,9 +103,6 @@
     <data name="Settings_QuickDrawNotification" xml:space="preserve">
         <value>闪抽通知设置</value>
     </data>
-    <data name="Settings_LotteryNotification" xml:space="preserve">
-        <value>抽取通知设置</value>
-    </data>
     <data name="Settings_Security" xml:space="preserve">
         <value>安全设置</value>
     </data>
@@ -122,9 +116,6 @@
         <value>历史记录</value>
     </data>
     <data name="Feat_RollCallHistory" xml:space="preserve">
-        <value>抽取历史</value>
-    </data>
-    <data name="Feat_LotteryHistory" xml:space="preserve">
         <value>抽取历史</value>
     </data>
     <data name="Settings_HistoryManagement" xml:space="preserve">
@@ -211,7 +202,7 @@
         <value>应用程序已在运行</value>
     </data>
     <data name="MultiInstance_Unreachable" xml:space="preserve">
-        <value>无法打开正在运行的 SecRandom 实例，请在任务栏或托盘中找到它</value>
+        <value>无法打开正在运行的 SecRandom，请在任务栏或系统托盘中查找</value>
     </data>
     <data name="C_PickButtonText" xml:space="preserve">
         <value>抽</value>
@@ -223,7 +214,7 @@
         <value>启动中</value>
     </data>
     <data name="Guide_BarrierMessage" xml:space="preserve">
-        <value>教学正在进行中，先跟完这一段吧</value>
+        <value>教学还在进行，请先完成这一步</value>
     </data>
     <data name="Guide_BarrierSkip" xml:space="preserve">
         <value>跳过教学</value>
@@ -232,12 +223,13 @@
     <data name="C_MarketCompatible" xml:space="preserve"><value>仅兼容</value></data>
     <data name="C_MarketFilter" xml:space="preserve"><value>筛选</value></data>
     <data name="C_MarketRetry" xml:space="preserve"><value>重试</value></data>
-    <data name="C_MarketStats" xml:space="preserve"><value>{0}  ·  下载 {1} 次  ·  最低版本 {2}</value></data>
+    <data name="C_MarketStats" xml:space="preserve"><value>{0} | 下载 {1} 次 | 最低版本 {2}</value></data>
     <data name="C_MarketUpgrade" xml:space="preserve"><value>请更新 SecRandom</value></data>
     <data name="C_MarketGetting" xml:space="preserve"><value>正在下载 {0}</value></data>
-    <data name="C_MarketAccess" xml:space="preserve"><value>无法访问市场，请检查网络或使用已配置密钥的官方版本</value></data>
+    <data name="C_MarketAccess" xml:space="preserve"><value>无法连接市场，请检查网络或使用已配置访问密钥的官方版本</value></data>
     <data name="C_MarketSearchPacks" xml:space="preserve"><value>搜索动画名称或简介</value></data>
     <data name="C_MarketInstalled" xml:space="preserve"><value>已安装</value></data>
     <data name="C_MarketAvailable" xml:space="preserve"><value>未安装</value></data>
     <data name="C_MarketNoPacks" xml:space="preserve"><value>没有找到匹配的动画包</value></data>
+    <data name="C_DrawWeight" xml:space="preserve"><value>权重 {0:0.##}</value></data>
 </root>

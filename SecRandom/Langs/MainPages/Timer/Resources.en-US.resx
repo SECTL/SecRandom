@@ -19,15 +19,10 @@
   <data name="C_Presets"><value>Presets</value></data>
   <data name="C_CommonPresets"><value>Common</value></data>
   <data name="C_RecentPresets"><value>Recent</value></data>
-  <data name="M_Ready"><value>Ready</value></data>
   <data name="M_StopwatchDetails"><value>Use start, pause, and reset to control the stopwatch</value></data>
   <data name="M_ClockDetails"><value>Shows the current local time and date</value></data>
   <data name="M_NoRecentPresets"><value>No recent presets</value></data>
     <data name="C_Tips" xml:space="preserve">
-        <value>Clockie's hands spin around non-stop, indicating confusion, frustration, and weakness.
-But ultimately, people still need to move forward,
-just like your hands, always pointing ahead.
-This is where my journey ends. From now own...
-it is your path to walk</value>
+        <value>Clockie's hands spin around non-stop, indicating confusion, frustration, and weakness&#10;But ultimately, people still need to move forward,&#10;just like your hands, always pointing ahead&#10;This is where my journey ends, and from now on…&#10;it is your path to walk</value>
     </data>
 </root>

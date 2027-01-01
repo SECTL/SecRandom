@@ -163,6 +163,8 @@ public sealed class RosterTagEditorTests
         var second = new Student { Id = "02", Name = "同名", Group = "B组", Tags = "保留" };
         var third = new Student { Name = "小明", Tags = "旧标签 值日" };
         RosterTagRow[] rows = [new(first), new(second), new(third)];
+        Assert.Equal("01 同名 | A组", rows[0].Label);
+        Assert.Equal("小明", rows[2].Label);
         var content = new RosterTagDialog();
         var dialog = content.Configure(rows);
         var editor = content.FindControl<RosterTagEditor>("Editor")!;

@@ -53,7 +53,6 @@ public static class Resources
     public static string M_PrizeHistoryLoaded => Text(nameof(M_PrizeHistoryLoaded));
     public static string M_AuthorizationDenied => Text(nameof(M_AuthorizationDenied));
     public static string M_InvalidStartState => Text(nameof(M_InvalidStartState));
-    public static string M_NoQuickDrawResult => Text(nameof(M_NoQuickDrawResult));
     public static string M_NoEligibleRecordsFormat => Text(nameof(M_NoEligibleRecordsFormat));
     public static string M_InvalidParameterFormat => Text(nameof(M_InvalidParameterFormat));
     public static string M_InvalidStudentList => Text(nameof(M_InvalidStudentList));

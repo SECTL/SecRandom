@@ -152,7 +152,7 @@ public partial class MainView : ViewBase, IFANavigationPageFactory
         var page = IAppHost.Host!.Services.GetKeyedService<UserControl>(info.Id);
         if (page == null)
             // 如果页面未注册，返回一个占位符控件
-            return new TextBlock { Text = $"页面 {info.Id} 未找到" };
+            return new TextBlock { Text = string.Format(Langs.SettingsView.Resources.M_PageNotFound, info.Id) };
 
         return page;
     }

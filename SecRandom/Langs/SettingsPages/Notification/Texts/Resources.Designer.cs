@@ -351,12 +351,6 @@ namespace SecRandom.Langs.SettingsPages.Notification.Texts {
             }
         }
         
-        public static string M_ImportEmptySelection {
-            get {
-                return ResourceManager.GetString("M_ImportEmptySelection", resourceCulture);
-            }
-        }
-        
         public static string M_ImportFailed {
             get {
                 return ResourceManager.GetString("M_ImportFailed", resourceCulture);

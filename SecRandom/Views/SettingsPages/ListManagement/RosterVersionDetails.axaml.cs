@@ -31,7 +31,7 @@ public partial class RosterVersionDetails : UserControl
 
 public sealed record RosterVersionRow(RosterVersionEntry Entry)
 {
-    public string TimeText { get; } = $"#{Entry.VersionId}  ·  {Entry.ChangedAtUtc.ToLocalTime():G}";
+    public string TimeText { get; } = $"#{Entry.VersionId} | {Entry.ChangedAtUtc.ToLocalTime():G}";
     public string SourceText { get; } = Entry.Source == RosterChangeSource.Restore && Entry.RelatedVersionId is { } id
         ? string.Format(Get("C_RosterRestoredFrom"), id) : Get($"C_RosterSource_{Entry.Source}");
     public RosterVersionDiff Details { get; private init; } = new(Entry.Changes,
@@ -84,7 +84,7 @@ public sealed class RosterVersionDiff(IReadOnlyList<RosterVersionMemberChange> c
         AddCount(RosterMemberChangeKind.Removed, "C_RosterRemoved");
         AddCount(RosterMemberChangeKind.Modified, "C_RosterModified");
         if (changes.Any(change => change.IsListSettings)) parts.Add(Get("C_RosterSettingsChanged"));
-        return parts.Count == 0 ? Get("C_RosterNoFieldChange") : string.Join(" · ", parts);
+        return parts.Count == 0 ? Get("C_RosterNoFieldChange") : string.Join(" | ", parts);
     }
 }
 

@@ -17,7 +17,7 @@
   <data name="S_Effects" xml:space="preserve"><value>音效</value></data>
   <data name="S_Effects_D" xml:space="preserve"><value>可导入 10 秒以内的 MP3、WAV 或 FLAC 文件，也可以直接使用内置音效</value></data>
   <data name="S_AutomaticEffects" xml:space="preserve"><value>自动播放音效</value></data>
-  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>展开选择每个操作的音效，关闭后仍可试听或用悬浮窗按钮播放</value></data>
+  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>展开可为各项操作选择音效，关闭后仍可试听或用悬浮窗按钮播放</value></data>
   <data name="S_EffectVolume" xml:space="preserve"><value>音效音量</value></data>
   <data name="S_EffectVolume_D" xml:space="preserve"><value>自动播放、试听和悬浮窗按钮共用</value></data>
   <data name="S_ButtonClick" xml:space="preserve"><value>点击按钮</value></data>

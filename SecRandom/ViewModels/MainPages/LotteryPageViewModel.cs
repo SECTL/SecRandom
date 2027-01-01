@@ -1795,7 +1795,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             accentBrush,
             DrawColorHelper.ResolveTextBrush(accentBrush, Config.Appearance.Theme),
             DisplaySettings.ShowWeightTransparency,
-            $"权重 {prize.Weight:0.##}",
+            string.Format(SecRandom.Langs.Common.Resources.C_DrawWeight, prize.Weight),
             showImage ? BuildImage(prize) : null,
             showImage,
             LotteryImagePosition,

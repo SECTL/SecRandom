@@ -170,7 +170,7 @@
                               HorizontalAlignment="Stretch" />
                 </sr:Field>
 
-                <!-- 班级当前状态（年级名 · 班名）与"谁来执行"。 -->
+                <!-- 班级当前状态（班名和年级名）与"谁来执行"。 -->
                 <TextBlock Classes="hint"
                            Text="{Binding ViewModel.StatusDetail}"
                            IsVisible="{Binding ViewModel.HasStatusDetail}" />

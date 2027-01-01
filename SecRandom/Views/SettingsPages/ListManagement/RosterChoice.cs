@@ -15,7 +15,7 @@ public sealed record RosterChoice(DrawListKey Key, string Label)
         ? this with { Label = FieldLabel(Key) } : this;
 
     private static string FieldLabel(DrawListKey key) =>
-        $"{key.Name} · {RosterTransferText.Get(key.IsPrize ? "C_RuleStockFields" : "C_RuleGroupFields")}";
+        $"{key.Name} {RosterTransferText.Get(key.IsPrize ? "C_RuleStockFields" : "C_RuleGroupFields")}";
 
     public static IReadOnlyList<RosterChoice> Load(IProfileCatalogManager catalog, bool allowInventory)
     {

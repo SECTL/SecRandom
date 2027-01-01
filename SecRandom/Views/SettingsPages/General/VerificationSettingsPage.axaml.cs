@@ -72,7 +72,7 @@ public partial class VerificationSettingsPage : UserControl
         if (status.ConflictCount > 0)
             parts.Add(string.Format(CultureInfo.CurrentCulture, LR.M_ProofQueueConflict, status.ConflictCount));
 
-        ProofQueueStatusText.Text = parts.Count == 0 ? LR.M_ProofQueueIdle : string.Join(" · ", parts);
+        ProofQueueStatusText.Text = parts.Count == 0 ? LR.M_ProofQueueIdle : string.Join(" | ", parts);
         RetryProofQueueButton.IsEnabled = status.HasOutstandingWork;
     }
 

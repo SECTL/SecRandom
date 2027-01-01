@@ -51,9 +51,6 @@
   <data name="C_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
-  <data name="C_Copy" xml:space="preserve">
-    <value>Duplicate</value>
-  </data>
   <data name="C_MoveUp" xml:space="preserve">
     <value>Move up</value>
   </data>
@@ -115,7 +112,7 @@
     <value>Target</value>
   </data>
   <data name="M_Empty" xml:space="preserve">
-    <value>No custom buttons yet. Click "Add button" to start</value>
+    <value>Choose Add button to create your first custom button</value>
   </data>
   <data name="M_CountFormat" xml:space="preserve">
     <value>{0}/{1}</value>
@@ -157,7 +154,7 @@
     <value>Search icon names</value>
   </data>
   <data name="M_IconCountFormat" xml:space="preserve">
-    <value>Showing {0} icons; type a keyword to narrow down</value>
+    <value>Enter a keyword to filter the {0} icons shown</value>
   </data>
   <data name="M_InvalidTargetOption" xml:space="preserve">
     <value>(target no longer available)</value>
@@ -178,7 +175,7 @@
     <value>Cannot open this target</value>
   </data>
   <data name="M_InvalidTarget" xml:space="preserve">
-    <value>The button target is no longer available. Choose it again</value>
+    <value>Choose a new target for this button because the previous one is unavailable</value>
   </data>
   <data name="M_SaveFailed" xml:space="preserve">
     <value>Failed to save custom buttons</value>
@@ -214,10 +211,10 @@
     <value>Cannot read the image</value>
   </data>
   <data name="E_TooLarge" xml:space="preserve">
-    <value>The image is too large. Choose a smaller one</value>
+    <value>Choose a smaller image to fit the size limit</value>
   </data>
   <data name="E_UnsupportedFormat" xml:space="preserve">
-    <value>This icon format is not supported. Import it as an image instead</value>
+    <value>Import this unsupported icon format as an image</value>
   </data>
   <data name="E_NotAnApplication" xml:space="preserve">
     <value>The selected file is not an application</value>
@@ -241,7 +238,7 @@
     <value>Edit quick button</value>
   </data>
   <data name="M_EditorHint" xml:space="preserve">
-    <value>Pick an icon and a name, then choose the page or file to open; changes apply right after saving</value>
+    <value>Choose an icon, a name and a page or file to open, then save to apply your changes immediately</value>
   </data>
 <data name="A_Integration"><value>Call SDK app: {0}</value></data><data name="A_IntegrationGeneric"><value>Call SDK app</value></data><data name="A_IntegrationUnavailable"><value>Unavailable SDK app: {0}</value></data>
 </root>

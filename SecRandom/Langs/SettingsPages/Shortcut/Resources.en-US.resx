@@ -21,7 +21,7 @@
     <value>Enable shortcuts</value>
   </data>
   <data name="S_Shortcut_Enable_D" xml:space="preserve">
-    <value>Available on Windows, macOS and Linux. Global shortcuts work in the background. Wayland may ask for confirmation.</value>
+    <value>Global shortcuts work in the background on Windows, macOS and Linux and may require approval on Wayland</value>
   </data>
   <data name="S_Shortcut_OpenRollCallPage" xml:space="preserve">
     <value>Open draw page</value>
@@ -75,6 +75,6 @@
     <value>System shortcut is {0}</value>
   </data>
   <data name="C_Invalid" xml:space="preserve">
-    <value>Unrecognized shortcut. Record it again</value>
+    <value>Record the shortcut again so it can be recognized</value>
   </data>
 </root>

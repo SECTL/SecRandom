@@ -49,7 +49,6 @@
   <data name="M_PrizeHistoryLoaded" xml:space="preserve"><value>抽選履歴を読み込みました</value></data>
   <data name="M_AuthorizationDenied" xml:space="preserve"><value>操作が承認されませんでした</value></data>
   <data name="M_InvalidStartState" xml:space="preserve"><value>現在の状態では抽選を開始できません</value></data>
-  <data name="M_NoQuickDrawResult" xml:space="preserve"><value>クイック抽選の結果がありません</value></data>
   <data name="M_NoEligibleRecordsFormat" xml:space="preserve"><value>{0} に抽選できる項目がありません</value></data>
   <data name="M_InvalidParameterFormat" xml:space="preserve"><value>{0} パラメーターが無効です</value></data>
   <data name="M_InvalidStudentList" xml:space="preserve"><value>リストのパラメーターが無効です</value></data>
@@ -61,27 +60,27 @@
   <data name="L_LotteryCount" xml:space="preserve"><value>抽選数</value></data>
   <data name="L_LotteryGroup" xml:space="preserve"><value>グループの絞り込み</value></data>
   <data name="L_LotteryGender" xml:space="preserve"><value>性別の絞り込み</value></data>
-  <data name="M_DrawBusy" xml:space="preserve"><value>抽出中です。終了してからもう一度お試しください</value></data>
-  <data name="M_ClassTime" xml:space="preserve"><value>授業時間の連携設定により、現在は抽出できません。時間割と連携設定を確認してください</value></data>
-  <data name="M_LocalVerification" xml:space="preserve"><value>この操作には本人確認が必要です。SecRandom で認証してから再試行してください</value></data>
-  <data name="M_LotteryDisabled" xml:space="preserve"><value>現在の機能構成では抽選を利用できません。基本設定で全機能を選択して再起動してください</value></data>
-  <data name="M_QuickDisabled" xml:space="preserve"><value>クイック抽出が無効です。有効にしてからもう一度お試しください</value></data>
-  <data name="M_NoCandidate" xml:space="preserve"><value>抽出できる項目がありません。リスト、絞り込み条件、今回の残り件数を確認してください</value></data>
-  <data name="M_CountRange" xml:space="preserve"><value>今回の抽出数は 1 から {0} までの整数で指定してください</value></data>
-  <data name="M_InvalidCount" xml:space="preserve"><value>抽出数は正の整数で指定してください</value></data>
-  <data name="M_GenderMissing" xml:space="preserve"><value>指定した性別がリストにありません。性別の条件を変更または解除してください</value></data>
-  <data name="M_GroupMissing" xml:space="preserve"><value>指定したグループがリストにありません。グループの条件を変更または解除してください</value></data>
-  <data name="M_TagMissing" xml:space="preserve"><value>指定したタグがリストにありません。タグ名を確認してください</value></data>
-  <data name="M_FilterEmpty" xml:space="preserve"><value>すべての条件に合う項目がありません。絞り込み条件を減らしてください</value></data>
+  <data name="M_DrawBusy" xml:space="preserve"><value>抽選中のため、終了してからもう一度お試しください</value></data>
+  <data name="M_ClassTime" xml:space="preserve"><value>授業との連携により現在は抽選できないため、時間割と連携設定を確認してください</value></data>
+  <data name="M_LocalVerification" xml:space="preserve"><value>SecRandom で必要な認証を済ませてから再試行してください</value></data>
+  <data name="M_LotteryDisabled" xml:space="preserve"><value>抽選チャンネルを有効にするには「基本」で「全機能」を選び、SecRandom を再起動してください</value></data>
+  <data name="M_QuickDisabled" xml:space="preserve"><value>クイック抽選を有効にしてから再試行してください</value></data>
+  <data name="M_NoCandidate" xml:space="preserve"><value>抽選対象がないため、リスト、絞り込み条件、今回の残り件数を確認してください</value></data>
+  <data name="M_CountRange" xml:space="preserve"><value>今回の抽選数は 1 から {0} までの整数で指定してください</value></data>
+  <data name="M_InvalidCount" xml:space="preserve"><value>抽選数は正の整数で指定してください</value></data>
+  <data name="M_GenderMissing" xml:space="preserve"><value>該当する性別のメンバーがいないため、性別の条件を変更または解除してください</value></data>
+  <data name="M_GroupMissing" xml:space="preserve"><value>指定したグループがリストにないため、グループの条件を変更または解除してください</value></data>
+  <data name="M_TagMissing" xml:space="preserve"><value>リストにないタグが指定されているため、タグ名を確認してください</value></data>
+  <data name="M_FilterEmpty" xml:space="preserve"><value>すべての条件に合う項目がないため、絞り込み条件を減らしてください</value></data>
   <data name="M_RecipientListRequired" xml:space="preserve"><value>性別やグループで絞り込むには、先にメンバーリストを指定してください</value></data>
-  <data name="M_FilterUnsupported" xml:space="preserve"><value>この抽出方法では指定した条件を使えません。条件を変更または解除してください</value></data>
-  <data name="M_UnsupportedTarget" xml:space="preserve"><value>指定した抽出先は利用できません。target を確認してください</value></data>
-  <data name="M_DrawParameters" xml:space="preserve"><value>抽出パラメーターをオブジェクト形式で送信してください</value></data>
-  <data name="M_DrawTimeout" xml:space="preserve"><value>抽出結果の待機がタイムアウトしました。SecRandom で抽出状態を確認してください</value></data>
+  <data name="M_FilterUnsupported" xml:space="preserve"><value>この抽選方法では使えない条件を変更または解除してください</value></data>
+  <data name="M_UnsupportedTarget" xml:space="preserve"><value>指定した抽選チャンネルは利用できないため、target の値を確認してください</value></data>
+  <data name="M_DrawParameters" xml:space="preserve"><value>抽選パラメーターをオブジェクト形式で送信してください</value></data>
+  <data name="M_DrawTimeout" xml:space="preserve"><value>結果の受信がタイムアウトしたため、SecRandom で抽選状況を確認してください</value></data>
   <data name="M_AutomationDisabled" xml:space="preserve"><value>設定で自動化 IPC が無効になっています</value></data>
   <data name="M_OobeRequired" xml:space="preserve"><value>先に SecRandom の初期設定を完了してください</value></data>
-  <data name="M_Timeout" xml:space="preserve"><value>リクエストがキャンセルされたかタイムアウトしました。しばらくしてからもう一度お試しください</value></data>
-  <data name="M_CommandFailed" xml:space="preserve"><value>操作に失敗しました。SecRandom のログを確認してください</value></data>
+  <data name="M_Timeout" xml:space="preserve"><value>リクエストがキャンセルされたかタイムアウトしたため、しばらくしてから再試行してください</value></data>
+  <data name="M_CommandFailed" xml:space="preserve"><value>操作を完了できなかったため、SecRandom のログを確認してください</value></data>
   <data name="M_MissingField" xml:space="preserve"><value>パラメーター {0} が必要です</value></data>
   <data name="M_UrlForbidden" xml:space="preserve"><value>このコマンドは IPC から実行してください</value></data>
   <data name="M_MethodUnknown" xml:space="preserve"><value>メソッド {0} は利用できません</value></data>
@@ -92,11 +91,11 @@
   <data name="M_RosterWriteDenied" xml:space="preserve"><value>リストの書き込みが拒否されました</value></data>
   <data name="M_PageUnavailable" xml:space="preserve"><value>このページは利用できません</value></data>
   <data name="M_InvalidEvent" xml:space="preserve"><value>イベント購読リクエストの形式が無効です</value></data>
-  <data name="M_LotteryOff" xml:space="preserve"><value>抽選が無効です。機能構成と抽出設定を確認してください</value></data>
+  <data name="M_LotteryOff" xml:space="preserve"><value>抽選チャンネルが無効のため、機能プロファイルと抽選設定を確認してください</value></data>
   <data name="M_PageNotFound" xml:space="preserve"><value>ページ {0} が見つかりません</value></data>
-  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>シンプルモードではこのページは非表示です。基本設定で全機能に切り替えて再起動してください</value></data>
+  <data name="M_SimplePageUnavailable" xml:space="preserve"><value>シンプルモードではこのページが非表示になるため、「基本」で「全機能」を選んで再起動してください</value></data>
   <data name="M_InvalidRequest" xml:space="preserve"><value>コマンドとパラメーターを確認してください</value></data>
   <data name="M_InvalidRpcRequest" xml:space="preserve"><value>type に rpc または hello を指定した JSON オブジェクトを送信してください</value></data>
-  <data name="M_UnsupportedVersion" xml:space="preserve"><value>対応していないプロトコルです。IPC v2 を使用してください</value></data>
+  <data name="M_UnsupportedVersion" xml:space="preserve"><value>このプロトコルには対応していないため、IPC v2 を使用してください</value></data>
   <data name="M_ParamsObject" xml:space="preserve"><value>params には JSON オブジェクトを指定してください</value></data>
 </root>

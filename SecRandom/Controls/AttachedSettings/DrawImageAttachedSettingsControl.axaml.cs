@@ -54,11 +54,11 @@ public partial class DrawImageAttachedSettingsControl : AttachedSettingsControlB
 
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "选择展示图片",
+            Title = Langs.AttachedSettings.Resources.C_SelectImage,
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("图片文件")
+                new FilePickerFileType(Langs.AttachedSettings.Resources.C_ImageFiles)
                 {
                     Patterns = ["*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp"]
                 },

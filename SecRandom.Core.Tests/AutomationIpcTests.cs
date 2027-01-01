@@ -28,7 +28,7 @@ public class AutomationIpcTests
     [Theory]
     [InlineData("zh-CN", "本次抽取数量", "正在抽取")]
     [InlineData("en-US", "whole number", "in progress")]
-    [InlineData("ja-JP", "抽出数", "抽出中")]
+    [InlineData("ja-JP", "抽選数", "抽選中")]
     public void DrawFailuresUseUiLanguageAndKeepProtocolDetails(string culture, string countText, string busyText)
     {
         var previous = CultureInfo.CurrentUICulture;

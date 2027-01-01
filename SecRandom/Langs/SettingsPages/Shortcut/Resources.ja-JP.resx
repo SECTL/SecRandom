@@ -21,7 +21,7 @@
     <value>ショートカットを有効化</value>
   </data>
   <data name="S_Shortcut_Enable_D" xml:space="preserve">
-    <value>Windows、macOS、Linux で利用できます。グローバルショートカットはバックグラウンドでも動作します。Wayland では確認を求められる場合があります。</value>
+    <value>Windows、macOS、Linux ではバックグラウンドでも使えますが、Wayland ではシステムの許可が必要な場合があります</value>
   </data>
   <data name="S_Shortcut_OpenRollCallPage" xml:space="preserve">
     <value>抽選ページを開く</value>
@@ -75,6 +75,6 @@
     <value>システムの割り当ては {0} です</value>
   </data>
   <data name="C_Invalid" xml:space="preserve">
-    <value>認識できません。もう一度入力してください</value>
+    <value>ショートカットを認識できないため、もう一度入力してください</value>
   </data>
 </root>

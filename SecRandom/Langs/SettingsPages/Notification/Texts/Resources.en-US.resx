@@ -26,7 +26,7 @@
   <data name="C_QrImporting"><value>Receiving…</value></data>
   <data name="C_ReplaceImport"><value>Replace and import</value></data>
   <data name="M_SearchPlaceholder"><value>Search templates</value></data>
-  <data name="M_Empty"><value>The library is empty; import templates or restore the defaults to start rotating</value></data>
+  <data name="M_Empty"><value>Import templates or restore the defaults to start rotating text</value></data>
   <data name="M_NoMatch"><value>No templates match the search</value></data>
   <data name="M_RestoreDefaultsTitle"><value>Restore default templates</value></data>
   <data name="M_RestoreDefaultsContent"><value>The current templates and usage records will be replaced by the defaults</value></data>
@@ -50,7 +50,6 @@
   <data name="M_TableReading"><value>Reading the spreadsheet…</value></data>
   <data name="M_TableReadFailed"><value>Could not read the spreadsheet</value></data>
   <data name="M_TableLoaded"><value>{0}: {1} templates read</value></data>
-  <data name="M_ImportEmptySelection"><value>No templates to import</value></data>
   <data name="M_ImportFailed"><value>Import failed</value></data>
   <data name="M_ImportDone"><value>Imported {0} templates</value></data>
   <data name="M_JsonHint"><value>Paste a JSON string array, or an object shaped like {"texts":[...]}</value></data>
@@ -72,7 +71,7 @@
   <data name="M_TransferOfflineQr"><value>Offline QR import</value></data>
   <data name="M_TransferSessionCode"><value>Session code import</value></data>
   <data name="M_QuickQrHint"><value>Scan the quick QR code on the other device, or enter its pairing link</value></data>
-  <data name="M_OfflineQrHint"><value>Keep scanning the offline QR code; switch to a file or session code when it needs too many frames</value></data>
+  <data name="M_OfflineQrHint"><value>Keep scanning the offline QR code or use a file or session code for longer transfers</value></data>
   <data name="M_OfflineFrameStats"><value>Received {0}/{1} frames</value></data>
   <data name="M_SessionCodeHint"><value>Enter the 12-character session code; the transfer starts once it is complete</value></data>
   <data name="M_SessionCodePlaceholder"><value>Session code</value></data>
@@ -82,7 +81,7 @@
   <data name="M_QrTransferFailed"><value>QR transfer failed: {0}</value></data>
   <data name="M_QrWrongType"><value>This QR code does not contain a text library</value></data>
   <data name="M_QrLoaded"><value>{0} templates read</value></data>
-  <data name="M_ScanUnsupported"><value>Camera scanning is unavailable on this device; use file import instead</value></data>
+  <data name="M_ScanUnsupported"><value>Import from a file because camera scanning is unavailable on this device</value></data>
   <data name="M_CameraPermissionDenied"><value>Camera permission was denied</value></data>
   <data name="M_CameraStartFailed"><value>Could not start the camera: {0}</value></data>
   <data name="M_ReplaceConfirmTitle"><value>Replace the text library</value></data>
@@ -109,7 +108,7 @@
   <data name="C_StopExport"><value>Stop export</value></data>
   <data name="M_ExportGenerating"><value>Generating the export…</value></data>
   <data name="M_QuickQrExportHint"><value>On the other device, choose “Scan to import” in the text library import drawer, then scan this QR code</value></data>
-  <data name="M_OfflineQrExportHint"><value>Without a network, scan the frames with the other device; if there are many frames, export to a file instead</value></data>
+  <data name="M_OfflineQrExportHint"><value>Scan each frame with the other device while offline or export a file for longer transfers</value></data>
   <data name="M_SessionCodeExportHint"><value>On the other device, choose “Session code import” in the text library import drawer, then enter the code below</value></data>
   <data name="C_ExportSessionCode"><value>Session code</value></data>
   <data name="C_ExportCopySessionCode"><value>Copy session code</value></data>
@@ -121,8 +120,8 @@
   <data name="M_ExportQrStopped"><value>Export stopped</value></data>
   <data name="M_ExportHintIdle"><value>Choose an export method to start</value></data>
   <data name="C_ExportClose"><value>Close</value></data>
-  <data name="M_QuickQrReady"><value>QR code ready, scan it with the other device</value></data>
-  <data name="M_SessionCodeReady"><value>Session code ready, enter it on the other device</value></data>
+  <data name="M_QuickQrReady"><value>Scan this QR code with the other device</value></data>
+  <data name="M_SessionCodeReady"><value>Enter this session code on the other device</value></data>
   <data name="M_OfflineQrExporting"><value>Playing the offline QR frames</value></data>
   <data name="C_NewLibrary" xml:space="preserve"><value>New library</value></data>
   <data name="C_CopyLibrary" xml:space="preserve"><value>Duplicate library</value></data>
@@ -131,17 +130,17 @@
   <data name="C_DefaultLibrary" xml:space="preserve"><value>Use default library</value></data>
   <data name="M_LibraryName" xml:space="preserve"><value>Library name</value></data>
   <data name="C_AppendImport" xml:space="preserve"><value>Append</value></data>
-  <data name="M_ImportChoice" xml:space="preserve"><value>Appending preserves existing texts and counts; replacing clears the current library and its counts</value></data>
+  <data name="M_ImportChoice" xml:space="preserve"><value>Append to keep existing text and usage counts or replace to clear both from this library</value></data>
   <data name="C_LinkRosters" xml:space="preserve"><value>Linked lists</value></data>
   <data name="M_LinkRostersHint" xml:space="preserve"><value>Choose a text library for each list; lists without a selection use the default library</value></data>
   <data name="M_LinkRostersCount" xml:space="preserve"><value>{0} lists can be linked</value></data>
-  <data name="M_LibraryUnavailable" xml:space="preserve"><value>The text library could not be loaded. The original file has been preserved. Check the data file and retry</value></data>
+  <data name="M_LibraryUnavailable" xml:space="preserve"><value>Check the preserved library file and try loading it again</value></data>
   <data name="C_CurrentLibrary" xml:space="preserve"><value>Current library</value></data>
-  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>Choose the library to edit here; the grid then shows only its templates. Create, duplicate, rename and delete live here too.</value></data>
+  <data name="M_CurrentLibrary_D" xml:space="preserve"><value>Switch, create, duplicate, rename or delete libraries here to manage the templates shown in the table</value></data>
   <data name="C_SelectFileButton" xml:space="preserve"><value>Select Excel/CSV file</value></data>
-  <data name="C_SupportedFormats" xml:space="preserve"><value>Supports .xlsx, .xls, and .csv. The import range can be chosen</value></data>
+  <data name="C_SupportedFormats" xml:space="preserve"><value>Choose a range to import from an .xlsx, .xls or .csv file</value></data>
   <data name="C_ColumnMapping" xml:space="preserve"><value>Column mapping</value></data>
-  <data name="C_ColumnMapping_D" xml:space="preserve"><value>The templates are not always in the first column: set the header row and data range under Import region, then pick the template column</value></data>
+  <data name="C_ColumnMapping_D" xml:space="preserve"><value>Set the header row and data range in Import range, then select the column containing the text</value></data>
   <data name="C_TextColumn" xml:space="preserve"><value>Template column</value></data>
   <data name="C_NoFileSelected" xml:space="preserve"><value>No file selected</value></data>
   <data name="M_SelectFileFirst" xml:space="preserve"><value>Choose a spreadsheet file first</value></data>

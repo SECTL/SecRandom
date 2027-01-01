@@ -142,15 +142,6 @@ namespace SecRandom.Langs.Common {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 抽奖历史.
-        /// </summary>
-        public static string Feat_LotteryHistory {
-            get {
-                return ResourceManager.GetString("Feat_LotteryHistory", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 闪抽.
         /// </summary>
         public static string Feat_QuickDraw {
@@ -557,15 +548,6 @@ namespace SecRandom.Langs.Common {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 抽奖通知设置.
-        /// </summary>
-        public static string Settings_LotteryNotification {
-            get {
-                return ResourceManager.GetString("Settings_LotteryNotification", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to 通知设置.
         /// </summary>
         public static string Settings_Notification {
@@ -598,15 +580,6 @@ namespace SecRandom.Langs.Common {
         public static string Settings_RollCallNotification {
             get {
                 return ResourceManager.GetString("Settings_RollCallNotification", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to 名单管理.
-        /// </summary>
-        public static string Settings_RosterManagement {
-            get {
-                return ResourceManager.GetString("Settings_RosterManagement", resourceCulture);
             }
         }
         
@@ -648,5 +621,7 @@ namespace SecRandom.Langs.Common {
         public static string C_MarketInstalled => ResourceManager.GetString("C_MarketInstalled", resourceCulture);
         public static string C_MarketAvailable => ResourceManager.GetString("C_MarketAvailable", resourceCulture);
         public static string C_MarketNoPacks => ResourceManager.GetString("C_MarketNoPacks", resourceCulture);
+
+        public static string C_DrawWeight => ResourceManager.GetString("C_DrawWeight", resourceCulture);
     }
 }

@@ -383,7 +383,7 @@ internal static class SecuritySetupDialogs
 
             var exponent = (int)Math.Floor(result.Log10Guesses);
             summary.Text =
-                $"{StrengthLabel(result.Level)} · {string.Format(CultureInfo.CurrentCulture, SR.M_StrengthEstimateFormat, exponent)}";
+                $"{StrengthLabel(result.Level)} {string.Format(CultureInfo.CurrentCulture, SR.M_StrengthEstimateFormat, exponent)}";
             summary.Opacity = 0.85;
             hint.Text = StrengthHint(result.Issue);
         }

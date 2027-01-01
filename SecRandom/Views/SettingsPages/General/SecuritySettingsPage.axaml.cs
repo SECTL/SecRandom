@@ -150,7 +150,7 @@ public partial class SecuritySettingsPage : UserControl, INotifyPropertyChanged
             TotpButtonText = state.HasTotp ? SR.C_ResetTotp : SR.C_SetTotp;
             IsLockedOut = state.LockoutRemaining is not null;
             LockoutText = state.LockoutRemaining is { } remaining
-                ? string.Format(SR.M_LockoutFormat, Math.Ceiling(remaining.TotalSeconds))
+                ? string.Format(SR.M_VerificationLockedFormat, Math.Ceiling(remaining.TotalSeconds))
                 : string.Empty;
             SudoModeDurationValue = Settings.SudoModeDurationSeconds;
             SynchronizeSelectedFactorOptions();

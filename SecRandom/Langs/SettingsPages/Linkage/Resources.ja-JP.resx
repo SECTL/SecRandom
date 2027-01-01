@@ -10,7 +10,7 @@
     <value>認証後の続行を許可</value>
   </data>
   <data name="S_External_VerificationRequired_D">
-    <value>授業外制限が有効な場合、設定したセキュリティ認証後に一時的な抽選やリセットを許可します（オフの場合は休み時間を直接阻止して通知を表示します）</value>
+    <value>授業時間外の抽選を制限している場合、認証後に一時的に抽選やリセットを許可します&#10;オフにすると、休み時間中はどちらの操作もできず、案内が表示されます</value>
   </data>
   <data name="S_External_RestrictWhenUnavailable">
     <value>データソース利用不可時も制限を維持</value>
@@ -50,9 +50,6 @@
   </data>
   <data name="C_CsesImport">
     <value>時間割をインポート</value>
-  </data>
-  <data name="C_CsesView">
-    <value>概要を表示</value>
   </data>
   <data name="C_CsesClear">
     <value>時間割を消去</value>
@@ -141,7 +138,7 @@
   <data name="S_ClassTime_PreClassEnableTime_D">
     <value>授業の何秒前に制限を解除するか指定します</value>
   </data>
-  <data name="M_ClassTimeDrawBlocked"><value>休み時間または下校後のため抽選できません。次の「{0}」まであと {1} 分です</value></data>
+  <data name="M_ClassTimeDrawBlocked"><value>休み時間や放課後は抽選できません&#10;次の「{0}」まであと {1} 分です</value></data>
   <data name="M_ClassTimeDrawBlockedGeneric"><value>休み時間または下校後のため抽選できません</value></data>
   <data name="M_CsesSummary"><value>授業は {0} 件（{1:HH:mm}～{2:HH:mm}）です</value></data>
   <data name="M_CsesErrorEmpty"><value>CSES 時間割ファイルが空です</value></data>
@@ -163,7 +160,6 @@
   <data name="C_RollCallList"><value>抽選リスト</value></data>
   <data name="M_CourseListMissing"><value>{0}（リストが見つかりません）</value></data>
   <data name="C_QuickDrawList"><value>クイック抽選リスト</value></data>
-  <data name="C_LotteryPool"><value>リスト（数量・重み）</value></data>
   <data name="M_CourseSearch"><value>科目を検索</value></data>
   <data name="M_AddCoursePrompt"><value>科目名を入力</value></data>
   <data name="M_CourseNameRequired"><value>科目名を入力してください</value></data>
@@ -195,7 +191,7 @@
   <data name="M_IntegrationRemoved"><value>ペアリングを解除しました</value></data>
   <data name="S_IntegrationPending"><value>アプリを検索</value></data>
   <data name="S_IntegrationPending_D"><value>信頼できるアプリのみペアリングしてください</value></data>
-  <data name="M_IntegrationNoPending"><value>新しいアプリが見つかりません。アプリを開いて再検索してください</value></data>
+  <data name="M_IntegrationNoPending"><value>新しいアプリが見つからないため、アプリを起動してから再検索してください</value></data>
   <data name="S_IntegrationSaved"><value>ペアリング済み</value></data>
   <data name="S_IntegrationSaved_D"><value>アプリを展開して権限を変更またはペアリングを解除</value></data>
   <data name="C_IntegrationMatch"><value>ペアリング</value></data>
@@ -204,7 +200,7 @@
   <data name="M_IntegrationMatchContent"><value>「{0}」（{1}）とペアリングしますか？&#10;{2}</value></data>
   <data name="M_IntegrationMatched"><value>ペアリングしました</value></data>
   <data name="M_IntegrationDismissed"><value>アプリを無視しました</value></data>
-  <data name="M_IntegrationMatchUnavailable"><value>アプリがオフラインか、検証に失敗しました。再検索してください</value></data>
+  <data name="M_IntegrationMatchUnavailable"><value>アプリがオフラインか検証に失敗したため、再検索してください</value></data>
   <data name="C_IntegrationNotifications" xml:space="preserve"><value>通知チャンネル</value></data>
   <data name="C_IntegrationButton" xml:space="preserve"><value>カスタムフローティングボタン</value></data>
   <data name="C_IntegrationWindowLinkage" xml:space="preserve"><value>ウィンドウ連携</value></data>

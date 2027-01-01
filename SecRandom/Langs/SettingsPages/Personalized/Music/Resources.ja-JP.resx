@@ -17,7 +17,7 @@
   <data name="S_Effects" xml:space="preserve"><value>効果音</value></data>
   <data name="S_Effects_D" xml:space="preserve"><value>内蔵の効果音のほか、10 秒以内の MP3・WAV・FLAC ファイルを使用できます</value></data>
   <data name="S_AutomaticEffects" xml:space="preserve"><value>効果音の自動再生</value></data>
-  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>展開して操作ごとの効果音を選択します。オフでも試聴やフローティングウィンドウのボタンから再生できます</value></data>
+  <data name="S_AutomaticEffects_D" xml:space="preserve"><value>展開すると操作ごとに効果音を選べ、オフでも試聴やフローティングウィンドウからの再生ができます</value></data>
   <data name="S_EffectVolume" xml:space="preserve"><value>効果音の音量</value></data>
   <data name="S_EffectVolume_D" xml:space="preserve"><value>自動再生、試聴、フローティングウィンドウのボタンに共通です</value></data>
   <data name="S_ButtonClick" xml:space="preserve"><value>ボタンのクリック</value></data>
@@ -30,6 +30,6 @@
   <data name="C_Tick" xml:space="preserve"><value>チクタク</value></data>
   <data name="C_Chime" xml:space="preserve"><value>チャイム</value></data>
   <data name="C_Bell" xml:space="preserve"><value>ベル</value></data>
-  <data name="M_EffectFailed" xml:space="preserve"><value>効果音を再生できません。ファイルとオーディオ機器を確認してください</value></data>
+  <data name="M_EffectFailed" xml:space="preserve"><value>効果音を再生できないため、ファイルとオーディオ機器を確認してください</value></data>
   <data name="M_SaveFailed" xml:space="preserve"><value>効果音の設定を保存できませんでした</value></data>
 </root>

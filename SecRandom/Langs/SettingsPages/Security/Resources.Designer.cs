@@ -62,54 +62,5 @@ namespace SecRandom.Langs.SettingsPages.Security {
             }
         }
 
-        /// <summary>
-        ///   Looks up a localized string similar to 联动操作前验证.
-        /// </summary>
-        public static string S_Protection_LinkageOperations {
-            get {
-                return ResourceManager.GetString("S_Protection_LinkageOperations", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to 敏感操作前验证.
-        /// </summary>
-        public static string S_Protection_SensitiveOperations {
-            get {
-                return ResourceManager.GetString("S_Protection_SensitiveOperations", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to 验证方式.
-        /// </summary>
-        public static string S_Verification {
-            get {
-                return ResourceManager.GetString("S_Verification", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 启用密码验证.
-        /// </summary>
-        public static string S_Verification_Password {
-            get {
-                return ResourceManager.GetString("S_Verification_Password", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to 启用 TOTP 验证.
-        /// </summary>
-        public static string S_Verification_Totp {
-            get {
-                return ResourceManager.GetString("S_Verification_Totp", resourceCulture);
-            }
-        }
-        /// <summary>
-        ///   Looks up a localized string similar to 启用 USB 绑定.
-        /// </summary>
-        public static string S_Verification_UsbBinding {
-            get {
-                return ResourceManager.GetString("S_Verification_UsbBinding", resourceCulture);
-            }
-        }
     }
 }

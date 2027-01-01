@@ -21,7 +21,7 @@
     <value>启用快捷键</value>
   </data>
   <data name="S_Shortcut_Enable_D" xml:space="preserve">
-    <value>Windows、macOS 和 Linux 均可使用。全局快捷键在后台也能生效，Wayland 可能需要系统确认。</value>
+    <value>Windows、macOS 和 Linux 支持后台全局快捷键，使用 Wayland 时可能需要系统确认</value>
   </data>
   <data name="S_Shortcut_OpenRollCallPage" xml:space="preserve">
     <value>打开抽取页</value>
@@ -75,6 +75,6 @@
     <value>系统快捷键为 {0}</value>
   </data>
   <data name="C_Invalid" xml:space="preserve">
-    <value>无法识别，请重新录入</value>
+    <value>未识别快捷键，请重新录制</value>
   </data>
 </root>
