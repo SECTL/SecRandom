@@ -138,7 +138,7 @@ public sealed class ImportExportService(
 
         logger.LogWarning("导出诊断数据时跳过 {Count} 个无法读取的日志文件：{Files}", unreadable.Count, string.Join("；", unreadable));
         ArchiveZipWriter.WriteTextEntry(archive, "diagnostic/unreadable-logs.txt",
-            "以下日志文件在导出时无法读取，已跳过：" + Environment.NewLine +
+            Langs.SettingsView.Resources.M_SkippedLogs + Environment.NewLine +
             string.Join(Environment.NewLine, unreadable.Select(file => $"- logs/{file}")) + Environment.NewLine, entries);
     }
 

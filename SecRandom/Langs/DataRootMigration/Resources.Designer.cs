@@ -173,5 +173,7 @@ namespace SecRandom.Langs.DataRootMigration {
                 return ResourceManager.GetString("W_Verifying", resourceCulture);
             }
         }
+
+        public static string W_UnknownPath => ResourceManager.GetString("W_UnknownPath", resourceCulture);
     }
 }

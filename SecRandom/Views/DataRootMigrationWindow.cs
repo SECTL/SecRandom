@@ -246,7 +246,7 @@ internal sealed class DataRootMigrationWindow : Window
         try
         {
             if (startInfo is null)
-                throw new InvalidOperationException("无法确定应用启动路径。");
+                throw new InvalidOperationException(R.W_UnknownPath);
             Process.Start(startInfo);
         }
         catch (Exception exception)

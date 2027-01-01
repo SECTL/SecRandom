@@ -21,11 +21,10 @@
   <data name="W_CompletedDetail" xml:space="preserve"><value>Your data is now at: {0}</value></data>
   <data name="W_OldDirectoryKept" xml:space="preserve"><value>The old data directory was kept at: {0}</value></data>
   <data name="W_Failed" xml:space="preserve"><value>Migration failed</value></data>
-  <data name="W_FailedDetail" xml:space="preserve"><value>Nothing was changed, or the old data directory is still intact.
-
-{0}</value></data>
-  <data name="W_JournalMissing" xml:space="preserve"><value>The record for this migration could not be found. Nothing was changed</value></data>
+  <data name="W_FailedDetail" xml:space="preserve"><value>No changes were made or the original data folder remains intact&#10;&#10;{0}</value></data>
+  <data name="W_JournalMissing" xml:space="preserve"><value>No changes were made because the migration record is missing</value></data>
   <data name="W_Retry" xml:space="preserve"><value>Retry</value></data>
   <data name="W_Restart" xml:space="preserve"><value>Restart app</value></data>
   <data name="W_Exit" xml:space="preserve"><value>Exit</value></data>
+    <data name="W_UnknownPath" xml:space="preserve"><value>Could not determine the application launch path</value></data>
 </root>

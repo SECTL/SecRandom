@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
+using LR = SecRandom.Core.Langs.Common.Resources;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
@@ -164,7 +165,7 @@ public sealed partial class DataArchiveService(
     public string CreateManualBackup(IReadOnlyCollection<string> roots)
     {
         if (roots.Count == 0)
-            throw new InvalidOperationException("请至少选择一项备份内容。");
+            throw new InvalidOperationException(LR.M_ArchiveSelectionRequired);
         lock (OperationLock)
             return CreateArchive(CreateBackupPath("manual"), ArchiveKind.ManualBackup, roots, CancellationToken.None);
     }
@@ -172,7 +173,7 @@ public sealed partial class DataArchiveService(
     public string CreateAutomaticBackup(CancellationToken cancellationToken = default)
     {
         var roots = GetBackupRoots(configHandler.Data.General.Backup);
-        if (roots.Count == 0) throw new InvalidOperationException("请至少选择一项备份内容。");
+        if (roots.Count == 0) throw new InvalidOperationException(LR.M_ArchiveSelectionRequired);
         lock (OperationLock)
             return CreateArchive(CreateBackupPath("auto"), ArchiveKind.AutomaticBackup, roots, cancellationToken);
     }
@@ -208,9 +209,9 @@ public sealed partial class DataArchiveService(
             {
                 var inspection = InspectArchive(sourceCopy, cancellationToken);
                 if (inspection.Kind == ArchiveKind.Diagnostic)
-                    throw new InvalidDataException("诊断数据不能导入。");
+                    throw new InvalidDataException(LR.M_ArchiveDiagnostic);
                 if (inspection.Kind == ArchiveKind.CloudBackup)
-                    throw new InvalidDataException("云端备份已停止支持，该归档不能再导入。");
+                    throw new InvalidDataException(LR.M_ArchiveCloud);
                 if (!inspection.IsSupportedV3)
                     throw CreateUnsupportedVersionException(inspection);
 
@@ -262,7 +263,7 @@ public sealed partial class DataArchiveService(
         EnsureTransferFileSize(sourcePath, "settings import");
         using var document = JsonDocument.Parse(File.ReadAllText(sourcePath));
         if (document.RootElement.ValueKind != JsonValueKind.Object)
-            return new ImportInspection(ArchiveFormat.Unknown, null, string.Empty, 0, 0, [], ["设置文件根节点必须是对象。"]);
+            return new ImportInspection(ArchiveFormat.Unknown, null, string.Empty, 0, 0, [], [LR.M_ArchiveRoot]);
 
         var root = document.RootElement;
         var producerVersion = root.TryGetProperty("producer_version", out var version)
@@ -271,11 +272,11 @@ public sealed partial class DataArchiveService(
         if (!root.TryGetProperty("format", out var format) || format.GetString() != "secrandom-settings" ||
             !root.TryGetProperty("schema_version", out var schemaVersion) || !schemaVersion.TryGetInt32(out var schema) || schema != 1 ||
             !root.TryGetProperty("settings", out _))
-            return new ImportInspection(ArchiveFormat.Unknown, null, producerVersion, 0, 0, [], ["设置文件不是受支持的 SecRandom v3 导出格式。"]);
+            return new ImportInspection(ArchiveFormat.Unknown, null, producerVersion, 0, 0, [], [LR.M_ArchiveInvalidSettings]);
 
         return IsSupportedV3ProducerVersion(producerVersion)
             ? new ImportInspection(ArchiveFormat.Current, null, producerVersion, 1, new FileInfo(sourcePath).Length, ["config/settings.json"], [])
-            : new ImportInspection(ArchiveFormat.Unknown, null, producerVersion, 0, 0, [], ["仅支持由 SecRandom v3 导出的设置文件。"]);
+            : new ImportInspection(ArchiveFormat.Unknown, null, producerVersion, 0, 0, [], [LR.M_ArchiveSettingsVersion]);
     }
 
     private ImportInspection InspectArchive(string sourcePath, CancellationToken cancellationToken)
@@ -289,16 +290,16 @@ public sealed partial class DataArchiveService(
             var manifest = ReadJsonEntry<ArchiveManifest>(manifestEntry);
             if (manifest is null || manifest.Format != ArchiveFormatName || manifest.SchemaVersion != 1 ||
                 !Enum.TryParse<ArchiveKind>(manifest.Kind, out var kind))
-                throw new InvalidDataException("备份清单无效。");
+                throw new InvalidDataException(LR.M_ArchiveInvalidManifest);
             ValidateManifest(archive, manifest, cancellationToken);
             return IsSupportedV3ProducerVersion(manifest.ProducerVersion)
                 ? new ImportInspection(ArchiveFormat.Current, kind, manifest.ProducerVersion, manifest.Files.Count,
                     manifest.Files.Sum(item => item.Length), GetRoots(manifest.Files.Select(item => item.Path)), [])
                 : new ImportInspection(ArchiveFormat.Unknown, kind, manifest.ProducerVersion, manifest.Files.Count,
-                    manifest.Files.Sum(item => item.Length), [], ["仅支持由 SecRandom v3 导出的数据归档。"]);
+                    manifest.Files.Sum(item => item.Length), [], [LR.M_ArchiveVersion]);
         }
 
-        return new ImportInspection(ArchiveFormat.Unknown, null, string.Empty, 0, 0, [], ["数据归档缺少 SecRandom v3 清单。"]);
+        return new ImportInspection(ArchiveFormat.Unknown, null, string.Empty, 0, 0, [], [LR.M_ArchiveMissingManifest]);
     }
 
     private static bool IsSupportedV3ProducerVersion(string producerVersion)
@@ -316,12 +317,11 @@ public sealed partial class DataArchiveService(
     private static InvalidDataException CreateUnsupportedVersionException(ImportInspection inspection)
     {
         var detectedVersion = string.IsNullOrWhiteSpace(inspection.ProducerVersion)
-            ? "未识别"
+            ? LR.M_ArchiveUnknownVersion
             : inspection.ProducerVersion;
         var detail = inspection.Warnings.FirstOrDefault();
-        return new InvalidDataException(string.IsNullOrWhiteSpace(detail)
-            ? $"仅支持 SecRandom v3 导出文件。检测到的版本：{detectedVersion}。"
-            : $"{detail} 检测到的版本：{detectedVersion}。");
+        return new InvalidDataException(string.Format(LR.M_ArchiveDetectedVersion,
+            string.IsNullOrWhiteSpace(detail) ? LR.M_ArchiveUnsupported : detail, detectedVersion));
     }
 
     private string CreateArchive(string destinationPath, ArchiveKind kind, IEnumerable<string> roots, CancellationToken cancellationToken)
@@ -524,13 +524,13 @@ public sealed partial class DataArchiveService(
         var root = document.RootElement;
         if (root.TryGetProperty("settings", out var settings))
             return DeserializeSettings(settings.GetRawText());
-        throw new InvalidDataException("设置文件缺少设置内容。");
+        throw new InvalidDataException(LR.M_ArchiveMissingSettings);
     }
 
     private static MainConfigModel DeserializeSettings(string json)
     {
         return JsonSerializer.Deserialize<MainConfigModel>(json, ConfigServiceBase.JsonOptions)
-               ?? throw new InvalidDataException("设置文件为空或无法读取。");
+               ?? throw new InvalidDataException(LR.M_ArchiveUnreadable);
     }
 
     private void CommitCandidate(string staging, IReadOnlyList<string> roots, bool replaceMissingRoots, List<string> warnings)
@@ -572,7 +572,7 @@ public sealed partial class DataArchiveService(
                 // A live WAL or journal must never be replayed against the restored file.
                 if ((root.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) || root == "list/" + DrawStorage.Database) &&
                     (File.Exists(target + "-wal") || File.Exists(target + "-shm") || File.Exists(target + "-journal")))
-                    throw new IOException("名单数据库正在使用或需要恢复，请关闭其他实例后重试。");
+                    throw new IOException(LR.M_ArchiveBusy);
                 var old = Path.Combine(previous, root.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(old)!);
                 var targetMovedToPrevious = false;
@@ -604,7 +604,7 @@ public sealed partial class DataArchiveService(
                 var importedLogs = DataStorageLayout.Resolve(_dataDirectory, "logs", $"imported-{DateTime.UtcNow:yyyyMMddHHmmss}");
                 Directory.CreateDirectory(Path.GetDirectoryName(importedLogs)!);
                 Directory.Move(logs, importedLogs);
-                warnings.Add("导入日志已保存在独立的 imported 目录，未覆盖正在写入的日志。");
+                warnings.Add(LR.M_ArchiveLogs);
             }
         }
         catch
@@ -635,7 +635,7 @@ public sealed partial class DataArchiveService(
     private string CreateImportSourceCopy(string sourcePath, CancellationToken cancellationToken, long limit = MaxTransferBytes)
     {
         if (!File.Exists(sourcePath))
-            throw new FileNotFoundException("找不到导入文件。", sourcePath);
+            throw new FileNotFoundException(LR.M_ArchiveNotFound, sourcePath);
 
         EnsureTransferFileSize(sourcePath, "import source", limit);
 
@@ -731,7 +731,7 @@ public sealed partial class DataArchiveService(
         if (preImportGuard.AuthorizeImport())
             return;
 
-        throw new InvalidOperationException(SecRandom.Core.Langs.Common.Resources.M_ImportSecurityDenied);
+        throw new InvalidOperationException(LR.M_ImportSecurityDenied);
     }
 
     private static void ValidateSettingsCandidate(MainConfigModel candidate)
@@ -747,18 +747,18 @@ public sealed partial class DataArchiveService(
             if (name == string.Empty || RosterSelection.IsNone(name))
                 continue;
             if (!ProfileConfigBase.IsValidProfileName(name))
-                throw new InvalidDataException(SecRandom.Core.Langs.Common.Resources.M_InvalidProfileDefault);
+                throw new InvalidDataException(LR.M_InvalidProfileDefault);
         }
 
         if (candidate.General.Basic.MainWindowWidth <= 0 || candidate.General.Basic.MainWindowHeight <= 0 ||
             candidate.General.Basic.SettingsWindowWidth <= 0 || candidate.General.Basic.SettingsWindowHeight <= 0)
-            throw new InvalidDataException("设置中的窗口尺寸无效。");
+            throw new InvalidDataException(LR.M_ArchiveWindow);
     }
 
     private void ValidateArchiveEntries(ZipArchive archive, CancellationToken cancellationToken)
     {
         if (archive.Entries.Count > MaxEntries)
-            throw new InvalidDataException("归档文件数量超过限制。");
+            throw new InvalidDataException(LR.M_ArchiveLimit);
         long total = 0;
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in archive.Entries)
@@ -766,16 +766,16 @@ public sealed partial class DataArchiveService(
             cancellationToken.ThrowIfCancellationRequested();
             var path = NormalizePath(entry.FullName);
             if (IsDescendantOfFixedFileRoot(path) || (string.IsNullOrEmpty(entry.Name) && IsFixedFileRoot(path)))
-                throw new InvalidDataException("归档包含非法、过大或重复的文件路径。");
+                throw new InvalidDataException(LR.M_ArchiveEntry);
             if (string.IsNullOrEmpty(entry.Name))
                 continue;
             if (path.Length == 0 || entry.Length > MaxEntryBytes || !paths.Add(path) ||
                 ((path.Equals("manifest.json", StringComparison.OrdinalIgnoreCase) || IsFixedFileRoot(path)) &&
                  !path.Equals(OrchestrationDatabasePath, StringComparison.OrdinalIgnoreCase) && entry.Length > MaxTransferBytes))
-                throw new InvalidDataException("归档包含非法、过大或重复的文件路径。");
+                throw new InvalidDataException(LR.M_ArchiveEntry);
             total = checked(total + entry.Length);
             if (total > MaxTotalBytes || ExceedsCompressionRatio(entry))
-                throw new InvalidDataException("归档解压大小或压缩比超过限制。");
+                throw new InvalidDataException(LR.M_ArchiveSize);
         }
     }
 
@@ -786,15 +786,15 @@ public sealed partial class DataArchiveService(
         {
             var path = NormalizePath(entry.FullName);
             if (!listed.TryGetValue(path, out var expected) || expected.Length != entry.Length)
-                throw new InvalidDataException("备份清单与归档内容不一致。");
+                throw new InvalidDataException(LR.M_ArchiveMismatch);
             using var input = entry.Open();
             var hash = CopyAndHash(input, Stream.Null, cancellationToken, out var length, entry.Length);
             if (length != entry.Length) throw new InvalidDataException(path);
             if (!hash.Equals(expected.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("备份文件校验失败。");
+                throw new InvalidDataException(LR.M_ArchiveChecksum);
         }
         if (listed.Count != archive.Entries.Count(entry => !string.IsNullOrEmpty(entry.Name) && entry.FullName != "manifest.json"))
-            throw new InvalidDataException("备份清单包含不存在的文件。");
+            throw new InvalidDataException(LR.M_ArchiveMissingEntry);
     }
 
     private static void ExtractEntry(ZipArchiveEntry entry, string destination, CancellationToken cancellationToken)
@@ -904,10 +904,10 @@ public sealed partial class DataArchiveService(
     private static string NormalizePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path) || path.Contains(':') || path.Contains('\0'))
-            throw new InvalidDataException("归档包含非法路径。");
+            throw new InvalidDataException(LR.M_ArchivePath);
         var parts = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Any(IsUnsafePathComponent))
-            throw new InvalidDataException("归档包含非法路径。");
+            throw new InvalidDataException(LR.M_ArchivePath);
         return string.Join('/', parts);
     }
 

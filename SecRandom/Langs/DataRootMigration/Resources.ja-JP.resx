@@ -21,11 +21,10 @@
   <data name="W_CompletedDetail" xml:space="preserve"><value>データは次の場所に移行されました：{0}</value></data>
   <data name="W_OldDirectoryKept" xml:space="preserve"><value>元のデータフォルダーは次の場所に保持されています：{0}</value></data>
   <data name="W_Failed" xml:space="preserve"><value>移行に失敗しました</value></data>
-  <data name="W_FailedDetail" xml:space="preserve"><value>変更は行われていないか、元のフォルダーはそのまま残っています。
-
-{0}</value></data>
-  <data name="W_JournalMissing" xml:space="preserve"><value>この移行の記録が見つかりません。変更は行われていません</value></data>
+  <data name="W_FailedDetail" xml:space="preserve"><value>変更は行われていないか、元のデータフォルダーはそのまま残っています&#10;&#10;{0}</value></data>
+  <data name="W_JournalMissing" xml:space="preserve"><value>移行記録が見つからなかったため、変更は行われていません</value></data>
   <data name="W_Retry" xml:space="preserve"><value>再試行</value></data>
   <data name="W_Restart" xml:space="preserve"><value>アプリを再起動</value></data>
   <data name="W_Exit" xml:space="preserve"><value>終了</value></data>
+    <data name="W_UnknownPath" xml:space="preserve"><value>アプリの起動パスを確認できません</value></data>
 </root>

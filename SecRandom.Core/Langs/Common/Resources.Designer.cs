@@ -126,5 +126,33 @@ namespace SecRandom.Core.Langs.Common {
         public static string M_IpcInvalidRequest => ResourceManager.GetString(nameof(M_IpcInvalidRequest), resourceCulture);
         public static string M_IpcNotReady => ResourceManager.GetString(nameof(M_IpcNotReady), resourceCulture);
         public static string M_IpcFailed => ResourceManager.GetString(nameof(M_IpcFailed), resourceCulture);
+
+        public static string M_ImageLoadFailed => ResourceManager.GetString("M_ImageLoadFailed", resourceCulture);
+
+        public static string M_ArchiveSelectionRequired => ResourceManager.GetString("M_ArchiveSelectionRequired", resourceCulture);
+        public static string M_ArchiveDiagnostic => ResourceManager.GetString("M_ArchiveDiagnostic", resourceCulture);
+        public static string M_ArchiveCloud => ResourceManager.GetString("M_ArchiveCloud", resourceCulture);
+        public static string M_ArchiveRoot => ResourceManager.GetString("M_ArchiveRoot", resourceCulture);
+        public static string M_ArchiveInvalidSettings => ResourceManager.GetString("M_ArchiveInvalidSettings", resourceCulture);
+        public static string M_ArchiveSettingsVersion => ResourceManager.GetString("M_ArchiveSettingsVersion", resourceCulture);
+        public static string M_ArchiveInvalidManifest => ResourceManager.GetString("M_ArchiveInvalidManifest", resourceCulture);
+        public static string M_ArchiveVersion => ResourceManager.GetString("M_ArchiveVersion", resourceCulture);
+        public static string M_ArchiveMissingManifest => ResourceManager.GetString("M_ArchiveMissingManifest", resourceCulture);
+        public static string M_ArchiveMissingSettings => ResourceManager.GetString("M_ArchiveMissingSettings", resourceCulture);
+        public static string M_ArchiveUnreadable => ResourceManager.GetString("M_ArchiveUnreadable", resourceCulture);
+        public static string M_ArchiveBusy => ResourceManager.GetString("M_ArchiveBusy", resourceCulture);
+        public static string M_ArchiveLogs => ResourceManager.GetString("M_ArchiveLogs", resourceCulture);
+        public static string M_ArchiveNotFound => ResourceManager.GetString("M_ArchiveNotFound", resourceCulture);
+        public static string M_ArchiveWindow => ResourceManager.GetString("M_ArchiveWindow", resourceCulture);
+        public static string M_ArchiveLimit => ResourceManager.GetString("M_ArchiveLimit", resourceCulture);
+        public static string M_ArchiveEntry => ResourceManager.GetString("M_ArchiveEntry", resourceCulture);
+        public static string M_ArchiveSize => ResourceManager.GetString("M_ArchiveSize", resourceCulture);
+        public static string M_ArchiveMismatch => ResourceManager.GetString("M_ArchiveMismatch", resourceCulture);
+        public static string M_ArchiveChecksum => ResourceManager.GetString("M_ArchiveChecksum", resourceCulture);
+        public static string M_ArchiveMissingEntry => ResourceManager.GetString("M_ArchiveMissingEntry", resourceCulture);
+        public static string M_ArchivePath => ResourceManager.GetString("M_ArchivePath", resourceCulture);
+        public static string M_ArchiveUnknownVersion => ResourceManager.GetString("M_ArchiveUnknownVersion", resourceCulture);
+        public static string M_ArchiveUnsupported => ResourceManager.GetString("M_ArchiveUnsupported", resourceCulture);
+        public static string M_ArchiveDetectedVersion => ResourceManager.GetString("M_ArchiveDetectedVersion", resourceCulture);
     }
 }

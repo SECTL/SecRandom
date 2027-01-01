@@ -8,29 +8,27 @@
   <data name="M_NeedsRestarting_D" xml:space="preserve"><value>一部の設定を適用するには再起動が必要です</value></data>
   <data name="M_NeedsRestarting_Primary" xml:space="preserve"><value>再起動</value></data>
   <data name="M_NeedsRestarting_Close" xml:space="preserve"><value>キャンセル</value></data>
-  <data name="M_NeedsRestarting_Tooltip" xml:space="preserve"><value>一部の設定を適用するには再起動が必要です。クリックしてアプリを再起動します</value></data>
+  <data name="M_NeedsRestarting_Tooltip" xml:space="preserve"><value>クリックしてアプリを再起動し、変更を適用します</value></data>
   <data name="C_SearchBox_Watermark" xml:space="preserve"><value>設定を検索...</value></data>
   <data name="C_MoreOptions" xml:space="preserve"><value>その他のオプション...</value></data>
   <data name="C_MoreOptions_LogViewer" xml:space="preserve"><value>ログを表示</value></data>
   <data name="C_MoreOptions_LogViewer_D" xml:space="preserve"><value>アプリケーションのログファイルを表示・管理します</value></data>
   <data name="C_MoreOptions_ExportDiagnosticData" xml:space="preserve"><value>診断データをエクスポート</value></data>
-  <data name="C_MoreOptions_ExportDiagnosticData_D" xml:space="preserve"><value>匿名化した実行情報と限定ログを今すぐエクスポートして問題を調査します</value></data>
+  <data name="C_MoreOptions_ExportDiagnosticData_D" xml:space="preserve"><value>問題の調査用に、個人情報を除いた動作情報とログを書き出します</value></data>
   <data name="C_MoreOptions_ExportSettings" xml:space="preserve"><value>設定をエクスポート</value></data>
-  <data name="C_MoreOptions_ExportSettings_D" xml:space="preserve"><value>現在の設定を SecRandom v3 設定ファイルとしてバックアップ・移行用にエクスポートします</value></data>
+  <data name="C_MoreOptions_ExportSettings_D" xml:space="preserve"><value>バックアップや移行のために、現在の設定を SecRandom v3 の設定ファイルに書き出します</value></data>
   <data name="C_MoreOptions_ImportSettings" xml:space="preserve"><value>設定をインポート</value></data>
-  <data name="C_MoreOptions_ImportSettings_D" xml:space="preserve"><value>SecRandom v3 設定ファイルから設定のみをインポートし、現在の設定を置き換えます</value></data>
+  <data name="C_MoreOptions_ImportSettings_D" xml:space="preserve"><value>SecRandom v3 の設定ファイルで現在の設定を置き換え、端末の認証情報は保持します</value></data>
   <data name="C_MoreOptions_ExportAllData" xml:space="preserve"><value>すべてのデータをエクスポート</value></data>
-   <data name="C_MoreOptions_ExportAllData_D" xml:space="preserve"><value>資格情報を除くすべてのデータと設定を今すぐエクスポートします</value></data>
+   <data name="C_MoreOptions_ExportAllData_D" xml:space="preserve"><value>認証情報を除く SecRandom v3 の全データと設定を書き出します</value></data>
   <data name="C_MoreOptions_ImportAllData" xml:space="preserve"><value>すべてのデータをインポート</value></data>
-  <data name="C_MoreOptions_ImportAllData_D" xml:space="preserve"><value>SecRandom v3 バックアップからすべてのデータをインポートします。インポート前に復元スナップショットを作成します</value></data>
+  <data name="C_MoreOptions_ImportAllData_D" xml:space="preserve"><value>復元用スナップショットを自動作成してから、SecRandom v3 のバックアップから全データを取り込みます</value></data>
    <data name="C_MoreOptions_OpenLogDirectory" xml:space="preserve"><value>ログフォルダーを開く</value></data>
    <data name="C_MoreOptions_OpenDataDirectory" xml:space="preserve"><value>データフォルダーを開く</value></data>
    <data name="C_MoreOptions_OpenAppDirectory" xml:space="preserve"><value>アプリケーションフォルダーを開く</value></data>
   <data name="C_ExportSettingsFileTitle" xml:space="preserve"><value>設定をエクスポート</value></data>
   <data name="C_ExportDiagnosticDataFileTitle" xml:space="preserve"><value>診断データをエクスポート</value></data>
-  <data name="C_ImportSettingsFileTitle" xml:space="preserve"><value>設定をインポート</value></data>
   <data name="C_ExportAllDataFileTitle" xml:space="preserve"><value>すべてのデータをエクスポート</value></data>
-  <data name="C_ImportAllDataFileTitle" xml:space="preserve"><value>すべてのデータをインポート</value></data>
   <data name="C_JsonFileType" xml:space="preserve"><value>JSON ファイル</value></data>
   <data name="C_ZipFileType" xml:space="preserve"><value>ZIP ファイル</value></data>
   <data name="C_Import" xml:space="preserve"><value>インポート</value></data>
@@ -40,16 +38,16 @@
   <data name="C_DiagnosticStandard" xml:space="preserve"><value>標準診断パッケージ</value></data>
   <data name="C_DiagnosticExtended" xml:space="preserve"><value>拡張診断パッケージ</value></data>
   <data name="M_DiagnosticExportTitle" xml:space="preserve"><value>診断データをエクスポート</value></data>
-   <data name="M_DiagnosticExportContent" xml:space="preserve"><value>標準パッケージには匿名化したログと実行情報が含まれます。拡張パッケージには匿名化した設定スナップショット、プロファイル数の概要、匿名化したクラッシュレポートも含まれます。どちらにもリストや履歴の内容、安全資格情報は含まれません</value></data>
+   <data name="M_DiagnosticExportContent" xml:space="preserve"><value>標準パッケージには匿名化したすべてのログと動作情報が含まれます&#10;拡張パッケージには匿名化した設定のスナップショットとクラッシュ報告、プロファイルの件数も含まれます&#10;どちらにもリストや履歴の内容、認証情報は含まれません</value></data>
   <data name="M_ImportTitle" xml:space="preserve"><value>インポートの確認</value></data>
-  <data name="M_ImportSettingsContent" xml:space="preserve"><value>ウィンドウ、起動、テーマ、抽選、デスクトップ連携を含む、資格情報以外のすべての設定が置き換えられます。先に復元スナップショットを作成し、失敗した場合はインポートを中止します。パスワード、TOTP、USB バインド、ロックアウト状態はインポートされません</value></data>
-   <data name="M_ImportAllDataContent" xml:space="preserve"><value>資格情報以外のデータ、設定、プロファイル、履歴、リソースが置き換えられます。先に完全な復元スナップショットを作成し、失敗した場合はインポートを中止します。安全資格情報はインポートされません</value></data>
+  <data name="M_ImportSettingsContent" xml:space="preserve"><value>端末のパスワード、TOTP、USB の関連付け、ロック状態を保持し、ウィンドウ、起動、テーマ、抽選、システム連携などの設定を置き換えます</value></data>
+   <data name="M_ImportAllDataContent" xml:space="preserve"><value>認証情報を除き、設定、リスト、履歴、リソースなどの全データを置き換えます</value></data>
   <data name="M_ImportUnsupportedTitle" xml:space="preserve"><value>サポートされていないインポートファイル</value></data>
   <data name="M_ImportUnsupportedContent" xml:space="preserve"><value>このファイルはサポートされている SecRandom v3 エクスポートファイルではありません</value></data>
   <data name="M_ImportUnsupportedUnknownVersion" xml:space="preserve"><value>不明</value></data>
   <data name="M_ImportUnsupportedVersion" xml:space="preserve"><value>検出されたエクスポートバージョン: {0}&#xA;&#xA;{1}&#xA;&#xA;復元スナップショットは作成されず、データも変更されていません</value></data>
   <data name="M_ExportSuccess" xml:space="preserve"><value>エクスポートしました: {0}</value></data>
-  <data name="M_ImportSuccess" xml:space="preserve"><value>インポートが完了しました。復元バックアップ: {0}</value></data>
+  <data name="M_ImportSuccess" xml:space="preserve"><value>インポート完了、復元用バックアップ：{0}</value></data>
   <data name="M_ExportFailed" xml:space="preserve"><value>エクスポートに失敗しました</value></data>
   <data name="M_ImportFailed" xml:space="preserve"><value>置き換えを完了できず、インポートに失敗しました</value></data>
   <data name="M_OpenDirectoryFailed" xml:space="preserve"><value>フォルダーを開けませんでした</value></data>
@@ -67,7 +65,7 @@
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>オフライン QR 転送</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>セッションコード転送</value></data>
   <data name="C_TransferPortalHint" xml:space="preserve"><value>ウェブ版で受け取るには、次のアドレスを開き、対応する読み込み項目を選んでください</value></data>
-  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>送信側の画面に表示された12文字のセッションコードを入力します。送信側の転送画面は開いたままにしてください</value></data>
+  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>送信側の転送画面を開いたまま、そこに表示された 12 文字のセッションコードを入力してください</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>転送を受信する準備ができました</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>転送を受信しています</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>カメラで QR コードを読み取るのを待っています</value></data>
@@ -91,7 +89,7 @@
   <data name="C_TransferReceived" xml:space="preserve"><value>受信済み / 合計サイズ</value></data>
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>新規 / 重複 / 無効</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>経過時間</value></data>
-  <data name="C_TransferExportHint" xml:space="preserve"><value>受信側でクライアント版からの読み込みを選び、スキャンするかセッションコードを入力してください。全データは ZIP 全体を送信します。信頼できる相手だけにコードを提示してください</value></data>
+  <data name="C_TransferExportHint" xml:space="preserve"><value>受信側で「クライアント版からの読み込み」を選び、QR コードを読み取るかセッションコードを入力します&#10;全データでは ZIP 全体を送るため、コードは信頼できる相手にだけ見せてください</value></data>
   <data name="Account_NotSignedIn" xml:space="preserve"><value>未ログイン</value></data>
   <data name="Account_SignedIn" xml:space="preserve"><value>ログイン済み</value></data>
   <data name="Account_InfoUnavailable" xml:space="preserve"><value>アカウント情報を取得できません</value></data>
@@ -104,12 +102,17 @@
   <data name="Account_CopyFailed" xml:space="preserve"><value>コピーに失敗しました</value></data>
     <data name="C_FromClient" xml:space="preserve"><value>アプリ版から読み込む</value></data>
     <data name="C_FromWeb" xml:space="preserve"><value>Web 版から読み込む</value></data>
-    <data name="M_SelectImportSource" xml:space="preserve"><value>エクスポート元を選択してください。Windows、macOS、Linux、Android、iOS はアプリ版です</value></data>
-    <data name="M_WebSettings" xml:space="preserve"><value>設定をバックアップし、外観・言語・抽選の初期値と互換性のある乱数設定を読み込みます。名簿と履歴は保持します</value></data>
-    <data name="M_WebAll" xml:space="preserve"><value>バックアップ後、共通設定と名簿 {0} 件を追加します。全 {1} 回のうち、現存する名簿の履歴と現在の抽選方式の進捗だけを読み込みます。同名の名簿は改名し、その他のデータは保持します</value></data>
-    <data name="M_WebRangeSkipped" xml:space="preserve"><value>乱数範囲がアプリの上限（非負整数 200 個）を超えるため、現在の範囲と進捗を保持します</value></data>
+    <data name="M_SelectImportSource" xml:space="preserve"><value>データのエクスポート元を選び、Windows、macOS、Linux、Android、iOS の場合はクライアント版を指定してください</value></data>
+    <data name="M_WebSettings" xml:space="preserve"><value>設定のスナップショットを作成してから、端末のリストと履歴を残し、ウェブ版の外観・言語・抽選の初期値・互換性のある乱数設定を取り込みます</value></data>
+    <data name="M_WebAll" xml:space="preserve"><value>完全なスナップショットを作成し、ウェブ版の一般設定と {0} 件のリストを取り込み、同名のリストは自動で名前を変更します&#10;バックアップの {1} 回分の記録のうち、現存するリストの履歴と現在の抽選方法の進捗だけを取り込み、端末の他のデータは保持します</value></data>
+    <data name="M_WebRangeSkipped" xml:space="preserve"><value>クライアント版は非負整数 200 個までのため、端末の範囲と進捗を保持しました</value></data>
     <data name="M_ArchiveTooLarge" xml:space="preserve"><value>ファイルが上限の {0} MiB を超えています</value></data>
-    <data name="M_TransferUseFile" xml:space="preserve"><value>ファイルを使用してください。オンライン転送の上限は 1 MiB、オフライン QR は 300 KiB です</value></data>
-    <data name="M_ArchiveMismatch" xml:space="preserve"><value>形式、読み込み元（アプリ版・Web 版）、種類（設定・全データ）を確認してください</value></data>
-    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>クライアント用 ZIP を作成しました。サイズまたは内容がウェブ版の対応範囲外です。名簿を個別に転送してください</value></data>
+    <data name="M_TransferUseFile" xml:space="preserve"><value>オンライン転送の上限は 1 MiB、オフライン QR コードは 300 KiB のため、ファイルで転送してください</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>ファイルに合わせて出所（クライアント版・ウェブ版）と範囲（設定・全データ）を確認してください</value></data>
+    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>作成したクライアント版 ZIP は容量または内容がウェブ版の対応範囲を超えるため、リストを個別に転送してください</value></data>
+    <data name="M_ImportDetails" xml:space="preserve"><value>エクスポート元のバージョン：{0}、ファイル数：{1}&#10;取り込み前に復元用スナップショットを作成し、失敗した場合は取り込みを中止します&#10;認証情報は取り込みません</value></data>
+    <data name="M_LibraryLoadFailed" xml:space="preserve"><value>文例集を読み込めません：{0}</value></data>
+    <data name="M_AutostartRemovalFailed" xml:space="preserve"><value>自動起動を解除できません：{0}</value></data>
+    <data name="M_ProtocolRemovalFailed" xml:space="preserve"><value>URL プロトコルの登録を解除できません：{0}</value></data>
+    <data name="M_SkippedLogs" xml:space="preserve"><value>次のログファイルは読み取れないためエクスポートから除外しました</value></data>
 </root>

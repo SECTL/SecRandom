@@ -66,4 +66,30 @@
     <data name="M_IpcFailed" xml:space="preserve">
         <value>IPC 请求处理失败，请查看 SecRandom 日志</value>
     </data>
+    <data name="M_ImageLoadFailed" xml:space="preserve"><value>图片加载失败</value></data>
+    <data name="M_ArchiveSelectionRequired" xml:space="preserve"><value>请至少选择一项备份内容</value></data>
+    <data name="M_ArchiveDiagnostic" xml:space="preserve"><value>诊断数据不能导入</value></data>
+    <data name="M_ArchiveCloud" xml:space="preserve"><value>云端备份已停止支持，该归档不能再导入</value></data>
+    <data name="M_ArchiveRoot" xml:space="preserve"><value>设置文件根节点必须是对象</value></data>
+    <data name="M_ArchiveInvalidSettings" xml:space="preserve"><value>设置文件不是受支持的 SecRandom v3 导出格式</value></data>
+    <data name="M_ArchiveSettingsVersion" xml:space="preserve"><value>仅支持由 SecRandom v3 导出的设置文件</value></data>
+    <data name="M_ArchiveInvalidManifest" xml:space="preserve"><value>备份清单无效</value></data>
+    <data name="M_ArchiveVersion" xml:space="preserve"><value>仅支持由 SecRandom v3 导出的数据归档</value></data>
+    <data name="M_ArchiveMissingManifest" xml:space="preserve"><value>数据归档缺少 SecRandom v3 清单</value></data>
+    <data name="M_ArchiveMissingSettings" xml:space="preserve"><value>设置文件缺少设置内容</value></data>
+    <data name="M_ArchiveUnreadable" xml:space="preserve"><value>设置文件为空或无法读取</value></data>
+    <data name="M_ArchiveBusy" xml:space="preserve"><value>名单数据库正在使用或需要恢复，请关闭其他实例后重试</value></data>
+    <data name="M_ArchiveLogs" xml:space="preserve"><value>导入日志已保存在独立的 imported 目录，未覆盖正在写入的日志</value></data>
+    <data name="M_ArchiveNotFound" xml:space="preserve"><value>找不到导入文件</value></data>
+    <data name="M_ArchiveWindow" xml:space="preserve"><value>设置中的窗口尺寸无效</value></data>
+    <data name="M_ArchiveLimit" xml:space="preserve"><value>归档文件数量超过限制</value></data>
+    <data name="M_ArchiveEntry" xml:space="preserve"><value>归档包含非法、过大或重复的文件路径</value></data>
+    <data name="M_ArchiveSize" xml:space="preserve"><value>归档解压大小或压缩比超过限制</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>备份清单与归档内容不一致</value></data>
+    <data name="M_ArchiveChecksum" xml:space="preserve"><value>备份文件校验失败</value></data>
+    <data name="M_ArchiveMissingEntry" xml:space="preserve"><value>备份清单包含不存在的文件</value></data>
+    <data name="M_ArchivePath" xml:space="preserve"><value>归档包含非法路径</value></data>
+    <data name="M_ArchiveUnknownVersion" xml:space="preserve"><value>未识别</value></data>
+    <data name="M_ArchiveUnsupported" xml:space="preserve"><value>仅支持 SecRandom v3 导出文件</value></data>
+    <data name="M_ArchiveDetectedVersion" xml:space="preserve"><value>{0}&#10;检测到的版本：{1}</value></data>
 </root>

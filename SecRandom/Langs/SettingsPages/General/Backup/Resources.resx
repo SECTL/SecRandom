@@ -88,7 +88,7 @@
         <value>立即备份</value>
     </data>
     <data name="S_AutoBackup_ManualBackup_D" xml:space="preserve">
-        <value>按下方所选内容立即创建一份备份，手动备份不会自动清理</value>
+        <value>立即备份下方选中的内容，手动备份会一直保留到你删除为止</value>
     </data>
     <data name="S_AutoBackup_Usage_R" xml:space="preserve">
         <value>占用大小</value>
@@ -148,7 +148,7 @@
         <value>删除备份</value>
     </data>
     <data name="M_RestoreContent" xml:space="preserve">
-        <value>恢复“{0}”会覆盖当前对应数据；恢复前会自动创建一份当前数据快照，恢复完成后需要重启应用</value>
+        <value>恢复「{0}」会覆盖对应的现有数据&#10;应用会在恢复前自动保存快照，恢复后请重启应用</value>
     </data>
     <data name="M_RestoreFailed" xml:space="preserve">
         <value>恢复备份失败</value>
@@ -157,7 +157,7 @@
         <value>恢复</value>
     </data>
     <data name="M_RestoreSuccess" xml:space="preserve">
-        <value>备份已恢复，请重启应用后生效</value>
+        <value>备份已恢复，重启应用后生效</value>
     </data>
     <data name="M_RestoreTitle" xml:space="preserve">
         <value>恢复备份</value>
@@ -236,13 +236,15 @@
 <data name="S_RosterHistory" xml:space="preserve"><value>名单修改记录</value></data>
 <data name="S_RosterHistory_D" xml:space="preserve"><value>保留名单的修改版本，方便查看和恢复</value></data>
 <data name="S_RosterHistory_MaxCount" xml:space="preserve"><value>保留版本数</value></data>
-<data name="S_RosterHistory_MaxCount_D" xml:space="preserve"><value>最多保留多少个名单修改版本</value></data><data name="S_RosterHistory_Clear" xml:space="preserve"><value>清空修改记录</value></data><data name="S_RosterHistory_Clear_D" xml:space="preserve"><value>只删除名单版本记录，不影响当前名单和抽取历史</value></data><data name="S_RosterHistory_Clear_Confirm" xml:space="preserve"><value>将删除所有名单的修改记录，当前名单与抽取历史不会改变</value></data><data name="S_RosterHistory_Clear_Done" xml:space="preserve"><value>已清空名单修改记录</value></data>    <data name="S_AutoBackup_MaxMiB" xml:space="preserve">
+<data name="S_RosterHistory_MaxCount_D" xml:space="preserve"><value>最多保留多少个名单修改版本</value></data><data name="S_RosterHistory_Clear" xml:space="preserve"><value>清空修改记录</value></data><data name="S_RosterHistory_Clear_D" xml:space="preserve"><value>只删除名单版本记录，不影响当前名单和抽取历史</value></data><data name="S_RosterHistory_Clear_Confirm" xml:space="preserve"><value>将清除所有名单的修改历史，保留当前名单和抽取记录</value></data><data name="S_RosterHistory_Clear_Done" xml:space="preserve"><value>已清空名单修改记录</value></data>    <data name="S_AutoBackup_MaxMiB" xml:space="preserve">
         <value>自动备份容量上限（MiB）</value>
     </data>
     <data name="S_AutoBackup_MaxMiB_D" xml:space="preserve">
-        <value>0 表示不限容量，超限时从最旧的自动备份开始清理，始终保留最新一份</value>
+        <value>填 0 表示不限容量，超限时从最旧的自动备份开始清理，始终保留最新一份</value>
     </data>
     <data name="S_Includes_Animations" xml:space="preserve">
         <value>全屏动画</value>
     </data>
+    <data name="M_OpenFolderFailed" xml:space="preserve"><value>无法打开备份目录</value></data>
+    <data name="M_UnsupportedBackup" xml:space="preserve"><value>仅支持 SecRandom v3 数据归档，检测到的版本为 {0}</value></data>
 </root>

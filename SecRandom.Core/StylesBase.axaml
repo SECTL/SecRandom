@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lr="clr-namespace:SecRandom.Core.Langs.Common"
         xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
         xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
         xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
@@ -98,7 +99,7 @@
             <Style Selector="^ Border#LoadingBorder">
                 <Setter Property="IsVisible" Value="True" />
                 <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
-                <Setter Property="ToolTip.Tip" Value="喔唷，图裂啦" />
+                <Setter Property="ToolTip.Tip" Value="{x:Static lr:Resources.M_ImageLoadFailed}" />
             </Style>
             <Style Selector="^ sr|FluentIcon#FluentIconError">
                 <Setter Property="IsVisible" Value="True" />

@@ -28,7 +28,7 @@
         <value>Cancel</value>
     </data>
     <data name="M_NeedsRestarting_Tooltip" xml:space="preserve">
-        <value>Some settings require a restart to take effect. Click to restart the application</value>
+        <value>Click to restart the app and apply pending changes</value>
     </data>
     <data name="C_SearchBox_Watermark" xml:space="preserve">
         <value>Search Settings...</value>
@@ -40,31 +40,31 @@
         <value>Export diagnostic data</value>
     </data>
     <data name="C_MoreOptions_ExportDiagnosticData_D" xml:space="preserve">
-        <value>Export redacted runtime information and limited logs now</value>
+        <value>Export redacted runtime information and logs for troubleshooting</value>
     </data>
     <data name="C_MoreOptions_ExportSettings" xml:space="preserve">
         <value>Export settings</value>
     </data>
     <data name="C_MoreOptions_ExportSettings_D" xml:space="preserve">
-        <value>Export portable non-credential settings</value>
+        <value>Save your settings as a SecRandom v3 file for backup or transfer</value>
     </data>
     <data name="C_MoreOptions_ImportSettings" xml:space="preserve">
         <value>Import settings</value>
     </data>
     <data name="C_MoreOptions_ImportSettings_D" xml:space="preserve">
-        <value>Replace non-credential settings after creating a recovery snapshot</value>
+        <value>Replace current settings from a SecRandom v3 settings file and keep local credentials</value>
     </data>
     <data name="C_MoreOptions_ExportAllData" xml:space="preserve">
         <value>Export all data</value>
     </data>
     <data name="C_MoreOptions_ExportAllData_D" xml:space="preserve">
-        <value>Export all non-credential data and settings now</value>
+        <value>Export all SecRandom v3 data and settings except credentials</value>
     </data>
     <data name="C_MoreOptions_ImportAllData" xml:space="preserve">
         <value>Import all data</value>
     </data>
     <data name="C_MoreOptions_ImportAllData_D" xml:space="preserve">
-        <value>Import a current-version or v2 archive after creating a recovery snapshot</value>
+        <value>Create a recovery snapshot before importing all data from a SecRandom v3 backup</value>
     </data>
     <data name="C_MoreOptions_OpenLogDirectory"><value>Open log directory</value></data>
     <data name="C_MoreOptions_OpenDataDirectory"><value>Open data directory</value></data>
@@ -75,14 +75,8 @@
     <data name="C_ExportDiagnosticDataFileTitle" xml:space="preserve">
         <value>Export diagnostic data</value>
     </data>
-    <data name="C_ImportSettingsFileTitle" xml:space="preserve">
-        <value>Import settings</value>
-    </data>
     <data name="C_ExportAllDataFileTitle" xml:space="preserve">
         <value>Export all data</value>
-    </data>
-    <data name="C_ImportAllDataFileTitle" xml:space="preserve">
-        <value>Import all data</value>
     </data>
     <data name="C_JsonFileType" xml:space="preserve">
         <value>JSON files</value>
@@ -106,22 +100,22 @@
         <value>Export diagnostic data</value>
     </data>
     <data name="M_DiagnosticExportContent" xml:space="preserve">
-        <value>The standard package contains all redacted logs and runtime information. The extended package also contains a redacted settings snapshot, profile counts, and redacted crash reports. Neither package includes profile or history contents or security credentials</value>
+        <value>The standard package includes all redacted logs and runtime information&#10;The extended package adds a redacted settings snapshot, profile counts and redacted crash reports&#10;Both exclude list contents, history entries and credentials</value>
     </data>
     <data name="M_ImportTitle" xml:space="preserve">
         <value>Confirm import</value>
     </data>
     <data name="M_ImportSettingsContent" xml:space="preserve">
-        <value>All non-credential settings, including window, startup, theme, draw, and desktop integration settings, will be replaced. A recovery snapshot is created first; import is cancelled if it fails. Passwords, TOTP, USB bindings, and lockout state are not imported</value>
+        <value>Replace all settings including window, startup, theme, draw and desktop integration preferences while keeping local passwords, TOTP, USB bindings and lockout state</value>
     </data>
     <data name="M_ImportAllDataContent" xml:space="preserve">
-        <value>All non-credential data, settings, profiles, history, and resources will be replaced. A full recovery snapshot is created first; import is cancelled if it fails. Unrepresentable v2 history is retained as raw data. Security credentials are not imported</value>
+        <value>Replace all data except credentials, including settings, lists, history and resources</value>
     </data>
     <data name="M_ExportSuccess" xml:space="preserve">
         <value>Exported: {0}</value>
     </data>
     <data name="M_ImportSuccess" xml:space="preserve">
-        <value>Import complete. Recovery backup: {0}</value>
+        <value>Import complete, recovery backup: {0}</value>
     </data>
     <data name="M_ExportFailed" xml:space="preserve">
         <value>Export failed</value>
@@ -156,7 +150,7 @@
   <data name="C_TransferOfflineQrTitle" xml:space="preserve"><value>Offline QR transfer</value></data>
   <data name="C_TransferSessionCodeTitle" xml:space="preserve"><value>Session-code transfer</value></data>
   <data name="C_TransferPortalHint" xml:space="preserve"><value>To receive in the web app, open this address and select the matching import action</value></data>
-  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>Enter the 12-character code shown on the sending device. Keep the sender’s transfer window open</value></data>
+  <data name="C_TransferSessionCodeHint" xml:space="preserve"><value>Keep the sender’s transfer window open and enter the 12-character session code shown there</value></data>
   <data name="C_TransferStatusReady" xml:space="preserve"><value>Ready to receive a transfer</value></data>
   <data name="C_TransferStatusReceiving" xml:space="preserve"><value>Receiving transfer</value></data>
   <data name="C_TransferStatusWaitingForQr" xml:space="preserve"><value>Waiting for camera to scan QR code</value></data>
@@ -180,7 +174,7 @@
   <data name="C_TransferReceived" xml:space="preserve"><value>Received / total size</value></data>
   <data name="C_TransferFramesDetail" xml:space="preserve"><value>New / duplicate / invalid</value></data>
   <data name="C_TransferElapsed" xml:space="preserve"><value>Elapsed</value></data>
-  <data name="C_TransferExportHint" xml:space="preserve"><value>Choose Import from client on the receiving device, then scan or enter the session code. Share only with trusted recipients. All data sends the entire ZIP</value></data>
+  <data name="C_TransferExportHint" xml:space="preserve"><value>On the receiving device, choose Import from client and scan the QR code or enter the session code&#10;Share codes only with trusted recipients, as All data sends the complete ZIP file</value></data>
     <data name="Account_NotSignedIn" xml:space="preserve">
         <value>Not signed in</value>
     </data>
@@ -203,12 +197,17 @@
   <data name="Account_CopyFailed" xml:space="preserve"><value>Copy failed</value></data>
     <data name="C_FromClient" xml:space="preserve"><value>From client</value></data>
     <data name="C_FromWeb" xml:space="preserve"><value>From Web</value></data>
-    <data name="M_SelectImportSource" xml:space="preserve"><value>Choose the source. Windows, macOS, Linux, Android and iOS are clients</value></data>
-    <data name="M_WebSettings" xml:space="preserve"><value>A snapshot will be saved before applying Web appearance, language, draw defaults and compatible number settings. Lists and history will be kept</value></data>
-    <data name="M_WebAll" xml:space="preserve"><value>A full snapshot will be saved. Apply shared preferences and add {0} lists? Of {1} rounds, only history for existing lists and progress for the active method transfer. Conflicting lists are renamed. Other local data is kept</value></data>
-    <data name="M_WebRangeSkipped" xml:space="preserve"><value>The number range exceeds client limits (up to 200 nonnegative integers). The local range and progress will be kept</value></data>
+    <data name="M_SelectImportSource" xml:space="preserve"><value>Choose where you exported the data, selecting Client for Windows, macOS, Linux, Android or iOS</value></data>
+    <data name="M_WebSettings" xml:space="preserve"><value>After creating a snapshot, import the web app’s appearance, language, draw defaults and compatible number settings while keeping local lists and history</value></data>
+    <data name="M_WebAll" xml:space="preserve"><value>After a full snapshot, SecRandom applies the web app’s general settings and adds {0} lists, renaming duplicates&#10;Of the {1} rounds in the backup, only history for existing lists and progress for the current draw method are imported, leaving other local data intact</value></data>
+    <data name="M_WebRangeSkipped" xml:space="preserve"><value>The current range and progress were kept because the client supports up to 200 nonnegative integers</value></data>
     <data name="M_ArchiveTooLarge" xml:space="preserve"><value>File exceeds {0} MiB</value></data>
-    <data name="M_TransferUseFile" xml:space="preserve"><value>Use a file for larger backups. Online transfers are limited to 1 MiB and offline QR transfers to 300 KiB</value></data>
-    <data name="M_ArchiveMismatch" xml:space="preserve"><value>Check the backup format, source (client or Web) and type (settings or all data)</value></data>
-    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>Client ZIP created. Its size or contents exceed Web support. Send lists separately to the web app</value></data>
+    <data name="M_TransferUseFile" xml:space="preserve"><value>Use a file for transfers over 1 MiB online or 300 KiB by offline QR code</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>Check that the source (client or web) and scope (settings or all data) match the file</value></data>
+    <data name="M_ClientOnlyArchive" xml:space="preserve"><value>The client ZIP exceeds the web app’s size or content limits, so transfer the lists separately</value></data>
+    <data name="M_ImportDetails" xml:space="preserve"><value>Source version: {0} | Files: {1}&#10;Import is cancelled if SecRandom cannot create a recovery snapshot first&#10;Security credentials are never imported</value></data>
+    <data name="M_LibraryLoadFailed" xml:space="preserve"><value>Could not load the text library: {0}</value></data>
+    <data name="M_AutostartRemovalFailed" xml:space="preserve"><value>Could not disable automatic startup: {0}</value></data>
+    <data name="M_ProtocolRemovalFailed" xml:space="preserve"><value>Could not unregister the URL protocol: {0}</value></data>
+    <data name="M_SkippedLogs" xml:space="preserve"><value>The following log files could not be read and were skipped during export</value></data>
 </root>

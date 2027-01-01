@@ -207,21 +207,9 @@ namespace SecRandom.Langs.SettingsView {
             }
         }
         
-        public static string C_ImportSettingsFileTitle {
-            get {
-                return ResourceManager.GetString("C_ImportSettingsFileTitle", resourceCulture);
-            }
-        }
-        
         public static string C_ExportAllDataFileTitle {
             get {
                 return ResourceManager.GetString("C_ExportAllDataFileTitle", resourceCulture);
-            }
-        }
-        
-        public static string C_ImportAllDataFileTitle {
-            get {
-                return ResourceManager.GetString("C_ImportAllDataFileTitle", resourceCulture);
             }
         }
         
@@ -695,5 +683,11 @@ namespace SecRandom.Langs.SettingsView {
                 return ResourceManager.GetString("Account_CopyFailed", resourceCulture);
             }
         }
+
+        public static string M_ImportDetails => ResourceManager.GetString("M_ImportDetails", resourceCulture);
+        public static string M_LibraryLoadFailed => ResourceManager.GetString("M_LibraryLoadFailed", resourceCulture);
+        public static string M_AutostartRemovalFailed => ResourceManager.GetString("M_AutostartRemovalFailed", resourceCulture);
+        public static string M_ProtocolRemovalFailed => ResourceManager.GetString("M_ProtocolRemovalFailed", resourceCulture);
+        public static string M_SkippedLogs => ResourceManager.GetString("M_SkippedLogs", resourceCulture);
     }
 }

@@ -70,7 +70,7 @@ public partial class SettingsTransferImportView : UserControl, INotifyPropertyCh
         _ => GetResource("C_TransferQuickQrTitle")
     };
 
-    public string Description => GetResource(_web ? "C_FromWeb" : "C_FromClient") + " · " +
+    public string Description => GetResource(_web ? "C_FromWeb" : "C_FromClient") + " | " +
         GetResource(_expectedContentType == SyncTransferContentType.Settings ? "C_MoreOptions_ImportSettings" : "C_MoreOptions_ImportAllData") +
         (IsQrMode ? Environment.NewLine + GetResource("C_TransferScanHint") : "");
     public string TransferMethodLabel => _mode switch

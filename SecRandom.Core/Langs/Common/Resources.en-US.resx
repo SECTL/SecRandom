@@ -46,24 +46,50 @@
         <value>This backup loosens security protection, so the import was cancelled until the security verification succeeds</value>
     </data>
     <data name="M_IpcInvalidResponse" xml:space="preserve">
-        <value>The IPC response is invalid.</value>
+        <value>Invalid IPC response format</value>
     </data>
     <data name="M_IpcTimeout" xml:space="preserve">
-        <value>The IPC request timed out. Try again shortly.</value>
+        <value>The IPC request timed out, please try again later</value>
     </data>
     <data name="M_IpcUnavailable" xml:space="preserve">
-        <value>Could not connect to SecRandom. Check that the app is running.</value>
+        <value>Check that SecRandom is running before reconnecting</value>
     </data>
     <data name="M_IpcTooLong" xml:space="preserve">
-        <value>The IPC request is too large. Send less data.</value>
+        <value>Reduce the amount of data to fit the IPC request limit</value>
     </data>
     <data name="M_IpcInvalidRequest" xml:space="preserve">
-        <value>Invalid IPC request. Check the JSON and protocol version.</value>
+        <value>Check the JSON and protocol version for this invalid IPC request</value>
     </data>
     <data name="M_IpcNotReady" xml:space="preserve">
-        <value>SecRandom is not ready to handle IPC requests. Try again shortly.</value>
+        <value>SecRandom is still starting up, please try again later</value>
     </data>
     <data name="M_IpcFailed" xml:space="preserve">
-        <value>The IPC request failed. Check the SecRandom log.</value>
+        <value>Check the SecRandom log for details of the failed IPC request</value>
     </data>
+    <data name="M_ImageLoadFailed" xml:space="preserve"><value>Unable to load the image</value></data>
+    <data name="M_ArchiveSelectionRequired" xml:space="preserve"><value>Select at least one item to back up</value></data>
+    <data name="M_ArchiveDiagnostic" xml:space="preserve"><value>Diagnostic data cannot be imported</value></data>
+    <data name="M_ArchiveCloud" xml:space="preserve"><value>This archive uses a discontinued cloud backup format</value></data>
+    <data name="M_ArchiveRoot" xml:space="preserve"><value>The settings file must contain a JSON object at the root</value></data>
+    <data name="M_ArchiveInvalidSettings" xml:space="preserve"><value>The settings file is not a supported SecRandom v3 export</value></data>
+    <data name="M_ArchiveSettingsVersion" xml:space="preserve"><value>Only settings exported by SecRandom v3 are supported</value></data>
+    <data name="M_ArchiveInvalidManifest" xml:space="preserve"><value>Invalid backup manifest</value></data>
+    <data name="M_ArchiveVersion" xml:space="preserve"><value>Only archives exported by SecRandom v3 are supported</value></data>
+    <data name="M_ArchiveMissingManifest" xml:space="preserve"><value>The archive is missing its SecRandom v3 manifest</value></data>
+    <data name="M_ArchiveMissingSettings" xml:space="preserve"><value>The file contains no settings</value></data>
+    <data name="M_ArchiveUnreadable" xml:space="preserve"><value>The settings file is empty or unreadable</value></data>
+    <data name="M_ArchiveBusy" xml:space="preserve"><value>Close other instances and try again because the list database is busy or needs recovery</value></data>
+    <data name="M_ArchiveLogs" xml:space="preserve"><value>Imported logs are saved in a separate imported folder to preserve active logs</value></data>
+    <data name="M_ArchiveNotFound" xml:space="preserve"><value>Import file not found</value></data>
+    <data name="M_ArchiveWindow" xml:space="preserve"><value>Invalid window size in settings</value></data>
+    <data name="M_ArchiveLimit" xml:space="preserve"><value>Too many files in the archive</value></data>
+    <data name="M_ArchiveEntry" xml:space="preserve"><value>The archive contains an invalid, oversized or duplicate file path</value></data>
+    <data name="M_ArchiveSize" xml:space="preserve"><value>The archive exceeds the allowed uncompressed size or compression ratio</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>The backup manifest does not match the archive contents</value></data>
+    <data name="M_ArchiveChecksum" xml:space="preserve"><value>Backup file verification failed</value></data>
+    <data name="M_ArchiveMissingEntry" xml:space="preserve"><value>A file listed in the backup manifest is missing</value></data>
+    <data name="M_ArchivePath" xml:space="preserve"><value>Invalid path in archive</value></data>
+    <data name="M_ArchiveUnknownVersion" xml:space="preserve"><value>Unknown</value></data>
+    <data name="M_ArchiveUnsupported" xml:space="preserve"><value>Only SecRandom v3 exports are supported</value></data>
+    <data name="M_ArchiveDetectedVersion" xml:space="preserve"><value>{0}&#10;Detected version: {1}</value></data>
 </root>

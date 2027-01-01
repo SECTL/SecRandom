@@ -35,9 +35,9 @@ public sealed class DesktopArchivePostImportHooks(
         {
             var library = IAppHost.TryGetService<TextLibraryService>();
             library?.Reload();
-            if (library?.LoadError is { } error) warnings.Add($"文案库加载失败：{error}");
+            if (library?.LoadError is { } error) warnings.Add(string.Format(Langs.SettingsView.Resources.M_LibraryLoadFailed, error));
         }
-        catch (Exception exception) { warnings.Add($"文案库加载失败：{exception.Message}"); }
+        catch (Exception exception) { warnings.Add(string.Format(Langs.SettingsView.Resources.M_LibraryLoadFailed, exception.Message)); }
         return warnings;
     }
 
@@ -52,9 +52,9 @@ public sealed class DesktopArchivePostImportHooks(
         var warnings = new List<string>();
         desktopIntegrationService.EnsureConfiguredIntegrations();
         if (!configHandler.Data.General.Basic.Autostart && !desktopIntegrationService.TrySetAutostart(false, out var autostartError))
-            warnings.Add($"未能移除开机启动注册：{autostartError}");
+            warnings.Add(string.Format(Langs.SettingsView.Resources.M_AutostartRemovalFailed, autostartError));
         if (!configHandler.Data.General.Basic.UrlProtocol && !desktopIntegrationService.TrySetUrlProtocol(false, out var protocolError))
-            warnings.Add($"未能移除 URL 协议注册：{protocolError}");
+            warnings.Add(string.Format(Langs.SettingsView.Resources.M_ProtocolRemovalFailed, protocolError));
         return warnings;
     }
 }

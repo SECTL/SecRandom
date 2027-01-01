@@ -45,24 +45,50 @@
         <value>このバックアップはセキュリティ保護を緩めるため、認証が成功するまでインポートを中止しました</value>
     </data>
     <data name="M_IpcInvalidResponse" xml:space="preserve">
-        <value>IPC 応答の形式が正しくありません。</value>
+        <value>IPC 応答の形式が無効です</value>
     </data>
     <data name="M_IpcTimeout" xml:space="preserve">
-        <value>IPC 要求がタイムアウトしました。しばらくしてから再試行してください。</value>
+        <value>IPC 要求がタイムアウトしたため、しばらくしてから再試行してください</value>
     </data>
     <data name="M_IpcUnavailable" xml:space="preserve">
-        <value>SecRandom に接続できません。アプリが起動しているか確認してください。</value>
+        <value>SecRandom に接続できないため、アプリが起動しているか確認してください</value>
     </data>
     <data name="M_IpcTooLong" xml:space="preserve">
-        <value>IPC 要求が長すぎます。送信するデータを減らしてください。</value>
+        <value>IPC 要求が長すぎるため、送信するデータを減らしてください</value>
     </data>
     <data name="M_IpcInvalidRequest" xml:space="preserve">
-        <value>IPC 要求の形式が正しくありません。JSON とプロトコルのバージョンを確認してください。</value>
+        <value>IPC 要求の形式が無効なため、JSON とプロトコルのバージョンを確認してください</value>
     </data>
     <data name="M_IpcNotReady" xml:space="preserve">
-        <value>SecRandom は IPC 要求を受け付ける準備中です。しばらくしてから再試行してください。</value>
+        <value>SecRandom は IPC 要求の受付準備中のため、しばらくしてから再試行してください</value>
     </data>
     <data name="M_IpcFailed" xml:space="preserve">
-        <value>IPC 要求の処理に失敗しました。SecRandom のログを確認してください。</value>
+        <value>IPC 要求の処理に失敗したため、SecRandom のログを確認してください</value>
     </data>
+    <data name="M_ImageLoadFailed" xml:space="preserve"><value>画像を読み込めません</value></data>
+    <data name="M_ArchiveSelectionRequired" xml:space="preserve"><value>バックアップする項目を 1 つ以上選んでください</value></data>
+    <data name="M_ArchiveDiagnostic" xml:space="preserve"><value>診断データは取り込めません</value></data>
+    <data name="M_ArchiveCloud" xml:space="preserve"><value>クラウドバックアップのサポート終了により、このアーカイブは取り込めません</value></data>
+    <data name="M_ArchiveRoot" xml:space="preserve"><value>設定ファイルのルートは JSON オブジェクトである必要があります</value></data>
+    <data name="M_ArchiveInvalidSettings" xml:space="preserve"><value>設定ファイルが対応する SecRandom v3 の形式ではありません</value></data>
+    <data name="M_ArchiveSettingsVersion" xml:space="preserve"><value>SecRandom v3 で書き出した設定ファイルのみ対応しています</value></data>
+    <data name="M_ArchiveInvalidManifest" xml:space="preserve"><value>バックアップのマニフェストが無効です</value></data>
+    <data name="M_ArchiveVersion" xml:space="preserve"><value>SecRandom v3 で書き出したアーカイブのみ対応しています</value></data>
+    <data name="M_ArchiveMissingManifest" xml:space="preserve"><value>アーカイブに SecRandom v3 のマニフェストがありません</value></data>
+    <data name="M_ArchiveMissingSettings" xml:space="preserve"><value>ファイルに設定が含まれていません</value></data>
+    <data name="M_ArchiveUnreadable" xml:space="preserve"><value>設定ファイルが空か読み取れません</value></data>
+    <data name="M_ArchiveBusy" xml:space="preserve"><value>リストのデータベースが使用中か復旧が必要なため、他のインスタンスを閉じて再試行してください</value></data>
+    <data name="M_ArchiveLogs" xml:space="preserve"><value>書き込み中のログを上書きせず、取り込んだログを別の imported フォルダーに保存しました</value></data>
+    <data name="M_ArchiveNotFound" xml:space="preserve"><value>取り込むファイルが見つかりません</value></data>
+    <data name="M_ArchiveWindow" xml:space="preserve"><value>設定のウィンドウサイズが無効です</value></data>
+    <data name="M_ArchiveLimit" xml:space="preserve"><value>アーカイブ内のファイル数が上限を超えています</value></data>
+    <data name="M_ArchiveEntry" xml:space="preserve"><value>アーカイブ内に無効なパス、長すぎるパス、または重複したパスがあります</value></data>
+    <data name="M_ArchiveSize" xml:space="preserve"><value>展開後のサイズまたは圧縮率が上限を超えています</value></data>
+    <data name="M_ArchiveMismatch" xml:space="preserve"><value>バックアップのマニフェストとアーカイブの内容が一致しません</value></data>
+    <data name="M_ArchiveChecksum" xml:space="preserve"><value>バックアップファイルの検証に失敗しました</value></data>
+    <data name="M_ArchiveMissingEntry" xml:space="preserve"><value>バックアップのマニフェストに記載されたファイルがありません</value></data>
+    <data name="M_ArchivePath" xml:space="preserve"><value>アーカイブに無効なパスが含まれています</value></data>
+    <data name="M_ArchiveUnknownVersion" xml:space="preserve"><value>不明</value></data>
+    <data name="M_ArchiveUnsupported" xml:space="preserve"><value>SecRandom v3 から書き出したファイルのみ対応しています</value></data>
+    <data name="M_ArchiveDetectedVersion" xml:space="preserve"><value>{0}&#10;検出したバージョン：{1}</value></data>
 </root>

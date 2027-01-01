@@ -26,9 +26,9 @@ public sealed class MobileArchivePostImportHooks(DeviceUuidStore deviceUuidStore
         {
             var library = IAppHost.TryGetService<TextLibraryService>();
             library?.Reload();
-            if (library?.LoadError is { } error) warnings.Add($"文案库加载失败：{error}");
+            if (library?.LoadError is { } error) warnings.Add(string.Format(Langs.SettingsView.Resources.M_LibraryLoadFailed, error));
         }
-        catch (Exception exception) { warnings.Add($"文案库加载失败：{exception.Message}"); }
+        catch (Exception exception) { warnings.Add(string.Format(Langs.SettingsView.Resources.M_LibraryLoadFailed, exception.Message)); }
         return warnings;
     }
 

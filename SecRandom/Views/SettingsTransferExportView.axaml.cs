@@ -56,7 +56,7 @@ public partial class SettingsTransferExportView : UserControl, INotifyPropertyCh
     };
 
     public string Description => GetResource(_package.ContentType == SyncTransferContentType.AllData
-        ? "C_MoreOptions_ExportAllData" : "C_MoreOptions_ExportSettings") + " · " + GetResource("C_TransferExportHint");
+        ? "C_MoreOptions_ExportAllData" : "C_MoreOptions_ExportSettings") + " | " + GetResource("C_TransferExportHint");
     public string TransferMethodLabel => _mode switch
     {
         RosterCloudTransferMode.QuickQr => GetResource("C_TransferQuickQrExport"),

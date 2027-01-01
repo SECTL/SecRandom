@@ -259,7 +259,7 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
     {
         var directory = GetBackupDirectory();
         if (!ExternalLauncher.TryOpenPath(directory))
-            this.ShowErrorToast("无法打开备份目录。");
+            this.ShowErrorToast(LR.M_OpenFolderFailed);
         _logger.LogInformation("已请求打开备份目录：路径={Path}。", directory);
     }
 
@@ -280,9 +280,13 @@ public partial class BackupSettingsPage : UserControl, INotifyPropertyChanged
             var inspection = await _importExportService.InspectAllDataAsync(backup.FilePath);
             if (!inspection.IsSupportedV3)
             {
-                var version = string.IsNullOrWhiteSpace(inspection.ProducerVersion) ? "未识别" : inspection.ProducerVersion;
-                var detail = inspection.Warnings.FirstOrDefault() ?? "该文件不是受支持的 SecRandom v3 数据归档。";
-                await ShowErrorDialogAsync(LR.M_RestoreFailed, $"仅支持 SecRandom v3 数据归档。检测到的版本：{version}。\n{detail}");
+                var version = string.IsNullOrWhiteSpace(inspection.ProducerVersion)
+                    ? Langs.SettingsView.Resources.M_ImportUnsupportedUnknownVersion
+                    : inspection.ProducerVersion;
+                var message = string.Format(LR.M_UnsupportedBackup, version);
+                if (inspection.Warnings.FirstOrDefault() is { Length: > 0 } detail)
+                    message += "\n" + detail;
+                await ShowErrorDialogAsync(LR.M_RestoreFailed, message);
                 return;
             }
         }

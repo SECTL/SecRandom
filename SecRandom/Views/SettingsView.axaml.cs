@@ -973,7 +973,8 @@ public partial class SettingsView : ViewBase, IFANavigationPageFactory, INotifyP
     private static string BuildImportConfirmation(string content, ImportInspection inspection)
     {
         var warningText = inspection.Warnings.Count == 0 ? string.Empty : $"\n\n{string.Join(Environment.NewLine, inspection.Warnings)}";
-        return $"{content}\n\n来源版本：{inspection.ProducerVersion}\n将处理 {inspection.FileCount} 个文件。导入前会自动创建恢复快照，快照失败将取消导入。安全凭据不会导入。{warningText}";
+        var details = string.Format(GetResource("M_ImportDetails"), inspection.ProducerVersion, inspection.FileCount);
+        return $"{content}\n\n{details}{warningText}";
     }
 
     private bool CanTransferData()

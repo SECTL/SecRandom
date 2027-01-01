@@ -490,5 +490,8 @@ namespace SecRandom.Langs.SettingsPages.General.Backup {
         public static string S_AutoBackup_MaxMiB => ResourceManager.GetString("S_AutoBackup_MaxMiB", resourceCulture);
         public static string S_AutoBackup_MaxMiB_D => ResourceManager.GetString("S_AutoBackup_MaxMiB_D", resourceCulture);
         public static string S_Includes_Animations => ResourceManager.GetString("S_Includes_Animations", resourceCulture);
+
+        public static string M_OpenFolderFailed => ResourceManager.GetString("M_OpenFolderFailed", resourceCulture);
+        public static string M_UnsupportedBackup => ResourceManager.GetString("M_UnsupportedBackup", resourceCulture);
     }
 }
