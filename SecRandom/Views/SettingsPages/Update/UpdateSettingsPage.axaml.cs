@@ -24,15 +24,6 @@ public partial class UpdateSettingsPage : UserControl
         DataContext = this;
         InitializeComponent();
         Settings.PropertyChanged += SettingsOnPropertyChanged;
-#if DEBUG
-        // 检查更新前用仓库里的日志预览，检查后保留发布清单返回的内容。
-        if (UpdateCenter.Phase == UpdateOperationPhase.Idle && !UpdateCenter.HasReleaseNotes &&
-            typeof(UpdateSettingsPage).Assembly.GetManifestResourceStream("SecRandom.DebugReleaseNotes.md") is { } notes)
-        {
-            using var reader = new System.IO.StreamReader(notes);
-            UpdateCenter.DebugSetReleaseNotes(reader.ReadToEnd());
-        }
-#endif
     }
 
     public ViewModelBase ViewModel { get; } = IAppHost.GetService<ViewModelBase>();
@@ -54,6 +45,9 @@ public partial class UpdateSettingsPage : UserControl
     }
 
     private MainConfigHandler ConfigHandler { get; } = IAppHost.GetService<MainConfigHandler>();
+
+    private void OpenReleaseNotes(object? sender, RoutedEventArgs e) =>
+        SettingsView.Current?.OpenDrawer(new ReleaseNotesDrawer(UpdateCenter));
 
     private async void CheckForUpdates(object? sender, RoutedEventArgs e)
     {
@@ -80,6 +74,8 @@ public partial class UpdateSettingsPage : UserControl
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(UpdateSettingsConfig.UpdateChannel))
+            UpdateCenter.ResetCheckResult();
         ConfigHandler.Save();
     }
 }

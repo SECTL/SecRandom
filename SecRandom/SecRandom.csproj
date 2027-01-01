@@ -27,8 +27,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="..\CHANGELOG\v3\v3.3.0\CHANGELOG.md"
-                          Condition="'$(Configuration)' == 'Debug'" LogicalName="SecRandom.DebugReleaseNotes.md" />
+        <EmbeddedResource Include="..\CHANGELOG\v3\**\CHANGELOG.md" WithCulture="false">
+            <LogicalName>SecRandom.ReleaseNotes/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))CHANGELOG.md</LogicalName>
+        </EmbeddedResource>
         <AvaloniaResource Include="Assets\**" Condition="'$(SecRandomBundleAssetsInAssembly)' == 'true'" />
         <AvaloniaResource Include="Assets\Updates\release-public-key.txt"
                           Condition="'$(SecRandomBundleAssetsInAssembly)' != 'true'" />

@@ -32,6 +32,7 @@ using SecRandom.Core.Extensions.Registry;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Views;
+using SecRandom.Mobile;
 using SecRandom.Platforms;
 using SecRandom.Platforms.Abstractions;
 using SecRandom.Services.Guide;
@@ -43,6 +44,7 @@ using SecRandom.Services.Desktop;
 using SecRandom.Services.Music;
 using SecRandom.Services.Draw;
 using SecRandom.Services.Plugins;
+using SecRandom.Services.Linkage;
 using SecRandom.Services.Settings;
 using SecRandom.Services.Updates;
 using SecRandom.Shared.Models.Ipc;
@@ -363,6 +365,128 @@ public sealed class FeatureConfigurationSettingsPageTests
         {
             IAppHost.Host = previousHost;
             App.IsDesktop = previousDesktop;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(PlatformKind.Android, false)]
+    [InlineData(PlatformKind.Ios, true)]
+    [InlineData(PlatformKind.Unknown, false)]
+    public void DebugPageKeepsReplayAndIntroOnDesktopOnly(PlatformKind kind, bool tablet)
+    {
+        var desktop = kind == PlatformKind.Unknown;
+        IPlatformServiceRoot platform = desktop ? PlatformServiceRootStub.Instance
+            : new MobilePlatformServiceRoot(kind) { UsesDesktopMainView = tablet };
+        using var provider = new ServiceCollection().AddLogging()
+            .AddSingleton(platform)
+            .AddSingleton<ConfigServiceBase>(new TestConfigService(new MainConfigModel()))
+            .AddSingleton<MainConfigHandler>()
+            .AddSingleton(new FeatureRuntimeSnapshot([]))
+            .AddSingleton<CourseLinkageService>()
+            .AddSingleton<HttpClient>()
+            .AddSingleton<UpdateCenterService>()
+            .BuildServiceProvider();
+        var previousHost = IAppHost.Host;
+        var previousDesktop = App.IsDesktop;
+        Window? window = null;
+        try
+        {
+            // Even inside a desktop test window the injected single-view host must take precedence.
+            App.IsDesktop = true;
+            IAppHost.Host = new TestHost(provider);
+            var page = new DebugSettingsPage();
+            window = new Window { Content = page, Width = 390, Height = 800 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            foreach (var name in new[] { "ReplayOobeCard", "ReplaySplashCard", "CrashRecoveryCard" })
+                Assert.Equal(desktop, page.FindControl<Control>(name)!.IsVisible);
+            var panel = Assert.IsType<StackPanel>(Assert.IsType<ScrollViewer>(page.Content).Content);
+            Assert.Equal(desktop, panel.Classes.Contains("animated-intro"));
+            Assert.Contains(panel.Children.OfType<FASettingsExpander>(), card =>
+                card.IsEffectivelyVisible && Equals(card.Header, page.Strings.S_UpdateDiagnostics));
+        }
+        finally
+        {
+            window?.Close();
+            IAppHost.Host = previousHost;
+            App.IsDesktop = previousDesktop;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("v3.2.0", 960, true)]
+    [InlineData("v3.0.0-beta.1", 390, true)]
+    [InlineData("v99.0.0", 390, false)]
+    public async Task UpdateNotesOpenInTheRightDrawerWithoutChecking(string version, int width, bool hasNotes)
+    {
+        var previous = IAppHost.Host;
+        var originalVersion = SecRandom.Core.GlobalConstants.VersionSource;
+        var pages = PagesRegistryService.SettingsItems;
+        var originalPages = pages.ToArray();
+        var store = new TestConfigService(new MainConfigModel());
+        var handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, store);
+        var window = new Window { Width = width, Height = 720 };
+        var baseUri = new Uri("avares://SecRandom.Core/");
+        window.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(baseUri)
+            { Source = new Uri(baseUri, "Controls/DrawerHost.axaml") });
+        var hosts = new DesktopViewHostProvider();
+        hosts.RegisterHost(new DesktopWindowViewHost(window, DesktopViewIds.Settings));
+        var services = new ServiceCollection().AddLogging().AddSingleton(handler).AddSingleton(new ViewModelBase(handler))
+            .AddSingleton<ConfigServiceBase>(store).AddSingleton<IGuideService, GuideService>()
+            .AddSingleton<IPlatformServiceRoot>(PlatformServiceRootStub.Instance)
+            .AddSingleton<IViewHostProvider>(hosts).AddTransient<SettingsViewModel>()
+            .AddSingleton<HttpClient>().AddSingleton<UpdateCenterService>();
+        services.AddViewEngine().AddView<SettingsView>(DesktopViewIds.Settings);
+        ServiceProvider? provider = null;
+        try
+        {
+            var assembly = System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+                new AssemblyName($"SecRandom.Notes.{Guid.NewGuid():N}"), System.Reflection.Emit.AssemblyBuilderAccess.Run);
+            var attribute = typeof(AssemblyInformationalVersionAttribute).GetConstructor([typeof(string)])!;
+            assembly.SetCustomAttribute(new System.Reflection.Emit.CustomAttributeBuilder(attribute, [version + "+build.1"]));
+            SecRandom.Core.GlobalConstants.SetVersionAssembly(assembly);
+            pages.Clear();
+            services.AddSettingsPage<UpdateSettingsPage>("Update");
+            provider = services.BuildServiceProvider();
+            IAppHost.Host = new TestHost(provider);
+            await provider.GetRequiredService<IViewEngine>().ShowAsync(DesktopViewIds.Settings,
+                new ViewShowOptions { HostId = DesktopViewIds.Settings });
+            var settings = Assert.IsType<SettingsView>(SettingsView.Current);
+            settings.NavigateToPage("settings.update");
+            Dispatcher.UIThread.RunJobs();
+            var page = Assert.IsType<UpdateSettingsPage>(settings.FindControl<FAFrame>("NavigationFrame")!.Content);
+            var card = page.FindControl<FASettingsExpander>("S_ReleaseNotes")!;
+            Assert.True(card.IsVisible);
+            Assert.Equal(version, card.Description);
+            Assert.Empty(card.Items);
+            page.FindControl<Button>("OpenReleaseNotesButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var drawer = Assert.IsType<ReleaseNotesDrawer>(settings.ViewModel.DrawerContent);
+            var host = Assert.Single(settings.GetVisualDescendants().OfType<SecRandom.Core.Controls.DrawerHost>());
+            Assert.Equal(SecRandom.Core.Controls.DrawerHost.DrawerPlacementEnum.Right, host.DrawerPlacement);
+            Assert.True(host.IsDrawerOpen);
+            Assert.InRange(drawer.Bounds.Width, 1, Math.Min(520, host.Bounds.Width));
+            Assert.Equal(version, drawer.FindControl<TextBlock>("NotesVersion")!.Text);
+            var markdown = drawer.FindControl<LiveMarkdown.Avalonia.MarkdownRenderer>("NotesContent")!;
+            Assert.Equal(hasNotes, markdown.IsVisible);
+            if (hasNotes)
+                Assert.NotNull(markdown.MarkdownBuilder);
+            Assert.Equal(!hasNotes, drawer.FindControl<TextBlock>("EmptyNotes")!.IsVisible);
+            Assert.Null(page.Settings.LastCheckTime);
+            drawer.FindControl<Button>("CloseButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(settings.ViewModel.IsDrawerOpen);
+        }
+        finally
+        {
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            provider?.Dispose();
+            IAppHost.Host = previous;
+            SecRandom.Core.GlobalConstants.SetVersionAssembly(originalVersion);
+            pages.Clear();
+            foreach (var page in originalPages) pages.Add(page);
         }
     }
 

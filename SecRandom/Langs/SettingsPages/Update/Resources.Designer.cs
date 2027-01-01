@@ -438,6 +438,18 @@ namespace SecRandom.Langs.SettingsPages.Update {
             }
         }
 
+        public static string C_ViewReleaseNotes {
+            get {
+                return ResourceManager.GetString("C_ViewReleaseNotes", resourceCulture);
+            }
+        }
+
+        public static string M_NoReleaseNotes {
+            get {
+                return ResourceManager.GetString("M_NoReleaseNotes", resourceCulture);
+            }
+        }
+
         public static string S_ReleaseNotes {
             get {
                 return ResourceManager.GetString("S_ReleaseNotes", resourceCulture);

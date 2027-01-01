@@ -5,7 +5,6 @@
              xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
              xmlns:local="clr-namespace:SecRandom.Views.SettingsPages.Update"
              xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.Update"
-             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
              xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              mc:Ignorable="d"
              d:DesignWidth="800"
@@ -70,7 +69,7 @@
                                    Description="{x:Static lsp:Resources.S_Strategy_Channel_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi CloudFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <ComboBox SelectedIndex="{Binding SelectedChannelIndex}">
+                    <ComboBox SelectedIndex="{Binding SelectedChannelIndex}" IsEnabled="{Binding UpdateCenter.CanCheck}">
                         <ComboBoxItem Content="{x:Static lsp:Resources.O_UpdateChannel_Stable}" />
                         <ComboBoxItem Content="{x:Static lsp:Resources.O_UpdateChannel_Beta}" />
                         <ComboBoxItem Content="{x:Static lsp:Resources.O_UpdateChannel_Alpha}" />
@@ -97,13 +96,17 @@
             </fa:FASettingsExpander>
 
             <fa:FASettingsExpander x:Name="S_ReleaseNotes"
-                                   IsVisible="{Binding UpdateCenter.HasReleaseNotes}"
                                    Header="{x:Static lsp:Resources.S_ReleaseNotes}"
-                                   Description="{x:Static lsp:Resources.S_ReleaseNotes_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi DocumentBulletListFilled}}"
-                                   IsExpanded="True">
-                <md:MarkdownRenderer
-                    MarkdownBuilder="{Binding UpdateCenter.ReleaseNotes, Converter={x:Static md:ValueConverters.ToObservableStringBuilder}}" />
+                                   Description="{Binding UpdateCenter.ReleaseNotesVersion}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi DocumentBulletListFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <Button x:Name="OpenReleaseNotesButton" Click="OpenReleaseNotes">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Static lsp:Resources.C_ViewReleaseNotes}" />
+                            <sr:FluentIcon Glyph="{sr:Fi ChevronRightFilled}" FontSize="16" />
+                        </StackPanel>
+                    </Button>
+                </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
         </StackPanel>
     </ScrollViewer>

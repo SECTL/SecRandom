@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+             xmlns:common="clr-namespace:SecRandom.Langs.Common"
+             xmlns:lsp="clr-namespace:SecRandom.Langs.SettingsPages.Update"
+             xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+             xmlns:updates="clr-namespace:SecRandom.Services.Updates"
+             x:Class="SecRandom.Views.SettingsPages.Update.ReleaseNotesDrawer"
+             x:DataType="updates:UpdateCenterService"
+             Width="520" MaxWidth="{Binding Bounds.Width, RelativeSource={RelativeSource AncestorType=sr:DrawerHost}, FallbackValue=520}">
+    <Grid RowDefinitions="Auto,*">
+        <Grid Margin="16" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="4">
+                <TextBlock Text="{x:Static lsp:Resources.S_ReleaseNotes}" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock x:Name="NotesVersion" Text="{Binding ReleaseNotesVersion}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" x:Name="CloseButton" Click="CloseReleaseNotes" VerticalAlignment="Top"
+                    ToolTip.Tip="{x:Static common:Resources.C_Close}"
+                    AutomationProperties.Name="{x:Static common:Resources.C_Close}">
+                <sr:FluentIcon Glyph="{sr:Fi DismissRegular}" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="16,0,16,16">
+            <Grid>
+                <md:MarkdownRenderer x:Name="NotesContent" IsVisible="{Binding HasReleaseNotes}"
+                                     MarkdownBuilder="{Binding ReleaseNotes, Converter={x:Static md:ValueConverters.ToObservableStringBuilder}}" />
+                <TextBlock x:Name="EmptyNotes" IsVisible="{Binding !HasReleaseNotes}" TextWrapping="Wrap"
+                           Text="{x:Static lsp:Resources.M_NoReleaseNotes}" />
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
