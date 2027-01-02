@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
 using SecRandom.Core.Enums;
@@ -25,10 +24,7 @@ public sealed partial class LotteryPage : UserControl
 
     private void RemainingListButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        ViewModel.RefreshRemainingList();
         _ = IAppHost.GetService<RemainingListViewService>().ShowAsync(
-            SR.C_RemainingListTitle, ViewModel.RemainingItems, SR.M_NoRemainingPrizes);
+            SR.C_RemainingListTitle, ViewModel.RemainingLists, SR.M_NoRemainingPrizes);
     }
-
-    private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }

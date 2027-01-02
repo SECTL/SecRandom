@@ -6,7 +6,6 @@ using SecRandom.Core.Abstraction.Services.Capabilities;
 using SecRandom.Core.Abstraction.Services.Data;
 using SecRandom.Core.Abstraction.Services.Diagnostics;
 using SecRandom.Core.Abstraction.Services.Localization;
-using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Abstraction.Services.Notifications;
 using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Core.Abstraction.Services.Storage;
@@ -15,7 +14,6 @@ using SecRandom.Core.Abstraction.Services.Threading;
 using SecRandom.Core.Abstraction.Services.Views;
 using SecRandom.Core.Services.FeatureConfiguration;
 using SecRandom.Core.Services.Data;
-using SecRandom.Core.Services.Messaging;
 using SecRandom.Core.Services.Notifications;
 using SecRandom.Core.Services.Presentation;
 using SecRandom.Core.Services.Storage;
@@ -48,7 +46,6 @@ internal static class PluginServiceCollectionExtensions
         services.AddSingleton<IOverlayHostService, OverlayHostAdapter>();
         services.AddSingleton<IUiContributionService, UiContributionService>();
         services.AddSingleton<IUiStyleService, UiStyleService>();
-        services.AddSingleton<IPluginEventBus, PluginEventBus>();
         if (featureSnapshot.IsEnabled(StartupFeatureCatalog.Integrations))
         {
             services.AddSingleton<IntegrationChannelService>();

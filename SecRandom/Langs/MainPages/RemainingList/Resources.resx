@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
+    <xsd:element name="root" msdata:IsDataSet="true" />
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="C_Remaining" xml:space="preserve"><value>剩余条目</value></data>
+  <data name="C_Groups" xml:space="preserve"><value>剩余小组</value></data>
+  <data name="C_Stock" xml:space="preserve"><value>剩余库存</value></data>
+  <data name="C_StockLeft" xml:space="preserve"><value>剩余 {0} 份</value></data>
+  <data name="C_Progress" xml:space="preserve"><value>已抽取 {0}  ·  {1:P1}</value></data>
+  <data name="C_Search" xml:space="preserve"><value>搜索名称、编号、分组或标签</value></data>
+  <data name="C_SearchPrize" xml:space="preserve"><value>搜索名称、编号或标签</value></data>
+  <data name="C_SearchGroups" xml:space="preserve"><value>搜索小组名称</value></data>
+  <data name="C_ClearSearch" xml:space="preserve"><value>清空搜索</value></data>
+  <data name="C_Matches" xml:space="preserve"><value>匹配 {0} 项</value></data>
+  <data name="C_Filter" xml:space="preserve"><value>筛选中 · {0}</value></data>
+  <data name="M_NoMatch" xml:space="preserve"><value>没有匹配的条目</value></data>
+  <data name="M_Empty" xml:space="preserve"><value>当前没有可抽取的条目</value></data>
+  <data name="M_EmptyGroup" xml:space="preserve"><value>当前没有可抽取的小组</value></data>
+  <data name="C_Available" xml:space="preserve"><value>剩余</value></data>
+  <data name="C_Drawn" xml:space="preserve"><value>已抽</value></data>
+  <data name="C_All" xml:space="preserve"><value>全部</value></data>
+  <data name="C_DrawnTimes" xml:space="preserve"><value>已抽 {0} 次</value></data>
+  <data name="C_Unavailable" xml:space="preserve"><value>不可抽</value></data>
+  <data name="C_Compact" xml:space="preserve"><value>紧凑列表</value></data>
+  <data name="C_Cards" xml:space="preserve"><value>卡片视图</value></data>
+  <data name="C_SwitchList" xml:space="preserve"><value>切换查看的名单</value></data>
+  <data name="M_NoDraws" xml:space="preserve"><value>本轮还没有抽取记录</value></data>
+  <data name="M_Exhausted" xml:space="preserve"><value>当前筛选范围内没有剩余条目</value></data>
+  <data name="M_SelectList" xml:space="preserve"><value>请在抽取页选择名单</value></data>
+  <data name="M_ReadFailed" xml:space="preserve"><value>读取名单失败，请稍后重试</value></data>
+  <data name="C_StockDrawn" xml:space="preserve"><value>已抽 {0} 份</value></data>
+</root>

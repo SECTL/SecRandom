@@ -2,99 +2,163 @@
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                          xmlns:local="using:SecRandom.Views.MainPages"
                          xmlns:vm="using:SecRandom.ViewModels.MainPages"
+                         xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+                         xmlns:lang="using:SecRandom.Langs.MainPages.RemainingList"
                          x:Class="SecRandom.Views.MainPages.RemainingListView"
-                         x:DataType="local:RemainingListView"
+                         x:DataType="vm:RemainingListSnapshot"
                          NavigationPage.HasBackButton="True"
                          NavigationPage.HasNavigationBar="True">
-    <local:RemainingListView.Resources>
-        <ResourceDictionary>
-            <DataTemplate x:Key="RollCallRemainingItemTemplate" DataType="vm:RollCallRemainingItem">
-                <Border Width="200"
-                        MinHeight="96"
-                        Padding="12"
-                        CornerRadius="6"
-                        BorderBrush="{DynamicResource ControlElevationBorderBrush}"
-                        BorderThickness="1"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="0"
-                                   Text="{Binding DisplayText}"
-                                   TextTrimming="CharacterEllipsis"
-                                   FontWeight="SemiBold" />
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="1"
-                                   Text="{Binding Gender}"
-                                   Opacity="0.68" />
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="0"
-                                   Grid.ColumnSpan="2"
-                                   Text="{Binding Group}"
-                                   Opacity="0.58"
-                                   FontSize="12"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="0"
-                                   Grid.ColumnSpan="2"
-                                   Text="{Binding Tags}"
-                                   IsVisible="{Binding IsTagsVisible}"
-                                   Opacity="0.58"
-                                   FontSize="12"
-                                   TextTrimming="CharacterEllipsis" />
-                    </Grid>
-                </Border>
-            </DataTemplate>
-
-            <DataTemplate x:Key="LotteryRemainingItemTemplate" DataType="vm:LotteryRemainingItem">
-                <Border Width="220"
-                        MinHeight="96"
-                        Padding="12"
-                        CornerRadius="6"
-                        BorderBrush="{DynamicResource ControlElevationBorderBrush}"
-                        BorderThickness="1"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                    <Grid RowDefinitions="Auto,Auto,Auto">
-                        <TextBlock Grid.Row="0"
-                                   Text="{Binding DisplayText}"
-                                   TextWrapping="Wrap"
-                                   MaxHeight="44"
-                                   FontWeight="SemiBold" />
-                        <TextBlock Grid.Row="1"
-                                   Text="{Binding Tags}"
-                                   IsVisible="{Binding IsTagsVisible}"
-                                   Opacity="0.58"
-                                   FontSize="12" />
-                        <TextBlock Grid.Row="2"
-                                   Text="{Binding CountText}"
-                                   Opacity="0.68"
-                                   FontSize="12" />
-                    </Grid>
-                </Border>
-            </DataTemplate>
-        </ResourceDictionary>
-    </local:RemainingListView.Resources>
-
-    <Grid>
-        <TextBlock Text="{Binding EmptyText}"
-                   IsVisible="{Binding IsEmpty}"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   TextWrapping="Wrap"
-                   Margin="12" />
-
-        <ScrollViewer IsVisible="{Binding HasItems}"
-                      HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-            <ItemsControl x:Name="ItemsPresenter"
-                          ItemsSource="{Binding Items}"
-                          HorizontalAlignment="Center">
+    <local:RemainingListView.Styles>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Border.dimmed">
+            <Setter Property="Opacity" Value="0.72" />
+        </Style>
+        <Style Selector="TabStripItem.state">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
+    </local:RemainingListView.Styles>
+    <Grid x:Name="Layout" Margin="20,12,20,0" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10"
+          SizeChanged="Layout_OnSizeChanged">
+        <Grid x:Name="Toolbar" ColumnDefinitions="*,Auto" ColumnSpacing="16" RowDefinitions="Auto,Auto">
+            <StackPanel x:Name="ListHeading" Spacing="2" VerticalAlignment="Center">
+                <ComboBox x:Name="ListPicker" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                          IsVisible="False" SelectionChanged="ListPicker_OnSelectionChanged" MinWidth="0"
+                          AutomationProperties.Name="{x:Static lang:Resources.C_SwitchList}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DrawChoice">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                       ToolTip.Tip="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock x:Name="ListTitle" Text="{Binding ListName}" FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap" MaxLines="2"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ListName}" />
+                <TextBlock Classes="secondary" Text="{Binding FilterText}" ToolTip.Tip="{Binding FilterText}"
+                           IsVisible="{Binding HasFilter}" />
+            </StackPanel>
+            <TextBox x:Name="SearchBox" Grid.Column="1" Width="320" VerticalAlignment="Center" MinHeight="36"
+                     PlaceholderText="{Binding SearchHint}" AutomationProperties.Name="{Binding SearchHint}"
+                     TextChanged="SearchBox_OnTextChanged" IsVisible="{Binding HasItems}">
+                <TextBox.InnerLeftContent>
+                    <sr:FluentIcon Glyph="{sr:Fi SearchFilled}" Margin="10,0,0,0" FontSize="16"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
+                </TextBox.InnerLeftContent>
+                <TextBox.InnerRightContent>
+                    <Button x:Name="ClearSearch" Classes="subtle" IsVisible="False" Click="ClearSearch_OnClick"
+                            Background="Transparent" BorderThickness="0" Padding="8,4" Margin="0,0,2,0"
+                            AutomationProperties.Name="{x:Static lang:Resources.C_ClearSearch}"
+                            ToolTip.Tip="{x:Static lang:Resources.C_ClearSearch}">
+                        <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" FontSize="14" />
+                    </Button>
+                </TextBox.InnerRightContent>
+            </TextBox>
+        </Grid>
+        <StackPanel Grid.Row="1" Spacing="5">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                <Viewbox x:Name="Summary" HorizontalAlignment="Left" StretchDirection="DownOnly">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding RemainingLabel}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Remaining}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="{Binding TotalText}" Classes="secondary" FontSize="15" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Viewbox>
+                <TextBlock x:Name="ProgressLabel" Grid.Column="1" Text="{Binding ProgressText}" Classes="secondary"
+                           VerticalAlignment="Center" IsVisible="{Binding ShowProgress}" />
+            </Grid>
+            <ProgressBar x:Name="RoundProgress" Minimum="0" Maximum="1" MinWidth="0" Height="5"
+                         Value="{Binding FractionDrawn}" AutomationProperties.Name="{Binding ProgressText}"
+                         IsVisible="{Binding ShowProgress}" />
+        </StackPanel>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding HasItems}">
+            <TabStrip x:Name="States" Classes="compact" SelectedIndex="0" HorizontalAlignment="Left"
+                      VerticalAlignment="Center" IsVisible="{Binding HasStates}">
+                <TabStripItem Classes="state" Content="{x:Static lang:Resources.C_Available}" />
+                <TabStripItem Classes="state" Content="{x:Static lang:Resources.C_Drawn}" />
+                <TabStripItem Classes="state" Content="{x:Static lang:Resources.C_All}" />
+            </TabStrip>
+            <ToggleButton x:Name="Compact" Grid.Column="1" Width="36" Height="34" Padding="0"
+                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                          AutomationProperties.Name="{x:Static lang:Resources.C_Compact}">
+                <Panel>
+                    <sr:FluentIcon Glyph="{sr:Fi ListFilled}" FontSize="17" IsVisible="{Binding !#Compact.IsChecked}" />
+                    <sr:FluentIcon Glyph="{sr:Fi GridFilled}" FontSize="17" IsVisible="{Binding #Compact.IsChecked}" />
+                </Panel>
+            </ToggleButton>
+            <TextBlock x:Name="MatchCount" Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary" IsVisible="False" Margin="0,5,0,0" />
+        </Grid>
+        <TextBlock Grid.Row="3" x:Name="EmptyMessage" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15" Margin="8" />
+        <ScrollViewer x:Name="CardScroll" Grid.Row="3" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
+            <!-- Keep sparse search results at their measured height even when the viewport is tall. -->
+            <ItemsControl x:Name="ItemsPresenter" Margin="0,0,12,16" VerticalAlignment="Top">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal"
-                                   HorizontalAlignment="Center"
-                                   Margin="12" ItemSpacing="12" LineSpacing="12" />
+                        <UniformGrid Columns="1" ColumnSpacing="10" RowSpacing="10" SizeChanged="Cards_OnSizeChanged" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RollCallRemainingItem">
+                        <Border Classes="remainingCard" Classes.dimmed="{Binding IsDimmed}" Padding="12,8" CornerRadius="8" MinHeight="48" BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding DisplayText}" FontWeight="SemiBold" FontSize="16"
+                                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding DisplayText}" />
+                                    <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Gender}" MaxWidth="48" Margin="4,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Classes="secondary" Text="{Binding Group}" IsVisible="{Binding ShowGroupLine}"
+                                           ToolTip.Tip="{Binding Group}" />
+                                <TextBlock Classes="secondary" Text="{Binding CardTags}" IsVisible="{Binding ShowCardTags}"
+                                           ToolTip.Tip="{Binding CardTags}" />
+                                <TextBlock Classes="secondary" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+                                           FontWeight="SemiBold" ToolTip.Tip="{Binding StatusText}" />
+                                <TextBlock Classes="secondary" Text="{Binding CountText}" IsVisible="{Binding IsCountVisible}"
+                                           ToolTip.Tip="{Binding CountText}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <ScrollViewer x:Name="CompactScroll" IsVisible="False" Grid.Row="3" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0">
+            <ItemsControl x:Name="Rows" VerticalAlignment="Top" Margin="0,0,12,12">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RollCallRemainingItem">
+                        <Border Classes="remainingRow" Classes.dimmed="{Binding IsDimmed}" MinHeight="36"
+                                BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="4,5">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding DisplayText}" />
+                                    <TextBlock Classes="secondary" Text="{Binding Details}" IsVisible="{Binding HasDetails}"
+                                               ToolTip.Tip="{Binding Details}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" MaxWidth="136">
+                                    <TextBlock Classes="secondary" HorizontalAlignment="Right" Text="{Binding StatusText}"
+                                               IsVisible="{Binding HasStatus}" ToolTip.Tip="{Binding StatusText}" />
+                                    <TextBlock Classes="secondary" HorizontalAlignment="Right" Text="{Binding CountText}"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               IsVisible="{Binding IsCountVisible}" ToolTip.Tip="{Binding CountText}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
     </Grid>

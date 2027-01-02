@@ -38,9 +38,8 @@ public sealed partial class MobileDrawPage : UserControl
 
     private void ShowRollCallRemaining_OnClick(object? sender, RoutedEventArgs e)
     {
-        RollCallViewModel.RefreshRemainingList();
         _ = IAppHost.GetService<RemainingListViewService>().ShowAsync(
-            RollCallResources.C_RemainingListTitle, RollCallViewModel.RemainingItems, RollCallResources.M_NoRemainingStudents);
+            RollCallResources.C_RemainingListTitle, RollCallViewModel.RemainingLists, RollCallResources.M_NoRemainingStudents);
     }
 
     private void OpenRollCallListSettings_OnClick(object? sender, RoutedEventArgs e) =>

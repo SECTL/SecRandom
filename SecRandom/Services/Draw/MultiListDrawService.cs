@@ -67,6 +67,9 @@ public sealed class MultiListDrawService(
     internal LotteryDrawSnapshot GetStockSnapshot(DrawColumnSelection column, string courseName) =>
         lottery.GetDrawSnapshot("", "", "", courseName, column.List.Name, tag: column.Tag, channel: column.StockChannel);
 
+    internal LotteryDrawSnapshot ReadStockProgress(DrawColumnSelection column, string courseName) =>
+        lottery.ReadSnapshot("", "", "", courseName, column.List.Name, includeProgress: true, tag: column.Tag, channel: column.StockChannel);
+
     private RollCallDrawSnapshot GetMemberSnapshot(DrawColumnSelection column, string courseName) =>
         rollCall.GetDrawSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name, column.Tag);
 
@@ -138,8 +141,11 @@ public sealed class MultiListDrawService(
         else if (column.Tag.Length == 0)
             lottery.Reset("", "", "", prizePoolName: list.Name);
         else
+        {
             temporaryRecords.ClearPrizeMembers(list.Name, lottery.GetPoolPrizes(list.Name, column.Tag)
                 .Select(prize => ProfileRecordIdentity.EnsureRecordId(prize)));
+            lottery.NotifyPrizeReset(list.Name);
+        }
     }
 
     public Task<IReadOnlyList<DrawColumn>> DrawAsync(IReadOnlyList<DrawListKey> lists, int count,

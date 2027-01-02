@@ -27,7 +27,6 @@ using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.FeatureConfiguration;
-using SecRandom.Core.Services.Messaging;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
 using SecRandom.Platforms.Abstractions;
@@ -40,6 +39,7 @@ using SecRandom.Services.Music;
 using SecRandom.Services.Notification;
 using SecRandom.Services.Security;
 using SecRandom.Services.Verification;
+using SecRandom.Services.ViewEngine;
 using SecRandom.Services.Voice;
 using SecRandom.Shared;
 using SecRandom.Shared.Extensions;
@@ -696,6 +696,138 @@ public sealed class DrawPreviewTests
         Assert.Equal(enabled ? 1 : 0, speech.Plays);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenRemainingWindowWaitsForManualRevealAfterTheDrawCommits(bool quickDraw)
+    {
+        using var session = new DrawSession(AnimationMode.ManualStop, quickDraw: quickDraw);
+        var list = new DrawListKey("Class", false);
+        var rules = session.Get<RosterRuleService>();
+        Assert.True(rules.Create(list, rules.GetDefaults(false) with { AlgorithmId = "builtin.random" }));
+        Assert.True(session.Get<IProfileCatalogManager>().ReplaceStudents(list.Name,
+            [new Student { Name = "Alice" }, new Student { Name = "Bob" }]));
+        session.Get<MainConfigHandler>().Data.DefaultDrawList = list;
+        var vm = session.Get<RollCallPageViewModel>();
+        var config = session.Get<MainConfigHandler>().Data;
+        config.QuickDrawSettings.DefaultList = list;
+        config.NotificationSettings.Default.AdaptiveForeground = false;
+        var quick = quickDraw ? session.Get<QuickDrawPageViewModel>() : null;
+        var bus = session.Get<IPluginEventBus>();
+        var state = new RemainingListViewState(bus, quick);
+        state.Set("Remaining", vm.RemainingLists, "Empty");
+        var view = new RemainingListView(state);
+        var window = new Window { Content = view, Width = 360, Height = 680 };
+        var committed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = bus.Subscribe<HostEvents.DrawCompleted>(_ => committed.TrySetResult());
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var before = Assert.IsType<RemainingListSnapshot>(view.DataContext);
+            var rolling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (quick is not null)
+                quick.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(quick.PreviewAnimationRevision)) rolling.TrySetResult();
+                };
+            var draw = quick?.StartAuthorizedTriggeredDrawAsync() ?? vm.StartDrawCommand.ExecuteAsync(null);
+            try
+            {
+                await committed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                if (quick is not null) await rolling.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(quick?.IsDrawing ?? vm.IsDrawing);
+                Assert.Same(before, view.DataContext);
+                Assert.Empty(before.Search(null, RemainingFilter.Drawn));
+                if (quick is not null)
+                {
+                    view = new RemainingListView(state);
+                    window.Content = view;
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.False(view.FindControl<Viewbox>("Summary")!.IsVisible);
+                    Assert.Equal(SecRandom.Langs.MainPages.QuickDraw.Resources.M_Drawing,
+                        view.FindControl<TextBlock>("EmptyMessage")!.Text);
+                    Assert.Empty(Assert.IsType<RemainingListSnapshot>(view.DataContext).Items);
+                }
+            }
+            finally
+            {
+                if (quick?.IsDrawing == true) await quick.StartDrawCommand.ExecuteAsync(null);
+                if (vm.IsDrawing) await vm.StartDrawCommand.ExecuteAsync(null);
+                await draw.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            Dispatcher.UIThread.RunJobs();
+            var latest = Assert.IsType<RemainingListSnapshot>(view.DataContext);
+            Assert.Equal(Assert.Single(quick?.LastResultStudents ?? vm.LastResultStudents).Name,
+                Assert.Single(latest.Search(null, RemainingFilter.Drawn)).Name);
+        }
+        finally
+        {
+            if (quickDraw) App.HideQuickDrawNotificationWindow();
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task OpenRemainingWindowTracksQuickDrawAndResetWithoutSwitchingTheDrawSelection()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        var stock = new DrawListKey("Gifts", true);
+        var members = new DrawListKey("Class", false);
+        Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+        Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Book", Count = 3 }]));
+        Assert.True(catalog.ReplaceStudents(members.Name, [new Student { Name = "Alice" }]));
+        config.DefaultDrawList = members;
+        config.QuickDrawSettings.DefaultList = stock;
+        config.NotificationSettings.QuickDraw.Enabled = false;
+        config.QuickDrawSettings.DisableAfterClick = 0;
+        var draw = session.Get<RollCallPageViewModel>();
+        draw.SelectLists([members, stock]);
+        var quick = session.Get<QuickDrawPageViewModel>();
+        var state = new RemainingListViewState(session.Get<IPluginEventBus>(), quick);
+        state.Set("Remaining", draw.RemainingLists, "Empty");
+        var view = new RemainingListView(state);
+        var window = new Window { Content = view, Width = 360, Height = 680 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var picker = view.FindControl<ComboBox>("ListPicker")!;
+            picker.SelectedIndex = 1;
+            view.FindControl<TextBox>("SearchBox")!.Text = "Book";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(3, Assert.IsType<RemainingListSnapshot>(view.DataContext).Remaining);
+            await quick.StartAuthorizedTriggeredDrawAsync(2).WaitAsync(TimeSpan.FromSeconds(10));
+            Dispatcher.UIThread.RunJobs();
+            var latest = Assert.IsType<RemainingListSnapshot>(view.DataContext);
+            Assert.Equal(1, latest.Remaining);
+            Assert.Equal(2, Assert.Single(latest.Search(null, RemainingFilter.Drawn)).DrawnCount);
+            Assert.Single(latest.Items);
+            quick.ResetForCourseLinkage();
+            Dispatcher.UIThread.RunJobs();
+            var reset = Assert.IsType<RemainingListSnapshot>(view.DataContext);
+            Assert.Equal(3, reset.Remaining);
+            Assert.Empty(reset.Search(null, RemainingFilter.Drawn));
+            Assert.Equal("Book", view.FindControl<TextBox>("SearchBox")!.Text);
+            Assert.Equal(new[] { members, stock }, draw.SelectedLists);
+            draw.SelectLists([members]);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(picker.IsVisible);
+            Assert.Equal("Alice", Assert.Single(Assert.IsType<RemainingListSnapshot>(view.DataContext).Items).Name);
+            draw.SelectedChoice = draw.Choices.Single(c => c.Key is null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(Assert.IsType<RemainingListSnapshot>(view.DataContext).Items);
+            Assert.False(view.FindControl<TextBox>("SearchBox")!.IsVisible);
+            Assert.Equal(SecRandom.Langs.MainPages.RemainingList.Resources.M_SelectList,
+                view.FindControl<TextBlock>("EmptyMessage")!.Text);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task QuickDrawPickerIncludesNumbersAndBothStoresAndDrawsSelectedStock()
     {
@@ -1077,7 +1209,6 @@ public sealed class DrawPreviewTests
         {
             SetRoot("ConfigureDataRoot", _root.FullName);
             var builder = new HostBuilder().ConfigureServices(services => services.AddLogging()
-                .AddSingleton<IPluginEventBus, PluginEventBus>()
                 .AddCoreRuntimeServices().AddSingleton<DeviceUuidStore>().AddSingleton<PlatformUsageReportService>()
                 .AddSecRandomVerificationServices().AddSecRandomDrawServices().AddSecRandomSecurityServices()
                 .AddSingleton<IRemovableStorageCatalog>(UnsupportedRemovableStorageCatalog.Instance)

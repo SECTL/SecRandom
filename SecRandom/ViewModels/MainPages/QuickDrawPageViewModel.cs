@@ -74,6 +74,14 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
     private IReadOnlyList<Student> _lastResultStudents = [];
     private string _drawDisplayName = string.Empty;
     private bool _drawingNumbers;
+    private DrawListKey? _pendingList;
+
+    // 默认名单可在动画期间更改，剩余窗口应等待本次实际使用的名单揭晓。
+    internal DrawListKey? PendingList
+    {
+        get => _pendingList;
+        private set => SetProperty(ref _pendingList, value);
+    }
 
     [ObservableProperty] private string _selectedStudentListName = string.Empty;
     [ObservableProperty] private string _statusText = QuickDrawResources.M_Ready;
@@ -384,6 +392,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         var fullscreenRemainingCount = stock?.RemainingCount ?? candidates.Count;
         try
         {
+            PendingList = numbers is null ? list : null;
             if (_notificationService is not null
                 && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.QuickDraw))
             {
@@ -505,6 +514,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
         finally
         {
+            PendingList = null;
             SetDrawCommandRunning(false);
         }
     }

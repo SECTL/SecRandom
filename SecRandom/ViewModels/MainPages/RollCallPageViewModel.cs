@@ -50,7 +50,7 @@ using SR = SecRandom.Langs.MainPages.RollCall.Resources;
 
 namespace SecRandom.ViewModels.MainPages;
 
-public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
+public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable, IRemainingListOwner
 {
     private static string AllGroupsOption => SR.O_AllGroups;
     private static string DrawGroupsOption => SR.O_DrawGroups;
@@ -242,7 +242,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     public bool IsGroupSelectorVisible => MoreSettings.RollCallRangeSelector && FirstList is { IsPrize: false };
 
     /// <summary>数字模式没有「剩余名单」可看，按钮随隐藏。</summary>
-    public bool IsRemainingListButtonVisible => MoreSettings.RollCallRemainingButton && !IsNumberMode && !IsMultiList;
+    public bool IsRemainingListButtonVisible => MoreSettings.RollCallRemainingButton && FirstList is not null;
 
     public bool CanDecreaseCount => DrawCount > 1;
     public bool CanIncreaseCount => DrawCount < MaximumDrawCount;
@@ -1660,22 +1660,33 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         return pool;
     }
 
-    public void RefreshRemainingList()
+    internal RemainingListSource RemainingLists => new(this,
+        () => SelectedLists.Select(key => new DrawChoice(Label(key), key)).ToArray(), CaptureRemainingList);
+
+    // 只读当前列的候选和进度。切换查看列不能激活档案、重置轮次或改动抽取页的筛选。
+    internal RemainingListSnapshot CaptureRemainingList(int index = 0)
     {
-        if (UsesColumns)
+        var lists = SelectedLists;
+        if (index < 0 || index >= lists.Count) return RemainingListSnapshot.Empty;
+        var key = lists[index];
+        var column = UsesColumns ? CaptureColumns(_columns)[index]
+            : new DrawColumnSelection(key, CurrentGroupScope, CurrentGenderScope, CurrentHistoryGroup, IsGroupDraw, CurrentTagScope);
+        var name = Label(key);
+        var course = _linkageDrawCoordinator.GetCourseName();
+        if (key.IsPrize)
         {
-            RefreshCounts();
-            return;
-        }
-        using var rules = UseStudentRules();
-        if (IsNumberMode)
-        {
-            RefreshNumberRemainingList(
-                _rollCallDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).Remaining);
-            return;
+            var stock = _multiListDraw!.ReadStockProgress(column, course);
+            return RemainingListSnapshot.ForPrizes(name, column.Tag, stock,
+                (prize, _) => string.IsNullOrWhiteSpace(prize.Name) ? prize.Id : prize.Name);
         }
 
-        RefreshRemainingList(GetPageSnapshot().Remaining);
+        using var rules = _rules?.Use(key);
+        var snapshot = _rollCallDrawService.ReadSnapshot(column.Group, column.Gender, column.DrawGroups,
+            course, key.Name, tag: column.Tag);
+        var filters = new[] { column.Group, column.Gender, column.Tag };
+        var padWidth = UsesColumns ? CalculateNumericPadWidth(snapshot.Candidates.Select(s => s.Id)) : _studentIdPadWidth;
+        return RemainingListSnapshot.ForMembers(name, string.Join(" · ", filters.Where(s => s.Length > 0)),
+            snapshot, column.DrawGroups, student => CreateRemainingItem(student, column.DrawGroups, padWidth));
     }
 
     /// <summary>数字模式的剩余名单：每张票的显示文本就是数字本身，不带编号/名称格式。</summary>
@@ -1816,16 +1827,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             student.Tags);
     }
 
-    private RollCallRemainingItem CreateRemainingItem(Student student)
-    {
-        return new RollCallRemainingItem(
-            FormatStudent(student),
-            student.Id,
-            student.Name,
-            student.Group,
-            student.Gender,
-            student.Tags);
-    }
+    private RollCallRemainingItem CreateRemainingItem(Student student) =>
+        CreateRemainingItem(student, IsGroupDraw, _studentIdPadWidth);
+
+    private RollCallRemainingItem CreateRemainingItem(Student student, bool group, int padWidth) => new(
+        group ? student.Group : FormatMember(student, padWidth), student.Id, student.Name,
+        group ? "" : student.Group, student.Gender, student.Tags);
 
     private string FormatGroupResult(Student student)
     {
@@ -1840,9 +1847,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         };
     }
 
-    private string FormatStudent(Student student)
+    private string FormatStudent(Student student) =>
+        _lastResultWasGroupDraw ? FormatGroupResult(student) : FormatMember(student, _studentIdPadWidth);
+
+    private string FormatMember(Student student, int padWidth)
     {
-        if (_lastResultWasGroupDraw) return FormatGroupResult(student);
         // 数字票的 Id 与 Name 是同一个号码，套用"编号 + 名称"的显示格式会得到「7 7」这种结果，
         // 所以号码直接显示一次。这里按学生自身判定而不是记住上一次抽取的模式：切换名单后，
         // 上一次数字结果与剩余列表还要按各自的数据正确显示。
@@ -1851,7 +1860,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (rawId.Length > 0 && string.Equals(rawId, name, StringComparison.Ordinal) && int.TryParse(name, out _))
             return name;
 
-        var id = FormatNumericId(student.Id, _studentIdPadWidth);
+        var id = FormatNumericId(student.Id, padWidth);
         return DisplaySettings.DisplayFormat switch
         {
             DisplayFormatMode.Id => string.IsNullOrWhiteSpace(id) ? name : id,
@@ -2027,7 +2036,26 @@ public sealed record RollCallRemainingItem(
     string Gender,
     string Tags)
 {
+    internal bool Available { get; init; } = true;
+    internal int DrawnCount { get; init; }
+    public string StatusText { get; init; } = "";
+    public bool HasStatus => StatusText.Length > 0;
+    public bool IsDimmed => !Available;
+    public string Details => string.Join(" · ", new[] { Gender, Group, Tags }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    public bool HasDetails => IsGroupVisible || IsTagsVisible || !string.IsNullOrWhiteSpace(Gender);
+    public string CountText { get; init; } = "";
+    public bool IsCountVisible => CountText.Length > 0;
+    public bool IsGroupVisible => !string.IsNullOrWhiteSpace(Group);
+    public bool ShowGroupLine => IsGroupVisible && !HasStatus;
+    public string CardTags => HasStatus && IsGroupVisible ? (IsTagsVisible ? $"{Group} · {Tags}" : Group) : Tags;
+    public bool ShowCardTags => IsTagsVisible || (HasStatus && IsGroupVisible);
     public bool IsTagsVisible => !string.IsNullOrWhiteSpace(Tags);
+
+    internal bool Matches(string term) => DisplayText.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+        || Id.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+        || Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+        || Group.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+        || Tags.Contains(term, StringComparison.CurrentCultureIgnoreCase);
 }
 
 internal static class ResultDisplayHints

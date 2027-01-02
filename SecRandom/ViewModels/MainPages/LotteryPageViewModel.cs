@@ -49,7 +49,7 @@ using SR = SecRandom.Langs.MainPages.Lottery.Resources;
 
 namespace SecRandom.ViewModels.MainPages;
 
-public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
+public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable, IRemainingListOwner
 {
     private static string NoStudentOption => SR.O_NoStudentAssignment;
     private static string AllGroupsOption => SR.O_AllGroups;
@@ -1332,13 +1332,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         RefreshCounts();
     }
 
-    public void RefreshRemainingList()
-    {
-        if (IsNumberPrizeMode)
-            RefreshNumberRemainingList();
-        else
-            RefreshRemainingList(GetSelectedSnapshot().Progress);
-    }
+    internal RemainingListSource RemainingLists => new(this,
+        () => IsNumberPrizeMode || string.IsNullOrWhiteSpace(SelectedPrizeListName) ? []
+            : [new DrawChoice(SelectedPrizeListName, new DrawListKey(SelectedPrizeListName, true))],
+        _ => RemainingListSnapshot.ForPrizes(SelectedPrizeListName, "",
+            _lotteryDrawService.ReadSnapshot(AssignmentListName, CurrentGroupScope, CurrentGenderScope,
+                _linkageDrawCoordinator.GetCourseName(), SelectedPrizeListName, includeProgress: true), FormatPrize));
 
     private LotteryDrawSnapshot GetSelectedSnapshot() => _lotteryDrawService.GetDrawSnapshot(
         AssignmentListName, CurrentGroupScope, CurrentGenderScope,
@@ -1378,11 +1377,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     /// <summary>
     ///     数字奖池的剩余列表：每个数字就是一件单件库存，展示文本直接用数字本身。
     /// </summary>
-    private void RefreshNumberRemainingList()
-    {
-        RefreshNumberRemainingList(_lotteryDrawService.GetNumberSnapshot(NumberRangeStart, NumberRangeEnd).Progress);
-    }
-
     private void RefreshNumberRemainingList(IReadOnlyList<LotteryPrizeProgress> progress)
     {
         RemainingItems.Clear();

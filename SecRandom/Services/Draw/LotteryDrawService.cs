@@ -38,6 +38,8 @@ public sealed record LotteryDrawSnapshot(
     public int RemainingCount { get; init; }
     internal OrchestrationSelection? ActiveOrchestration { get; init; }
     internal bool HasDeferredStock { get; init; }
+    internal bool IsInventory { get; init; }
+    internal bool TracksRound { get; init; }
     public IReadOnlyList<LotteryPrizeProgress> Progress { get; init; } = [];
 }
 
@@ -184,6 +186,8 @@ public sealed class LotteryDrawService(
             remaining,
             students)
         {
+            IsInventory = inventory,
+            TracksRound = selection is null && (inventory || mode == DrawMode.NoRepeat),
             TotalCount = inventory ? CountUnits(prizes, null) : prizes.Length,
             RemainingCount = inventory ? CountUnits(remaining, counts) : remaining.Length,
             Progress = progress,
@@ -239,8 +243,12 @@ public sealed class LotteryDrawService(
     public void ClearTemporaryRecords(string prizePoolName, string? studentListName = null)
     {
         temporaryRecords.ClearPrizeList(prizePoolName);
+        NotifyPrizeReset(prizePoolName);
         if (!string.IsNullOrWhiteSpace(studentListName))
+        {
             temporaryRecords.ClearStudentList(studentListName);
+            NotifyRecipientReset(studentListName);
+        }
     }
 
     public async Task<LotteryDrawResult?> DrawAsync(LotteryDrawRequest request, CancellationToken cancellationToken = default) =>
@@ -445,8 +453,13 @@ public sealed class LotteryDrawService(
         }
 
         temporaryRecords.ClearPrizeList(prizePoolName);
+        NotifyPrizeReset(prizePoolName);
         ResetRecipients(studentListName, group, gender, drawGroups);
     }
+
+    internal void NotifyPrizeReset(string listName) => eventBus?.Publish(new DrawProgressReset(new(listName, true)));
+
+    private void NotifyRecipientReset(string listName) => eventBus?.Publish(new DrawProgressReset(new(listName, false)));
 
     private void ResetRecipients(string studentListName, string group, string gender, bool drawGroups)
     {
@@ -459,6 +472,7 @@ public sealed class LotteryDrawService(
                 temporaryRecords.ClearGroups(studentListName);
             else
                 temporaryRecords.ClearStudentScope(studentListName, gender, group);
+            NotifyRecipientReset(studentListName);
             return;
         }
 
@@ -467,6 +481,7 @@ public sealed class LotteryDrawService(
             temporaryRecords.ClearGroupMembers(studentListName, GroupDrawCandidates.Build(members).Select(item => item.Name));
         else
             temporaryRecords.ClearStudentMembers(studentListName, members.Select(student => ProfileRecordIdentity.EnsureRecordId(student)));
+        NotifyRecipientReset(studentListName);
     }
 
     public bool ResetExhaustedTemporaryRecords(
@@ -509,6 +524,7 @@ public sealed class LotteryDrawService(
         if (remainingCount <= 0)
         {
             temporaryRecords.ResetPrizeList(numberPrizeMode ? NumberTickets.RecordScope : prizePoolName);
+            if (!numberPrizeMode) NotifyPrizeReset(prizePoolName);
             reset = true;
         }
 
@@ -524,6 +540,7 @@ public sealed class LotteryDrawService(
                     settings.DrawMode == DrawMode.Orchestrated ? settings.SampledDrawMode : settings.DrawMode, settings.HalfRepeat).Count == 0)
             {
                 temporaryRecords.ClearGroups(studentListName);
+                NotifyRecipientReset(studentListName);
                 reset = true;
             }
         }
@@ -531,6 +548,7 @@ public sealed class LotteryDrawService(
                  && GetEligibleStudents(studentListName, group, gender).Count == 0)
         {
             temporaryRecords.ClearStudentScope(studentListName, gender, group);
+            NotifyRecipientReset(studentListName);
             reset = true;
         }
 

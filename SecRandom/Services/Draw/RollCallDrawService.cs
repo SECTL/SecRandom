@@ -79,13 +79,18 @@ public sealed class RollCallDrawService(
         if (drawGroups)
         {
             var groups = GroupDrawCandidates.Build(candidates, gender);
-            var eligibleGroups = FilterEligibleGroups(groups, listName);
+            var groupCounts = temporaryRecords.GetGroupCounts(listName);
+            var eligibleGroups = FilterEligibleGroups(groups, groupCounts);
             return new RollCallDrawSnapshot(
                 includeOptions ? profileCatalogManager.GetStudentListNames() : [],
                 Values(student => student.Group),
                 Values(student => student.Gender),
                 groups.Select(group => new Student { Group = group.Name, Name = group.Name, RecordId = Guid.NewGuid() }).ToArray(),
-                eligibleGroups.Select(group => new Student { Group = group.Name, Name = group.Name, RecordId = Guid.NewGuid() }).ToArray());
+                eligibleGroups.Select(group => new Student { Group = group.Name, Name = group.Name, RecordId = Guid.NewGuid() }).ToArray())
+            {
+                TemporaryCounts = groupCounts,
+                TracksRound = DrawModeSelection.ResolveRepeatPolicy(configHandler.Data.EffectiveRollCallSettings) == DrawMode.NoRepeat
+            };
         }
 
         var settings = configHandler.Data.EffectiveRollCallSettings;
@@ -104,7 +109,12 @@ public sealed class RollCallDrawService(
             Values(student => student.Group),
             Values(student => student.Gender),
             candidates,
-            remaining) { ActiveOrchestration = selection };
+            remaining)
+        {
+            ActiveOrchestration = selection,
+            TemporaryCounts = selection is null ? counts : null,
+            TracksRound = mode == DrawMode.NoRepeat
+        };
     }
 
     public bool ResetIfExhausted(
@@ -152,7 +162,11 @@ public sealed class RollCallDrawService(
             profileCatalogManager.SetDefaultStudentList(name);
     }
 
-    public void ClearTemporaryRecords(string listName) => temporaryRecords.ClearStudentList(listName);
+    public void ClearTemporaryRecords(string listName)
+    {
+        temporaryRecords.ClearStudentList(listName);
+        eventBus?.Publish(new DrawProgressReset(new(listName, false)));
+    }
 
     internal void PrepareList(string name)
     {
@@ -341,7 +355,7 @@ public sealed class RollCallDrawService(
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         var members = GetDrawSnapshot("", gender, false, courseName, listName, tag).Candidates;
-        return members.Count == 0 ? [] : FilterEligibleGroups(GroupDrawCandidates.Build(members, gender), listName);
+        return members.Count == 0 ? [] : FilterEligibleGroups(GroupDrawCandidates.Build(members, gender), temporaryRecords.GetGroupCounts(listName));
     }
 
     private async Task<RollCallDrawResult?> DrawGroupsAsync(RollCallDrawRequest request, PendingDrawColumn? pending,
@@ -425,6 +439,7 @@ public sealed class RollCallDrawService(
                 temporaryRecords.ClearGroupMembers(listName, GroupDrawCandidates.Build(members).Select(g => g.Name));
             else
                 temporaryRecords.ClearStudentMembers(listName, members.Select(s => ProfileRecordIdentity.EnsureRecordId(s)));
+            eventBus?.Publish(new DrawProgressReset(new(listName, false)));
             return;
         }
         // 编排里「重置」也算一轮：即使没抽完，也按用户的语义进入下一轮。
@@ -441,6 +456,7 @@ public sealed class RollCallDrawService(
             temporaryRecords.ClearGroups(listName);
         else
             temporaryRecords.ClearStudentScope(listName, gender, group);
+        eventBus?.Publish(new DrawProgressReset(new(listName, false)));
     }
 
     private OrchestrationPlan? PrepareOrchestration(RollCallDrawRequest request, RollCallDrawSnapshot snapshot)
@@ -456,12 +472,12 @@ public sealed class RollCallDrawService(
     }
 
     private IReadOnlyList<GroupDrawCandidates.Group> FilterEligibleGroups(
-        IReadOnlyList<GroupDrawCandidates.Group> groups, string listName)
+        IReadOnlyList<GroupDrawCandidates.Group> groups, IReadOnlyDictionary<string, int> counts)
     {
         var settings = configHandler.Data.EffectiveRollCallSettings;
         return GroupDrawCandidates.Eligible(
             groups,
-            temporaryRecords.GetGroupCounts(listName),
+            counts,
             DrawModeSelection.ResolveRepeatPolicy(settings),
             settings.HalfRepeat);
     }

@@ -1,19 +1,22 @@
-using System.Collections;
+using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Views;
+using SecRandom.ViewModels.MainPages;
 
 namespace SecRandom.Services.ViewEngine;
 
-public sealed class RemainingListViewState
+public sealed class RemainingListViewState(IPluginEventBus? events = null, QuickDrawPageViewModel? quickDraw = null)
 {
+    internal IPluginEventBus? Events => events;
+    internal QuickDrawPageViewModel? QuickDraw => quickDraw;
     public string Title { get; private set; } = string.Empty;
     public string EmptyText { get; private set; } = string.Empty;
-    public IReadOnlyList<object> Items { get; private set; } = [];
+    internal RemainingListSource Source { get; private set; } = new(null, () => [], _ => RemainingListSnapshot.Empty);
 
-    internal void Set(string title, IEnumerable items, string emptyText)
+    internal void Set(string title, RemainingListSource source, string emptyText)
     {
         Title = title;
         EmptyText = emptyText;
-        Items = items.Cast<object>().ToArray();
+        Source = source;
     }
 }
 
@@ -25,21 +28,21 @@ public sealed class RemainingListViewService(
     internal const string ViewId = "main.remainingList";
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public async Task ShowAsync(
+    internal async Task ShowAsync(
         string title,
-        IEnumerable items,
+        RemainingListSource source,
         string emptyText,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(emptyText);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
         try
         {
             await viewEngine.CloseAsync(ViewId, cancellationToken: cancellationToken).ConfigureAwait(true);
-            state.Set(title, items, emptyText);
+            state.Set(title, source, emptyText);
             var options = hostProvider is DesktopViewHostProvider
                 ? new ViewShowOptions { ActivationPreference = ViewActivationPreference.NewHost }
                 : null;

@@ -60,7 +60,7 @@ public sealed class QuickDrawDrawService(
         if (snapshot.CandidatePool.Count == 0 || snapshot.EligibleCandidates.Count > 0 || !IsActiveList(listName))
             return snapshot.EligibleCandidates;
 
-        temporaryRecords.ClearStudentScope(listName, "", "");
+        ClearRound(listName);
         return FilterEligible(snapshot.CandidatePool, listName);
     }
 
@@ -70,7 +70,7 @@ public sealed class QuickDrawDrawService(
         if (snapshot.CandidatePool.Count == 0 || snapshot.EligibleCandidates.Count > 0 || !IsActiveList(listName))
             return false;
 
-        temporaryRecords.ClearStudentScope(listName, "", "");
+        ClearRound(listName);
         return true;
     }
 
@@ -96,7 +96,13 @@ public sealed class QuickDrawDrawService(
                 orchestrationStore.SaveRuntime(AdvanceRuntime(profile, orchestrationStore.GetRuntime(profile)));
         }
 
+        ClearRound(listName);
+    }
+
+    private void ClearRound(string listName)
+    {
         temporaryRecords.ClearStudentScope(listName, string.Empty, string.Empty);
+        eventBus?.Publish(new DrawProgressReset(new(listName, false)));
     }
 
     private void ClearRestartRecordsOnce(string listName)
@@ -348,7 +354,7 @@ public sealed class QuickDrawDrawService(
         {
             var exhausted = drawCount >= plan.Order.Count;
             selection.Complete(orchestrationStore!, exhausted);
-            if (exhausted) temporaryRecords.ClearStudentScope(plan.ListName, "", "");
+            if (exhausted) ClearRound(plan.ListName);
         }
 
         DrawExecutionTrace.MarkMilestone("draw-service-result-ready");

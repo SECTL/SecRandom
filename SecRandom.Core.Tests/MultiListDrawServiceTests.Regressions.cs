@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Orchestration;
 using SecRandom.Core.Services.Orchestration;
@@ -90,6 +91,28 @@ public sealed partial class MultiListDrawServiceTests
         Assert.NotNull(await quick.DrawAsync(new(key.Name, quick.GetCandidatesForDraw(key.Name, ""), 2, "", null), Token));
         Assert.True(quick.ResetRoundIfExhausted(key.Name, ""));
         Assert.Single(Records.GetGroupCounts(key.Name));
+    }
+
+    [Fact]
+    public async Task AutomaticRoundResetsNotifyTheCorrectStoreEvenWithIdenticalNames()
+    {
+        var members = AddStudents("Same");
+        var stock = AddPrizes("Same");
+        var quick = _provider.GetRequiredService<QuickDrawDrawService>();
+        quick.SwitchList(members.Name);
+        var reset = new List<DrawListKey>();
+        using var subscription = _provider.GetRequiredService<IPluginEventBus>()
+            .Subscribe<DrawProgressReset>(e => reset.Add(e.List));
+        Assert.NotNull(await Roll.DrawAsync(new(members.Name, "", "", 2, ""), Token));
+        Assert.Equal(2, quick.GetCandidatesForDraw(members.Name, "").Count);
+        Assert.Equal(members, Assert.Single(reset));
+        reset.Clear();
+        Assert.NotNull(await Roll.DrawAsync(new(members.Name, "", "", 2, ""), Token));
+        Assert.True(Lottery.ResetExhaustedTemporaryRecords(members.Name, "", "", true, false, false, 0, 0, "", stock.Name));
+        Assert.Equal(members, Assert.Single(reset));
+        reset.Clear();
+        _service.Reset(stock);
+        Assert.Equal(stock, Assert.Single(reset));
     }
 
     [Fact]

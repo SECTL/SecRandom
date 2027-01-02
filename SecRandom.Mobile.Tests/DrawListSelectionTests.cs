@@ -137,6 +137,23 @@ public sealed class DrawListSelectionTests
             Assert.Equal("Alice", cells[0].Item.Name);
             Assert.StartsWith("Other", cells[1].Item.Name);
             Assert.Equal("Book", cells[2].Item.Name);
+            config.EffectiveMoreSettings.RollCallRemainingButton = true;
+            Assert.True(vm.IsRemainingListButtonVisible);
+            Assert.Equal(new[] { first, other, stock }, vm.RemainingLists.Choices().Select(c => c.Key!.Value));
+            var firstColumn = vm.CaptureRemainingList();
+            Assert.Equal("Blue · F", firstColumn.Filter);
+            Assert.Equal("Alice", Assert.Single(firstColumn.Search(null, RemainingFilter.Drawn)).Name);
+            var secondColumn = vm.CaptureRemainingList(1);
+            Assert.Empty(secondColumn.Filter);
+            Assert.Single(secondColumn.Items);
+            Assert.Equal(2, secondColumn.Search("Other", RemainingFilter.All).Count);
+            var thirdColumn = vm.CaptureRemainingList(2);
+            Assert.NotEqual(firstColumn.ListName, thirdColumn.ListName);
+            Assert.Equal(RemainingUnit.Stock, thirdColumn.Unit);
+            Assert.Equal(2, thirdColumn.Remaining);
+            Assert.Equal(1, Assert.Single(thirdColumn.Search(null, RemainingFilter.Drawn)).DrawnCount);
+            Assert.True(Assert.Single(thirdColumn.Items).Available);
+            Assert.Equal(new[] { first, other, stock }, vm.SelectedLists);
             Assert.Equal(0, vm.RemainingCount);
             Assert.False(vm.CanStartDraw);
             Assert.Equal(other, config.DefaultDrawList);
@@ -167,6 +184,12 @@ public sealed class DrawListSelectionTests
 
             config.EffectiveMoreSettings.RollCallRangeSelector = true;
             config.DefaultDrawSettings.ResultContent = SecRandom.Core.Models.Notification.ResultContent.Name;
+            group.SelectedItem = vm.GroupOptions[1];
+            var groups = vm.CaptureRemainingList();
+            Assert.Equal(RemainingUnit.Groups, groups.Unit);
+            Assert.Equal(2, groups.Total);
+            Assert.All(groups.Items, item => Assert.False(item.IsGroupVisible));
+            Assert.Equal("Blue", Assert.Single(groups.Search("blue")).DisplayText);
             vm.SelectLists([first, other]);
             group.SelectedItem = vm.GroupOptions[1];
             gender.SelectedItem = "M";
@@ -174,6 +197,10 @@ public sealed class DrawListSelectionTests
             cells = Assert.Single(vm.ResultItems).Cells!;
             Assert.Equal("Blue", cells[0].Item.DisplayText);
             Assert.Equal("Brian", cells[0].Item.Name);
+            var drawnGroup = vm.CaptureRemainingList();
+            Assert.Equal("Blue", Assert.Single(drawnGroup.Search(null, RemainingFilter.Drawn)).DisplayText);
+            Assert.Empty(drawnGroup.Items);
+            Assert.Equal(RemainingUnit.Entries, vm.CaptureRemainingList(1).Unit);
             Assert.StartsWith("Other", cells[1].Item.DisplayText);
             Assert.Equal(new[] { "Blue", cells[1].Item.Name }, vm.LastResultDisplayTitles);
         }
@@ -257,6 +284,12 @@ public sealed class DrawListSelectionTests
             AssertCenteredLabel(tag, "Blue");
             Assert.Equal(1, vm.RemainingCount);
             Assert.Equal("Alice", Assert.Single(vm.RemainingItems).Name);
+            var filtered = vm.CaptureRemainingList();
+            Assert.Equal("Blue", filtered.Filter);
+            Assert.Equal(1, filtered.Total);
+            Assert.True(filtered.ShowProgress);
+            Assert.Equal("Alice", Assert.Single(filtered.Search(" red blue ")).Name);
+            Assert.Equal("Blue", vm.SelectedTag.Value);
             vm.SelectLists([people, stock]);
             vm.RefreshAfterProfileChange();
             Assert.Equal("Blue", vm.SelectedTag.Value);
@@ -266,6 +299,14 @@ public sealed class DrawListSelectionTests
             Assert.Equal("Alice", Assert.Single(vm.LastResultStudents).Name);
             Assert.Equal(0, vm.RemainingCount);
             Assert.False(vm.CanStartDraw);
+            var depleted = vm.CaptureRemainingList();
+            Assert.Empty(depleted.Items);
+            Assert.True(depleted.HasStates);
+            Assert.True(Assert.Single(depleted.Search("Alice", RemainingFilter.All)).IsDimmed);
+            Assert.Equal("Alice", Assert.Single(depleted.Search("red blue", RemainingFilter.Drawn)).Name);
+            Assert.Equal(1d, depleted.FractionDrawn);
+            Assert.False(vm.CanStartDraw);
+            Assert.Single(filtered.Items);
             config.EffectiveMoreSettings.RollCallTagSelector = false;
             Assert.False(tag.IsEffectivelyVisible);
             Assert.Equal(2, vm.RemainingCount);
@@ -275,6 +316,12 @@ public sealed class DrawListSelectionTests
             vm.SelectLists([stock]);
             Assert.Equal(DrawTagChoice.All, tag.SelectedItem);
             Assert.Equal(3, vm.RemainingCount);
+            var inventory = vm.CaptureRemainingList();
+            Assert.Equal(RemainingUnit.Stock, inventory.Unit);
+            Assert.Equal(3, inventory.Total);
+            Assert.Equal(3, inventory.Remaining);
+            Assert.Equal(2, inventory.Items.Count);
+            Assert.Contains("2", Assert.Single(inventory.Search("Pen")).CountText);
             tag.SelectedItem = vm.TagOptions.Single(item => item.Value == "Paper");
             Assert.Equal("Book", Assert.Single(vm.RemainingItems).Name);
             await vm.ToggleDrawFromShortcutAsync();
@@ -282,6 +329,11 @@ public sealed class DrawListSelectionTests
             Assert.Equal(0, vm.RemainingCount);
             tag.SelectedItem = DrawTagChoice.All;
             Assert.Equal(2, vm.RemainingCount);
+            var afterDraw = vm.CaptureRemainingList();
+            Assert.Equal(1d / 3, afterDraw.FractionDrawn);
+            Assert.Equal("Pen", Assert.Single(afterDraw.Items).Name);
+            Assert.Equal("Book", Assert.Single(afterDraw.Search(null, RemainingFilter.Drawn)).Name);
+            Assert.Equal(2, afterDraw.Search(null, RemainingFilter.All).Count);
             vm.SelectedChoice = vm.Choices.Single(item => item.Key is null);
             Assert.False(tag.IsEffectivelyVisible);
         }

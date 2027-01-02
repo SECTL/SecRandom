@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root" xmlns="">
+    <xsd:element name="root" msdata:IsDataSet="true" />
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>1.3</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="C_Remaining" xml:space="preserve"><value>Remaining entries</value></data>
+  <data name="C_Groups" xml:space="preserve"><value>Remaining groups</value></data>
+  <data name="C_Stock" xml:space="preserve"><value>Stock left</value></data>
+  <data name="C_StockLeft" xml:space="preserve"><value>{0} left</value></data>
+  <data name="C_Progress" xml:space="preserve"><value>Drawn {0}  ·  {1:P1}</value></data>
+  <data name="C_Search" xml:space="preserve"><value>Name, ID, group or tag</value></data>
+  <data name="C_SearchPrize" xml:space="preserve"><value>Search by name, ID or tag</value></data>
+  <data name="C_SearchGroups" xml:space="preserve"><value>Search by group name</value></data>
+  <data name="C_ClearSearch" xml:space="preserve"><value>Clear search</value></data>
+  <data name="C_Matches" xml:space="preserve"><value>Matches: {0}</value></data>
+  <data name="C_Filter" xml:space="preserve"><value>Filtered by {0}</value></data>
+  <data name="M_NoMatch" xml:space="preserve"><value>No matching entries</value></data>
+  <data name="M_Empty" xml:space="preserve"><value>No entries are available to draw</value></data>
+  <data name="M_EmptyGroup" xml:space="preserve"><value>No groups are available to draw</value></data>
+  <data name="C_Available" xml:space="preserve"><value>Left</value></data>
+  <data name="C_Drawn" xml:space="preserve"><value>Drawn</value></data>
+  <data name="C_All" xml:space="preserve"><value>All</value></data>
+  <data name="C_DrawnTimes" xml:space="preserve"><value>Drawn ×{0}</value></data>
+  <data name="C_Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="C_Compact" xml:space="preserve"><value>Compact list</value></data>
+  <data name="C_Cards" xml:space="preserve"><value>Card view</value></data>
+  <data name="C_SwitchList" xml:space="preserve"><value>List to view</value></data>
+  <data name="M_NoDraws" xml:space="preserve"><value>No draws in this round yet</value></data>
+  <data name="M_Exhausted" xml:space="preserve"><value>No entries left in this selection</value></data>
+  <data name="M_SelectList" xml:space="preserve"><value>Select a list on the Draw page</value></data>
+  <data name="M_ReadFailed" xml:space="preserve"><value>Unable to load this list</value></data>
+  <data name="C_StockDrawn" xml:space="preserve"><value>{0} drawn</value></data>
+</root>

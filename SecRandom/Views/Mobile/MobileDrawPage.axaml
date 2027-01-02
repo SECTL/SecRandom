@@ -124,7 +124,7 @@
                                             Command="{Binding OpenRollCallSettingsCommand}" />
                                     <Button Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2"
                                             Content="{x:Static langs:Resources.C_RemainingList}"
-                                            IsVisible="{Binding IsRemainingListButtonVisible}" Click="ShowRollCallRemaining_OnClick" />
+                                            IsVisible="{Binding IsRemainingListButtonVisible}" IsEnabled="{Binding CanEditDrawSettings}" Click="ShowRollCallRemaining_OnClick" />
                                 </Grid>
                             </ScrollViewer>
                         </Flyout>

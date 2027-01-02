@@ -8,6 +8,8 @@ using SecRandom.Shared.Models.Profile;
 
 namespace SecRandom.Services.Draw;
 
+internal sealed record DrawProgressReset(DrawListKey List);
+
 public sealed record RollCallDrawSnapshot(
     IReadOnlyList<string> ListNames,
     IReadOnlyList<string> Groups,
@@ -15,6 +17,8 @@ public sealed record RollCallDrawSnapshot(
     IReadOnlyList<Student> Candidates,
     IReadOnlyList<Student> Remaining)
 {
+    internal bool TracksRound { get; init; }
+    internal IReadOnlyDictionary<string, int>? TemporaryCounts { get; init; }
     public int TotalCount => Candidates.Count;
     public int RemainingCount => Remaining.Count;
     internal OrchestrationSelection? ActiveOrchestration { get; init; }

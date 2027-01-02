@@ -152,7 +152,7 @@
                               ItemsSource="{Binding HistoryGroupOptions}" SelectedItem="{Binding SelectedHistoryGroup}" />
                     <Button local:DrawControlPanel.Slot="Remaining" Classes="drawRemaining" Content="{x:Static langs:Resources.C_ShowRemainingList}"
                             HorizontalAlignment="{Binding ControlPanelContentAlignment}"
-                            IsVisible="{Binding IsRemainingListButtonVisible}"
+                            IsVisible="{Binding IsRemainingListButtonVisible}" IsEnabled="{Binding CanEditDrawSettings}"
                             Click="RemainingListButton_OnClick" />
                     <Grid local:DrawControlPanel.Slot="Summary" Classes="drawSummary" Width="180" HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                           IsVisible="{Binding MoreSettings.RollCallQuantityLabel}">

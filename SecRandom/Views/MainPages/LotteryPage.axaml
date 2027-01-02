@@ -143,7 +143,7 @@
                     </ComboBox>
                     <Button local:DrawControlPanel.Slot="Remaining" Classes="drawRemaining" Content="{x:Static langs:Resources.C_ShowRemainingList}"
                             HorizontalAlignment="{Binding ControlPanelContentAlignment}"
-                            IsVisible="{Binding IsRemainingListVisible}"
+                            IsVisible="{Binding IsRemainingListVisible}" IsEnabled="{Binding CanEditDrawSettings}"
                             Click="RemainingListButton_OnClick" />
                     <Grid local:DrawControlPanel.Slot="Summary" Classes="drawSummary" Width="180" HorizontalAlignment="{Binding ControlPanelContentAlignment}"
                           IsVisible="{Binding MoreSettings.RollCallQuantityLabel}">
