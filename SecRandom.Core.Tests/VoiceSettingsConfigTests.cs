@@ -312,6 +312,36 @@ public class VoiceSettingsConfigTests
         }
     }
 
+    [Fact]
+    public async Task FailedSynthesisWithoutCacheFailsPreviewButDoesNotFailDraw()
+    {
+        var provider = new TestSpeechProvider { FailSynthesis = true };
+        var player = new TestSpeechAudioPlayer();
+        var service = CreateService(CreateVoiceConfig(7), provider, player);
+        var text = Guid.NewGuid().ToString("N");
+        var token = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PreviewAsync(text, token));
+        await service.SpeakAsync(text, true, token);
+        Assert.Equal(2, provider.SynthesisCount);
+        Assert.Empty(player.Paths);
+    }
+
+    [Fact]
+    public void SingleFieldResultsUseTheAvailableFieldWithAliasesAndAffixes()
+    {
+        var member = new Student { Id = "07" };
+        Assert.Equal("07", DrawAnnouncement.Format(member, false, true));
+        var item = new Prize { Name = "Book" };
+        Assert.Equal("Book", DrawAnnouncement.Format(item, true, false));
+        item.WriteAttachedObject(Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings),
+            new SpecificAnnouncementAttachedSettings
+            {
+                IsAttachSettingsEnabled = true, Prefix = "请领取", TtsAlias = "图书", Suffix = "一本"
+            });
+        Assert.Equal("请领取 图书 一本", DrawAnnouncement.Format(item, true, false));
+        Assert.Equal("请领取 图书 一本", DrawAnnouncement.Format(item, false, true));
+    }
+
     private static MainConfigModel CreateVoiceConfig(int engine)
     {
         var config = new MainConfigModel();

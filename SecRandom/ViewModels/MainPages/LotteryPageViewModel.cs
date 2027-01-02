@@ -62,7 +62,7 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
     private readonly IProfileService _profileService;
     private readonly MainConfigHandler _configHandler;
     private readonly DrawAudioService _drawAudioService;
-    private readonly IVoiceAnnouncementService? _voiceAnnouncementService;
+    private readonly DrawResultChannel _resultChannel;
     private readonly ILogger<LotteryPageViewModel> _logger;
     private readonly ISecurityService _securityService;
     private readonly LinkageDrawCoordinator _linkageDrawCoordinator;
@@ -128,7 +128,7 @@ public sealed partial class LotteryPageViewModel : ViewModelBase, IDisposable
         _drawEngine = drawEngine;
         _profileService = profileService;
         _drawAudioService = drawAudioService;
-        _voiceAnnouncementService = voiceAnnouncementService;
+        _resultChannel = new(NotificationSettingsType.Lottery, Config, notificationService, voiceAnnouncementService, logger);
         _logger = logger;
         _securityService = securityService;
         _linkageDrawCoordinator = linkageDrawCoordinator;
@@ -270,8 +270,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         Config.GetOverrideDrawSettings(DrawSettingsType.Lottery, OverridableDrawSettingsType.Color);
     private DrawSettingsConfigBase MusicSettings =>
         Config.GetOverrideDrawSettings(DrawSettingsType.Lottery, OverridableDrawSettingsType.Music);
-    private DrawSettingsConfigBase VoiceAnnouncementSettings =>
-        Config.GetOverrideDrawSettings(DrawSettingsType.Lottery, OverridableDrawSettingsType.VoiceAnnouncement);
     private StudentImagePositionMode LotteryImagePosition => Config.EffectiveLotterySettings.OverrideStudentImageSettings
         ? Config.EffectiveLotterySettings.LotteryImagePosition
         : Config.EffectiveDefaultDrawSettings.StudentImagePosition;
@@ -655,40 +653,15 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                     MusicSettings.AnimationMusicFadeOut).ConfigureAwait(true);
             if (selectionRevision != _selectionRevision)
                 return;
-            var fullscreenVoiceActive = false;
-            if (_notificationService is not null)
+            await _resultChannel.PublishAsync(new(drawn), notifications =>
             {
-                var notificationStudents = IsGroupDraw
-                    ? assignedStudents.Select(student => new Student
-                    {
-                        Name = Config.EffectiveLotterySettings.ShowGroupMember && !string.IsNullOrWhiteSpace(student.Name)
-                            ? $"{student.Group} - {student.Name}" : student.Group,
-                        Group = student.Group
-                    }).ToArray()
-                    : assignedStudents.ToArray();
-                var presentation = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
-                _notificationService.QueueLottery(SelectedPrizeListName, drawn, notificationStudents,
+                var items = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
+                notifications.QueueLottery(SelectedPrizeListName, drawn, assignedStudents,
                     IsGroupDraw ? _lastResultPrizes.Select(item => item.DisplayText).ToArray() : null,
-                    suppressPresentation: suppressResultPresentation, presentation: presentation);
-
-                if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
-                {
-                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.Lottery,
-                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup,
-                        SelectedPrizeListName, textLibraryId);
-                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.Lottery,
-                        snapshot, animate: !suppressResultPresentation);
-                    fullscreenVoiceActive = snapshot.VoiceText is not null;
-                }
-                else if (fullscreen) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-            }
-
-            // 全屏渠道自己会播报时，跳过全局语音，避免同一句结果被读两遍。
-            if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-            {
-                using (DrawExecutionTrace.Measure("lottery.voice-announcement"))
-                    await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(true);
-            }
+                    suppressResultPresentation, items);
+                return items;
+            }, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, SelectedPrizeListName,
+                suppressResultPresentation, fullscreen, textLibraryId);
         }
         finally
         {
@@ -804,27 +777,14 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 MusicSettings.AnimationMusicFadeOut).ConfigureAwait(true);
             if (selectionRevision != _selectionRevision)
                 return;
-            var fullscreenVoiceActive = false;
-            if (_notificationService is not null)
+            await _resultChannel.PublishAsync(new(drawn), notifications =>
             {
-                var presentation = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
-                _notificationService.QueueLottery(
-                    string.Empty, drawn, assignedStudents, suppressPresentation: suppressResultPresentation,
-                    presentation: presentation);
-
-                if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.Lottery))
-                {
-                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.Lottery,
-                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, SelectedPrizeListName);
-                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.Lottery,
-                        snapshot, animate: !suppressResultPresentation);
-                    fullscreenVoiceActive = snapshot.VoiceText is not null;
-                }
-                else if (fullscreenPool.Count > 0) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.Lottery);
-            }
-
-            if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakPrizesAsync(drawn).ConfigureAwait(true);
+                var items = _lastResultPrizes.Select(p => p.Presentation!).ToArray();
+                notifications.QueueLottery(string.Empty, drawn, assignedStudents,
+                    suppressPresentation: suppressResultPresentation, presentation: items);
+                return items;
+            }, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, SelectedPrizeListName,
+                suppressResultPresentation, fullscreenPool.Count > 0);
         }
         finally
         {

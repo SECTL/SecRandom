@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
@@ -266,24 +267,12 @@ public sealed class NotificationService : IDisposable
     /// <summary>
     ///     成功提交后把结果快照交给全屏渠道。暂停/取消的抽取不应调用本方法。
     /// </summary>
-    public void CompleteFullscreenPresentation(
-        NotificationSettingsType type,
-        FullscreenResultSnapshot snapshot,
-        bool animate = true)
-    {
-        var presenter = TryGetFullscreenPresenter();
-        if (presenter is null)
-            return;
+    public void CompleteFullscreenPresentation(NotificationSettingsType type, FullscreenResultSnapshot snapshot,
+        bool animate = true) => TryGetFullscreenPresenter()?.Complete(type, snapshot, animate: animate);
 
-        try
-        {
-            presenter.Complete(type, snapshot, animate: animate);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "呈现全屏结果失败");
-        }
-    }
+    internal Task<bool> CompleteFullscreenPresentationAsync(NotificationSettingsType type,
+        FullscreenResultSnapshot snapshot, bool animate, IVoiceAnnouncementService? voice) =>
+        TryGetFullscreenPresenter()?.CompleteAsync(type, snapshot, voice, animate: animate) ?? Task.FromResult(false);
 
     /// <summary>
     ///     抽取失败/取消时收掉全屏舞台。

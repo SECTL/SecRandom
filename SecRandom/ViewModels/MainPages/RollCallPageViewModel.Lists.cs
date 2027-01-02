@@ -11,6 +11,7 @@ using SecRandom.Core.Services.Profiles;
 using SecRandom.Helpers;
 using SecRandom.Services.Draw;
 using SecRandom.Services.Notification;
+using SecRandom.Services.Voice;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.Views;
 using SecRandom.Views.SettingsPages.ListManagement;
@@ -292,30 +293,17 @@ public sealed partial class RollCallPageViewModel
                 ShowColumns(results, count, false);
             DrawExecutionTrace.MarkMilestone("result-ready");
             if (!suppress) TriggerResultAnimation();
-            if (_notificationService is not null)
-            {
-                // 只有整批提交成功后才发布；列表长度不同的候选池不能像最终结果那样按行转置。
-                try
-                {
-                    var presentation = MapResultRows(results, count);
-                    _notificationService.QueueColumns(presentation, suppress, origin);
-                    if (_notificationService.UsesFullscreenNotificationService(kind))
-                    {
-                        var snapshot = FullscreenNotificationComposer.CreateSnapshot(kind, presentation, frozen,
-                            TotalCount, Math.Max(0, RemainingCount - count), course, null, scope);
-                        _notificationService.CompleteFullscreenPresentation(kind, snapshot, animate: !suppress);
-                        fullscreenStarted = false;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "多名单抽取已完成，发布结果通知失败。");
-                }
-            }
             if (pushTutorialEvent)
                 IAppHost.TryGetService<IGuideService>()?.PushEvent("tut.rollcall.start");
             DrawTaskObserver.ObserveSideEffect(() => PlayResultMusicAsync(_lastResultStudents.FirstOrDefault()),
                 _logger, "multi-list", "多名单结果音乐");
+            await _resultChannel.PublishAsync(DrawAnnouncement.FromColumns(results, count, FormatGroupResult), notifications =>
+            {
+                var items = MapResultRows(results, count);
+                notifications.QueueColumns(items, suppress, origin);
+                return items;
+            }, frozen, TotalCount, Math.Max(0, RemainingCount - count), course, null, scope, suppress, fullscreenStarted);
+            fullscreenStarted = false;
         }
         catch (Exception e)
         {

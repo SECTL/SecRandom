@@ -61,7 +61,7 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
     private readonly CourseRosterMappingService? _courseRosterMapping;
     private readonly IHistoryGroupCatalog _historyGroupCatalog;
     private readonly IProfileCatalogManager? _profileCatalogManager;
-    private readonly IVoiceAnnouncementService? _voiceAnnouncementService;
+    private readonly DrawResultChannel _resultChannel;
     private readonly NotificationService? _notificationService;
     private bool _isDrawCommandRunning;
     private bool _isCoolingDown;
@@ -121,7 +121,7 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
         _courseRosterMapping = courseRosterMapping;
         _historyGroupCatalog = historyGroupCatalog;
         _profileCatalogManager = profileCatalogManager;
-        _voiceAnnouncementService = voiceAnnouncementService;
+        _resultChannel = new(NotificationSettingsType.QuickDraw, Config, notificationService, voiceAnnouncementService, logger);
         _notificationService = notificationService;
         ResultItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ResultFontSize));
         Config.EffectiveQuickDrawSettings.PropertyChanged += SettingsOnPropertyChanged;
@@ -212,9 +212,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private DrawSettingsConfigBase MusicSettings =>
         Config.GetOverrideDrawSettings(DrawSettingsType.QuickDraw, OverridableDrawSettingsType.Music);
-
-    private DrawSettingsConfigBase VoiceAnnouncementSettings =>
-        Config.GetOverrideDrawSettings(DrawSettingsType.QuickDraw, OverridableDrawSettingsType.VoiceAnnouncement);
 
     partial void OnSelectedStudentListNameChanged(string value) => OnPropertyChanged(nameof(CanStartDraw));
 
@@ -489,31 +486,16 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 DrawMusicAttachedSettingsResolver.GetResultMusic(drawn.FirstOrDefault(), MusicSettings.ResultMusic),
                 MusicSettings.ResultMusicVolume, MusicSettings.ResultMusicFadeIn, MusicSettings.ResultMusicFadeOut,
                 MusicSettings.AnimationMusicFadeOut).ConfigureAwait(true);
-            var fullscreenVoiceActive = false;
-            if (_notificationService is not null)
+            await _resultChannel.PublishAsync(new(drawn, drawResult.Prizes), notifications =>
             {
-                var presentation = FullscreenNotificationComposer.MapStudents(drawn, isNumber: _drawingNumbers);
-                _notificationService.QueueStudents(
-                    NotificationSettingsType.QuickDraw,
-                    _drawDisplayName,
-                    drawn,
-                    suppressPresentation: drawResult.SuppressPresentation, presentation: presentation, origin: origin);
-
-                // 闪抽用全屏渠道时不再借用浮窗的自动关闭时间：全屏窗口有自己的倒计时。
-                if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.QuickDraw))
-                {
-                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(
-                        NotificationSettingsType.QuickDraw, presentation, fullscreenPool,
-                        fullscreenTotalCount, fullscreenRemainingCount, courseName, historyGroup,
-                        _drawDisplayName, textLibraryId);
-                    fullscreenVoiceActive = snapshot.VoiceText is not null;
-                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.QuickDraw, snapshot,
-                        animate: !drawResult.SuppressPresentation);
-                }
-            }
-
-            if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakStudentsAsync(drawn).ConfigureAwait(true);
+                var items = drawResult.Prizes is { } prizes
+                    ? FullscreenNotificationComposer.MapPrizes(prizes, sourceKey: "prize:" + listName)
+                    : FullscreenNotificationComposer.MapStudents(drawn, isNumber: _drawingNumbers);
+                notifications.QueueStudents(NotificationSettingsType.QuickDraw, _drawDisplayName, drawn,
+                    drawResult.SuppressPresentation, items, origin);
+                return items;
+            }, fullscreenPool, fullscreenTotalCount, fullscreenRemainingCount, courseName, historyGroup,
+                _drawDisplayName, drawResult.SuppressPresentation, fullscreenPool.Count > 0, textLibraryId);
 
             StartCooldown();
             if (stock is not null)

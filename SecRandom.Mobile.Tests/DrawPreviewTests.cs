@@ -13,10 +13,14 @@ using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SecRandom.Core;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Abstraction.Services.Messaging;
+using SecRandom.Core.Abstraction.Services.Presentation;
+using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.AttachedSettings;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services;
@@ -36,7 +40,9 @@ using SecRandom.Services.Music;
 using SecRandom.Services.Notification;
 using SecRandom.Services.Security;
 using SecRandom.Services.Verification;
+using SecRandom.Services.Voice;
 using SecRandom.Shared;
+using SecRandom.Shared.Extensions;
 using SecRandom.Shared.Models.Profile;
 using SecRandom.ViewModels;
 using SecRandom.ViewModels.MainPages;
@@ -649,13 +655,425 @@ public sealed class DrawPreviewTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData("numbers", true)]
+    [InlineData("member", true)]
+    [InlineData("weighted", true)]
+    [InlineData("member", false)]
+    public async Task QuickDrawAnnouncesSelectedListOnceAndRespectsVoiceOverride(string mode, bool enabled)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: true, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.VoiceSettings.AnnounceId = true;
+        config.DefaultDrawSettings.VoiceAnnouncementEnabled = !enabled;
+        config.QuickDrawSettings.OverrideVoiceAnnouncementSettings = true;
+        config.QuickDrawSettings.VoiceAnnouncementEnabled = enabled;
+        config.NotificationSettings.QuickDraw.Enabled = false;
+        config.DefaultDrawSettings.ShowWeightTransparency = true;
+        var rules = session.Get<RosterRuleService>();
+        var key = new DrawListKey("Test", mode == "weighted");
+        var expected = mode switch { "weighted" => "Book", "member" => "Alice", _ => "7" };
+        if (mode == "numbers")
+        {
+            config.RandomNumberSettings.RollCallRangeStart = 7;
+            config.RandomNumberSettings.RollCallRangeEnd = 7;
+        }
+        else
+        {
+            var method = key.IsPrize ? "builtin.weighted" : "builtin.random";
+            Assert.True(rules.Create(key, rules.GetDefaults(key.IsPrize) with { AlgorithmId = method },
+                [new RosterSeedRow(expected, Weight: key.IsPrize ? 5 : null)]));
+            config.QuickDrawSettings.DefaultList = key;
+        }
+        var vm = session.Get<QuickDrawPageViewModel>();
+        await vm.StartAuthorizedTriggeredDrawAsync(1).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(expected, Assert.Single(vm.LastResultStudents).Name);
+        if (key.IsPrize) Assert.False(Assert.Single(vm.ResultItems).IsWeightVisible);
+        var speech = session.Get<RecordingSpeech>();
+        if (enabled) Assert.Equal(expected, Assert.Single(speech.Texts));
+        else Assert.Empty(speech.Texts);
+        Assert.Equal(enabled ? 1 : 0, speech.Plays);
+    }
+
+    [AvaloniaFact]
+    public async Task QuickDrawPickerIncludesNumbersAndBothStoresAndDrawsSelectedStock()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: true, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        var page = new QuickDrawSettingsPage();
+        var selector = page.FindControl<ComboBox>("DefaultClassSelector")!;
+        var numbers = new DrawListKey(RosterSelection.None, false);
+        Assert.True(page.FindControl<FASettingsExpander>("S_DefaultClass")!.IsVisible);
+        Assert.Equal(numbers, Assert.IsType<RosterChoice>(Assert.Single(selector.Items)).Key);
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        var stock = new DrawListKey("Both", true);
+        var people = new DrawListKey("Both", false);
+        Assert.True(catalog.ReplaceStudents(people.Name, [new Student { Name = "Alice" }]));
+        Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+        Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Book", Count = 3 }]));
+        config.DrawListOrder = [stock, people];
+        var window = new Window { Content = page };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { numbers, stock, people }, selector.Items.Cast<RosterChoice>().Select(choice => choice.Key));
+            Assert.Equal(0, selector.SelectedIndex);
+            Assert.True(session.Get<IHistoryGroupCatalog>().TryCreate(HistoryGroupKind.Lottery, stock.Name, "Group", out _));
+            selector.SelectedIndex = 1;
+            Assert.Contains("Group", page.HistoryGroup.Options);
+            page.HistoryGroup.Selected = "Group";
+            Assert.Equal(stock, config.QuickDrawSettings.DefaultList);
+            Assert.Equal(1, selector.SelectedIndex);
+            config.VoiceSettings.VoiceEnable = true;
+            config.NotificationSettings.QuickDraw.Enabled = false;
+            config.QuickDrawSettings.DisableAfterClick = 0;
+            var vm = session.Get<QuickDrawPageViewModel>();
+            var published = new List<HostEvents.DrawCompleted>();
+            using var subscription = session.Get<IPluginEventBus>().Subscribe<HostEvents.DrawCompleted>(published.Add);
+            await vm.StartAuthorizedTriggeredDrawAsync(2).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(new[] { "Book", "Book" }, vm.LastResultStudents.Select(s => s.Name));
+            Assert.Equal(DrawPresentationChannel.QuickDraw, Assert.Single(published).Channel);
+            Assert.Equal(2, published[0].Prizes.Count);
+            Assert.Equal(1, session.Get<MultiListDrawService>().Remaining(stock));
+            var group = Assert.Single(session.Get<IHistoryGroupCatalog>().GetGroupSummaries(HistoryGroupKind.Lottery, stock.Name));
+            Assert.Equal("Group", group.Name);
+            Assert.Equal(2, group.Count);
+            Assert.Equal("Book，Book", Assert.Single(session.Get<RecordingSpeech>().Texts));
+            Assert.Equal(1, session.Get<RecordingSpeech>().Plays);
+            vm.ResetForCourseLinkage();
+            Assert.Equal(3, session.Get<MultiListDrawService>().Remaining(stock));
+            Assert.True(catalog.DeletePrizeList(stock.Name, deleteHistory: false));
+            await vm.StartAuthorizedTriggeredDrawAsync(1).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Empty(vm.LastResultStudents);
+            Assert.Single(published);
+            Assert.Equal(1, session.Get<RecordingSpeech>().Plays);
+            selector.SelectedIndex = 0;
+            Assert.Equal(numbers, config.QuickDrawSettings.DefaultList);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public async Task DrawSpeaksCommittedCardsInOrder(bool stockOnly, bool global, bool enabled)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = global;
+        config.DefaultDrawSettings.VoiceAnnouncementEnabled = enabled;
+        config.NotificationSettings.RollCall.Enabled = false;
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        var people = new DrawListKey("Class", false);
+        var stock = new DrawListKey("Stock", true);
+        Assert.True(rules.Create(people, rules.GetDefaults(false) with { AlgorithmId = "builtin.random" }));
+        Assert.True(catalog.ReplaceStudents(people.Name, [new Student { Name = "Alice" }, new Student { Name = "Bob" }]));
+        Assert.True(rules.Create(stock, rules.GetDefaults(true) with { AlgorithmId = "builtin.inventory" }));
+        Assert.True(catalog.ReplacePrizes(stock.Name, [new Prize { Name = "Book", Count = 4 }]));
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists(stockOnly ? [stock] : [stock, people]);
+        vm.DrawCount = 2;
+        await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(2, vm.ResultItems.Count);
+        var speech = session.Get<RecordingSpeech>();
+        Assert.Equal(global && enabled ? 1 : 0, speech.Plays);
+        if (global && enabled)
+        {
+            var expected = stockOnly ? "Book，Book" : string.Join("，", vm.LastResultStudents.Select(s => "Book，" + s.Name));
+            Assert.Equal(expected, Assert.Single(speech.Texts));
+        }
+        else Assert.Empty(speech.Texts);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("builtin.inventory", true)]
+    [InlineData("builtin.inventory", false)]
+    [InlineData("builtin.weighted", false)]
+    public async Task PreviewThenDrawAnnouncesTheActualPrize(string method, bool cached)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.VoiceSettings.SpeechRate = 122;
+        config.NotificationSettings.RollCall.Enabled = true;
+        config.NotificationSettings.RollCall.OverrideServiceSettings = true;
+        config.NotificationSettings.RollCall.NotificationServiceTargets = [NotificationChannelSettings.CapsuleTarget];
+        config.NotificationSettings.Capsule.Motion = (int)CapsuleMotion.Still;
+        var opened = new List<CapsuleNotificationWindow>();
+        using var subscription = Window.WindowOpenedEvent.AddClassHandler<CapsuleNotificationWindow>(
+            (window, _) => opened.Add(window));
+        var rules = session.Get<RosterRuleService>();
+        var key = new DrawListKey("Stock", true);
+        Assert.True(rules.Create(key, rules.GetDefaults(true) with { AlgorithmId = method },
+            [new RosterSeedRow("Book", Count: 3, Weight: 5)]));
+        var voice = session.Get<IVoiceAnnouncementService>();
+        var speech = session.Get<RecordingSpeech>();
+        await voice.PreviewAsync(cached ? "Book" : "Preview");
+        Assert.Equal(1, speech.Plays);
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists([key]);
+        await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Book", Assert.Single(vm.ResultItems).Name);
+        Assert.Single(opened);
+        Assert.Equal(cached ? new[] { "Book" } : ["Preview", "Book"], speech.Texts);
+        Assert.Equal(2, speech.Plays);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("builtin.random", false, false)]
+    [InlineData("builtin.fair", false, false)]
+    [InlineData("builtin.random", true, false)]
+    [InlineData("builtin.random", false, true)]
+    [InlineData("builtin.random", true, true)]
+    public async Task MemberAndGroupDrawsAnnounceEachCardOnce(string method, bool groups, bool multiple)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.NotificationSettings.RollCall.Enabled = false;
+        config.EffectiveMoreSettings.RollCallRangeSelector = true;
+        config.RollCallSettings.GroupMemberDisplay = GroupMemberDisplayMode.GroupOnly;
+        var first = new DrawListKey("First", false);
+        var second = new DrawListKey("Second", false);
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        Assert.True(rules.Create(first, rules.GetDefaults(false) with { AlgorithmId = method }));
+        Assert.True(catalog.ReplaceStudents(first.Name, [new Student { Name = "Alice", Group = "Red" }]));
+        if (multiple) Assert.True(catalog.ReplaceStudents(second.Name, [new Student { Name = "Bob" }]));
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists(multiple ? [first, second] : [first]);
+        if (groups) vm.SelectedGroup = Langs.MainPages.RollCall.Resources.O_DrawGroups;
+        await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Single(vm.ResultItems);
+        var speech = session.Get<RecordingSpeech>();
+        Assert.Equal((groups ? "Red" : "Alice") + (multiple ? "，Bob" : ""), Assert.Single(speech.Texts));
+        Assert.Equal(1, speech.Plays);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task NumbersAndLegacyLotteryAnnounceOnce(bool lottery, bool numbers)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.VoiceSettings.AnnounceId = true;
+        config.NotificationSettings.RollCall.Enabled = false;
+        config.RandomNumberSettings.RollCallRangeStart = 7;
+        config.RandomNumberSettings.RollCallRangeEnd = 7;
+        if (!numbers)
+            Assert.True(session.Get<IProfileCatalogManager>().ReplacePrizes("Pool", [new Prize { Name = "Book", Count = 3 }]));
+        if (lottery)
+        {
+            var vm = session.Get<LotteryPageViewModel>();
+            Assert.Equal(numbers, vm.IsNumberPrizeMode);
+            await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Single(vm.LastResultPrizes);
+        }
+        else
+        {
+            var vm = session.Get<RollCallPageViewModel>();
+            Assert.True(vm.IsNumberMode);
+            await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Single(vm.LastResultStudents);
+        }
+        var speech = session.Get<RecordingSpeech>();
+        Assert.Equal(numbers ? "7" : "Book", Assert.Single(speech.Texts));
+        Assert.Equal(1, speech.Plays);
+    }
+
+    [AvaloniaFact]
+    public async Task AbandonedFullscreenFallsBackToOrdinaryAnnouncementWithAlias()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true, fullscreen: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        var channel = config.NotificationSettings.RollCall;
+        channel.Enabled = channel.OverrideServiceSettings = true;
+        channel.NotificationServiceTargets = [NotificationChannelSettings.FullscreenTarget];
+        var fullscreen = config.NotificationSettings.Fullscreen;
+        fullscreen.AnimationStyle = FullscreenAnimationStyle.Typewriter;
+        fullscreen.ContentOverride = new ResultContentOverride(true, ResultContent.Name);
+        fullscreen.ShowText = fullscreen.ShowVoiceAnnouncement = true;
+        var student = new Student { Name = "Alice" };
+        student.WriteAttachedObject(Guid.Parse(GlobalConstants.SpecificAnnouncementAttachedSettings),
+            new SpecificAnnouncementAttachedSettings { IsAttachSettingsEnabled = true, TtsAlias = "Ally" });
+        Assert.True(session.Get<IProfileCatalogManager>().ReplaceStudents("Class", [student]));
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists([new("Class", false)]);
+        var presenter = session.Get<FullscreenNotificationPresenter>();
+        var cancelled = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(vm.ResultAnimationRevision) || !presenter.HasActiveSession) return;
+            presenter.Cancel(NotificationSettingsType.RollCall);
+            cancelled = true;
+        };
+        await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(cancelled);
+        Assert.False(presenter.HasActiveSession);
+        Assert.Equal("Alice", Assert.Single(vm.ResultItems).Name);
+        var speech = session.Get<RecordingSpeech>();
+        Assert.Equal("Ally", Assert.Single(speech.Texts));
+        Assert.Equal(1, speech.Plays);
+    }
+
+    [AvaloniaFact]
+    public async Task FailedSpeechKeepsTheCommittedStockResult()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.NotificationSettings.RollCall.Enabled = false;
+        var key = new DrawListKey("Stock", true);
+        Assert.True(session.Get<IProfileCatalogManager>().ReplacePrizes(key.Name, [new Prize { Name = "Book", Count = 3 }]));
+        var speech = session.Get<RecordingSpeech>();
+        speech.FailSynthesis = true;
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.SelectLists([key]);
+        await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Book", Assert.Single(speech.Texts));
+        Assert.Equal(0, speech.Plays);
+        Assert.True(vm.IsResultVisible);
+        Assert.Equal("Book", Assert.Single(vm.ResultItems).Name);
+        Assert.Equal(2, session.Get<MultiListDrawService>().Remaining(key));
+        Assert.True(vm.CanEditDrawSettings);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    public async Task FullscreenAndDrawSpeakOnlyOnce(bool quick, bool speakCaption, bool showText)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: quick, speech: true, fullscreen: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.DefaultDrawSettings.VoiceAnnouncementEnabled = true;
+        var channel = quick ? config.NotificationSettings.QuickDraw : config.NotificationSettings.RollCall;
+        channel.Enabled = true;
+        channel.OverrideServiceSettings = true;
+        channel.NotificationServiceTargets = [NotificationChannelSettings.FullscreenTarget];
+        var fullscreen = config.NotificationSettings.Fullscreen;
+        fullscreen.AnimationStyle = FullscreenAnimationStyle.Typewriter;
+        fullscreen.ContentOverride = new ResultContentOverride(true, ResultContent.Name);
+        fullscreen.ShowText = showText;
+        fullscreen.ShowVoiceAnnouncement = speakCaption;
+        var catalog = session.Get<IProfileCatalogManager>();
+        var key = new DrawListKey("Stock", true);
+        Assert.True(catalog.ReplacePrizes(key.Name, [new Prize { Name = "Book", Count = 3 }]));
+        var kind = quick ? NotificationSettingsType.QuickDraw : NotificationSettingsType.RollCall;
+        var presenter = session.Get<FullscreenNotificationPresenter>();
+        var speech = session.Get<RecordingSpeech>();
+        try
+        {
+            if (quick)
+            {
+                config.QuickDrawSettings.DefaultList = key;
+                await session.Get<QuickDrawPageViewModel>().StartAuthorizedTriggeredDrawAsync(1).WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            else
+            {
+                var vm = session.Get<RollCallPageViewModel>();
+                vm.SelectLists([key]);
+                vm.DrawCount = 1;
+                await vm.StartDrawCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            Assert.True(presenter.HasActiveSession);
+            await speech.Played.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var expected = showText && speakCaption ? FullscreenTextTemplate.RenderPlain(FullscreenNotificationComposer.FallbackTemplate, "Book") : "Book";
+            Assert.Equal(expected, Assert.Single(speech.Texts));
+            Assert.Equal(1, speech.Plays);
+        }
+        finally { presenter.Cancel(kind); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task VoiceWaitSettingControlsWhenAnotherDrawCanStart(bool caption, bool wait)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, speech: true, fullscreen: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.VoiceSettings.VoiceEnable = true;
+        config.VoiceSettings.VoiceWaitComplete = wait;
+        // 全屏文案只依赖自己的开关和总开关，即使普通结果语音关闭也能播报。
+        config.DefaultDrawSettings.VoiceAnnouncementEnabled = !caption;
+        var channel = config.NotificationSettings.RollCall;
+        channel.Enabled = caption;
+        channel.OverrideServiceSettings = true;
+        channel.NotificationServiceTargets = [NotificationChannelSettings.FullscreenTarget];
+        var fullscreen = config.NotificationSettings.Fullscreen;
+        fullscreen.AnimationStyle = FullscreenAnimationStyle.Typewriter;
+        fullscreen.ShowText = fullscreen.ShowVoiceAnnouncement = true;
+        var vm = session.Get<RollCallPageViewModel>();
+        var speech = session.Get<RecordingSpeech>();
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        speech.Playback = finish.Task;
+        var draw = vm.StartDrawCommand.ExecuteAsync(null);
+        try
+        {
+            await speech.Played.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            if (!wait) await draw.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(!wait, vm.CanEditDrawSettings);
+            Assert.Equal(1, speech.Plays);
+        }
+        finally
+        {
+            finish.TrySetResult();
+            await draw.WaitAsync(TimeSpan.FromSeconds(5));
+            session.Get<FullscreenNotificationPresenter>().Cancel(NotificationSettingsType.RollCall);
+        }
+        Assert.True(vm.CanEditDrawSettings);
+    }
+
+    private sealed class RecordingSpeech : ISpeechProvider, ISpeechAudioPlayer
+    {
+        public int Engine => 7;
+        public List<string> Texts { get; } = [];
+        public bool FailSynthesis { get; set; }
+        public Task Playback { get; set; } = Task.CompletedTask;
+        public int Plays { get; private set; }
+        public TaskCompletionSource Played { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<IReadOnlyList<VoiceOption>> GetVoicesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<VoiceOption>>([]);
+        public Task<SpeechAudio> SynthesizeAsync(SpeechSynthesisRequest request, CancellationToken cancellationToken = default)
+        {
+            Texts.Add(request.Text);
+            if (FailSynthesis) throw new IOException("Speech provider offline");
+            return Task.FromResult(new SpeechAudio([1], ".wav"));
+        }
+        public Task PlayAsync(string path, int volume, int playbackSpeed, CancellationToken cancellationToken = default)
+        {
+            if (File.Exists(path))
+            {
+                Plays++;
+                Played.TrySetResult();
+            }
+            return Playback;
+        }
+    }
+
     private sealed class DrawSession : IDisposable
     {
         private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("SecRandom.DrawPreview-");
         private readonly IHost? _previous = IAppHost.Host;
         private readonly IHost _host;
 
-        public DrawSession(AnimationMode mode, bool quickDraw = false)
+        public DrawSession(AnimationMode mode, bool quickDraw = false, bool speech = false, bool fullscreen = false)
         {
             SetRoot("ConfigureDataRoot", _root.FullName);
             var builder = new HostBuilder().ConfigureServices(services => services.AddLogging()
@@ -670,10 +1088,22 @@ public sealed class DrawPreviewTests
                 .AddSingleton<RollCallPageViewModel>().AddSingleton<LotteryPageViewModel>());
             if (quickDraw)
                 builder.ConfigureServices(services => services.AddSingleton<QuickDrawPageViewModel>().AddTransient<QuickDrawPage>());
+            if (fullscreen)
+                builder.ConfigureServices(services => services.AddSingleton<FullscreenNotificationPresenter>()
+                    .AddSingleton(new FeatureRuntimeSnapshot([StartupFeatureCatalog.Lottery, StartupFeatureCatalog.QuickDraw,
+                        StartupFeatureCatalog.FullscreenNotifications])));
+            if (speech)
+            {
+                var recorder = new RecordingSpeech();
+                builder.ConfigureServices(services => services.AddSingleton(recorder)
+                    .AddSingleton<ISpeechProvider>(recorder).AddSingleton<ISpeechAudioPlayer>(recorder)
+                    .AddSingleton<IVoiceAnnouncementService, VoiceAnnouncementService>());
+            }
             _host = builder.Build();
             IAppHost.Host = _host;
             var config = Get<MainConfigHandler>().Data;
             config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            if (speech) config.VoiceSettings.VoiceEngine = 7;
             config.DefaultDrawSettings.Animation = mode;
             config.DefaultDrawSettings.AnimationInterval = 30;
             config.DefaultDrawSettings.AutoplayCount = 4;

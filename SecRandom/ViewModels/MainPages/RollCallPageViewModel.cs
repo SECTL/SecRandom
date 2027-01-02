@@ -63,7 +63,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
     private readonly DrawEngine _drawEngine;
     private readonly IProfileService _profileService;
     private readonly IProfileCatalogManager _profileCatalogManager;
-    private readonly IVoiceAnnouncementService? _voiceAnnouncementService;
+    private readonly DrawResultChannel _resultChannel;
     private readonly DrawAudioService? _drawAudioService;
     private readonly ILogger<RollCallPageViewModel> _logger;
     private readonly ISecurityService _securityService;
@@ -137,7 +137,7 @@ public sealed partial class RollCallPageViewModel : ViewModelBase, IDisposable
         _courseRosterMapping = courseRosterMapping;
         _rollCallDrawService = rollCallDrawService;
         _historyGroupCatalog = historyGroupCatalog;
-        _voiceAnnouncementService = voiceAnnouncementService;
+        _resultChannel = new(NotificationSettingsType.RollCall, Config, notificationService, voiceAnnouncementService, logger);
         _drawAudioService = drawAudioService;
         _notificationService = notificationService;
 
@@ -300,9 +300,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private DrawSettingsConfigBase MusicSettings =>
         Config.GetOverrideDrawSettings(DrawSettingsType.RollCall, OverridableDrawSettingsType.Music);
-
-    private DrawSettingsConfigBase VoiceAnnouncementSettings =>
-        Config.GetOverrideDrawSettings(DrawSettingsType.RollCall, OverridableDrawSettingsType.VoiceAnnouncement);
 
     private StudentList? CurrentStudentList => FirstList is not { IsPrize: false } list ? null
         : _profileService.StudentListConfig?.Name == list.Name ? _profileService.CurrentStudentList
@@ -696,34 +693,14 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             var notificationStudents = _lastResultWasGroupDraw
                 ? drawnStudents.Select(student => new Student { Name = FormatStudent(student), Group = student.Group }).ToList()
                 : drawnStudents;
-            var fullscreenVoiceActive = false;
-            if (_notificationService is not null)
+            await _resultChannel.PublishAsync(new(notificationStudents), notifications =>
             {
-                var presentation = FullscreenNotificationComposer.MapStudents(drawnStudents, _lastResultWasGroupDraw, SelectedStudentListName);
-                _notificationService.QueueStudents(
-                    NotificationSettingsType.RollCall,
-                    SelectedStudentListName,
-                    notificationStudents,
-                    suppressPresentation: suppressResultPresentation, presentation: presentation, origin: origin);
-
-                if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
-                {
-                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.RollCall,
-                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup,
-                        SelectedStudentListName, textLibraryId);
-                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.RollCall,
-                        snapshot, animate: !suppressResultPresentation);
-                    fullscreenVoiceActive = snapshot.VoiceText is not null;
-                }
-                else if (fullscreen) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
-            }
-
-            // 全屏渠道自己会播报时，跳过全局语音，避免同一句结果被读两遍。
-            if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-            {
-                using (DrawExecutionTrace.Measure("roll-call.voice-announcement"))
-                    await _voiceAnnouncementService.SpeakStudentsAsync(notificationStudents).ConfigureAwait(true);
-            }
+                var items = FullscreenNotificationComposer.MapStudents(drawnStudents, _lastResultWasGroupDraw, SelectedStudentListName);
+                notifications.QueueStudents(NotificationSettingsType.RollCall, SelectedStudentListName,
+                    notificationStudents, suppressResultPresentation, items, origin);
+                return items;
+            }, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, SelectedStudentListName,
+                suppressResultPresentation, fullscreen, textLibraryId);
         }
         finally
         {
@@ -882,29 +859,14 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             RefreshDrawPool();
             OnPropertyChanged(nameof(ResultText));
 
-            var fullscreenVoiceActive = false;
-            if (_notificationService is not null)
+            await _resultChannel.PublishAsync(new(drawnStudents), notifications =>
             {
-                var presentation = FullscreenNotificationComposer.MapStudents(drawnStudents, isNumber: true);
-                _notificationService.QueueStudents(
-                    NotificationSettingsType.RollCall,
-                    NoListOption,
-                    drawnStudents,
-                    suppressPresentation: suppressResultPresentation, presentation: presentation, origin: origin);
-
-                if (_notificationService.UsesFullscreenNotificationService(NotificationSettingsType.RollCall))
-                {
-                    var snapshot = FullscreenNotificationComposer.CreateSnapshot(NotificationSettingsType.RollCall,
-                        presentation, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, NoListOption);
-                    _notificationService.CompleteFullscreenPresentation(NotificationSettingsType.RollCall,
-                        snapshot, animate: !suppressResultPresentation);
-                    fullscreenVoiceActive = snapshot.VoiceText is not null;
-                }
-                else if (fullscreenPool.Count > 0) _notificationService.CancelFullscreenPresentation(NotificationSettingsType.RollCall);
-            }
-
-            if (!fullscreenVoiceActive && _voiceAnnouncementService is not null && VoiceAnnouncementSettings.VoiceAnnouncementEnabled)
-                await _voiceAnnouncementService.SpeakStudentsAsync(drawnStudents).ConfigureAwait(true);
+                var items = FullscreenNotificationComposer.MapStudents(drawnStudents, isNumber: true);
+                notifications.QueueStudents(NotificationSettingsType.RollCall, NoListOption, drawnStudents,
+                    suppressResultPresentation, items, origin);
+                return items;
+            }, fullscreenPool, TotalCount, RemainingCount, courseName, historyGroup, NoListOption,
+                suppressResultPresentation, fullscreenPool.Count > 0);
         }
         finally
         {
@@ -1865,20 +1827,22 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             student.Tags);
     }
 
+    private string FormatGroupResult(Student student)
+    {
+        var group = student.Group;
+        var member = student.Name == group ? string.Empty : student.Name;
+        return Config.EffectiveRollCallSettings.GroupMemberDisplay switch
+        {
+            GroupMemberDisplayMode.GroupOnly => group,
+            GroupMemberDisplayMode.GroupAndMemberOnSeparateLines when !string.IsNullOrWhiteSpace(member) => $"{group}\n{member}",
+            GroupMemberDisplayMode.GroupAndMemberWithDash when !string.IsNullOrWhiteSpace(member) => $"{group} - {member}",
+            _ => group
+        };
+    }
+
     private string FormatStudent(Student student)
     {
-        if (_lastResultWasGroupDraw)
-        {
-            var group = student.Group;
-            var member = student.Name == group ? string.Empty : student.Name;
-            return Config.EffectiveRollCallSettings.GroupMemberDisplay switch
-            {
-                GroupMemberDisplayMode.GroupOnly => group,
-                GroupMemberDisplayMode.GroupAndMemberOnSeparateLines when !string.IsNullOrWhiteSpace(member) => $"{group}\n{member}",
-                GroupMemberDisplayMode.GroupAndMemberWithDash when !string.IsNullOrWhiteSpace(member) => $"{group} - {member}",
-                _ => group
-            };
-        }
+        if (_lastResultWasGroupDraw) return FormatGroupResult(student);
         // 数字票的 Id 与 Name 是同一个号码，套用"编号 + 名称"的显示格式会得到「7 7」这种结果，
         // 所以号码直接显示一次。这里按学生自身判定而不是记住上一次抽取的模式：切换名单后，
         // 上一次数字结果与剩余列表还要按各自的数据正确显示。

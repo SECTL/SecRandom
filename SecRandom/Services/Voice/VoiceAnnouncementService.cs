@@ -322,10 +322,8 @@ public sealed class VoiceAnnouncementService(
             var paths = await ResolveAudioPathsAsync(settings, segments, cancellationToken).ConfigureAwait(false);
             if (paths.Count == 0)
             {
-                logger.LogWarning(
-                    "Voice announcement skipped: the speech source is unavailable and no cached audio matched ({SegmentCount} segment(s)).",
-                    segments.Count);
-                return;
+                // 正常播报由 ObserveAsync 记录错误，试听则交给设置页提示失败。
+                throw new InvalidOperationException("The speech source is unavailable and no cached audio matched.");
             }
 
             foreach (var path in paths)

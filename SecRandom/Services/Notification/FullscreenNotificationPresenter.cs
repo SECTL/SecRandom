@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Behaviors;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
@@ -13,7 +14,6 @@ using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
 using SecRandom.Services.Ipc;
-using SecRandom.Services.Voice;
 using SecRandom.Views;
 
 namespace SecRandom.Services.Notification;
@@ -92,40 +92,58 @@ public sealed class FullscreenNotificationPresenter
         NotificationSettingsType kind,
         FullscreenResultSnapshot snapshot,
         int? autoCloseSecondsOverride = null,
-        bool animate = true)
+        bool animate = true) =>
+        _ = CompleteAsync(kind, snapshot, string.IsNullOrWhiteSpace(snapshot?.VoiceText)
+            ? null : IAppHost.TryGetService<IVoiceAnnouncementService>(), autoCloseSecondsOverride, animate);
+
+    /// <returns>仅在首屏触发文案播报时返回 true。其他动画继续异步展示，不阻塞抽取。</returns>
+    internal async Task<bool> CompleteAsync(NotificationSettingsType kind, FullscreenResultSnapshot snapshot,
+        IVoiceAnnouncementService? voice, int? autoCloseSecondsOverride = null, bool animate = true)
     {
         if (snapshot is null)
-            return;
+            return false;
 
         if (!Dispatcher.UIThread.CheckAccess())
-        {
-            Dispatcher.UIThread.Post(() => Complete(kind, snapshot, autoCloseSecondsOverride, animate));
-            return;
-        }
+            return await Dispatcher.UIThread.InvokeAsync(() => CompleteAsync(kind, snapshot, voice, autoCloseSecondsOverride, animate));
 
         try
         {
             if (_hasActiveSession && _kind != kind)
             {
                 _logger.LogDebug("全屏通知：忽略 {Kind} 的结果，当前会话属于 {ActiveKind}。", kind, _kind);
-                return;
+                return false;
             }
 
             if (_windows.Count == 0 && _sessionAbandoned)
             {
                 _logger.LogDebug("全屏通知：{Kind} 会话已结束，忽略迟到的结果。", kind);
-                return;
+                return false;
             }
 
             var cts = _sessionCts ??= new CancellationTokenSource();
             if (cts.IsCancellationRequested)
-                return;
+                return false;
 
-            _ = CompleteCoreAsync(kind, snapshot, autoCloseSecondsOverride, animate, cts.Token);
+            var text = snapshot.VoiceText;
+            if (voice is null || string.IsNullOrWhiteSpace(text) || !GetFullscreenSettings().ShowVoiceAnnouncement)
+            {
+                _ = CompleteCoreAsync(kind, snapshot, autoCloseSecondsOverride, animate, cts.Token, null);
+                return false;
+            }
+
+            Task? speech = null;
+            await CompleteCoreAsync(kind, snapshot, autoCloseSecondsOverride, animate, cts.Token,
+                () => speech ??= voice.SpeakAsync(text));
+            if (speech is null) return false;
+            // 语音服务按“等待播报完成”决定何时返回。已开始的文案即使播放失败也不能再读一遍。
+            try { await speech; }
+            catch (Exception ex) { _logger.LogWarning(ex, "全屏通知：语音播报失败。"); }
+            return true;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "全屏通知：提交结果失败。");
+            return false;
         }
     }
 
@@ -181,7 +199,8 @@ public sealed class FullscreenNotificationPresenter
         FullscreenResultSnapshot snapshot,
         int? autoCloseSecondsOverride,
         bool animate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action? voiceCue)
     {
         try
         {
@@ -202,7 +221,6 @@ public sealed class FullscreenNotificationPresenter
             if (cancellationToken.IsCancellationRequested) return;
             var windows = _windows.ToArray();
             var duration = ResolveDuration(style, kind);
-            var voiceCue = BuildVoiceCue(settings, snapshot);
             // 每屏播放同一份已提交的快照。只让第一扇窗触发语音，所有屏幕就绪后一起倒计时。
             await Task.WhenAll(windows.Select((window, index) => window.PlayAsync(snapshot, style, duration,
                 cancellationToken, index == 0 ? voiceCue : null)));
@@ -342,36 +360,6 @@ public sealed class FullscreenNotificationPresenter
             FullscreenAnimationStyle.Grid or FullscreenAnimationStyle.Advanced =>
                 quick ? QuickGridMilliseconds : FullDurationMilliseconds,
             _ => 0
-        };
-    }
-
-    /// <summary>
-    ///     语音播报回调：交给窗口与动画器在各自的时间点触发，窗口侧保证只真的调用一次。
-    ///     <see cref="VoiceAnnouncementService" /> 惰性解析，移动端 DI 缺失时静默跳过。
-    /// </summary>
-    private Action? BuildVoiceCue(FullscreenNotificationSettings settings, FullscreenResultSnapshot snapshot)
-    {
-        if (!settings.ShowVoiceAnnouncement)
-            return null;
-
-        var text = snapshot.VoiceText;
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-
-        return () =>
-        {
-            try
-            {
-                var service = IAppHost.TryGetService<VoiceAnnouncementService>();
-                if (service is null)
-                    return;
-
-                _ = service.SpeakAsync(text, waitForCompletion: false, CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "全屏通知：语音播报失败。");
-            }
         };
     }
 
