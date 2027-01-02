@@ -1,251 +1,222 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:SecRandom.Views.MainPages"
+             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              xmlns:langs="using:SecRandom.Langs.Mobile"
              xmlns:vm="using:SecRandom.ViewModels.Mobile"
-             xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
              x:Class="SecRandom.Views.MainPages.RemoteDrawPage"
              x:DataType="local:RemoteDrawPage">
 
+    <UserControl.Resources>
+        <!-- 普通抽取面板宽 216，缩放到 280 后，宽 180 的按钮实际约为 233。 -->
+        <x:Double x:Key="RemoteActionWidth">233</x:Double>
+    </UserControl.Resources>
+
     <UserControl.Styles>
-        <!-- 不能用于抽取的设备照样列出，但整行置灰：藏起来只会让人以为设备没连上。 -->
         <Style Selector="Border.device-disabled">
             <Setter Property="Opacity" Value="0.45" />
         </Style>
-        <!-- 桌面版式：左侧结果区占满剩余宽度，右侧控制区固定宽度，彼此不随内容跳动。 -->
-        <Style Selector="TextBlock.section-title">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="15" />
-        </Style>
         <Style Selector="TextBlock.hint">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Opacity" Value="0.7" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style Selector="Grid.field > Label">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0 0 10 0" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="ComboBox, Button.action">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="46" />
+            <Setter Property="FontSize" Value="18" />
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Width" Value="{StaticResource RemoteActionWidth}" />
+            <Setter Property="Padding" Value="12 0 0 0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.quantity > Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="30" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="*,360" ColumnSpacing="16" Margin="16" MinHeight="560">
+    <Grid ColumnDefinitions="*,296" Margin="16">
+        <!-- 左侧只展示设备回执，结果多时单独滚动。 -->
+        <Grid RowDefinitions="*,Auto">
+            <ScrollViewer IsVisible="{Binding ViewModel.HasResult}" VerticalContentAlignment="Center"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding ViewModel.DrawnMembers}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemsAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ControlDrawnMember">
+                            <Border MinWidth="180" MinHeight="96" CornerRadius="8" Padding="22 16" Margin="8"
+                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                <TextBlock Text="{Binding CardLabel}" FontSize="36" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
 
-        <!--
-            ============ 左：结果区 ============
-            这里**只显示远端设备回执里真的返回了什么**（payload.drawn 的成员）：没有回执就不列表，
-            用状态文案说明当前处在"还没抽 / 失败 / 超时 / 被拒"的哪一种。左侧不自己造结果，
-            也不在缺回执时编一句"抽到了某某"。
-        -->
-        <Border Grid.Column="0" CornerRadius="8" Padding="16"
-                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-            <DockPanel LastChildFill="True">
+            <StackPanel IsVisible="{Binding !ViewModel.HasResult}"
+                        VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Spacing="8">
+                <TextBlock Text="{Binding ViewModel.ResultPlaceholderTitle}" FontSize="28" FontWeight="SemiBold" Opacity="0.55"
+                           TextAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ViewModel.ResultPlaceholderHint}" Opacity="0.7"
+                           TextAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
 
-                <!-- 回执状态：未抽/执行中/失败/超时/被拒都走这一行（文案由 VM 按错误码给）。 -->
-                <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0 12 0 0">
-                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding ViewModel.IsBusy}" />
-                    <TextBlock Text="{Binding ViewModel.StatusText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding ViewModel.LoadFailure}"
-                               IsVisible="{Binding ViewModel.HasLoadFailure}"
-                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                               FontSize="12"
-                               TextWrapping="Wrap" />
-                </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="6" Margin="0 0 0 8">
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding ViewModel.IsBusy}" />
+                <!-- 有结果时只显示卡片，保留操作中的状态提示。 -->
+                <TextBlock Text="{Binding ViewModel.StatusText}" TextWrapping="Wrap" TextAlignment="Center">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                            <Binding Path="!ViewModel.HasResult" />
+                            <Binding Path="ViewModel.IsBusy" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
+                </TextBlock>
+                <TextBlock Text="{Binding ViewModel.LoadFailure}" IsVisible="{Binding ViewModel.HasLoadFailure}"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextAlignment="Center"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
 
-                <Grid>
-                    <!-- 有回执成员：先给条数，再列回执里的成员。 -->
-                    <DockPanel IsVisible="{Binding ViewModel.HasResult}">
-                        <TextBlock DockPanel.Dock="Top"
-                                   Margin="0 0 0 8"
-                                   FontWeight="SemiBold"
-                                   Text="{Binding ViewModel.DrawnCountText}" />
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding ViewModel.DrawnMembers}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ControlDrawnMember">
-                                        <Border Padding="10" Margin="0 0 0 8" CornerRadius="6"
-                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <TextBlock Text="{Binding DisplayLabel}" FontSize="20" FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding SecondaryLabel}" FontSize="14"
-                                                           Opacity="0.6" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
+        <!-- ============ 右：控制区 ============ -->
+        <Grid Grid.Column="1" Margin="0 0 8 8" RowDefinitions="*,Auto" RowSpacing="8">
+            <!-- 内容少时整组靠下，空间不足时只滚动选项，保留底部操作。 -->
+            <ScrollViewer VerticalAlignment="Bottom" VerticalScrollBarVisibility="Auto"
+                          IsVisible="{Binding ViewModel.IsSignedIn}">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Width="{StaticResource RemoteActionWidth}" HorizontalAlignment="Right">
+                        <sr:FluentIcon Glyph="{sr:Fi PersonFilled}" FontSize="15" Opacity="0.7" VerticalAlignment="Center"
+                                       IsVisible="{Binding ViewModel.AccountName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Grid.Column="1" Classes="hint" Text="{Binding ViewModel.AccountName}" VerticalAlignment="Center"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="2" Content="{x:Static langs:Resources.RD_Refresh}" MinHeight="44"
+                                Command="{Binding ViewModel.RefreshCommand}" />
+                    </Grid>
 
-                    <!--
-                        没有可显示的结果：**两行**空态（还没有结果 / 回执里会出现什么）。
-                        垂直居中——面板很高，靠上或靠角都会像"少了个按钮"。
-                        这里**不再放刷新**：同一动作只在一个地方出现，刷新在右侧控制区。
-                    -->
-                    <StackPanel IsVisible="{Binding !ViewModel.HasResult}"
-                                VerticalAlignment="Center" HorizontalAlignment="Center"
-                                MaxWidth="420" Spacing="8">
-                        <TextBlock Text="{Binding ViewModel.ResultPlaceholderTitle}"
-                                   TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding ViewModel.ResultPlaceholderHint}"
-                                   TextAlignment="Center" TextWrapping="Wrap" Opacity="0.7" />
-                        <TextBlock Text="{Binding ViewModel.EmptyStateText}"
-                                   IsVisible="{Binding ViewModel.HasEmptyState}"
-                                   TextAlignment="Center" TextWrapping="Wrap" />
-                        <!-- 登录是**这里才有**的动作（控制区没有登录入口），因此保留；刷新则已去掉。 -->
-                        <Button Classes="accent"
-                                Content="{x:Static langs:Resources.RD_SignIn}"
-                                Command="{Binding ViewModel.SignInCommand}"
-                                IsVisible="{Binding ViewModel.NeedsSignIn}"
-                                HorizontalAlignment="Center" />
-                    </StackPanel>
-                </Grid>
-            </DockPanel>
-        </Border>
+                    <Grid Classes="field" ColumnDefinitions="*,Auto">
+                        <Label Content="{x:Static langs:Resources.RD_Site}" Target="{Binding #SitePicker}" />
+                        <ComboBox Grid.Column="1" x:Name="SitePicker" ItemsSource="{Binding ViewModel.Sites}"
+                                  SelectedItem="{Binding ViewModel.SelectedSite}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RemoteSiteOption">
+                                    <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Classes="field" ColumnDefinitions="*,Auto" IsVisible="{Binding ViewModel.HasGrades}">
+                        <Label Content="{x:Static langs:Resources.RD_Grade}" Target="{Binding #GradePicker}" />
+                        <ComboBox Grid.Column="1" x:Name="GradePicker" ItemsSource="{Binding ViewModel.Grades}"
+                                  SelectedItem="{Binding ViewModel.SelectedGrade}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RemoteGradeOption">
+                                    <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Classes="field" ColumnDefinitions="*,Auto" IsVisible="{Binding ViewModel.HasClasses}">
+                        <Label Content="{x:Static langs:Resources.RD_Class}" Target="{Binding #ClassPicker}" />
+                        <ComboBox Grid.Column="1" x:Name="ClassPicker" ItemsSource="{Binding ViewModel.Classes}"
+                                  SelectedItem="{Binding ViewModel.SelectedClass}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RemoteClassOption">
+                                    <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
 
-        <!--
-            ============ 右：控制区 ============
-            与抽取页同一套桌面版式：右侧固定宽度的操作面板，纵向排列、控件等高。
-            账号登录后逐级选地点/年级/班级；抽取目标由班级当前占班的设备决定，设备列表只用于确认"谁来执行"。
-        -->
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="10">
-                <!-- 顶部账号：桌面/平板没有集控页的账号入口（平板甚至没有集控页），所以这里也要能登录。 -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <StackPanel Grid.Column="0" Spacing="2">
-                        <TextBlock Classes="hint"
-                                   Text="{Binding ViewModel.AccountName}"
-                                   IsVisible="{Binding ViewModel.IsSignedIn}"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Classes="hint"
-                                   Text="{x:Static langs:Resources.RD_AccountHint}"
-                                   IsVisible="{Binding ViewModel.NeedsSignIn}" />
-                    </StackPanel>
-                    <Button Grid.Column="1" VerticalAlignment="Top"
-                            Content="{x:Static langs:Resources.RD_SignIn}"
-                            Command="{Binding ViewModel.SignInCommand}"
-                            IsVisible="{Binding ViewModel.NeedsSignIn}" />
-                    <Button Grid.Column="1" VerticalAlignment="Top"
-                            Content="{x:Static langs:Resources.RD_Refresh}"
-                            Command="{Binding ViewModel.RefreshCommand}"
-                            IsVisible="{Binding ViewModel.IsSignedIn}" />
-                </Grid>
-
-                <sr:Field Label="{x:Static langs:Resources.RD_Site}" IsVisible="{Binding ViewModel.IsSignedIn}">
-                    <ComboBox ItemsSource="{Binding ViewModel.Sites}"
-                              SelectedItem="{Binding ViewModel.SelectedSite}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RemoteSiteOption">
-                                <TextBlock Text="{Binding DisplayLabel}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </sr:Field>
-
-                <sr:Field Label="{x:Static langs:Resources.RD_Grade}" IsVisible="{Binding ViewModel.HasGrades}">
-                    <ComboBox ItemsSource="{Binding ViewModel.Grades}"
-                              SelectedItem="{Binding ViewModel.SelectedGrade}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RemoteGradeOption">
-                                <TextBlock Text="{Binding DisplayLabel}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </sr:Field>
-
-                <sr:Field Label="{x:Static langs:Resources.RD_Class}" IsVisible="{Binding ViewModel.HasClasses}">
-                    <ComboBox ItemsSource="{Binding ViewModel.Classes}"
-                              SelectedItem="{Binding ViewModel.SelectedClass}"
-                              HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:RemoteClassOption">
-                                <TextBlock Text="{Binding DisplayLabel}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </sr:Field>
-
-                <!-- 名单名称由占班设备的 roster.list 现取；设备不支持时不显示下拉，抽取用设备默认名单。 -->
-                <sr:Field Label="{x:Static langs:Resources.RD_Roster}" IsVisible="{Binding ViewModel.HasRosters}">
-                    <ComboBox ItemsSource="{Binding ViewModel.Rosters}"
-                              SelectedItem="{Binding ViewModel.SelectedRoster}"
-                              IsEnabled="{Binding !ViewModel.IsBusy}"
-                              HorizontalAlignment="Stretch" />
-                </sr:Field>
-
-                <!-- 班级当前状态（班名和年级名）与"谁来执行"。 -->
-                <TextBlock Classes="hint"
-                           Text="{Binding ViewModel.StatusDetail}"
-                           IsVisible="{Binding ViewModel.HasStatusDetail}" />
-
-                <!-- 设备：这个班有哪些 SecRandom 设备、哪一台在占班、在线与否。 -->
-                <StackPanel IsVisible="{Binding ViewModel.HasDevices}" Spacing="4">
-                    <TextBlock Classes="hint" Text="{x:Static langs:Resources.RD_TargetDevice}" />
-                    <ListBox ItemsSource="{Binding ViewModel.Devices}"
-                             SelectedItem="{Binding ViewModel.SelectedDevice}"
-                             MaxHeight="200"
-                             HorizontalAlignment="Stretch">
+                    <TextBlock Classes="hint" Text="{Binding ViewModel.StatusDetail}"
+                               Width="{StaticResource RemoteActionWidth}" HorizontalAlignment="Right"
+                               IsVisible="{Binding ViewModel.HasStatusDetail}" />
+                    <ListBox Width="{StaticResource RemoteActionWidth}" HorizontalAlignment="Right"
+                             ItemsSource="{Binding ViewModel.Devices}" SelectedItem="{Binding ViewModel.SelectedDevice}"
+                             IsVisible="{Binding ViewModel.HasDevices}" MaxHeight="168"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:DeviceRow">
                                 <Border Classes.device-disabled="{Binding !IsUsable}" Padding="2">
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Text="{Binding DeviceLabel}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <Border IsVisible="{Binding IsTarget}"
-                                                    VerticalAlignment="Center"
-                                                    CornerRadius="4" Padding="6 1"
-                                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                                                <TextBlock Text="{x:Static langs:Resources.RD_TargetDevice}"
-                                                           FontSize="11" Opacity="0.85" />
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding StatusText}" FontSize="12" Opacity="0.7" />
-                                        <TextBlock Text="{Binding UnavailableReason}"
-                                                   IsVisible="{Binding HasUnavailableReason}"
-                                                   FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
-                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding DeviceLabel}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <Border Grid.Column="1" IsVisible="{Binding IsTarget}" VerticalAlignment="Center"
+                                                CornerRadius="4" Padding="6 1"
+                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                            <TextBlock Text="{x:Static langs:Resources.RD_TargetDevice}" FontSize="12" />
+                                        </Border>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="hint" Text="{Binding StatusText}" />
+                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="hint" Text="{Binding UnavailableReason}"
+                                                   IsVisible="{Binding HasUnavailableReason}" />
+                                    </Grid>
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </StackPanel>
+            </ScrollViewer>
 
-                <!-- 空态：登录、无地点、无年级、无班级各不相同。 -->
-                <Border IsVisible="{Binding ViewModel.HasEmptyState}"
-                        CornerRadius="8" Padding="12"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                    <TextBlock Text="{Binding ViewModel.EmptyStateText}" TextWrapping="Wrap" />
-                </Border>
-
-                <sr:Field Label="{x:Static langs:Resources.RD_Count}" IsVisible="{Binding ViewModel.HasSelection}">
-                    <NumericUpDown Value="{Binding ViewModel.SelectedCount}"
-                                   Minimum="1"
-                                   Maximum="50"
-                                   Increment="1"
-                                   FormatString="0"
-                                   IsEnabled="{Binding ViewModel.CanDraw}"
-                                   HorizontalAlignment="Stretch" />
-                </sr:Field>
-
-                <Button Classes="accent"
-                        Content="{x:Static langs:Resources.RD_Draw}"
-                        Command="{Binding ViewModel.DrawCommand}"
-                        IsEnabled="{Binding ViewModel.CanDraw}"
-                        HorizontalContentAlignment="Center"
-                        HorizontalAlignment="Stretch" />
-
-                <!-- 抽不了的时候必须说清楚卡在哪一步，否则按钮灰着就像坏了。 -->
-                <TextBlock Classes="hint"
-                           Text="{Binding ViewModel.DrawDisabledReason}"
-                           IsVisible="{Binding ViewModel.HasDrawDisabledReason}" />
-
-                <!-- 重置本轮：次级按钮（破坏性动作，因此要按两次，第一次只把文案换成确认提示）。 -->
-                <Button Content="{Binding ViewModel.ResetButtonText}"
-                        Command="{Binding ViewModel.ResetRoundCommand}"
-                        IsEnabled="{Binding ViewModel.CanReset}"
-                        IsVisible="{Binding ViewModel.HasResult}"
-                        HorizontalContentAlignment="Center"
-                        HorizontalAlignment="Stretch" />
+            <StackPanel Grid.Row="1" Width="{StaticResource RemoteActionWidth}" HorizontalAlignment="Right" Spacing="8"
+                        IsVisible="{Binding !ViewModel.IsSignedIn}">
+                <TextBlock Classes="hint" Text="{x:Static langs:Resources.RD_AccountHint}" TextAlignment="Center" />
+                <Button Classes="accent action" Content="{x:Static langs:Resources.RD_SignIn}"
+                        Command="{Binding ViewModel.SignInCommand}" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Width="{StaticResource RemoteActionWidth}" HorizontalAlignment="Right" Spacing="8"
+                        IsVisible="{Binding ViewModel.IsSignedIn}">
+                <TextBlock Classes="hint" Text="{Binding ViewModel.EmptyStateText}" IsVisible="{Binding ViewModel.HasEmptyState}" />
+                <TextBlock Classes="hint" Text="{Binding ViewModel.DrawDisabledReason}">
+                    <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="ViewModel.HasDrawDisabledReason" />
+                            <Binding Path="!ViewModel.HasEmptyState" />
+                        </MultiBinding>
+                    </TextBlock.IsVisible>
+                </TextBlock>
                 <TextBlock Classes="hint" Text="{x:Static langs:Resources.RD_ResetTargetWarning}"
                            IsVisible="{Binding ViewModel.HasResetTargetWarning}" />
+                <!-- 与桌面抽取页共用按钮排序，远程选择项单独滚动。 -->
+                <local:DrawControlPanel Spacing="8" PanelLayout="{Binding ViewModel.Config.EffectiveMoreSettings.DrawPanelLayout}"
+                                        CustomOrder="{Binding ViewModel.Config.EffectiveMoreSettings.CustomDrawPanelOrder}">
+                    <Button local:DrawControlPanel.Slot="Reset" Classes="action drawReset"
+                            Content="{Binding ViewModel.ResetButtonText}" Command="{Binding ViewModel.ResetRoundCommand}"
+                            IsEnabled="{Binding ViewModel.CanReset}" IsVisible="{Binding ViewModel.HasResult}" />
+                    <Grid local:DrawControlPanel.Slot="Quantity" Classes="quantity drawAction"
+                          ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8"
+                          IsVisible="{Binding ViewModel.HasSelection}" IsEnabled="{Binding ViewModel.CanDraw}">
+                        <sr:AcceleratingRepeatButton Content="-" Command="{Binding ViewModel.DecreaseCountCommand}" />
+                        <NumericUpDown Grid.Column="1" x:Name="CountPicker" Value="{Binding ViewModel.SelectedCount}"
+                                       AutomationProperties.Name="{x:Static langs:Resources.RD_Count}"
+                                       Minimum="1" Maximum="50" Increment="1" FormatString="0" ShowButtonSpinner="False"
+                                       TextAlignment="Center" VerticalContentAlignment="Center" Padding="0"
+                                       Height="46" FontSize="21" Background="Transparent" BorderThickness="0" />
+                        <sr:AcceleratingRepeatButton Grid.Column="2" Content="+" Command="{Binding ViewModel.IncreaseCountCommand}" />
+                    </Grid>
+                    <Button local:DrawControlPanel.Slot="Start" Classes="accent action drawAction" Content="{x:Static langs:Resources.RD_Draw}"
+                            Command="{Binding ViewModel.DrawCommand}" IsEnabled="{Binding ViewModel.CanDraw}" />
+                    <ComboBox local:DrawControlPanel.Slot="List" x:Name="RosterPicker" ItemsSource="{Binding ViewModel.Rosters}"
+                              SelectedItem="{Binding ViewModel.SelectedRoster}" IsEnabled="{Binding !ViewModel.IsBusy}"
+                              IsVisible="{Binding ViewModel.HasRosters}" AutomationProperties.Name="{x:Static langs:Resources.RD_Roster}"
+                              PlaceholderText="{x:Static langs:Resources.RD_Roster}" />
+                </local:DrawControlPanel>
             </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

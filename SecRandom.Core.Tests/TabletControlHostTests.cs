@@ -338,9 +338,8 @@ public sealed class TabletControlHostTests
             source,
             StringComparison.Ordinal);
 
-        // 标题行消失后内容会顶到内容区上沿：两栏本身留了外边距，首行是结果计数/空态，不会贴边、也不会空一条。
+        // 隐藏标题后两栏仍有外边距。
         Assert.Contains("Margin=\"16\"", page, StringComparison.Ordinal);
-        Assert.Contains("ViewModel.DrawnCountText", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -358,8 +357,10 @@ public sealed class TabletControlHostTests
         Assert.DoesNotContain("RD_Drawn", resultArea, StringComparison.Ordinal);
         Assert.DoesNotContain("ViewModel.DeviceSummary", resultArea, StringComparison.Ordinal);
 
-        // 结果计数是**真实回执数据**，必须留着（防止"删多了"）。
-        Assert.Contains("ViewModel.DrawnCountText", resultArea, StringComparison.Ordinal);
+        // 桌面和平板直接展示编号与名称，不再单列数量或把编号放到卡片下方。
+        Assert.DoesNotContain("ViewModel.DrawnCountText", resultArea, StringComparison.Ordinal);
+        Assert.Contains("{Binding CardLabel}", resultArea, StringComparison.Ordinal);
+        Assert.DoesNotContain("{Binding SecondaryLabel}", resultArea, StringComparison.Ordinal);
 
         // 同一动作只在一个地方出现：刷新只在控制区，结果区不再绑刷新命令。
         Assert.DoesNotContain("RefreshCommand", resultArea, StringComparison.Ordinal);
@@ -369,6 +370,18 @@ public sealed class TabletControlHostTests
         Assert.DoesNotContain("Resources.RD_Hint", xaml, StringComparison.Ordinal);
         var phoneXaml = File.ReadAllText(GetRepositoryPath(@"SecRandom/Views/Mobile/MobileRemoteDrawPage.axaml"));
         Assert.Contains("Resources.RD_Hint", phoneXaml, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("07", "林晓", "07 林晓")]
+    [InlineData(null, "林晓", "林晓")]
+    [InlineData("P01", null, "P01")]
+    [InlineData("03", "03", "03")]
+    [InlineData("  ", "一等奖", "一等奖")]
+    public void 桌面版式_结果卡片编号在左且只显示回执提供的内容(string? id, string? name, string expected)
+    {
+        var member = new SecRandom.ViewModels.Mobile.ControlDrawnMember(id, name);
+        Assert.Equal(expected, member.CardLabel);
     }
 
     [Fact]

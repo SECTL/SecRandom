@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Services.Mobile;
 using SecRandom.ViewModels.MainPages;
 using SecRandom.Views;
@@ -77,7 +78,8 @@ internal sealed class DeviceChecks(PreviewWindow window, Device device, bool hea
             main.SelectNavigationItemById(MobilePageIds.History);
             await PageAsync<HistoryPage>("04-history");
             main.SelectNavigationItemById(MobilePageIds.RemoteDraw);
-            await PageAsync<RemoteDrawPage>("06-remote");
+            var remote = await PageAsync<RemoteDrawPage>("06-remote");
+            CheckRemoteDrawActions(remote);
             await _settings.OpenAsync();
             await PageAsync<HomeSettingsPage>("07-settings");
         }
@@ -107,6 +109,51 @@ internal sealed class DeviceChecks(PreviewWindow window, Device device, bool hea
         await DrawPageAsync();
         Require(_profiles.CurrentStudentHistory?.TotalStats == 1, "切换页面或旋转后历史记录发生变化");
         Console.WriteLine($"通过 {device.Name} · 抽取、历史、导航、设置、旋转与主题");
+    }
+
+    private void CheckRemoteDrawActions(RemoteDrawPage page)
+    {
+        var vm = page.ViewModel;
+        var signIn = Visible<Button>().Single(b => b.Command == vm.SignInCommand);
+        var corner = signIn.TranslatePoint(new Point(signIn.Bounds.Width, signIn.Bounds.Height), page);
+        Require(corner is { } point && signIn.Bounds.Height >= 44 &&
+                page.Bounds.Width - point.X is >= 0 and <= 32 && page.Bounds.Height - point.Y is >= 0 and <= 32,
+            "远程抽取登录按钮未靠右下角或触控区域过小");
+
+        // 在独立预览中检查面板，不登录账号、不调用集控服务。
+        var originalCount = vm.SelectedCount;
+        vm.IsSignedIn = true;
+        try
+        {
+            page.UpdateLayout();
+            var draw = Visible<Button>().Single(b => b.Command == vm.DrawCommand);
+            var refresh = Visible<Button>().Single(b => b.Command == vm.RefreshCommand);
+            Require(!signIn.IsEffectivelyVisible && draw.Bounds.Height >= 44 &&
+                    draw.TranslatePoint(new Point(draw.Bounds.Width, draw.Bounds.Height), page) == corner &&
+                    draw.FindAncestorOfType<ScrollViewer>() == null,
+                "抽取按钮与登录按钮位置不一致或会随选项滚动");
+            Require(refresh.TranslatePoint(default, page) is { } position && position.Y > page.Bounds.Height / 2,
+                "远程抽取选项没有靠下排列");
+            var panel = Visible<DrawControlPanel>().Single();
+            Require(panel.Children.Select(DrawControlPanel.GetSlot).SequenceEqual(
+                    [DrawPanelItem.Reset, DrawPanelItem.Quantity, DrawPanelItem.Start, DrawPanelItem.List]),
+                "远程抽取与桌面抽取页的默认操作顺序不一致");
+            var decrease = vm.DecreaseCountCommand;
+            var increase = vm.IncreaseCountCommand;
+            vm.SelectedCount = 1;
+            Require(!decrease.CanExecute(null) && increase.CanExecute(null), "抽取数量下限错误");
+            increase.Execute(null);
+            Require(vm.SelectedCount == 2 && decrease.CanExecute(null), "增加抽取数量失败");
+            vm.SelectedCount = 50;
+            Require(!increase.CanExecute(null) && decrease.CanExecute(null), "抽取数量上限错误");
+            decrease.Execute(null);
+            Require(vm.SelectedCount == 49 && increase.CanExecute(null), "减少抽取数量失败");
+        }
+        finally
+        {
+            vm.SelectedCount = originalCount;
+            vm.IsSignedIn = false;
+        }
     }
 
     private void CheckResult(string name)

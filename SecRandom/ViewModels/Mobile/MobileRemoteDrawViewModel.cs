@@ -3,6 +3,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.ControlNode;
 using SecRandom.Core.Services.Profiles;
@@ -71,7 +72,8 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
     [ObservableProperty] private RemoteGradeOption? _selectedGrade;
     [ObservableProperty] private RemoteClassOption? _selectedClass;
     [ObservableProperty] private DeviceRow? _selectedDevice;
-    [ObservableProperty] private int _selectedCount = 1;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(DecreaseCountCommand), nameof(IncreaseCountCommand))]
+    private int _selectedCount = 1;
     [ObservableProperty] private bool _drawLocked = true;
 
     /// <summary>空表示用设备当前的默认名单。显示标签不参与协议寻址。</summary>
@@ -420,10 +422,21 @@ public sealed partial class MobileRemoteDrawViewModel : ViewModelBase, IDisposab
         if (value is not null) _ = LoadClassDetailAsync(value.Id);
     }
 
+    private const int MinCount = 1;
+    private const int MaxCount = 50;
+
+    private bool CanDecreaseCount => SelectedCount > MinCount;
+    private bool CanIncreaseCount => SelectedCount < MaxCount;
+
+    [RelayCommand(CanExecute = nameof(CanDecreaseCount))]
+    private void DecreaseCount() => SelectedCount--;
+
+    [RelayCommand(CanExecute = nameof(CanIncreaseCount))]
+    private void IncreaseCount() => SelectedCount++;
+
     partial void OnSelectedCountChanged(int value)
     {
-        if (value < 1) SelectedCount = 1;
-        if (value > 50) SelectedCount = 50;
+        if (value is < MinCount or > MaxCount) SelectedCount = Math.Clamp(value, MinCount, MaxCount);
     }
 
     partial void OnSelectedRosterChanged(RosterChoice? value)
@@ -959,6 +972,8 @@ public sealed record ControlDrawnMember(string? Id, string? Name)
 {
     public string DisplayLabel =>
         !string.IsNullOrWhiteSpace(Name) ? Name! : Id ?? string.Empty;
+
+    public string CardLabel => ResultPresentation.Format(ResultContent.Number | ResultContent.Name, Name, Id);
 
     public string? SecondaryLabel =>
         !string.IsNullOrWhiteSpace(Id) && !string.Equals(Id, Name, StringComparison.Ordinal) ? Id : null;
