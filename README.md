@@ -25,7 +25,7 @@
 
 SecRandom 是一款开源抽取软件。你可以从名单中抽取人员、岗位或物品，也可以在指定范围内抽取随机数。每份名单都能单独设置抽取规则。
 
-[v3.3.0 正式版更新日志](https://secrandom.sectl.cn/updates/) · 宣传片 [更新近两年，从点名到通用抽取｜重新认识 SecRandom V3.3.0](https://www.bilibili.com/video/BV1EgmgzAEdh/)
+[v3.3.1 正式版更新日志](https://github.com/SECTL/SecRandom/releases/tag/v3.3.1) · 宣传片 [更新近两年，从点名到通用抽取｜重新认识 SecRandom V3.3.0](https://www.bilibili.com/video/BV1EgmgzAEdh/)
 
 ![桌面抽取结果与手机端「远程抽取」回执](resources/ScreenShots/preview-zh.webp)
 

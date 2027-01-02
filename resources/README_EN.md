@@ -25,7 +25,7 @@
 
 SecRandom lets you draw people, tasks, or items from lists and generate random numbers within a range. You can set different draw rules for each list.
 
-[v3.3.0 release notes](https://secrandom.sectl.cn/en/updates/) · [Watch the launch video on Bilibili (Chinese)](https://www.bilibili.com/video/BV1EgmgzAEdh/)
+[v3.3.1 release notes](https://github.com/SECTL/SecRandom/releases/tag/v3.3.1) · [Watch the launch video on Bilibili (Chinese)](https://www.bilibili.com/video/BV1EgmgzAEdh/)
 
 ![Desktop results and the matching receipt on the phone’s Remote draw page](ScreenShots/preview-en.webp)
 
