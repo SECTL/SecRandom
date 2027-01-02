@@ -5,6 +5,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
@@ -240,6 +243,137 @@ public sealed class DrawPreviewTests
         Assert.Equal(3, session.Get<MultiListDrawService>().Remaining(stock));
         Assert.Equal(1, vm.ResultAnimationRevision);
         Assert.Equal(2, Assert.Single(vm.ResultItems).Cells!.Count);
+    }
+
+    [AvaloniaFact]
+    public void CardBackgroundBlursOnlyThePhotoAndKeepsEachResultIndependent()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: true);
+        using var stream = AssetLoader.Open(new Uri("avares://SecRandom/Assets/ResultSamples/01.jpg"));
+        using var photo = new Bitmap(stream);
+        const StudentImagePositionMode mode = StudentImagePositionMode.CardBackground;
+        var item = new RollCallResultItem("Alice", "Alice", "1", "", "", "", false, null,
+            Brushes.Black, 1, false, "", photo, true, mode, "A", 200);
+        Assert.False(item.IsImageBeforeText || item.IsImageAfterText || item.IsInlineImage);
+        var missing = item with { Image = null, DisplayText = "Bob" };
+        Assert.True(missing.IsSingleCard);
+        Assert.False(missing.IsPlaceholderVisible);
+        Assert.Null(missing.CardBackgroundImage);
+        Assert.Null((item with { IsImageEnabled = false }).CardBackgroundImage);
+        var imageOnly = item with { DisplayText = "" };
+        Assert.True(imageOnly.IsSingleImage);
+        Assert.Null(imageOnly.CardBackgroundImage);
+
+        var vm = session.Get<RollCallPageViewModel>();
+        vm.IsResultVisible = true;
+        vm.ResultItems.Add(item);
+        var window = new Window { Content = new RollCallResultPresenter { DataContext = vm }, Width = 560, Height = 380 };
+        try
+        {
+            window.Show();
+            CheckCard();
+            vm.ResultItems[0] = item with { Cells = [new("First", item), new("Second", missing)] };
+            CheckCard();
+            var quick = session.Get<QuickDrawPageViewModel>();
+            quick.IsResultVisible = true;
+            quick.ResultItems.Add(new("Alice", "", false, null, Brushes.Black, false, "", 1, photo, true, mode, "A", 200));
+            window.Content = session.Get<QuickDrawPage>();
+            CheckCard();
+            var lottery = session.Get<LotteryPageViewModel>();
+            lottery.IsResultVisible = true;
+            lottery.ResultItems.Add(new("Alice", "", false, null, Brushes.Black, false, "", photo, true, mode, "A", 200));
+            window.Content = new LotteryResultPresenter { DataContext = lottery };
+            CheckCard();
+        }
+        finally { window.Close(); }
+
+        void CheckCard()
+        {
+            Dispatcher.UIThread.RunJobs();
+            var layer = Assert.Single(window.GetVisualDescendants().OfType<ResultCardBackground>(),
+                control => control.IsEffectivelyVisible && control.Source != null);
+            Assert.True(layer.ClipToBounds && !layer.IsHitTestVisible);
+            Assert.InRange(layer.Bounds.Height, 1, 199);
+            var image = Assert.IsType<Border>(layer.Child);
+            Assert.True(image.Effect is BlurEffect { Radius: > 0 });
+            var brush = Assert.IsType<ImageBrush>(image.Background);
+            Assert.Equal(Stretch.UniformToFill, brush.Stretch);
+            Assert.Same(photo, brush.Source);
+            var label = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == "Alice");
+            Assert.DoesNotContain(label.GetVisualAncestors(), parent => parent.Effect is BlurEffect);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MultiListCardsReflowWithinTheResultAreaWithoutRegroupingWinners()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation);
+        var rules = session.Get<RosterRuleService>();
+        var catalog = session.Get<IProfileCatalogManager>();
+        var lists = Enumerable.Range(1, 6).Select(i => new DrawListKey($"List {i}", false)).ToArray();
+        foreach (var list in lists)
+        {
+            Assert.True(rules.Create(list, rules.GetDefaults(false) with { AlgorithmId = "builtin.random" }));
+            Assert.True(catalog.ReplaceStudents(list.Name, Enumerable.Range(1, 6)
+                .Select(i => new Student { Name = $"Item {i}" }).ToArray()));
+        }
+        var vm = session.Get<RollCallPageViewModel>();
+        var presenter = new RollCallResultPresenter { DataContext = vm };
+        var window = new Window { Content = presenter, Width = 1200, Height = 650 };
+        try
+        {
+            window.Show();
+            vm.SelectLists(lists[..3]);
+            vm.DrawCount = 3;
+            await vm.StartDrawCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            var cards = presenter.GetVisualDescendants().OfType<ResultColumnsPanel>().ToArray();
+            Assert.Equal(3, cards.Length);
+            Assert.All(cards, card =>
+            {
+                Assert.Equal(3, card.CardCount);
+                Assert.Equal(presenter.Bounds.Height, card.ViewportHeight);
+                var group = card.GetVisualAncestors().OfType<Border>().Single(b => b.Classes.Contains("result-card"));
+                Assert.Equal(default(Thickness), group.BorderThickness);
+                Assert.All(card.Children, cell =>
+                    Assert.Equal(default(Thickness), Assert.IsType<Avalonia.Controls.Presenters.ContentPresenter>(cell).BorderThickness));
+                Assert.Equal(card.Bounds.Width, card.Bounds.Height, 1);
+                Assert.Equal(card.Children[0].Bounds.Y, card.Children[1].Bounds.Y);
+                Assert.True(card.Children[2].Bounds.Top >= card.Children[0].Bounds.Bottom);
+                Assert.InRange(Math.Abs(card.Children[2].Bounds.Center.X - card.Bounds.Width / 2), 0, 0.5);
+            });
+            Point Origin(ResultColumnsPanel card) => card.TranslatePoint(default, presenter)!.Value;
+            Assert.Equal(Origin(cards[0]).Y, Origin(cards[2]).Y);
+            Assert.True(Origin(cards[2]).X + cards[2].Bounds.Width <= presenter.Bounds.Width);
+
+            var winners = vm.ResultItems.ToArray();
+            window.Width = 820;
+            window.Height = 790;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Origin(cards[0]).Y, Origin(cards[1]).Y);
+            Assert.True(Origin(cards[2]).Y >= Origin(cards[0]).Y + cards[0].Bounds.Height);
+            Assert.InRange(Math.Abs(Origin(cards[2]).X + cards[2].Bounds.Width / 2 - presenter.Bounds.Width / 2), 0, 0.5);
+
+            window.Width = 360;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Origin(cards[1]).Y >= Origin(cards[0]).Y + cards[0].Bounds.Height);
+            var scroll = presenter.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+            Assert.Equal(winners, vm.ResultItems);
+
+            vm.SelectLists(lists);
+            vm.DrawCount = 1;
+            await vm.StartDrawCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            var six = Assert.Single(presenter.GetVisualDescendants().OfType<ResultColumnsPanel>());
+            Assert.Equal(2, six.Children.Count(c => c.Bounds.Top == 0));
+            window.Width = 1200;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(3, six.Children.Count(c => c.Bounds.Top == 0));
+            Assert.Equal(lists.Select(l => l.Name), six.Children.Select(c => Assert.IsType<DrawResultCell>(c.DataContext).Header));
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]

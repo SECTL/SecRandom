@@ -1249,13 +1249,16 @@ public sealed record QuickDrawResultItem(
 {
     public bool IsImageVisible => IsImageEnabled && Image is not null;
     public bool IsImageOnly => IsImageEnabled && string.IsNullOrEmpty(DisplayText) && !IsTagsVisible;
-    public bool IsPlaceholderVisible => !IsImageOnly && IsImageEnabled && Image is null;
+    public Bitmap? CardBackgroundImage => !IsImageOnly && IsImageEnabled && ImagePosition == StudentImagePositionMode.CardBackground
+        ? Image : null;
+    public bool IsInlineImage => !IsImageOnly && IsImageEnabled && ImagePosition != StudentImagePositionMode.CardBackground;
+    public bool IsPlaceholderVisible => IsInlineImage && Image is null;
     public bool IsMissingImage => IsImageOnly && Image is null;
     public double PhotoWidth => ImageSize * 1.4;
     public double InitialFontSize => ImageSize * 0.5;
     public Orientation ImageLayoutOrientation => ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Right
         ? Orientation.Horizontal
         : Orientation.Vertical;
-    public bool IsImageBeforeText => !IsImageOnly && IsImageEnabled && ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Top;
-    public bool IsImageAfterText => !IsImageOnly && IsImageEnabled && ImagePosition is StudentImagePositionMode.Right or StudentImagePositionMode.Bottom;
+    public bool IsImageBeforeText => IsInlineImage && ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Top;
+    public bool IsImageAfterText => IsInlineImage && ImagePosition is StudentImagePositionMode.Right or StudentImagePositionMode.Bottom;
 }

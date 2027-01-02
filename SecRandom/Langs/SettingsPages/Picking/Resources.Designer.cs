@@ -172,6 +172,15 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to 卡片背景.
+        /// </summary>
+        public static string O_CardBackground {
+            get {
+                return ResourceManager.GetString("O_CardBackground", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to 重启后保留.
         /// </summary>
         public static string O_Cleared {
@@ -864,7 +873,7 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 奖品图片相对文字的位置。.
+        ///   Looks up a localized string similar to 选「卡片背景」时，图片会略微模糊，文字保持清晰.
         /// </summary>
         public static string S_LotteryImagePosition_D {
             get {
@@ -1386,7 +1395,7 @@ namespace SecRandom.Langs.SettingsPages.Picking {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to 学生头像相对文字的位置.
+        ///   Looks up a localized string similar to 选「卡片背景」时，图片会略微模糊，文字保持清晰.
         /// </summary>
         public static string S_StudentImagePosition_D {
             get {

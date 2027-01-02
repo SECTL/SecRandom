@@ -11,11 +11,13 @@ using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
+using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Services.Config;
 using SecRandom.Services.Notification;
 using SecRandom.Views.Fullscreen;
+using SecRandom.Views.MainPages;
 using R = SecRandom.Langs.SettingsPages.Notification.Resources;
 
 namespace SecRandom.Views.SettingsPages.Picking;
@@ -187,20 +189,21 @@ public sealed partial class ResultPresentationPreview : UserControl
             catch (OperationCanceledException) { }
             return;
         }
+        var compact = results.Length == 9;
         var grid = new UniformGrid
         {
             Columns = (int)Math.Ceiling(Math.Sqrt(results.Length)),
-            Margin = new Thickness(10),
+            Margin = new Thickness(compact ? 4 : 10),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
+        var position = config.EffectiveDefaultDrawSettings.StudentImagePosition;
         foreach (var item in FullscreenNotificationComposer.Project(results, content,
                      FullscreenNotificationComposer.SeparateLines(config), true))
         {
             var card = new Border
             {
-                Margin = new Thickness(5),
-                Padding = new Thickness(results.Length == 1 ? 20 : 12),
+                Margin = new Thickness(compact ? 3 : 5),
                 CornerRadius = new CornerRadius(12),
                 Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
                 BorderBrush = new SolidColorBrush(Color.FromArgb(44, 255, 255, 255)),
@@ -211,26 +214,30 @@ public sealed partial class ResultPresentationPreview : UserControl
             var row = new StackPanel
             {
                 Spacing = 10,
-                Orientation = content.HasFlag(ResultContent.Image)
+                Orientation = position is StudentImagePositionMode.Left or StudentImagePositionMode.Right
                     ? Orientation.Horizontal : Orientation.Vertical,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            var layers = new Panel();
             if (content.HasFlag(ResultContent.Image) && item.ImagePath is { } path && AssetLoader.Exists(new Uri(path)))
             {
                 using var stream = AssetLoader.Open(new Uri(path));
                 var bitmap = Bitmap.DecodeToWidth(stream, 320);
                 _images.Add(bitmap);
-                row.Children.Add(new Border
-                {
-                    Width = results.Length == 1 ? 112 : 64,
-                    Height = results.Length == 1 ? 112 : 64,
-                    CornerRadius = new CornerRadius(10),
-                    ClipToBounds = true,
-                    Child = new Image { Source = bitmap, Stretch = Stretch.UniformToFill }
-                });
+                if (position == StudentImagePositionMode.CardBackground)
+                    layers.Children.Add(new ResultCardBackground { Source = bitmap, CornerRadius = new CornerRadius(11) });
+                else
+                    row.Children.Add(new Border
+                    {
+                        Width = results.Length == 1 ? 112 : 64,
+                        Height = results.Length == 1 ? 112 : 64,
+                        CornerRadius = new CornerRadius(10),
+                        ClipToBounds = true,
+                        Child = new Image { Source = bitmap, Stretch = Stretch.UniformToFill }
+                    });
             }
-            row.Children.Add(new TextBlock
+            var text = new TextBlock
             {
                 Text = item.DisplayText,
                 FontSize = results.Length == 1 ? 42 : 21,
@@ -240,8 +247,18 @@ public sealed partial class ResultPresentationPreview : UserControl
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = results.Length == 1 ? 640 : 260,
                 VerticalAlignment = VerticalAlignment.Center
+            };
+            if (position is StudentImagePositionMode.Right or StudentImagePositionMode.Bottom)
+                row.Children.Insert(0, text);
+            else
+                row.Children.Add(text);
+            layers.Children.Add(new Viewbox
+            {
+                Margin = new Thickness(results.Length == 1 ? 20 : compact ? 4 : 12),
+                StretchDirection = StretchDirection.DownOnly,
+                Child = row
             });
-            card.Child = row;
+            card.Child = layers;
             grid.Children.Add(card);
         }
         _stage.Children.Add(grid);

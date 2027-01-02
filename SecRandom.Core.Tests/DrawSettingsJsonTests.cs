@@ -1,5 +1,7 @@
 using System.Text.Json;
 using SecRandom.Core.Abstraction;
+using SecRandom.Core.Enums;
+using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
 using SecRandom.Core.Services.Stats;
 
@@ -8,6 +10,25 @@ namespace SecRandom.Core.Tests;
 public sealed class DrawSettingsJsonTests
 {
     private static readonly JsonSerializerOptions Options = ConfigServiceBase.JsonOptions;
+
+    [Fact]
+    public void ImagePositionPreservesExistingIndexesAndRoundTripsQuickDrawOverride()
+    {
+        Assert.Equal(0, (int)StudentImagePositionMode.Left);
+        Assert.Equal(1, (int)StudentImagePositionMode.Top);
+        Assert.Equal(2, (int)StudentImagePositionMode.Right);
+        Assert.Equal(3, (int)StudentImagePositionMode.Bottom);
+        Assert.Equal(4, (int)StudentImagePositionMode.CardBackground);
+
+        var config = new MainConfigModel();
+        config.DefaultDrawSettings.StudentImagePosition = StudentImagePositionMode.Bottom;
+        config.QuickDrawSettings.OverrideStudentImageSettings = true;
+        config.QuickDrawSettings.StudentImagePosition = StudentImagePositionMode.CardBackground;
+        var restored = JsonSerializer.Deserialize<MainConfigModel>(JsonSerializer.Serialize(config, Options), Options)!;
+        var quick = restored.GetOverrideDrawSettings(DrawSettingsType.QuickDraw, OverridableDrawSettingsType.StudentImage);
+        Assert.Equal(StudentImagePositionMode.CardBackground, quick.StudentImagePosition);
+        Assert.Equal(StudentImagePositionMode.Bottom, restored.DefaultDrawSettings.StudentImagePosition);
+    }
 
     [Fact]
     public void LegacySettingsKeepBothRuleSetsAndWriteOnlyUnifiedKeys()

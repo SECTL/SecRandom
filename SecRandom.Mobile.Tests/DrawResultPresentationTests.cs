@@ -40,6 +40,31 @@ public sealed class DrawResultPresentationTests
         Assert.True((result with { DisplayText = "Alpha" }).IsPlaceholderVisible);
     }
 
+    [AvaloniaTheory]
+    [InlineData(2, 320, 600, 1, 2)]
+    [InlineData(3, 210, 600, 1, 1)]
+    [InlineData(4, 900, 600, 1, 2)]
+    [InlineData(6, 920, 620, 1, 3)]
+    [InlineData(6, 920, 620, 2, 2)]
+    [InlineData(9, 280, 600, 1, 2)]
+    public void GroupedCellsUseAvailableSpaceAndKeepReadingOrder(int lists, double width, double height,
+        int cards, int columns)
+    {
+        var panel = new ResultColumnsPanel { ViewportHeight = height, CardCount = cards };
+        for (var i = 0; i < lists; i++) panel.Children.Add(new Border { MinHeight = 80 });
+        panel.Measure(new Size(width, double.PositiveInfinity));
+        panel.Arrange(new Rect(panel.DesiredSize));
+        Assert.InRange(panel.Bounds.Width, 1, width);
+        Assert.Equal(columns, panel.Children.Count(child => child.Bounds.Top == 0));
+        for (var i = 1; i < lists; i++)
+        {
+            var previous = panel.Children[i - 1].Bounds;
+            var current = panel.Children[i].Bounds;
+            Assert.True(i % columns == 0 ? current.Top >= previous.Bottom : current.Left >= previous.Right);
+            Assert.InRange(current.Right, 1, panel.Bounds.Width);
+        }
+    }
+
     [AvaloniaFact]
     public void ImageTileUsesViewportAndReflowsAsResultCountChanges()
     {

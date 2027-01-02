@@ -16,10 +16,9 @@
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="RollCallAvatarTemplate" DataType="vm:RollCallResultItem">
-            <Border Width="{Binding ImageSize}" Height="{Binding ImageSize}"
+            <Border Classes="result-avatar" Width="{Binding ImageSize}" Height="{Binding ImageSize}"
                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
                     BorderBrush="{DynamicResource ControlElevationBorderBrush}"
-                    BorderThickness="1"
                     CornerRadius="8">
                 <Grid>
                     <Border CornerRadius="8" IsVisible="{Binding IsImageVisible}">
@@ -47,11 +46,16 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="MaxWidth" Value="860" />
         </Style>
+        <Style Selector="WrapPanel.multi-list">
+            <Setter Property="ItemsAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.single-result Border.result-avatar">
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <Style Selector="Border.result-card">
             <Setter Property="MinWidth" Value="180" />
             <Setter Property="MinHeight" Value="96" />
             <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="22 16" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -77,7 +81,7 @@
                           VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" Classes.multi-list="{Binding IsMultiList}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -90,68 +94,67 @@
                                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                             </local:RollCallImageTile>
                             <Viewbox StretchDirection="DownOnly" IsVisible="{Binding IsSingleCard}">
-                            <Border Classes="result-card"
-                                    BorderBrush="{Binding AccentBrush}"
-                                    Opacity="{Binding Opacity}">
-                                <StackPanel Orientation="{Binding ImageLayoutOrientation}"
-                                            Spacing="6"
-                                            HorizontalAlignment="Center">
-                                    <ContentControl Content="{Binding}"
-                                                    ContentTemplate="{StaticResource RollCallAvatarTemplate}"
-                                                    VerticalAlignment="Center"
-                                                    IsVisible="{Binding IsImageBeforeText}" />
-                                    <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding DisplayText}"
-                                                   Classes="result-name"
-                                                    FontSize="{Binding #RootControl.DataContext.ResultFontSize}"
-                                                    FontFamily="{Binding #RootControl.DataContext.ResultFontFamily}"
-                                                   FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Tags}" IsVisible="{Binding IsTagsVisible}"
-                                                   HorizontalAlignment="Center" Opacity="0.72" FontSize="13" />
-                                        <TextBlock Text="{Binding WeightText}" IsVisible="{Binding IsWeightVisible}"
-                                                   HorizontalAlignment="Center" Opacity="0.62" FontSize="12" />
-                                    </StackPanel>
-                                    <ContentControl Content="{Binding}"
-                                                    ContentTemplate="{StaticResource RollCallAvatarTemplate}"
-                                                    VerticalAlignment="Center"
-                                                    IsVisible="{Binding IsImageAfterText}" />
-                                </StackPanel>
-                            </Border>
+                                <Border Classes="result-card single-result"
+                                        BorderBrush="{Binding AccentBrush}"
+                                        Opacity="{Binding Opacity}">
+                                    <Panel>
+                                        <local:ResultCardBackground Source="{Binding CardBackgroundImage}" />
+                                        <StackPanel Margin="22 16" Orientation="{Binding ImageLayoutOrientation}"
+                                                    Spacing="6"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <ContentControl Content="{Binding}"
+                                                            ContentTemplate="{StaticResource RollCallAvatarTemplate}"
+                                                            VerticalAlignment="Center"
+                                                            IsVisible="{Binding IsImageBeforeText}" />
+                                            <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayText}"
+                                                           Classes="result-name"
+                                                           FontSize="{Binding #RootControl.DataContext.ResultFontSize}"
+                                                           FontFamily="{Binding #RootControl.DataContext.ResultFontFamily}"
+                                                           FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Tags}" IsVisible="{Binding IsTagsVisible}"
+                                                           HorizontalAlignment="Center" Opacity="0.72" FontSize="13" />
+                                                <TextBlock Text="{Binding WeightText}" IsVisible="{Binding IsWeightVisible}"
+                                                           HorizontalAlignment="Center" Opacity="0.62" FontSize="12" />
+                                            </StackPanel>
+                                            <ContentControl Content="{Binding}"
+                                                            ContentTemplate="{StaticResource RollCallAvatarTemplate}"
+                                                            VerticalAlignment="Center"
+                                                            IsVisible="{Binding IsImageAfterText}" />
+                                        </StackPanel>
+                                    </Panel>
+                                </Border>
                             </Viewbox>
-                            <Border Classes="result-card" IsVisible="{Binding IsGrouped}" Padding="6 10"
-                                    BorderBrush="{Binding AccentBrush}">
+                            <Border Classes="result-card" IsVisible="{Binding IsGrouped}" Padding="7" MinWidth="0" BorderThickness="0">
                                 <ItemsControl ItemsSource="{Binding Cells}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <local:ResultColumnsPanel>
-                                                <local:ResultColumnsPanel.Styles>
-                                                    <Style Selector="ContentPresenter">
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
-                                                    </Style>
-                                                </local:ResultColumnsPanel.Styles>
-                                            </local:ResultColumnsPanel>
+                                            <local:ResultColumnsPanel ViewportHeight="{Binding #RootControl.Bounds.Height}"
+                                                                      CardCount="{Binding #RootControl.DataContext.ResultItems.Count}" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DrawResultCell">
-                                            <StackPanel Margin="14 8" Spacing="8" VerticalAlignment="Center">
+                                            <Panel Margin="6">
+                                                <local:ResultCardBackground Source="{Binding Item.CardBackgroundImage}" />
                                                 <ContentControl Content="{Binding Item}" ContentTemplate="{StaticResource RollCallPictureTemplate}"
-                                                                IsVisible="{Binding Item.ImageOnly}" Height="152"
+                                                                IsVisible="{Binding Item.ImageOnly}" Margin="8" Height="152"
                                                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-                                                <StackPanel IsVisible="{Binding !Item.ImageOnly}" Spacing="8">
-                                                <TextBlock Text="{Binding Header}" FontSize="14" Opacity=".7"
-                                                           TextAlignment="Center" TextWrapping="Wrap" />
-                                                <ContentControl Content="{Binding Item}" ContentTemplate="{StaticResource RollCallAvatarTemplate}"
-                                                                IsVisible="{Binding Item.IsImageEnabled}" HorizontalAlignment="Center" />
-                                                <Viewbox StretchDirection="DownOnly" MaxHeight="82" HorizontalAlignment="Center">
-                                                    <TextBlock Text="{Binding Item.DisplayText}" Classes="result-name"
-                                                               FontSize="{Binding #RootControl.DataContext.ResultFontSize}"
-                                                               FontFamily="{Binding #RootControl.DataContext.ResultFontFamily}" FontWeight="SemiBold" />
-                                                </Viewbox>
-                                                <TextBlock Text="{Binding Item.Tags}" IsVisible="{Binding Item.IsTagsVisible}"
-                                                           TextAlignment="Center" TextWrapping="Wrap" Opacity=".72" FontSize="13" />
+                                                <StackPanel Margin="8" Spacing="8" IsVisible="{Binding !Item.ImageOnly}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Header}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                               TextAlignment="Center" TextWrapping="Wrap" />
+                                                    <Viewbox StretchDirection="DownOnly" IsVisible="{Binding Item.IsInlineImage}" HorizontalAlignment="Center">
+                                                        <ContentControl Content="{Binding Item}" ContentTemplate="{StaticResource RollCallAvatarTemplate}" />
+                                                    </Viewbox>
+                                                    <Viewbox StretchDirection="DownOnly" MaxHeight="82" HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding Item.DisplayText}" Classes="result-name"
+                                                                   FontSize="{Binding #RootControl.DataContext.ResultFontSize}"
+                                                                   FontFamily="{Binding #RootControl.DataContext.ResultFontFamily}" FontWeight="SemiBold" />
+                                                    </Viewbox>
+                                                    <TextBlock Text="{Binding Item.Tags}" IsVisible="{Binding Item.IsTagsVisible}"
+                                                               TextAlignment="Center" TextWrapping="Wrap" Opacity=".72" FontSize="13" />
                                                 </StackPanel>
-                                            </StackPanel>
+                                            </Panel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

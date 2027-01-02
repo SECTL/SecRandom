@@ -41,7 +41,7 @@ public sealed partial class RollCallPageViewModel
     private IReadOnlyList<DrawColumn> _lastColumns = [];
     private string _limitingList = string.Empty;
     private bool UsesColumns => _columns.Length != 0;
-    private bool IsMultiList => _columns.Length > 1;
+    public bool IsMultiList => _columns.Length > 1;
     public string SelectionSummary => IsMultiList ? string.Format(Text("M_ListCount"), _columns.Length) : string.Empty;
     internal static string Text(string key) => SR.ResourceManager.GetString(key, SR.Culture)!;
 
@@ -111,6 +111,7 @@ public sealed partial class RollCallPageViewModel
         OnPropertyChanged(nameof(IsGenderSelectorVisible));
         OnPropertyChanged(nameof(IsHistoryGroupSelectorVisible));
         OnPropertyChanged(nameof(IsRemainingListButtonVisible));
+        OnPropertyChanged(nameof(IsMultiList));
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(SelectedChoice));
     }

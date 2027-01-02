@@ -2043,13 +2043,16 @@ public sealed record RollCallResultItem(
     public bool ImageOnly => IsImageEnabled && string.IsNullOrWhiteSpace(DisplayText) && !IsTagsVisible;
     public bool IsSingleImage => ImageOnly && !IsGrouped;
     public bool IsSingleCard => !IsGrouped && !ImageOnly;
-    public bool IsPlaceholderVisible => IsImageEnabled && Image is null && !ImageOnly;
+    public Bitmap? CardBackgroundImage => IsSingleCard && IsImageEnabled && ImagePosition == StudentImagePositionMode.CardBackground
+        ? Image : null;
+    public bool IsInlineImage => !ImageOnly && IsImageEnabled && ImagePosition != StudentImagePositionMode.CardBackground;
+    public bool IsPlaceholderVisible => IsInlineImage && Image is null;
     public double InitialFontSize => ImageSize * 0.5;
     public Orientation ImageLayoutOrientation => ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Right
         ? Orientation.Horizontal
         : Orientation.Vertical;
-    public bool IsImageBeforeText => IsImageEnabled && ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Top;
-    public bool IsImageAfterText => IsImageEnabled && ImagePosition is StudentImagePositionMode.Right or StudentImagePositionMode.Bottom;
+    public bool IsImageBeforeText => IsInlineImage && ImagePosition is StudentImagePositionMode.Left or StudentImagePositionMode.Top;
+    public bool IsImageAfterText => IsInlineImage && ImagePosition is StudentImagePositionMode.Right or StudentImagePositionMode.Bottom;
 }
 
 public sealed record RollCallRemainingItem(
