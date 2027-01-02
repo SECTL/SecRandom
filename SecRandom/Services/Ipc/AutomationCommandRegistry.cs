@@ -206,6 +206,7 @@ public sealed class AutomationCommandRegistry(
             "draw.result" => DrawResultAsync(parameters),
             "draw.await" => DrawAwaitAsync(parameters, cancellationToken),
 
+            "history.table" => Task.FromResult<object?>(HistoryTableQuery.Read(profiles, parameters, cancellationToken)),
             "history.query" => HistoryQueryAsync(parameters),
             "history.summary" => HistorySummaryAsync(parameters),
 

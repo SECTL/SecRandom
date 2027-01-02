@@ -60,6 +60,7 @@ public static class AutomationCommandCatalog
         new("draw.result", "2.0", [AutomationScopes.ReadHistory], "{target?}", "{target,students|prizes|student}"),
         new("draw.await", "2.0", [AutomationScopes.ReadHistory], "{target?,timeout_ms?}", "{target,students|prizes|student}"),
 
+        new("history.table", "2.0", [AutomationScopes.ReadHistory, AutomationScopes.ReadRoster], "{kind,name,offset?}", "{rows,total}"),
         new("history.query", "2.0", [AutomationScopes.ReadHistory], "{kind?,name}", "{entries}"),
         new("history.summary", "2.0", [AutomationScopes.ReadHistory], "{kind?,name}", "{kind,name,rounds,count}"),
 

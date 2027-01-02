@@ -151,7 +151,7 @@ public class AutomationIpcTests
     public void CommandCatalog_IsUniqueAndStable()
     {
         var methods = AutomationCommandCatalog.Methods;
-        Assert.Equal(37, methods.Count);
+        Assert.Equal(38, methods.Count);
         Assert.Equal(methods.Count, methods.Select(m => m.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.All(methods, m => Assert.False(string.IsNullOrWhiteSpace(m.Name)));
         Assert.NotNull(AutomationCommandCatalog.Find("draw.quick.trigger"));
@@ -162,6 +162,7 @@ public class AutomationIpcTests
     [InlineData("roster.read", "{roster_kind?,list_name?,include_disabled?}", "{roster_kind,lists}")]
     [InlineData("draw.quick.trigger", "{count?}", "{target,count,list,drawn}")]
     [InlineData("draw.await", "{target?,timeout_ms?}", "{target,students|prizes|student}")]
+    [InlineData("history.table", "{kind,name,offset?}", "{rows,total}")]
     [InlineData("history.summary", "{kind?,name}", "{kind,name,rounds,count}")]
     public void CommandCatalog_DescribesWireFields(string method, string parameters, string result)
     {
