@@ -87,6 +87,7 @@
   <data name="M_UsbMissing" xml:space="preserve"><value>Bound USB drive is not detected</value></data>
   <data name="M_PasswordRemoved" xml:space="preserve"><value>Password removed and security protection disabled</value></data>
   <data name="M_PasswordSaved" xml:space="preserve"><value>Password saved</value></data>
+  <data name="M_PasswordMismatch" xml:space="preserve"><value>The new passwords do not match, please confirm again</value></data>
   <data name="M_PasswordSaveFailed" xml:space="preserve"><value>Could not save the password&#10;Use at least 6 characters and confirm your current password when changing it</value></data>
   <data name="M_SetPasswordFirst" xml:space="preserve"><value>Set a password first</value></data>
   <data name="M_TotpSaved" xml:space="preserve"><value>TOTP settings saved</value></data>

@@ -88,6 +88,7 @@
   <data name="M_UsbMissing" xml:space="preserve"><value>未检测到绑定的 U 盘</value></data>
   <data name="M_PasswordRemoved" xml:space="preserve"><value>已移除密码并关闭安全保护</value></data>
   <data name="M_PasswordSaved" xml:space="preserve"><value>密码已保存</value></data>
+  <data name="M_PasswordMismatch" xml:space="preserve"><value>两次输入的新密码不一致，请重新确认</value></data>
   <data name="M_PasswordSaveFailed" xml:space="preserve"><value>无法保存密码，请至少输入 6 个字符，修改密码时还需确认当前密码</value></data>
   <data name="M_SetPasswordFirst" xml:space="preserve"><value>请先设置密码</value></data>
   <data name="M_TotpSaved" xml:space="preserve"><value>TOTP 设置已保存</value></data>

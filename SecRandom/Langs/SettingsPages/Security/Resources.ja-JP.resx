@@ -87,6 +87,7 @@
   <data name="M_UsbMissing" xml:space="preserve"><value>登録済み USB ドライブが検出されません</value></data>
   <data name="M_PasswordRemoved" xml:space="preserve"><value>パスワードを削除し、セキュリティ保護を無効にしました</value></data>
   <data name="M_PasswordSaved" xml:space="preserve"><value>パスワードを保存しました</value></data>
+  <data name="M_PasswordMismatch" xml:space="preserve"><value>新しいパスワードが一致しません、もう一度確認してください</value></data>
   <data name="M_PasswordSaveFailed" xml:space="preserve"><value>パスワードを保存できませんでした&#10;6 文字以上で入力し、変更する場合は現在のパスワードも確認してください</value></data>
   <data name="M_SetPasswordFirst" xml:space="preserve"><value>先にパスワードを設定してください</value></data>
   <data name="M_TotpSaved" xml:space="preserve"><value>TOTP 設定を保存しました</value></data>

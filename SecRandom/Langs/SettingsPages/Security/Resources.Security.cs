@@ -85,6 +85,7 @@ public partial class Resources
     public static string M_UsbMissing => Text(nameof(M_UsbMissing));
     public static string M_PasswordRemoved => Text(nameof(M_PasswordRemoved));
     public static string M_PasswordSaved => Text(nameof(M_PasswordSaved));
+    public static string M_PasswordMismatch => Text(nameof(M_PasswordMismatch));
     public static string M_PasswordSaveFailed => Text(nameof(M_PasswordSaveFailed));
     public static string M_SetPasswordFirst => Text(nameof(M_SetPasswordFirst));
     public static string M_TotpSaved => Text(nameof(M_TotpSaved));

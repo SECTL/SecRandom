@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
@@ -42,14 +43,41 @@ internal static class SecuritySetupDialogs
         panel.Children.Add(CreatePasswordStrengthIndicator(password));
         panel.Children.Add(new TextBlock { Text = SR.C_ConfirmPassword });
         panel.Children.Add(confirmation);
+        var mismatch = new TextBlock
+        {
+            Text = SR.M_PasswordMismatch,
+            Foreground = ResolveBrush("SystemFillColorCriticalBrush", Brushes.IndianRed),
+            TextWrapping = TextWrapping.Wrap,
+            IsVisible = false
+        };
+        panel.Children.Add(mismatch);
+
+        bool PasswordsMatch() => string.Equals(password.Text ?? string.Empty,
+            confirmation.Text ?? string.Empty, StringComparison.Ordinal);
+
+        void RefreshMismatch(bool saving = false)
+        {
+            // Avoid flagging a matching prefix while the confirmation is still being typed.
+            var show = !PasswordsMatch() && (saving || mismatch.IsVisible ||
+                (!string.IsNullOrEmpty(confirmation.Text) &&
+                 !(password.Text ?? string.Empty).StartsWith(confirmation.Text, StringComparison.Ordinal)));
+            mismatch.IsVisible = show;
+            AutomationProperties.SetHelpText(confirmation, show ? mismatch.Text : null);
+        }
+
+        password.TextChanged += (_, _) => RefreshMismatch();
+        confirmation.TextChanged += (_, _) => RefreshMismatch();
 
         var dialog = CreateDialog(xamlRoot, hasPassword ? SR.M_PasswordDialogTitle : SR.M_SetPasswordDialogTitle, panel);
         dialog.Buttons.Add(new FATaskDialogButton(SR.C_Cancel, "cancel"));
         dialog.Buttons.Add(new FATaskDialogButton(SR.C_Save, "save") { IsDefault = true });
         dialog.Closing += (_, args) =>
         {
-            if (Equals(args.Result, "save") && !string.Equals(password.Text, confirmation.Text, StringComparison.Ordinal))
-                args.Cancel = true;
+            if (!Equals(args.Result, "save") || PasswordsMatch()) return;
+            args.Cancel = true;
+            RefreshMismatch(saving: true);
+            confirmation.Focus();
+            confirmation.SelectAll();
         };
 
         return await dialog.ShowAsync() switch
