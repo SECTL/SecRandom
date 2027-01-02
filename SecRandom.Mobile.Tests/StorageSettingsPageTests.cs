@@ -19,6 +19,7 @@ using SecRandom.Shared;
 using SecRandom.Shared.DataRoot;
 using SecRandom.ViewModels;
 using SecRandom.Views.SettingsPages.General;
+using BackupResources = SecRandom.Langs.SettingsPages.General.Backup.Resources;
 using LR = SecRandom.Langs.SettingsPages.General.Storage.Resources;
 
 namespace SecRandom.Mobile.Tests;
@@ -68,7 +69,9 @@ public sealed class StorageSettingsPageTests
             window.Content = backup;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, backup.Backups.Count);
-            Assert.True(backup.Settings.IncludeAnimations);
+            Assert.Equal(new[] { BackupResources.S_Includes_Config, BackupResources.S_Includes_List,
+                    BackupResources.S_Includes_History },
+                backup.SelectedIncludeOptions.Select(option => option.Label));
             Assert.Equal(0, backup.Settings.AutoBackupMaxMiB);
         }
         finally

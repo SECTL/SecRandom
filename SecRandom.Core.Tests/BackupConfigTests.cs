@@ -1,23 +1,35 @@
 using System.Text.Json;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Models;
-using SecRandom.Core.Models.SubConfigs.General;
 
 namespace SecRandom.Core.Tests;
 
 public class BackupConfigTests
 {
     [Fact]
-    public void BackupDefaultsAndLegacyConfigIncludeDrawProofFiles()
+    public void BackupDefaults_SelectOnlyConfigListAndHistory()
     {
-        MainConfigModel defaults = new();
-        Assert.True(defaults.General.Backup.IncludeProofs);
+        var backup = new MainConfigModel().General.Backup;
+        Assert.True(backup.IncludeConfig);
+        Assert.True(backup.IncludeList);
+        Assert.True(backup.IncludeHistory);
+        Assert.False(backup.IncludeProofs);
+        Assert.False(backup.IncludeAudio);
+        Assert.False(backup.IncludeAnimations);
+        Assert.False(backup.IncludeCses);
+        Assert.False(backup.IncludeImages);
+        Assert.False(backup.IncludeLogs);
+    }
 
+    [Fact]
+    public void BackupSelection_PreservesSavedChoicesAndDefaultsMissingFields()
+    {
         const string legacyJson = """
                                   {
                                     "general": {
                                       "backup": {
-                                        "include_history": false
+                                        "include_history": false,
+                                        "include_proofs": true
                                       }
                                     }
                                   }
@@ -26,7 +38,10 @@ public class BackupConfigTests
         MainConfigModel? restored = JsonSerializer.Deserialize<MainConfigModel>(legacyJson, ConfigServiceBase.JsonOptions);
 
         Assert.NotNull(restored);
+        Assert.False(restored.General.Backup.IncludeHistory);
         Assert.True(restored.General.Backup.IncludeProofs);
+        Assert.True(restored.General.Backup.IncludeList);
+        Assert.False(restored.General.Backup.IncludeImages);
     }
 
     [Fact]
@@ -50,6 +65,7 @@ public class BackupConfigTests
 
         Assert.NotNull(restored);
         Assert.Equal(3, restored.General.Backup.AutoBackupIntervalDays);
-        Assert.True(restored.General.Backup.IncludeProofs);
+        Assert.False(restored.General.Backup.IncludeImages);
+        Assert.False(restored.General.Backup.IncludeProofs);
     }
 }

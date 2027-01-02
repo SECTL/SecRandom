@@ -198,6 +198,7 @@ public sealed class DataArchiveServiceTests : IDisposable
         using var provider = CreateProvider();
         var archive = provider.GetRequiredService<DataArchiveService>();
         var settings = provider.GetRequiredService<MainConfigHandler>().Data.General.Backup;
+        settings.IncludeImages = true;
         settings.AutoBackupMaxMiB = 1;
         settings.AutoBackupMaxCount = 0;
         var roots = DataArchiveService.GetBackupRoots(settings);
