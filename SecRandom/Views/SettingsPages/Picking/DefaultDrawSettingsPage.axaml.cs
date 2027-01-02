@@ -84,11 +84,13 @@ public partial class DefaultDrawSettingsPage : UserControl
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (Presentation.IsWriting) return;
+        if (e.PropertyName == nameof(Settings.StudentImagePosition)) CardPreview.RefreshPreview();
         ConfigHandler.Save();
     }
 
     private void SavePresentation()
     {
+        CardPreview.RefreshPreview();
         ConfigHandler.Save();
         RefreshImageSummary();
     }
@@ -209,6 +211,7 @@ public partial class DefaultDrawSettingsPage : UserControl
         if (IsReadOnly || GroupDisplayPicker.SelectedIndex < 0) return;
         ViewModel.Config.RollCallSettings.GroupMemberDisplay = GroupDisplayPicker.SelectedIndex == 1
             ? GroupMemberDisplayMode.GroupAndMemberWithDash : GroupMemberDisplayMode.GroupAndMemberOnSeparateLines;
+        CardPreview.RefreshPreview();
         ConfigHandler.Save();
     }
 

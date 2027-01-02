@@ -21,6 +21,8 @@
   <data name="C_FullscreenImportImage"><value>画像を読み込む</value></data>
   <data name="C_FullscreenClearImage"><value>画像を削除</value></data>
   <data name="C_FullscreenOpenTextLibrary"><value>テキストライブラリを開く</value></data>
+  <data name="C_PreviewSampleCount" xml:space="preserve"><value>サンプル件数</value></data>
+  <data name="C_PreviewReplay" xml:space="preserve"><value>再生し直す</value></data>
   <data name="C_FullscreenPreview"><value>全画面表示をプレビュー</value></data>
   <data name="M_FullscreenImageImported"><value>背景画像を更新しました</value></data>
   <data name="M_FullscreenImageImportFailed"><value>背景画像の読み込みに失敗しました</value></data>

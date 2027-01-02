@@ -21,6 +21,8 @@
   <data name="C_FullscreenImportImage"><value>Import image</value></data>
   <data name="C_FullscreenClearImage"><value>Clear image</value></data>
   <data name="C_FullscreenOpenTextLibrary"><value>Open text library</value></data>
+  <data name="C_PreviewSampleCount" xml:space="preserve"><value>Sample count</value></data>
+  <data name="C_PreviewReplay" xml:space="preserve"><value>Replay</value></data>
   <data name="C_FullscreenPreview"><value>Preview fullscreen</value></data>
   <data name="M_FullscreenImageImported"><value>Background image updated</value></data>
   <data name="M_FullscreenImageImportFailed"><value>Background image import failed</value></data>

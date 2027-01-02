@@ -87,6 +87,7 @@ public class SettingsSearchTests
             Assert.DoesNotContain(index.Keys, key => key.PageId.StartsWith("settings.picking.orchestration", StringComparison.Ordinal));
             Assert.Equal("S_Default_NotificationService", index[("settings.notification.quickDraw", "S_Default_DisplayDuration")].CategoryControlId);
             Assert.Equal("S_Fullscreen_DisplayContent", index[("settings.notification.fullscreen", "S_Fullscreen_DisplayContent_Elements")].CategoryControlId);
+            Assert.Equal("S_Fullscreen_DisplayContent", index[("settings.notification.fullscreen", "S_Fullscreen_Preview")].CategoryControlId);
             Assert.Contains(("settings.notification.texts", "S_TextLibrary_Entries"), index.Keys);
             Assert.Contains(("settings.more.shortcuts", "S_Shortcut_StartRollCall"), index.Keys);
             Assert.DoesNotContain(("settings.more", "S_Shortcut_StartRollCall"), index.Keys);

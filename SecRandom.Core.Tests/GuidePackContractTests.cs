@@ -201,7 +201,7 @@ public class GuidePackContractTests
             Assert.Equal("main.history", step.Page);
         }
         var preview = Steps.Single(entry => entry.Path == "projectorCheck/basics").Step;
-        Assert.Equal("#TutFullscreenPreview", Assert.Single(preview.Lines, line => line.WaitEvent == "ui.click").Anchor);
+        Assert.Equal("#S_Fullscreen_Preview", Assert.Single(preview.Lines, line => line.WaitEvent == "ui.click").Anchor);
     }
 
     [Fact]

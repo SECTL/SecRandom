@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecRandom.Core.Abstraction;
@@ -41,6 +42,7 @@ using SecRandom.ViewModels;
 using SecRandom.ViewModels.MainPages;
 using SecRandom.Views;
 using SecRandom.Views.MainPages;
+using SecRandom.Views.SettingsPages.Picking;
 
 namespace SecRandom.Mobile.Tests;
 
@@ -243,6 +245,64 @@ public sealed class DrawPreviewTests
         Assert.Equal(3, session.Get<MultiListDrawService>().Remaining(stock));
         Assert.Equal(1, vm.ResultAnimationRevision);
         Assert.Equal(2, Assert.Single(vm.ResultItems).Cells!.Count);
+    }
+
+    [AvaloniaFact]
+    public void CardBackgroundIsLastAndUpdatesTheMixedPreviewImmediately()
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation);
+        var settings = session.Get<MainConfigHandler>().Data.DefaultDrawSettings;
+        settings.ResultContent = ResultContent.Name | ResultContent.Image;
+        var window = new Window { Width = 980, Height = 800 };
+        try
+        {
+            var page = new DefaultDrawSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var position = page.FindControl<FASettingsExpander>("S_StudentImagePosition")!;
+            var size = page.FindControl<FASettingsExpander>("S_StudentImageSize")!;
+            var picker = Assert.IsType<ComboBox>(position.Footer);
+            Assert.Equal(5, picker.ItemCount);
+            Assert.True(position.IsVisible && size.IsVisible);
+            picker.SelectedIndex = 4;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(StudentImagePositionMode.CardBackground, settings.StudentImagePosition);
+            Assert.False(size.IsVisible);
+            var preview = page.FindControl<ResultPresentationPreview>("CardPreview")!;
+            Assert.Contains(page.FindControl<FASettingsExpander>("S_ResultContent")!, preview.GetVisualAncestors());
+            var flyout = Assert.IsType<Flyout>(preview.Flyout);
+            var panel = Assert.IsType<StackPanel>(flyout.Content);
+            Assert.Empty(panel.GetVisualDescendants().OfType<ResultCardBackground>());
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
+            var background = Assert.Single(panel.GetVisualDescendants().OfType<ResultCardBackground>());
+            Assert.NotNull(background.Source);
+            Assert.Empty(panel.GetVisualDescendants().OfType<Image>());
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(panel.GetVisualDescendants().OfType<ResultCardBackground>());
+            var name = page.Presentation.Options.Single(option => option.Value == ResultContent.Name);
+            page.Presentation.Selected.Remove(name);
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(panel.GetVisualDescendants().OfType<SecRandom.Views.Fullscreen.FullscreenImageWall>());
+            page.Presentation.Selected.Add(name);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(panel.GetVisualDescendants().OfType<ResultCardBackground>());
+
+            var reopened = new DefaultDrawSettingsPage();
+            window.Content = reopened;
+            Dispatcher.UIThread.RunJobs();
+            var restored = Assert.IsType<ComboBox>(reopened.FindControl<FASettingsExpander>("S_StudentImagePosition")!.Footer);
+            Assert.Equal(4, restored.SelectedIndex);
+            restored.SelectedIndex = 3;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(StudentImagePositionMode.Bottom, settings.StudentImagePosition);
+            Assert.True(reopened.FindControl<Control>("S_StudentImageSize")!.IsVisible);
+            Assert.Empty(reopened.GetVisualDescendants().OfType<ResultCardBackground>());
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]

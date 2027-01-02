@@ -173,7 +173,7 @@ public class SettingsSearchService
                 "S_Capsule_Copy" or "S_Capsule_Pause" or "S_Capsule_Preview" => "S_Capsule_Actions",
             "S_FloatingWindow_CountdownStyle" => "S_FloatingWindow_Playback",
             "S_Fullscreen_CountdownStyle" => "S_Fullscreen_Playback",
-            "S_Fullscreen_ResultFontSize" => "S_Fullscreen_DisplayContent",
+            "S_Fullscreen_ResultFontSize" or "S_Fullscreen_Preview" => "S_Fullscreen_DisplayContent",
             "S_Fullscreen_AccentFollowTheme" => "S_Fullscreen_AccentColor",
             "S_Fullscreen_ShowText" or "S_Fullscreen_TextLibrary" => "S_Fullscreen_Content",
             "S_CurrentRoot" or "S_Source" or "S_AnchorPath" => "S_Location",

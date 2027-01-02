@@ -611,6 +611,24 @@ namespace SecRandom.Langs.SettingsPages.Notification {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to 示例数量.
+        /// </summary>
+        public static string C_PreviewSampleCount {
+            get {
+                return ResourceManager.GetString("C_PreviewSampleCount", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 重播.
+        /// </summary>
+        public static string C_PreviewReplay {
+            get {
+                return ResourceManager.GetString("C_PreviewReplay", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to 预览全屏效果.
         /// </summary>
         public static string C_FullscreenPreview {

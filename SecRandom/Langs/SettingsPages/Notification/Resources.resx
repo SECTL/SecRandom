@@ -203,6 +203,8 @@
   <data name="C_FullscreenOpenTextLibrary" xml:space="preserve">
     <value>打开文案库</value>
   </data>
+  <data name="C_PreviewSampleCount" xml:space="preserve"><value>示例数量</value></data>
+  <data name="C_PreviewReplay" xml:space="preserve"><value>重播</value></data>
   <data name="C_FullscreenPreview" xml:space="preserve">
     <value>预览全屏效果</value>
   </data>

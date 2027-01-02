@@ -16,7 +16,10 @@
                                    Description="{x:Static lsp:Resources.S_Fullscreen_DisplayContent_Follow_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi SettingsFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <ToggleSwitch IsChecked="{Binding Presentation.Following, Mode=TwoWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ToggleSwitch IsChecked="{Binding Presentation.Following, Mode=TwoWay}" />
+                        <local:ResultPresentationPreview x:Name="S_Fullscreen_Preview" FullscreenOnly="True" />
+                    </StackPanel>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
             <fa:FASettingsExpander x:Name="S_Fullscreen_DisplayContent_Elements"
@@ -347,8 +350,6 @@
                     <ToggleSwitch IsChecked="{Binding Settings.ShowRemainingCount, Mode=TwoWay}" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
-
-            <local:ResultPresentationPreview x:Name="S_Fullscreen_Preview" FullscreenOnly="True" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

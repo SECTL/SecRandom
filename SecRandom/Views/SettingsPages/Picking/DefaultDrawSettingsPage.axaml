@@ -88,8 +88,11 @@
                                    Description="{x:Static lp:Resources.S_ResultContent_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi TextBulletListSquareFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <sr:MultiComboBox MinWidth="180" ItemsSource="{Binding Presentation.Options}"
-                                      SelectedItems="{Binding Presentation.Selected}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <sr:MultiComboBox MinWidth="180" ItemsSource="{Binding Presentation.Options}"
+                                          SelectedItems="{Binding Presentation.Selected}" />
+                        <local:ResultPresentationPreview x:Name="CardPreview" Grid.Column="1" />
+                    </Grid>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
 
@@ -156,7 +159,6 @@
                     </Grid>
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
-            <local:ResultPresentationPreview />
 
             <Separator Margin="0 12 0 4" />
             <sr:IconText Text="{x:Static lp:Resources.Section_Display}" Glyph="{sr:Fi TextFontFilled}"

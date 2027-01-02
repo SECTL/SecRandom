@@ -1,5 +1,44 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="SecRandom.Views.SettingsPages.Picking.ResultPresentationPreview">
-    <StackPanel />
-</UserControl>
+<Button xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sr="http://secrandom.sectl.cn/schemas/xaml/core"
+        xmlns:common="clr-namespace:SecRandom.Langs.Common"
+        xmlns:lr="clr-namespace:SecRandom.Langs.SettingsPages.Notification"
+        x:Class="SecRandom.Views.SettingsPages.Picking.ResultPresentationPreview"
+        HorizontalAlignment="Center" VerticalAlignment="Center" Padding="8,5"
+        ToolTip.Tip="{x:Static lr:Resources.S_Fullscreen_Preview}"
+        AutomationProperties.Name="{x:Static lr:Resources.S_Fullscreen_Preview}"
+        AutomationProperties.HelpText="{x:Static lr:Resources.S_Fullscreen_Preview_D}">
+    <Button.Resources>
+        <ControlTheme x:Key="PreviewFlyoutTheme" TargetType="FlyoutPresenter"
+                      BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="MaxWidth" Value="560" />
+        </ControlTheme>
+    </Button.Resources>
+    <sr:FluentIcon Glyph="{sr:Fi EyeFilled}" FontSize="18" />
+    <Button.Flyout>
+        <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterTheme="{StaticResource PreviewFlyoutTheme}">
+            <StackPanel x:Name="PreviewPanel" Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <TextBlock Text="{x:Static lr:Resources.C_PreviewSampleCount}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SampleCount" Grid.Column="1" MinWidth="68" HorizontalAlignment="Left"
+                              AutomationProperties.Name="{x:Static lr:Resources.C_PreviewSampleCount}" />
+                    <Button x:Name="ClosePreview" Grid.Column="2" Padding="8,5" Theme="{DynamicResource TransparentButton}"
+                            ToolTip.Tip="{x:Static common:Resources.C_Close}" AutomationProperties.Name="{x:Static common:Resources.C_Close}">
+                        <sr:FluentIcon Glyph="{sr:Fi DismissFilled}" FontSize="16" />
+                    </Button>
+                </Grid>
+                <Border x:Name="StageFrame" CornerRadius="14" ClipToBounds="True"
+                        Background="#121721" BorderBrush="#30BECDE6" BorderThickness="1">
+                    <Grid x:Name="StageHost" ClipToBounds="True" />
+                </Border>
+                <WrapPanel x:Name="FullscreenActions" ItemSpacing="8" LineSpacing="6" HorizontalAlignment="Right">
+                    <Button x:Name="Replay" Content="{x:Static lr:Resources.C_PreviewReplay}" />
+                    <Button x:Name="PreviewFullscreen" Content="{x:Static lr:Resources.C_FullscreenPreview}" Classes="accent" />
+                </WrapPanel>
+                <TextBlock Text="{x:Static lr:Resources.S_Fullscreen_Preview_D}" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Flyout>
+    </Button.Flyout>
+</Button>

@@ -289,6 +289,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
 
     private void SavePresentation()
     {
+        S_Fullscreen_Preview.RefreshPreview();
         NotifyDerivedSettingsProperties();
         _savePending = true;
         CommitSettings();
@@ -297,7 +298,6 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (Presentation.IsWriting || _suppressSave) return;
-        S_Fullscreen_Preview.RefreshPreview();
         switch (e.PropertyName)
         {
             case nameof(FullscreenNotificationSettings.ImageFit):
@@ -336,6 +336,7 @@ public partial class FullscreenNotificationSettingsPage : UserControl, INotifyPr
                 break;
         }
 
+        S_Fullscreen_Preview.RefreshPreview();
         // 子配置（NotificationSettings.Fullscreen）不会自动落盘，页面的每一次编辑都要显式保存一次。
         // 这里只排一个防抖保存：取色器与滑杆拖动时一秒会改几十次属性，逐次写整份 settings.json 太浪费。
         ScheduleSave();

@@ -82,7 +82,7 @@ public sealed class FeatureConfigurationSettingsPageTests
     [AvaloniaTheory]
     [InlineData(false, 0)]
     [InlineData(true, 2)]
-    public async Task ResultPreviewUpdatesWithoutPlaybackButtonsOnDrawPage(bool fullscreen, int expectedButtons)
+    public async Task ResultPreviewOpensOnClickAndReservesPlaybackForFullscreen(bool fullscreen, int expectedButtons)
     {
         var previousHost = IAppHost.Host;
         var config = new MainConfigModel();
@@ -98,11 +98,52 @@ public sealed class FeatureConfigurationSettingsPageTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
-            var controls = preview.GetVisualDescendants();
+            var flyout = Assert.IsType<Flyout>(preview.Flyout);
+            var panel = Assert.IsType<StackPanel>(flyout.Content);
+            var stage = panel.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Name == "StageHost");
+            Assert.False(flyout.IsOpen);
+            Assert.Empty(stage.Children);
+            Assert.DoesNotContain(preview.GetVisualDescendants(), visual => visual is ComboBox);
+            Assert.InRange(preview.Bounds.Height, 1, 48);
+            Assert.InRange(preview.Bounds.Width, 1, 48);
+            Assert.NotNull(ToolTip.GetTip(preview));
+            var point = preview.TranslatePoint(new Rect(preview.Bounds.Size).Center, window)!.Value;
+            window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            var controls = panel.GetVisualDescendants();
             Assert.Equal(expectedButtons, controls.OfType<Button>().Count(b => b.IsEffectivelyVisible && b.Content is string));
             await WaitForNumber("01");
-            Assert.Single(controls.OfType<ComboBox>()).SelectedItem = 4;
+            var count = Assert.Single(controls.OfType<ComboBox>());
+            Assert.Equal([1, 2, 4, 9], count.Items.Cast<int>());
+            count.SelectedItem = 4;
             await WaitForNumber("04");
+            count.SelectedItem = 9;
+            controls.OfType<Button>().Single(button => button.Name == "ClosePreview")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(flyout.IsOpen);
+            Assert.Empty(stage.Children);
+            window.Width = 360;
+            window.Height = 320;
+            Dispatcher.UIThread.RunJobs();
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
+            await WaitForNumber("09");
+            Assert.InRange(panel.Bounds.Width, 1, window.ClientSize.Width);
+            Assert.InRange(panel.Bounds.Height, 1, window.ClientSize.Height);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(flyout.IsOpen);
+            Assert.Empty(stage.Children);
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(flyout.IsOpen);
+            Assert.Empty(stage.Children);
 
             async Task WaitForNumber(string number)
             {
@@ -112,10 +153,10 @@ public sealed class FeatureConfigurationSettingsPageTests
                     : block.Text == number;
                 for (var i = 0; i < 100; i++)
                 {
-                    if (preview.GetVisualDescendants().OfType<TextBlock>().Any(Matches)) return;
+                    if (stage.GetVisualDescendants().OfType<TextBlock>().Any(Matches)) return;
                     await Task.Delay(20);
                 }
-                Assert.Contains(preview.GetVisualDescendants().OfType<TextBlock>(), Matches);
+                Assert.Contains(stage.GetVisualDescendants().OfType<TextBlock>(), Matches);
             }
         }
         finally

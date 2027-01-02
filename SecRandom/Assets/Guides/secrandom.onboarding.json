@@ -1965,7 +1965,7 @@
             },
             {
               "title": "检查结果显示",
-              "text": "选择结果里要显示的姓名、编号或图片等内容\n用下方的示例预览检查多人结果是否清晰",
+              "text": "选择结果里要显示的姓名、编号或图片等内容\n点「显示内容」旁的眼睛图标，切换示例数量检查多人排版",
               "anchor": "#S_ResultContent",
               "highlight": true,
               "optionalAnchor": true,
@@ -1982,7 +1982,7 @@
               "localizations": {
                 "en": {
                   "title": "Check the result layout",
-                  "text": "Choose which details to show, such as names, numbers or images. Use the sample below to check how several results look together.",
+                  "text": "Choose names, numbers or images\nSelect the eye icon next to Display content and change the sample count to check the layout",
                   "commandLabels": [
                     "Previous",
                     "Next"
@@ -1990,7 +1990,7 @@
                 },
                 "ja": {
                   "title": "結果の表示を確認する",
-                  "text": "名前、番号、画像など表示したい項目を選びます。下のサンプルで複数件の結果が読みやすいか確認します。",
+                  "text": "名前、番号、画像など表示したい項目を選びます\n「表示内容」の横の目のアイコンを押し、件数を変えて配置を確認します",
                   "commandLabels": [
                     "前へ",
                     "次へ"
@@ -2567,7 +2567,7 @@
             },
             {
               "title": "文案和预览",
-              "text": "显示文字并选择「完整文案」动画时，可启用文案并为名单关联文案库\n选好示例数量，点「预览全屏效果」检查投影排版",
+              "text": "显示文字并选择「完整文案」动画时，可启用文案并为名单关联文案库\n点「跟随抽取设置」旁的眼睛图标，选择示例数量\n点「预览全屏效果」检查投影排版",
               "commands": [
                 {
                   "label": "上一条",
@@ -2586,7 +2586,7 @@
               "localizations": {
                 "en": {
                   "title": "Messages and previews",
-                  "text": "When showing text, select Full text to enable messages and link text libraries to lists. Choose a sample count and select Preview fullscreen to check the layout.",
+                  "text": "Choose Full text to enable messages and link text libraries to lists\nSelect the eye icon next to Follow draw settings, choose a sample count and select Preview fullscreen",
                   "commandLabels": [
                     "Previous",
                     "Finish",
@@ -2595,7 +2595,7 @@
                 },
                 "ja": {
                   "title": "メッセージとプレビュー",
-                  "text": "テキストを表示し、アニメーションで「全文表示」を選ぶと、メッセージを有効にしてリストに文例集を設定できます。件数を選び、「全画面表示をプレビュー」で配置を確認します。",
+                  "text": "「全文表示」でメッセージを有効にし、リストに文例集を設定できます\n「抽選設定に合わせる」の横の目のアイコンを押し、件数を選んで「全画面表示をプレビュー」で確認します",
                   "commandLabels": [
                     "前へ",
                     "完了",

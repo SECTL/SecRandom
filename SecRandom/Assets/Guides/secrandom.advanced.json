@@ -1000,9 +1000,9 @@
               }
             },
             {
-              "title": "在投影上查看示例",
-              "text": "选好示例数量，点「预览全屏效果」\n预览使用内置示例，不会抽取或写入历史\n正在共享屏幕时可以跳过",
-              "anchor": "#TutFullscreenPreview",
+              "title": "打开示例预览",
+              "text": "点「跟随抽取设置」旁的眼睛图标打开预览\n浮窗只显示内置示例，不会抽取或写入历史",
+              "anchor": "#S_Fullscreen_Preview",
               "optionalAnchor": true,
               "highlight": true,
               "waitEvent": "ui.click",
@@ -1014,15 +1014,15 @@
               ],
               "localizations": {
                 "en": {
-                  "title": "Preview on the projector",
-                  "text": "Choose the sample count and select Preview fullscreen. The preview uses built-in examples and does not draw or save history. Skip this step if you are sharing your screen.",
+                  "title": "Open the preview",
+                  "text": "Select the eye icon next to Follow draw settings\nThe preview uses built-in samples and leaves draws and history untouched",
                   "commandLabels": [
                     "Skip action"
                   ]
                 },
                 "ja": {
-                  "title": "投影先で確認する",
-                  "text": "サンプル件数を選び「全画面表示をプレビュー」を押します。内蔵サンプルを使うため、抽選や履歴の記録は行いません。画面共有中はスキップできます。",
+                  "title": "プレビューを開く",
+                  "text": "「抽選設定に合わせる」の横にある目のアイコンを押します\n内蔵サンプルを使うため、抽選や履歴の記録は行いません",
                   "commandLabels": [
                     "操作をスキップ"
                   ]
@@ -1031,7 +1031,7 @@
             },
             {
               "title": "投影前预览全屏通知",
-              "text": "从后排检查文字与背景对比度。若内容拥挤，减少字段或缩短文案，再预览一次。",
+              "text": "在浮窗里选择示例数量，点「重播」查看动画\n需要投影时再点「预览全屏效果」，从后排检查文字是否清晰",
               "anchor": "#S_Fullscreen_Preview",
               "optionalAnchor": true,
               "highlight": true,
@@ -1044,14 +1044,14 @@
               "localizations": {
                 "en": {
                   "title": "Preview projector notifications",
-                  "text": "Check contrast from the back row. If crowded, remove fields or shorten the message and preview again.",
+                  "text": "Choose a sample count and select Replay to see the animation\nWhen ready to project, select Preview fullscreen and check readability from the back row",
                   "commandLabels": [
                     "Finish"
                   ]
                 },
                 "ja": {
                   "title": "投影前に全画面通知を確認",
-                  "text": "後方から文字と背景の差を確認します。窮屈な場合は項目を減らすか文を短くして再確認します。",
+                  "text": "サンプル件数を選び「再生し直す」でアニメーションを確認します\n投影するときは「全画面表示をプレビュー」を押し、後方から文字の読みやすさを確認します",
                   "commandLabels": [
                     "完了"
                   ]

@@ -372,7 +372,7 @@ public sealed class FullscreenNotificationBackgroundTests
     }
 
     [AvaloniaFact]
-    public async Task EmbeddedPreviewUsesFullscreenStageForDirectCaptionGridImageAndInstalledPack()
+    public async Task FlyoutPreviewUsesFullscreenStageForDirectCaptionGridImageAndInstalledPack()
     {
         using var fixture = new AnimationFixture();
         var settings = fixture.Handler.Data.NotificationSettings.Fullscreen;
@@ -386,11 +386,17 @@ public sealed class FullscreenNotificationBackgroundTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            Assert.Contains(page.FindControl<Control>("S_Fullscreen_DisplayContent_Follow")!, preview.GetVisualAncestors());
+            var flyout = Assert.IsType<Flyout>(preview.Flyout);
+            var panel = Assert.IsType<StackPanel>(flyout.Content);
+            Assert.Empty(panel.GetVisualDescendants().OfType<FullscreenNotificationStage>());
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
             async Task<FullscreenNotificationStage> Next(FullscreenNotificationStage? previous = null)
             {
                 for (var i = 0; i < 100; i++)
                 {
-                    var stage = preview.GetVisualDescendants().OfType<FullscreenNotificationStage>().SingleOrDefault();
+                    var stage = panel.GetVisualDescendants().OfType<FullscreenNotificationStage>().SingleOrDefault();
                     if (stage is not null && stage != previous)
                     {
                         window.UpdateLayout();
@@ -398,7 +404,7 @@ public sealed class FullscreenNotificationBackgroundTests
                     }
                     await Task.Delay(20);
                 }
-                throw new TimeoutException("Embedded stage did not refresh");
+                throw new TimeoutException("Flyout stage did not refresh");
             }
             static string Text(FullscreenNotificationStage stage) => string.Concat(Assert.IsType<TextBlock>(
                 Assert.Single(stage.FindControl<Panel>("ResultHost")!.Children)).Inlines!.OfType<Run>().Select(run => run.Text));
@@ -438,14 +444,14 @@ public sealed class FullscreenNotificationBackgroundTests
             Assert.False(advanced.FindControl<Panel>("ResultHost")!.IsVisible);
             Assert.NotNull(advanced.FindControl<Image>("ThemeFrame")!.Source);
             Assert.True(advanced.FindControl<Border>("CountdownBadge")!.IsVisible);
-            var count = preview.GetVisualDescendants().OfType<ComboBox>().Single();
+            var count = panel.GetVisualDescendants().OfType<ComboBox>().Single();
             count.SelectedItem = 4;
             var multiple = await Next(advanced);
             for (var i = 0; i < 100 && fixture.Sessions.Count < 2; i++) await Task.Delay(20);
             Assert.Equal(4, fixture.Sessions.Last().Results.Length);
             Assert.NotNull(multiple.FindControl<Image>("ThemeFrame")!.Source);
-            var replay = preview.GetVisualDescendants().OfType<Button>().Single(button =>
-                Equals(button.Content, SecRandom.Langs.SettingsPages.Notification.Resources.C_FloatingWindowPreview));
+            var replay = panel.GetVisualDescendants().OfType<Button>().Single(button =>
+                Equals(button.Content, SecRandom.Langs.SettingsPages.Notification.Resources.C_PreviewReplay));
             replay.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var repeated = await Next(multiple);
             for (var i = 0; i < 100 && fixture.Sessions.Count < 3; i++) await Task.Delay(20);
@@ -457,8 +463,62 @@ public sealed class FullscreenNotificationBackgroundTests
             var fallback = await Next(repeated);
             Assert.Equal(sample, Text(fallback));
             Assert.Equal(3, fixture.Sessions.Count);
+            settings.AnimationStyle = FullscreenAnimationStyle.Grid;
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(fallback.IsClosed);
+            page.Presentation.Following = true;
+            await Task.Delay(180);
+            Assert.True(preview.IsEffectivelyVisible);
+            Assert.Empty(panel.GetVisualDescendants().OfType<FullscreenNotificationStage>());
+            flyout.ShowAt(preview);
+            var reopened = await Next();
+            Assert.True(reopened.FindControl<Panel>("AnimationHost")!.IsVisible);
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(reopened.IsClosed);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void FullscreenTrialOnlyStartsFromTheFlyoutAndUsesItsSampleCount()
+    {
+        using var fixture = new AnimationFixture();
+        var settings = fixture.Handler.Data.NotificationSettings.Fullscreen;
+        settings.AnimationStyle = FullscreenAnimationStyle.Direct;
+        settings.ContentOverride = new ResultContentOverride(true, ResultContent.Number);
+        var preview = new ResultPresentationPreview { FullscreenOnly = true };
+        var window = new Window { Width = 800, Height = 600, Content = preview };
+        var opened = new List<FullscreenNotificationWindow>();
+        using var subscription = Window.WindowOpenedEvent.AddClassHandler<FullscreenNotificationWindow>(
+            (screen, _) => opened.Add(screen));
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var flyout = Assert.IsType<Flyout>(preview.Flyout);
+            flyout.ShowAt(preview);
+            Dispatcher.UIThread.RunJobs();
+            var panel = Assert.IsType<StackPanel>(flyout.Content);
+            var stage = Assert.Single(panel.GetVisualDescendants().OfType<FullscreenNotificationStage>());
+            Assert.Single(panel.GetVisualDescendants().OfType<ComboBox>()).SelectedItem = 2;
+            Assert.Empty(opened);
+            panel.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PreviewFullscreen")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(flyout.IsOpen);
+            Assert.True(stage.IsClosed);
+            var result = Assert.Single(opened).FindControl<Panel>("ResultHost")!;
+            var text = Assert.IsType<TextBlock>(Assert.Single(result.Children));
+            var numbers = text.Inlines!.OfType<Run>().Select(run => run.Text).Where(value => int.TryParse(value, out _));
+            Assert.Equal(["01", "02"], numbers);
+        }
+        finally
+        {
+            foreach (var screen in opened) screen.Close();
+            window.Close();
+        }
     }
 
     private sealed class AnimationFixture : IFullscreenAnimationRuntime, IDisposable
@@ -484,7 +544,8 @@ public sealed class FullscreenNotificationBackgroundTests
             config.NotificationSettings.Fullscreen.ContentOverride = new ResultContentOverride(true, ResultContent.Name);
             Handler = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new TestConfigService(config));
             _host = new HostBuilder().ConfigureServices(services => services.AddSingleton(Handler)
-                .AddSingleton(themes).AddSingleton<IFullscreenAnimationRuntime>(this)).Build();
+                .AddSingleton(themes).AddSingleton<IFullscreenAnimationRuntime>(this)
+                .AddSingleton<FullscreenNotificationPresenter>()).Build();
             IAppHost.Host = _host;
         }
 
