@@ -40,6 +40,7 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
     private readonly MainConfigModel _config = IAppHost.GetService<MainConfigHandler>().Data;
     private LotteryListSettingsPage? _inventoryTable;
     private bool _refreshing;
+    private Window? _rosterWindow;
     private event PropertyChangedEventHandler? NotifyPropertyChanged;
     private readonly ILogger<RollCallListSettingsPage> _logger =
         IAppHost.GetService<ILogger<RollCallListSettingsPage>>();
@@ -57,11 +58,20 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
     {
         DataContext = this;
         InitializeComponent();
+        InitializeRoundControls();
+        // 命令栏拉宽后会先还原一项再判断宽度，再测量一次以免最后一项盖住更多按钮。
+        TutRosterToolbar.SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Width > e.PreviousSize.Width) TutRosterToolbar.InvalidateMeasure();
+        };
         MemberGrid.CellEditEnded += OrderFieldEdited;
         RefreshLists(null);
         Loaded += (_, _) =>
         {
             _config.PropertyChanged += OrderChanged;
+            _rosterWindow = TopLevel.GetTopLevel(this) as Window;
+            if (_rosterWindow != null) _rosterWindow.Activated += OnWindowActivated;
+            RefreshDrawProgress();
             UpdateOrder();
         };
     }
@@ -145,6 +155,8 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
 
     private void SelectList(RosterChoice? choice)
     {
+        RemoveRuleColumns();
+        _ruleGrid = null;
         CurrentChoice = choice;
         if (IsInventory && _inventoryTable == null)
         {
@@ -154,13 +166,13 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         }
         _inventoryTable?.SetEmbeddedList(IsInventory ? choice!.Key.Name : string.Empty);
         SelectedStudentList = SelectedStudentListName.Length == 0 ? null : _catalogManager.LoadStudentList(SelectedStudentListName);
-        ConfigureColumns();
         OnPropertyChanged(nameof(CurrentChoice));
         OnPropertyChanged(nameof(IsInventory));
         OnPropertyChanged(nameof(AddItemLabel));
         OnPropertyChanged(nameof(CurrentListLabel));
         OnPropertyChanged(nameof(SelectedStudentList));
         OnPropertyChanged(nameof(HasSelectedList));
+        ConfigureColumns();
     }
 
     private bool SaveSelectedStudentList()
@@ -176,9 +188,15 @@ public partial class RollCallListSettingsPage : UserControl, INotifyPropertyChan
         return saved;
     }
 
+    private void OnWindowActivated(object? sender, EventArgs e) => RefreshDrawProgress();
+
     private void OnUnloaded(object? sender, RoutedEventArgs e)
     {
+        if (_rosterWindow != null) _rosterWindow.Activated -= OnWindowActivated;
+        _rosterWindow = null;
+        ManageRoundsButton.Flyout?.Hide();
         _config.PropertyChanged -= OrderChanged;
+        _orderDrag?.Cancel();
         SaveCurrentList();
     }
 

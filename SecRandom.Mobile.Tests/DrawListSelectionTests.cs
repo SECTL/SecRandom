@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -890,6 +891,340 @@ public sealed class DrawListSelectionTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OrderColumnMovesRowsByHandleOrPositionOnlyInTheEditedRound(bool inventory)
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RowOrder-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 1120, Height = 620 };
+        window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SecRandom.Core/Controls/TouchDragThumb.axaml")));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var key = new DrawListKey("Class", inventory);
+            var ids = Enumerable.Range(1, 35).Select(i => i.ToString()).ToArray();
+            if (inventory)
+                Assert.True(catalog.ReplacePrizes(key.Name, ids.Select(id => new Prize { Id = id, Name = "Same" }).ToList()));
+            else
+                Assert.True(catalog.ReplaceStudents(key.Name, ids.Select(id => new Student { Id = id, Name = "Same" }).ToList()));
+            rules.Save(key, rules.GetDefaults(inventory) with { AlgorithmId = DrawModeCatalog.OrderId });
+            var schedule = rules.GetSchedule(key)! with { RoundCount = 2 };
+            var original = inventory ? catalog.LoadPrizeList(key.Name)!.Prizes.Select(p => p.RecordId).ToList()
+                : catalog.LoadStudentList(key.Name)!.Students.Select(s => s.RecordId).ToList();
+            schedule.Round(2).Order = [original[2], original[0]];
+            rules.SaveSchedule(key, DrawModeCatalog.OrderId, schedule);
+            var page = new RollCallListSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var grid = inventory ? page.GetVisualDescendants().OfType<LotteryListSettingsPage>().Single().EntryGrid
+                : page.FindControl<DataGrid>("MemberGrid")!;
+            var header = SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer.RosterTransferText.Get("C_RulePosition");
+            Assert.Equal(header, grid.Columns[0].Header);
+            Assert.Equal(0, grid.Columns[0].DisplayIndex);
+            Assert.Equal(1, grid.FrozenColumnCount);
+            Assert.False(grid.CanUserSortColumns);
+            var rounds = page.FindControl<ComboBox>("RoundPicker")!;
+            rounds.SelectedItem = 2;
+            Assert.Equal(new[] { "3", "1", "2", "4" }, FirstRows());
+            var start = Center(Handle(0));
+            var end = Center(Handle(3));
+            window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Assert.Equal(new[] { original[2], original[0] }, rules.GetSchedule(key)!.Round(2).Order);
+            window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+            Assert.Equal(new[] { "1", "2", "4", "3" }, FirstRows());
+            Assert.Equal(new[] { original[0], original[1], original[3], original[2] }, rules.GetSchedule(key)!.Round(2).Order.Take(4));
+            var input = Position(2);
+            Assert.True(input.Bounds.Width >= 120);
+            Assert.Equal(3m, input.Value);
+            var field = input.GetVisualDescendants().OfType<TextBox>().Single();
+            Click(field);
+            Assert.True(field.IsFocused);
+            Assert.Empty(window.GetVisualDescendants().OfType<FAContentDialog>());
+            window.KeyTextInput("1");
+            Assert.Equal("1", field.Text);
+            Assert.Equal(original[0], rules.GetSchedule(key)!.Round(2).Order[0]);
+            window.KeyTextInput("2");
+            Press(PhysicalKey.Enter);
+            Assert.Equal(original[3], rules.GetSchedule(key)!.Round(2).Order[11]);
+            grid.ScrollIntoView(grid.CollectionView.Cast<object>().ElementAt(0), null);
+            Assert.Equal(new[] { "1", "2", "3", "5" }, FirstRows());
+            input = Position(3);
+            Assert.Equal(4m, input.Value);
+            field = input.GetVisualDescendants().OfType<TextBox>().Single();
+            Click(field);
+            field.SelectAll();
+            window.KeyTextInput("1");
+            grid.Focus();
+            Assert.Equal(new[] { "5", "1", "2", "3" }, FirstRows());
+            var increase = Position(0).GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_IncreaseButton");
+            Click(increase);
+            Assert.Equal(new[] { "1", "5", "2", "3" }, FirstRows());
+            Assert.Equal(2m, Position(1).Value);
+            field = Position(1).GetVisualDescendants().OfType<TextBox>().Single();
+            Click(field);
+            field.SelectAll();
+            window.KeyTextInput("4");
+            Press(PhysicalKey.Escape);
+            Assert.Equal(2m, Position(1).Value);
+            Assert.Equal(original[4], rules.GetSchedule(key)!.Round(2).Order[1]);
+            field.Text = "";
+            Press(PhysicalKey.Enter);
+            Assert.Equal(2m, Position(1).Value);
+            field.SelectAll();
+            window.KeyTextInput("0");
+            Press(PhysicalKey.Enter);
+            Assert.Equal(new[] { "5", "1", "2", "3" }, FirstRows());
+            var decrease = Position(1).GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_DecreaseButton");
+            Click(decrease);
+            Assert.Equal(new[] { "1", "5", "2", "3" }, FirstRows());
+            rounds.SelectedItem = 1;
+            Assert.Equal(new[] { "1", "2", "3", "4" }, FirstRows());
+            Assert.Empty(rules.GetSchedule(key)!.Round(1).Order);
+            rounds.SelectedItem = 2;
+            Assert.Equal(new[] { "1", "5", "2", "3" }, FirstRows());
+
+            using var finger = new Avalonia.Input.Pointer(42, PointerType.Touch, true);
+            var pressed = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            var handle = Handle(0);
+            var rows = handle.FindAncestorOfType<Avalonia.Controls.Primitives.DataGridRowsPresenter>()!;
+            var edge = rows.TranslatePoint(new Point(18, rows.Bounds.Height - 3), window)!.Value;
+            handle.RaiseEvent(new PointerPressedEventArgs(handle, finger, window, Center(handle), 1, pressed, KeyModifiers.None, 1));
+            Assert.Same(grid, finger.Captured);
+            grid.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, grid, finger, window, end, 2, pressed, KeyModifiers.None));
+            finger.Capture(null);
+            Assert.Equal(original[0], rules.GetSchedule(key)!.Round(2).Order[0]);
+            handle.RaiseEvent(new PointerPressedEventArgs(handle, finger, window, Center(handle), 3, pressed, KeyModifiers.None, 1));
+            grid.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, grid, finger, window, edge, 4, pressed, KeyModifiers.None));
+            while (VisibleRows().Min(r => r.Index) < 2) await Task.Delay(25, timeout.Token);
+            var destination = VisibleRows().OrderBy(row => row.Index).Skip(2).First();
+            var target = destination.Index;
+            grid.RaiseEvent(new PointerReleasedEventArgs(grid, finger, window, Center(destination), 5,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+            Assert.Null(finger.Captured);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(original[0], rules.GetSchedule(key)!.Round(2).Order[target]);
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(original[0], rules.GetSchedule(key)!.Round(2).Order[target]);
+            Assert.Equal(ids, inventory ? catalog.LoadPrizeList(key.Name)!.Prizes.Select(p => p.Id)
+                : catalog.LoadStudentList(key.Name)!.Students.Select(s => s.Id));
+
+            NumericUpDown Position(int index) => Row(index).GetVisualDescendants().OfType<NumericUpDown>().Single();
+            void Click(Control control)
+            {
+                // 数字框右侧是两个微调按钮，点击左侧的文本区域。
+                var point = control is TextBox
+                    ? control.TranslatePoint(new Point(20, control.Bounds.Height / 2), window)!.Value
+                    : Center(control);
+                window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+                window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+            void Press(PhysicalKey keyCode)
+            {
+                window.KeyPressQwerty(keyCode, RawInputModifiers.None);
+                window.KeyReleaseQwerty(keyCode, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+            Point Center(Control control) => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+            IEnumerable<DataGridRow> VisibleRows() => grid.GetVisualDescendants().OfType<DataGridRow>()
+                .Where(r => r.IsVisible && r.Bounds.Bottom > 0 && r.Index >= 0);
+            DataGridRow Row(int index) => VisibleRows().Single(row => row.Index == index);
+            Control Handle(int index) => Row(index).GetVisualDescendants().OfType<SecRandom.Core.Controls.TouchDragThumb>().Single();
+            string[] FirstRows()
+            {
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                return Enumerable.Range(0, 4).Select(i => Row(i).DataContext switch
+                {
+                    Student s => s.Id, Prize p => p.Id, _ => throw new InvalidOperationException()
+                }).ToArray();
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GuaranteeChecksStayAlignedAndRenumberInPlace(bool inventory)
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.GuaranteeLayout-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 1120, Height = 540 };
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var key = new DrawListKey("Class", inventory);
+            var ids = Enumerable.Range(1, 30).Select(i => i.ToString()).ToArray();
+            if (inventory)
+                Assert.True(catalog.ReplacePrizes(key.Name, ids.Select(id => new Prize { Id = id, Name = "Same" }).ToList()));
+            else
+                Assert.True(catalog.ReplaceStudents(key.Name, ids.Select(id => new Student { Id = id, Name = "Same" }).ToList()));
+            rules.Save(key, rules.GetDefaults(inventory) with { AlgorithmId = DrawModeCatalog.GuaranteeId });
+            var page = new RollCallListSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var grid = inventory ? page.GetVisualDescendants().OfType<LotteryListSettingsPage>().Single().EntryGrid
+                : page.FindControl<DataGrid>("MemberGrid")!;
+            var first = Box(0);
+            var left = Left(first);
+            Toggle(2);
+            Toggle(0);
+            Toggle(3);
+            Assert.Equal(Rank(1), Text(2));
+            Assert.Equal(Rank(2), Text(0));
+            Assert.Equal(Rank(3), Text(3));
+            Assert.Empty(Text(1));
+            Toggle(0);
+            Assert.Same(first, Box(0));
+            Assert.Empty(Text(0));
+            Assert.Equal(Rank(2), Text(3));
+            Assert.Equal(2, rules.GetSchedule(key)!.Round(1).Guaranteed.Count);
+            grid.ScrollIntoView(grid.CollectionView.Cast<object>().Last(), null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(Text(ids.Length - 1));
+            grid.ScrollIntoView(grid.CollectionView.Cast<object>().First(), null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Rank(1), Text(2));
+            Assert.Equal(Rank(2), Text(3));
+
+            CheckBox Box(int row) => grid.GetVisualDescendants().OfType<DataGridRow>().Single(r => r.Index == row)
+                .GetVisualDescendants().OfType<CheckBox>().Single(c => c.Content is TextBlock);
+            string Text(int row) => Assert.IsType<TextBlock>(Box(row).Content).Text!;
+            static string Rank(int rank) => string.Format(
+                SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer.RosterTransferText.Get("C_GuaranteeRank"), rank);
+            double Left(CheckBox check) => check.TranslatePoint(default, grid)!.Value.X;
+            void Toggle(int row)
+            {
+                var box = Box(row);
+                var point = box.TranslatePoint(new Point(10, box.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+                window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.All(Enumerable.Range(0, 4), index => Assert.Equal(left, Left(Box(index))));
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void RosterToolbarAndRoundControlsStayAlignedAcrossResizes()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.RosterToolbar-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 1120, Height = 540 };
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var key = new DrawListKey("Class with a long name for weekly presentations", false);
+            Assert.True(catalog.ReplaceStudents(key.Name, [new Student { Name = "Student" }]));
+            rules.Save(key, rules.GetDefaults(false) with { AlgorithmId = DrawModeCatalog.OrderId });
+            var page = new RollCallListSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var edit = page.FindControl<FACommandBarButton>("TutRosterRules")!;
+            var refresh = page.FindControl<FACommandBarButton>("RefreshListButton")!;
+            var method = page.FindControl<TextBlock>("MethodText")!;
+            var manage = page.FindControl<Button>("ManageRoundsButton")!;
+            var counts = page.FindControl<ComboBox>("RoundCountPicker")!;
+            var tabs = page.FindControl<TabStrip>("RoundTabs")!;
+            var picker = page.FindControl<ComboBox>("RoundPicker")!;
+            var progress = page.FindControl<TextBlock>("RoundProgress")!;
+            CheckToolbar();
+            Assert.True(page.FindControl<TextBlock>("SingleRound")!.IsVisible);
+            Assert.False(picker.IsVisible || tabs.IsVisible);
+            manage.Flyout!.ShowAt(manage);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(counts.IsAttachedToVisualTree());
+            Assert.False(page.FindControl<Button>("CopyOrderButton")!.IsEnabled);
+            counts.SelectedItem = 3;
+            manage.Flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(tabs.IsVisible && !picker.IsVisible);
+            var original = progress.Text;
+            Assert.False(string.IsNullOrEmpty(original));
+            tabs.SelectedIndex = 1;
+            Assert.Equal(2, picker.SelectedItem);
+            window.Width = 390;
+            CheckToolbar();
+            Assert.True(picker.IsVisible && !tabs.IsVisible);
+            Assert.False(page.FindControl<Button>("ShuffleButton")!.IsVisible);
+            Assert.True(page.FindControl<Button>("MenuShuffleButton")!.IsVisible);
+            picker.SelectedItem = 3;
+            window.Width = 890;
+            CheckToolbar();
+            Assert.True(tabs.IsVisible && !picker.IsVisible);
+            Assert.Equal(2, tabs.SelectedIndex);
+            counts.SelectedItem = 10;
+            Assert.True(picker.IsVisible && !tabs.IsVisible);
+            Assert.Equal(3, picker.SelectedItem);
+            Assert.Equal(original, progress.Text);
+            var schedule = rules.GetSchedule(key)!;
+            Assert.Equal(1, host.Services.GetRequiredService<IOrchestrationStore>()
+                .GetRuntime(schedule.ForDraw(DrawModeCatalog.OrderId, key)).Round);
+            counts.SelectedItem = 1;
+            Assert.False(tabs.IsVisible || picker.IsVisible);
+            Assert.Equal(1, picker.SelectedItem);
+
+            double CenterY(Control control) => control.TranslatePoint(new Point(0, control.Bounds.Height / 2), window)!.Value.Y;
+            void CheckToolbar()
+            {
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(edit.IsAttachedToVisualTree() && refresh.IsAttachedToVisualTree());
+                Assert.True(method.Bounds.Width > 0 && method.IsEffectivelyVisible);
+                Assert.True(edit.TranslatePoint(new Point(edit.Bounds.Width, 0), window)!.Value.X < window.Bounds.Width);
+                Assert.Equal(CenterY(refresh), CenterY(edit));
+                Assert.InRange(Math.Abs(CenterY(refresh) - CenterY(method)), 0, 1);
+                Assert.InRange(Math.Abs(CenterY(refresh) - CenterY(edit.GetVisualDescendants()
+                    .OfType<SecRandom.Core.Controls.FluentIcon>().Single())), 0, 1);
+                if (page.FindControl<TextBlock>("EditListText") is { IsVisible: true } text)
+                    Assert.InRange(Math.Abs(CenterY(refresh) - CenterY(text)), 0, 1);
+            }
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
     [AvaloniaFact]
     public async Task EditingMethodsChangesVisibleRosterColumnsAndKeepsHiddenFields()
     {
@@ -936,7 +1271,10 @@ public sealed class DrawListSelectionTests
             await ChangeMethod(stock, people, "builtin.fair");
             Assert.Equal("A", Assert.Single(page.SelectedStudentList!.Students).Group);
 
+            Assert.False(page.FindControl<Border>("MethodBar")!.IsVisible);
+            Assert.Contains(SecRandom.Langs.SettingsPages.Picking.Resources.O_AlgorithmFair, page.MethodLabel);
             await ChangeMethod(people, people, DrawModeCatalog.GuaranteeId);
+            Assert.True(page.FindControl<Border>("MethodBar")!.IsVisible);
             var grid = page.FindControl<DataGrid>("MemberGrid")!;
             Assert.Contains(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleGuarantee));
             var box = grid.GetVisualDescendants().OfType<CheckBox>().Single(c =>
@@ -950,6 +1288,9 @@ public sealed class DrawListSelectionTests
             page.FindControl<ComboBox>("RoundCountPicker")!.SelectedItem = 3;
             Assert.Equal(3, rules.GetSchedule(people)!.RoundCount);
             await ChangeMethod(people, people, DrawModeCatalog.DeferId);
+            Assert.Equal(0, grid.FrozenColumnCount);
+            Assert.True(grid.CanUserSortColumns);
+            Assert.Empty(grid.CollectionView.SortDescriptions);
             page.FindControl<ComboBox>("RoundPicker")!.SelectedItem = 2;
             Dispatcher.UIThread.RunJobs();
             var defer = grid.GetVisualDescendants().OfType<CheckBox>().Single(c =>
@@ -960,6 +1301,7 @@ public sealed class DrawListSelectionTests
             Assert.Equal(prize.RecordId, Assert.Single(rules.GetSchedule(people)!.Round(2).Skipped));
             await ChangeMethod(people, people, DrawModeCatalog.ExcludeId);
             Assert.False(page.FindControl<WrapPanel>("RoundFields")!.IsVisible);
+            Assert.False(page.FindControl<Border>("MethodBar")!.IsVisible);
             Assert.Contains(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleExclude));
             Assert.DoesNotContain(grid.Columns, c => Equals(c.Header, SecRandom.Langs.SettingsPages.Picking.Resources.C_Rule_ToggleDefer));
             await ChangeMethod(people, stock, "builtin.inventory");

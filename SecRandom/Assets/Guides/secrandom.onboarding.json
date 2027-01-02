@@ -4468,7 +4468,7 @@
             },
             {
               "title": "在名单里安排抽取",
-              "text": "选「顺序抽取」后，点「顺序」列的数字改位次。选「必中抽取」后，勾选要优先抽到的条目。",
+              "text": "顺序抽取可在最左侧拖动手柄或输入位次，必中抽取会在勾选旁显示优先顺序",
               "anchor": "#MethodBar",
               "highlight": true,
               "optionalAnchor": true,
@@ -4485,7 +4485,7 @@
               "localizations": {
                 "en": {
                   "title": "Set the draw order in a list",
-                  "text": "For Sequential draw, click a position to edit it. For Guaranteed draw, check the entries to draw first.",
+                  "text": "Drag a handle or type a position for Sequential draw, or check entries for Guaranteed draw to see their priority numbers",
                   "commandLabels": [
                     "Previous",
                     "Next"
@@ -4493,7 +4493,7 @@
                 },
                 "ja": {
                   "title": "名簿で抽選順を設定",
-                  "text": "順番抽選では数字を押して順番を変更します。優先抽選では先に選ぶ項目にチェックを入れます。",
+                  "text": "順番抽選は左端のハンドルや番号で調整でき、優先抽選ではチェックの横に優先順位が表示されます",
                   "commandLabels": [
                     "前へ",
                     "次へ"
@@ -4503,7 +4503,7 @@
             },
             {
               "title": "在名单里安排抽取",
-              "text": "在表格上方设置 1 到 10 轮。切换编辑轮次不会改变实际抽取进度。",
+              "text": "点「轮次管理」设置 1 到 10 轮，切换编辑轮次不会改变实际抽取进度",
               "commands": [
                 {
                   "label": "上一条",
@@ -4517,7 +4517,7 @@
               "localizations": {
                 "en": {
                   "title": "Set the draw order in a list",
-                  "text": "Set 1 to 10 rounds above the table. Switching the round being edited leaves draw progress unchanged.",
+                  "text": "Use Manage rounds to set 1 to 10 rounds, then switch between them without changing draw progress",
                   "commandLabels": [
                     "Previous",
                     "Next"
@@ -4525,14 +4525,14 @@
                 },
                 "ja": {
                   "title": "名簿で抽選順を設定",
-                  "text": "表の上で全一回から十回まで設定できます。編集する回を変えても抽選の進捗は変わりません。",
+                  "text": "「回数の管理」で 1～10 回に設定でき、編集する回を変えても抽選の進捗は変わりません",
                   "commandLabels": [
                     "前へ",
                     "次へ"
                   ]
                 }
               },
-              "anchor": "#RoundFields",
+              "anchor": "#ManageRoundsButton",
               "highlight": true,
               "optionalAnchor": true
             },

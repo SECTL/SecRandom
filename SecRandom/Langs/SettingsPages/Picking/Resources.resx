@@ -317,7 +317,7 @@
     <value>复制到其他轮</value>
   </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
-    <value>不参加</value>
+    <value>不参加 · 所有轮次</value>
   </data>
   <data name="C_Rule_ToggleDefer" xml:space="preserve">
     <value>本轮延后</value>

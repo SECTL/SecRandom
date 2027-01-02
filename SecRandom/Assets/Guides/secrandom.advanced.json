@@ -312,11 +312,11 @@
             },
             {
               "title": "为什么顺序没生效",
-              "text": "切换到要检查的轮次。只有一轮时可跳过。",
-              "anchor": "#RoundPicker",
+              "text": "点击轮次标签或下拉框切换编辑轮次，只有一轮时可跳过",
+              "anchor": "#RoundFields",
               "optionalAnchor": true,
               "highlight": true,
-              "waitEvent": "ui.selection",
+              "waitEvent": "tut.roster.round",
               "commands": [
                 {
                   "kind": "next",
@@ -326,14 +326,14 @@
               "localizations": {
                 "en": {
                   "title": "Check the draw order",
-                  "text": "Select the round to check. Skip this if there is only one round.",
+                  "text": "Select a tab or use the dropdown to check another round, or skip if there is only one round",
                   "commandLabels": [
                     "Skip action"
                   ]
                 },
                 "ja": {
                   "title": "指定した順番にならないとき",
-                  "text": "確認する回を選びます。全一回の場合はスキップできます。",
+                  "text": "タブまたはドロップダウンで確認する回を選び、全 1 回ならスキップします",
                   "commandLabels": [
                     "操作をスキップ"
                   ]
@@ -342,7 +342,7 @@
             },
             {
               "title": "为什么顺序没生效",
-              "text": "点「顺序」列里的数字改位次。筛选掉或已经抽过的条目会跳过。",
+              "text": "在最左边的「顺序」列拖动手柄，也可以直接输入位次，或点箭头微调。筛选掉或已经抽过的条目会跳过。",
               "anchor": "#MethodBar",
               "optionalAnchor": true,
               "highlight": true,
@@ -355,14 +355,14 @@
               "localizations": {
                 "en": {
                   "title": "Check the draw order",
-                  "text": "Click a position to change it. Filtered and previously drawn entries are skipped.",
+                  "text": "In the leftmost Position column, drag a handle, type a number or use the arrows. Filtered and previously drawn entries are skipped.",
                   "commandLabels": [
                     "Finish"
                   ]
                 },
                 "ja": {
                   "title": "指定した順番にならないとき",
-                  "text": "順番の数字を押して変更します。絞り込み対象外や抽選済みの項目は飛ばします。",
+                  "text": "左端の「順番」列でハンドルをドラッグするか、番号を直接入力するか、矢印で調整します。絞り込み対象外や抽選済みの項目は飛ばします。",
                   "commandLabels": [
                     "完了"
                   ]
@@ -427,8 +427,8 @@
             },
             {
               "title": "让请假的同学下轮再参加",
-              "text": "设置轮次数，选中缺席的那一轮，勾选对应条目的「本轮延后」。",
-              "anchor": "#RoundFields",
+              "text": "在「轮次管理」中设置轮次数，选中缺席的那一轮，勾选对应条目的「本轮延后」",
+              "anchor": "#ManageRoundsButton",
               "optionalAnchor": true,
               "highlight": true,
               "commands": [
@@ -440,14 +440,14 @@
               "localizations": {
                 "en": {
                   "title": "Defer an absent student",
-                  "text": "Set the number of rounds, select the missed round and check the deferral column.",
+                  "text": "Use Manage rounds to set the round count, select the missed round and check Defer this round",
                   "commandLabels": [
                     "Next"
                   ]
                 },
                 "ja": {
                   "title": "欠席者を次回に回す",
-                  "text": "回数を設定して欠席する回を選び、該当する項目にチェックを入れます。",
+                  "text": "「回数の管理」で回数を設定し、欠席する回を選んで該当する項目にチェックを入れます",
                   "commandLabels": [
                     "次へ"
                   ]

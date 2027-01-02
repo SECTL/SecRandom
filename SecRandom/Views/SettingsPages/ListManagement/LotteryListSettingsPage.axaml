@@ -15,6 +15,9 @@
              x:Name="Root"
              Unloaded="OnUnloaded">
     <UserControl.Resources>
+        <DataTemplate x:Key="RuleColumnHeader" x:DataType="x:String">
+            <TextBlock Text="{Binding}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
+        </DataTemplate>
         <!-- ReSharper disable once Xaml.RedundantResource -->
         <Grid x:Key="ChangeCurrentListDrawer" Width="320" RowDefinitions="Auto *" RowSpacing="8" Margin="16">
             <StackPanel Grid.Row="0" Orientation="Vertical" Spacing="4">
@@ -84,7 +87,7 @@
             </fa:FACommandBar>
         </Border>
 
-        <Border Grid.Row="1" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
+        <Border Grid.Row="1" x:Name="PrizeTableBorder" BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4 4 0 0"
                 ClipToBounds="True">
@@ -98,7 +101,7 @@
                           ItemsSource="{Binding SelectedPrizeList.Prizes}"
                           IsReadOnly="{Binding !#Root.IsDesktop}">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Edit}"
                                             IsVisible="{Binding !#Root.IsDesktop}">
                         <DataGridTemplateColumn.CellTemplate>
@@ -119,7 +122,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Exists}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="profile:Prize">
@@ -133,23 +136,23 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTextColumn Width="0.8*" MinWidth="80"
+                    <DataGridTextColumn Width="SizeToHeader" MinWidth="94"
                                         Header="{x:Static lr:Resources.C_PrizeId}"
                                         Binding="{Binding Id}" />
 
-                    <DataGridTextColumn Width="1.5*" MinWidth="150"
+                    <DataGridTextColumn Width="1.5*" MinWidth="110"
                                         Header="{x:Static lr:Resources.C_Name}"
                                         Binding="{Binding Name}" />
 
-                    <DataGridTextColumn Width="1*" MinWidth="100"
+                    <DataGridTextColumn Width="1*" MinWidth="100" HeaderTemplate="{StaticResource RuleColumnHeader}"
                                         IsVisible="{Binding #Root.ShowWeight}" Header="{x:Static lr:Resources.C_Weight}"
                                         Binding="{Binding Weight}" />
 
-                    <DataGridTextColumn Width="1*" MinWidth="100"
+                    <DataGridTextColumn Width="1*" MinWidth="100" HeaderTemplate="{StaticResource RuleColumnHeader}"
                                         IsVisible="{Binding #Root.ShowCount}" Header="{x:Static lr:Resources.C_Count}"
                                         Binding="{Binding Count}" />
 
-                    <DataGridTemplateColumn Width="1.2*" MinWidth="120" IsReadOnly="True"
+                    <DataGridTemplateColumn Width="1.2*" MinWidth="108" IsReadOnly="True"
                                             Header="{x:Static lr:Resources.C_Tags}" SortMemberPath="Tags">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="profile:Prize">
@@ -172,7 +175,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="96"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="96"
                                             Header="{x:Static corelr:Resources.C_AttachedSettings}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -184,7 +187,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Operations}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>

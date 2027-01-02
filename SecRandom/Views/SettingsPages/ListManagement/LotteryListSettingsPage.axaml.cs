@@ -72,6 +72,8 @@ public partial class LotteryListSettingsPage : UserControl, INotifyPropertyChang
 
     internal event Action? EntriesChanged;
     internal DataGrid EntryGrid => PrizeGrid;
+    internal void SetRoundBarVisible(bool visible) =>
+        PrizeTableBorder.CornerRadius = visible ? new Avalonia.CornerRadius(0) : new Avalonia.CornerRadius(4, 4, 0, 0);
     public bool ShowWeight { get; private set; } = true;
     public bool ShowCount { get; private set; } = true;
 

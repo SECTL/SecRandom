@@ -17,6 +17,9 @@
              x:Name="Root"
              Unloaded="OnUnloaded">
     <UserControl.Resources>
+        <DataTemplate x:Key="RuleColumnHeader" x:DataType="x:String">
+            <TextBlock Text="{Binding}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
+        </DataTemplate>
         <!-- ReSharper disable once Xaml.RedundantResource -->
         <Grid x:Key="ChangeCurrentListDrawer" Width="320" RowDefinitions="Auto *" RowSpacing="8" Margin="16">
             <StackPanel Grid.Row="0" Orientation="Vertical" Spacing="4">
@@ -53,83 +56,162 @@
         </Grid>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="Auto Auto *" RowSpacing="6" Classes="page-container animated-intro">
-        <Border Grid.Row="0"
+    <UserControl.Styles>
+        <Style Selector="Grid#RosterActions > fa|FACommandBarButton">
+            <Setter Property="Theme" Value="{StaticResource TransparentButton}" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Grid#RosterActions sr|FluentIcon">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- 未排序时，标题可以使用排序图标预留的宽度。 -->
+        <Style Selector="DataGridColumnHeader:not(:sortascending):not(:sortdescending) /template/ ContentPresenter">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style Selector="DataGridColumnHeader TextBlock">
+            <Setter Property="TextWrapping" Value="WrapWithOverflow" />
+        </Style>
+        <Style Selector="TextBlock.priority">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto Auto *" Classes="page-container animated-intro" SizeChanged="RosterSizeChanged">
+        <Border Grid.Row="0" Margin="0,0,0,6"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
-            <fa:FACommandBar x:Name="TutRosterToolbar" DefaultLabelPosition="Right">
-                <fa:FACommandBar.PrimaryCommands>
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleListFilled}}"
-                                           Label="{Binding CurrentListLabel}"
-                                           Name="TutRosterCurrentList"
+            <Grid ColumnDefinitions="Auto,Auto,*" MinHeight="48">
+                <Grid Name="RosterActions" ColumnDefinitions="Auto,Auto,*">
+                    <fa:FACommandBarButton Name="TutRosterCurrentList" MaxWidth="220" Label="{Binding CurrentListLabel}"
+                                           AutomationProperties.Name="{Binding CurrentListLabel}"
                                            ToolTip.Tip="{x:Static lr:Resources.C_CurrentList_D}"
-                                           Click="ChangeCurrentListButton_OnClick" />
+                                           Click="ChangeCurrentListButton_OnClick">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi PeopleListFilled}" />
+                            <TextBlock Grid.Column="1" Text="{Binding CurrentListLabel}" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CurrentListLabel}" />
+                        </Grid>
+                    </fa:FACommandBarButton>
+                    <fa:FACommandBarButton Grid.Column="1" Name="RefreshListButton" Label="{x:Static lr:Resources.C_Refresh}"
+                                           AutomationProperties.Name="{x:Static lr:Resources.C_Refresh}"
+                                           ToolTip.Tip="{x:Static lr:Resources.C_Refresh}" Click="RefreshButton_OnClick">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <sr:FluentIcon Glyph="{sr:Fi ArrowClockwiseFilled}" />
+                            <TextBlock Name="RefreshListText" Text="{x:Static lr:Resources.C_Refresh}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </fa:FACommandBarButton>
+                    <fa:FACommandBarButton Grid.Column="2" Name="TutRosterRules" Label="{Binding EditLabel}"
+                                           IsEnabled="{Binding HasSelectedList}" Click="EditListButton_OnClick">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <sr:FluentIcon Glyph="{sr:Fi SettingsFilled}" />
+                                <TextBlock Name="EditListText" Text="{Binding EditLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Panel Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasSelectedList}">
+                                <Border CornerRadius="4" Opacity="0.09" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <TextBlock Name="MethodText" Text="{Binding MethodLabel}" MaxWidth="216" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Margin="7,2" FontSize="12"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Panel>
+                        </Grid>
+                    </fa:FACommandBarButton>
+                </Grid>
+                <Border Grid.Column="1" Width="1" Height="28" Background="{DynamicResource ControlElevationBorderBrush}" />
+                <fa:FACommandBar Grid.Column="2" x:Name="TutRosterToolbar" DefaultLabelPosition="Right">
+                    <fa:FACommandBar.PrimaryCommands>
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}"
+                                               Name="TutRosterMarket" Label="{Binding MarketLabel}" Click="MarketButton_OnClick" />
 
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowClockwiseFilled}}"
-                                           Label="{x:Static lr:Resources.C_Refresh}"
-                                           Click="RefreshButton_OnClick" />
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PersonAddFilled}}"
+                                               Name="TutRosterAddMember" Label="{Binding AddItemLabel}"
+                                               Click="AddMemberButton_OnClick" />
 
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi SettingsFilled}}"
-                                           Name="TutRosterRules" Label="{Binding EditLabel}"
-                                           IsEnabled="{Binding HasSelectedList}" Click="EditListButton_OnClick" />
-                    <fa:FACommandBarSeparator />
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi TagEditFilled}}"
+                                               Name="TutRosterTags" Label="{x:Static local:RosterTagDialog.BatchLabel}"
+                                               IsEnabled="{Binding HasSelectedList}"
+                                               Click="BatchTagsButton_OnClick" />
 
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi GlobeFilled}}"
-                                           Name="TutRosterMarket" Label="{Binding MarketLabel}" Click="MarketButton_OnClick" />
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleAddFilled}}"
+                                               Label="{x:Static lr:Resources.C_ImportList}"
+                                               Name="TutRosterImportButton"
+                                               Click="ImportButton_OnClick" />
 
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PersonAddFilled}}"
-                                           Name="TutRosterAddMember" Label="{Binding AddItemLabel}"
-                                           Click="AddMemberButton_OnClick" />
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}"
+                                               Label="{Binding ExportListLabel}"
+                                               Click="ExportButton_OnClick" />
 
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi TagEditFilled}}"
-                                           Name="TutRosterTags" Label="{x:Static local:RosterTagDialog.BatchLabel}"
-                                           IsEnabled="{Binding HasSelectedList}"
-                                           Click="BatchTagsButton_OnClick" />
-
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi PeopleAddFilled}}"
-                                           Label="{x:Static lr:Resources.C_ImportList}"
-                                           Name="TutRosterImportButton"
-                                           Click="ImportButton_OnClick" />
-
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi ArrowDownloadFilled}}"
-                                           Label="{Binding ExportListLabel}"
-                                           Click="ExportButton_OnClick" />
-
-                    <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi HistoryFilled}}"
-                                           Name="TutRosterVersions" Label="{Binding VersionsLabel}"
-                                           IsEnabled="{Binding HasSelectedList}"
-                                           Click="VersionsButton_OnClick" />
-                </fa:FACommandBar.PrimaryCommands>
-            </fa:FACommandBar>
+                        <fa:FACommandBarButton IconSource="{sr:FluentIconSource {sr:Fi HistoryFilled}}"
+                                               Name="TutRosterVersions" Label="{Binding VersionsLabel}"
+                                               IsEnabled="{Binding HasSelectedList}"
+                                               Click="VersionsButton_OnClick" />
+                    </fa:FACommandBar.PrimaryCommands>
+                </fa:FACommandBar>
+            </Grid>
         </Border>
 
-        <WrapPanel Grid.Row="1" x:Name="MethodBar" IsVisible="False">
-            <TextBlock x:Name="CurrentMethod" VerticalAlignment="Center" FontWeight="SemiBold" Margin="8,4,12,4" />
-            <WrapPanel x:Name="RoundFields" IsVisible="False">
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,10,2">
-                    <TextBlock VerticalAlignment="Center" Text="{x:Static lp:Resources.S_Orchestration_Round}" />
-                    <ComboBox x:Name="RoundPicker" MinWidth="64" SelectionChanged="RoundChanged"
-                              AutomationProperties.Name="{x:Static lp:Resources.S_Orchestration_Round}" />
+        <Border Grid.Row="1" x:Name="MethodBar" IsVisible="False" CornerRadius="4,4,0,0"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="1,1,1,0" Padding="8,5">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                <WrapPanel x:Name="RoundFields" VerticalAlignment="Center" IsVisible="False">
+                    <TextBlock x:Name="SingleRound" Margin="4,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TabStrip x:Name="RoundTabs" IsVisible="False" SelectionChanged="RoundChanged" Theme="{DynamicResource TabStripStyle}"
+                              Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
+                        <TabStrip.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </TabStrip.ItemsPanel>
+                    </TabStrip>
+                    <ComboBox x:Name="RoundPicker" IsVisible="False" SelectionChanged="RoundChanged" />
+                </WrapPanel>
+                <StackPanel Grid.Column="1" x:Name="ProgressIndicator" Orientation="Horizontal" Spacing="6"
+                            VerticalAlignment="Center" Margin="4,0">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource SystemFillColorSuccessBrush}" />
+                    <TextBlock x:Name="RoundProgress" VerticalAlignment="Center" FontSize="13"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,10,2">
-                    <TextBlock VerticalAlignment="Center" Text="{x:Static lp:Resources.S_Orchestration_RoundCount}" />
-                    <ComboBox x:Name="RoundCountPicker" MinWidth="64" SelectionChanged="RoundCountChanged"
-                              AutomationProperties.Name="{x:Static lp:Resources.S_Orchestration_RoundCount}" />
-                </StackPanel>
-                <TextBlock x:Name="RoundProgress" VerticalAlignment="Center" Margin="0,4,12,4"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </WrapPanel>
-            <WrapPanel x:Name="OrderActions" IsVisible="False">
-                <Button Margin="0,2,6,2" Content="{x:Static lp:Resources.C_Rule_Shuffle}" Click="ShuffleOrder" />
-                <Button x:Name="CopyOrderButton" Margin="0,2,6,2" Content="{x:Static lp:Resources.C_Rule_CopyOrder}" Click="CopyOrder" />
-                <Button x:Name="ResetOrderButton" Margin="0,2,6,2" Click="ResetOrder" />
-            </WrapPanel>
-        </WrapPanel>
+                <Button Grid.Column="2" x:Name="ShuffleButton" Content="{x:Static lp:Resources.C_Rule_Shuffle}" Click="ShuffleOrder" />
+                <Button Grid.Column="3" x:Name="ManageRoundsButton">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock x:Name="ManageRoundsLabel" VerticalAlignment="Center" />
+                        <PathIcon Width="10" Height="6" Data="M0,0 L5,5 L10,0 L10,2 L5,7 L0,2 Z" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel MinWidth="190" Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <TextBlock VerticalAlignment="Center" Text="{x:Static lp:Resources.S_Orchestration_RoundCount}" />
+                                    <ComboBox Grid.Column="1" x:Name="RoundCountPicker" MinWidth="80" SelectionChanged="RoundCountChanged"
+                                              AutomationProperties.Name="{x:Static lp:Resources.S_Orchestration_RoundCount}" />
+                                </Grid>
+                                <StackPanel x:Name="OrderActions" IsVisible="False" Spacing="3">
+                                    <Separator Margin="0,3" />
+                                    <TextBlock x:Name="OrderRoundLabel" Margin="4,2" FontSize="12"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <Button x:Name="MenuShuffleButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Theme="{DynamicResource TransparentButton}" Content="{x:Static lp:Resources.C_Rule_Shuffle}" Click="ShuffleOrder" />
+                                    <Button x:Name="CopyOrderButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Theme="{DynamicResource TransparentButton}" Content="{x:Static lp:Resources.C_Rule_CopyOrder}" Click="CopyOrder" />
+                                    <Button x:Name="ResetOrderButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                            Theme="{DynamicResource TransparentButton}" Click="ResetOrder" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </Border>
         <ContentControl Grid.Row="2" x:Name="InventoryHost" IsVisible="{Binding IsInventory}"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-        <Border Grid.Row="2" IsVisible="{Binding !IsInventory}"
+        <Border Grid.Row="2" x:Name="MemberTableBorder" IsVisible="{Binding !IsInventory}"
                 BorderBrush="{DynamicResource ControlElevationBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4 4 0 0"
@@ -144,7 +226,7 @@
                           ItemsSource="{Binding SelectedStudentList.Students}"
                           IsReadOnly="{Binding !#Root.IsDesktop}">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Edit}"
                                             IsVisible="{Binding !#Root.IsDesktop}">
                         <DataGridTemplateColumn.CellTemplate>
@@ -165,7 +247,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Exists}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="profile:Student">
@@ -179,23 +261,23 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTextColumn Width="0.8*" MinWidth="80"
+                    <DataGridTextColumn Width="SizeToHeader" MinWidth="94"
                                         Header="{x:Static lr:Resources.C_StudentId}"
                                         Binding="{Binding Id}" />
 
-                    <DataGridTextColumn Width="1.5*" MinWidth="150"
+                    <DataGridTextColumn Width="1.5*" MinWidth="110"
                                         Header="{x:Static lr:Resources.C_Name}"
                                         Binding="{Binding Name}" />
 
-                    <DataGridTextColumn Width="1*" MinWidth="100"
+                    <DataGridTextColumn Width="1*" MinWidth="88"
                                         Header="{x:Static lr:Resources.C_Gender}"
                                         Binding="{Binding Gender}" />
 
-                    <DataGridTextColumn Width="1*" MinWidth="100"
+                    <DataGridTextColumn Width="1*" MinWidth="88"
                                         Header="{x:Static lr:Resources.C_Group}"
                                         Binding="{Binding Group}" />
 
-                    <DataGridTemplateColumn Width="1.2*" MinWidth="120" IsReadOnly="True"
+                    <DataGridTemplateColumn Width="1.2*" MinWidth="108" IsReadOnly="True"
                                             Header="{x:Static lr:Resources.C_Tags}" SortMemberPath="Tags">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="profile:Student">
@@ -218,7 +300,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="96"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="96"
                                             Header="{x:Static corelr:Resources.C_AttachedSettings}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -230,7 +312,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
 
-                    <DataGridTemplateColumn MinWidth="64"
+                    <DataGridTemplateColumn Width="SizeToHeader" MinWidth="70"
                                             Header="{x:Static lr:Resources.C_Operations}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>

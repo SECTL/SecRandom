@@ -126,7 +126,7 @@
     <value>Copy to other rounds</value>
   </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
-    <value>Sit out</value>
+    <value>Sit out · All rounds</value>
   </data>
   <data name="C_Rule_ToggleDefer" xml:space="preserve">
     <value>Defer this round</value>

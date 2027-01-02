@@ -531,7 +531,7 @@
     <value>他の回へコピー</value>
   </data>
   <data name="C_Rule_ToggleExclude" xml:space="preserve">
-    <value>不参加</value>
+    <value>不参加 · 全回</value>
   </data>
   <data name="C_Rule_ToggleDefer" xml:space="preserve">
     <value>この回は後回し</value>
