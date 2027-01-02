@@ -653,6 +653,8 @@ public sealed class DataArchiveServiceTests : IDisposable
         Assert.True(catalog.CreatePrizeList("A"));
         Assert.True(catalog.CreatePrizeList("B"));
         config.Data.DefaultDrawList = new DrawListKey("B", true);
+        config.Data.DrawListOrder = [new DrawListKey("A", true), new DrawListKey("A", false)];
+        config.Data.QuickDrawSettings.DefaultList = null;
         config.Data.RollCallSettings.DefaultClass = "deleted";
         config.Data.LotterySettings.DefaultPool = "A";
         config.Save();
@@ -664,17 +666,20 @@ public sealed class DataArchiveServiceTests : IDisposable
         else await archive.ExportSettingsAsync(destination, token);
         StampProducerVersion(destination, TestV3ProducerVersion);
         config.Data.DefaultDrawList = null;
+        config.Data.QuickDrawSettings.DefaultList = new DrawListKey("B", false);
         config.Save();
         if (allData) await archive.ImportAllDataAsync(destination, token);
         else await archive.ImportSettingsAsync(destination, token);
 
         Assert.Equal("B", profile.CurrentPrizeList!.Name);
         Assert.Equal("A", profile.CurrentStudentList!.Name);
+        Assert.Equal(new DrawListKey("A", true), config.Data.QuickDrawSettings.DefaultList);
         profile.SaveProfile();
         using var restart = CreateProvider();
         var restored = restart.GetRequiredService<IProfileService>();
         Assert.Equal("B", restored.CurrentPrizeList!.Name);
         Assert.Equal("A", restored.CurrentStudentList!.Name);
+        Assert.Equal(new DrawListKey("A", true), restart.GetRequiredService<MainConfigHandler>().Data.QuickDrawSettings.DefaultList);
         Assert.Equal(["A", "B"], restart.GetRequiredService<IProfileCatalogManager>().GetStudentListNames());
     }
 

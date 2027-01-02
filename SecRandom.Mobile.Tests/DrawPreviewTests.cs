@@ -42,6 +42,7 @@ using SecRandom.ViewModels;
 using SecRandom.ViewModels.MainPages;
 using SecRandom.Views;
 using SecRandom.Views.MainPages;
+using SecRandom.Views.SettingsPages.ListManagement;
 using SecRandom.Views.SettingsPages.Picking;
 
 namespace SecRandom.Mobile.Tests;
@@ -599,6 +600,53 @@ public sealed class DrawPreviewTests
         Assert.Empty(vm.ResultItems);
         Assert.Equal(0, vm.ResultAnimationRevision);
         Assert.True(vm.CanEditDrawSettings);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DefaultListCardStaysVisibleAfterRemovingLastListAndReopening(bool quick)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation, quickDraw: true);
+        var config = session.Get<MainConfigHandler>().Data;
+        var catalog = session.Get<IProfileCatalogManager>();
+        var key = new DrawListKey("Only", true);
+        Assert.True(catalog.CreatePrizeList(key.Name));
+        config.QuickDrawSettings.DefaultList = config.DefaultDrawList = key;
+        var window = new Window { Width = 980, Height = 720 };
+        try
+        {
+            window.Show();
+            var page = OpenSettings();
+            Assert.Equal(key, SelectedKey(page));
+            window.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(catalog.DeletePrizeList(key.Name, deleteHistory: true));
+            window.Content = page;
+            Dispatcher.UIThread.RunJobs();
+            var numbers = new DrawListKey(RosterSelection.None, false);
+            Assert.Equal(numbers, SelectedKey(page));
+            Assert.Equal(numbers, SelectedKey(OpenSettings()));
+            Assert.Equal(numbers, config.QuickDrawSettings.DefaultList);
+        }
+        finally { window.Close(); }
+
+        UserControl OpenSettings()
+        {
+            UserControl page = quick ? new QuickDrawSettingsPage() : new DefaultDrawSettingsPage();
+            window.Content = page;
+            Dispatcher.UIThread.RunJobs();
+            return page;
+        }
+
+        DrawListKey SelectedKey(UserControl page)
+        {
+            var selector = page.FindControl<ComboBox>(quick ? "DefaultClassSelector" : "DefaultListSelector")!;
+            Assert.True(page.FindControl<FASettingsExpander>("S_DefaultClass")!.IsEffectivelyVisible);
+            Assert.True(selector.IsEffectivelyVisible);
+            Assert.Equal(new DrawListKey(RosterSelection.None, false), Assert.IsType<RosterChoice>(selector.Items[0]).Key);
+            return Assert.IsType<RosterChoice>(selector.SelectedItem).Key;
+        }
     }
 
     private sealed class DrawSession : IDisposable

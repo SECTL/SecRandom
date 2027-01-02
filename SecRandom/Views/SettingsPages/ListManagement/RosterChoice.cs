@@ -19,6 +19,9 @@ public sealed record RosterChoice(DrawListKey Key, string Label)
     private static string FieldLabel(DrawListKey key) =>
         $"{key.Name} {RosterTransferText.Get(key.IsPrize ? "C_RuleStockFields" : "C_RuleGroupFields")}";
 
+    internal static RosterChoice[] WithNumbers(IReadOnlyList<DrawListKey> keys, string label) =>
+        [new(new DrawListKey(RosterSelection.None, false), label), .. InOrder(keys).Select(item => item.WithReservedLabel(label))];
+
     public static IReadOnlyList<RosterChoice> Load(IProfileCatalogManager catalog, bool allowInventory)
     {
         var keys = catalog.GetStudentListNames().Select(name => new DrawListKey(name, false));

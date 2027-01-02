@@ -57,8 +57,12 @@ internal sealed partial class ProfileCatalogManager
             }
             if (from.IsPrize && data.LotterySettings.DefaultPool == from.Name) data.LotterySettings.DefaultPool = string.Empty;
             if (!from.IsPrize && data.RollCallSettings.DefaultClass == from.Name) data.RollCallSettings.DefaultClass = string.Empty;
+            if (data.QuickDrawSettings.DefaultList == from) data.QuickDrawSettings.DefaultList = to;
             foreach (var binding in data.LinkageSettings.CourseRosterBindings)
+            {
                 if (binding.DrawList == from) binding.DrawList = to;
+                if (binding.QuickDrawList == from) binding.QuickDrawList = to;
+            }
             data.ReplaceDrawListKey(from, to);
             if (isDefault) data.DefaultDrawList = to;
             configHandler.Save();

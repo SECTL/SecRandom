@@ -32,13 +32,8 @@ internal sealed partial class ProfileCatalogManager(
 
     public IReadOnlyList<string> GetPrizeListNames() => ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.Lottery, logger);
 
-    internal IEnumerable<DrawListKey> GetRosterKeys(out bool complete)
-    {
-        var members = ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.RollCall, logger, out var membersRead);
-        var stock = ProfileRosterDatabase.GetProfileNames(ProfileRosterKind.Lottery, logger, out var stockRead);
-        complete = membersRead && stockRead;
-        return members.Select(name => new DrawListKey(name, false)).Concat(stock.Select(name => new DrawListKey(name, true)));
-    }
+    internal IEnumerable<DrawListKey> GetRosterKeys(out bool complete) =>
+        ProfileRosterDatabase.GetRosterKeys(logger, out complete);
 
     public bool StudentListExists(string name) => ContainsName(GetStudentListNames(), name);
 
@@ -141,6 +136,13 @@ internal sealed partial class ProfileCatalogManager(
         if (!deleted.IsPrize && config.RollCallSettings.DefaultClass == deleted.Name)
         {
             config.RollCallSettings.DefaultClass = string.Empty;
+            changed = true;
+        }
+        // 默认名单可能在更早的一次删除中移除。只在确认两种布局均已清空时回到随机数。
+        if (config.QuickDrawSettings.DefaultList is { } quick && RosterSelection.IsUsable(quick.Name) &&
+            !GetRosterKeys(out var complete).Any() && complete)
+        {
+            config.QuickDrawSettings.DefaultList = new(RosterSelection.None, false);
             changed = true;
         }
         if (config.DefaultDrawList == deleted) config.DefaultDrawList = null;
@@ -711,10 +713,10 @@ internal sealed partial class ProfileCatalogManager(
         var order = data.DrawListOrder;
         var selection = data.DefaultDrawList;
         var roll = data.RollCallSettings.DefaultClass;
-        var quick = data.QuickDrawSettings.DefaultClass;
+        var quickKey = data.QuickDrawSettings.DefaultList;
         var pool = data.LotterySettings.DefaultPool;
         var bindings = data.LinkageSettings.CourseRosterBindings.Select(b =>
-            (Binding: b, b.RollCallStudentListName, b.QuickDrawStudentListName, b.LotteryPrizeListName)).ToArray();
+            (Binding: b, b.RollCallStudentListName, b.QuickDrawList, b.LotteryPrizeListName)).ToArray();
         var undo = new Stack<Action>();
         using var suspension = configHandler.SuspendAutoSave();
         try
@@ -729,12 +731,12 @@ internal sealed partial class ProfileCatalogManager(
             // 默认名单通知可能立即触发切换，先解除旧档案，防止自动保存把旧行写回来。
             if (isActive) LoadActive(newName);
             if (isStudent && roll == oldName) data.RollCallSettings.DefaultClass = newName;
-            if (isStudent && quick == oldName) data.QuickDrawSettings.DefaultClass = newName;
+            if (quickKey == from) data.QuickDrawSettings.DefaultList = to;
             if (!isStudent && pool == oldName) data.LotterySettings.DefaultPool = newName;
             foreach (var (binding, student, fast, prize) in bindings)
             {
                 if (isStudent && student == oldName) binding.RollCallStudentListName = newName;
-                if (isStudent && fast == oldName) binding.QuickDrawStudentListName = newName;
+                if (fast == from) binding.QuickDrawList = to;
                 if (!isStudent && prize == oldName) binding.LotteryPrizeListName = newName;
             }
             data.ReplaceDrawListKey(from, to);
@@ -752,12 +754,12 @@ internal sealed partial class ProfileCatalogManager(
             }
             if (isActive) LoadActive(oldName);
             data.RollCallSettings.DefaultClass = roll;
-            data.QuickDrawSettings.DefaultClass = quick;
+            data.QuickDrawSettings.DefaultList = quickKey;
             data.LotterySettings.DefaultPool = pool;
             foreach (var (binding, student, fast, prize) in bindings)
             {
                 binding.RollCallStudentListName = student;
-                binding.QuickDrawStudentListName = fast;
+                binding.QuickDrawList = fast;
                 binding.LotteryPrizeListName = prize;
             }
             if (order.Contains(from)) data.ReplaceDrawListKey(to, from);

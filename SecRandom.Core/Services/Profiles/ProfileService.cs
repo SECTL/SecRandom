@@ -35,6 +35,7 @@ public static partial class CoreRuntimeServiceCollectionExtensions
         _commitGate = (historyStore as ProfileHistoryStore)?.CommitGate ?? new();
 
         ProfileMigrations.OnStartup(_configHandler.Data, _logger);
+        ProfileMigrations.MigrateQuickDrawDefault(_configHandler, _logger);
 
         var studentListName = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.RollCall, _configHandler.Data, _logger);
         var prizeListName = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.Lottery, _configHandler.Data, _logger);

@@ -5,8 +5,11 @@ using SecRandom.Core.Models.SubConfigs.Picking;
 
 namespace SecRandom.Core.Models;
 
-public partial class MainConfigModel
+public partial class MainConfigModel : IJsonOnDeserializing
 {
+    // 早期配置可能整个缺少闪抽设置，和缺少 default_list 的配置走同一迁移。
+    void IJsonOnDeserializing.OnDeserializing() => QuickDrawSettings.DefaultList = null;
+
     [JsonPropertyName("moreSettings")]
     public MoreSettingsConfig LegacyMoreSettingsOnLoad
     {

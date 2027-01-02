@@ -26,7 +26,7 @@ SecRandom/Services/Linkage/
 |-- ClassIslandIpcConnection.cs     # 唯一 IPC 管道：课程/档案查询 + 上下课通知 + 重连退避
 |-- ClassIslandScheduleSource.cs    # ClassIsland -> CourseScheduleSnapshot + subject catalog
 |-- CourseRosterCourseCatalog.cs    # selected source -> course names for the mapping page
-|-- CourseRosterMappingService.cs   # resolves current subject to roll-call/quick-draw/lottery targets
+|-- CourseRosterMappingService.cs   # resolves the current subject to independent Draw and Quick Draw list keys
 |-- CourseLinkageService.cs         # 单例状态：快照、闸门判定、刷新调度、科目过滤
 |-- CourseLinkageHostedService.cs   # 唯一课程边界调度器 + 课前重置执行
 |-- LinkageDrawCoordinator.cs       # 抽取授权闸门（本地/协议/快捷键共用）
@@ -71,6 +71,7 @@ SecRandom/Services/Linkage/
 - The course mapping page is available only when `LinkageSettingsConfig.DataSource` is not Off.
   CSES names come from `CsesScheduleStore`; ClassIsland names come from all
   `IPublicProfileService.Profile.Subjects`, independent of whether `CurrentClassPlan` is loaded.
+  Both `ResolveDrawList` and `ResolveQuickDrawList` retain the layout and name of the managed list.
   Empty channel mappings resolve to
   the channel's configured default list and never write that default back when the current course
   changes. Custom subjects are kept as `CourseRosterBinding.IsCustomCourse` entries so a source refresh

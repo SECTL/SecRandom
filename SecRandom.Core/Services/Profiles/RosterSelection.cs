@@ -30,6 +30,13 @@ public static class RosterSelection
         return keys.Contains(legacy) ? legacy : keys.FirstOrDefault(numbers);
     }
 
+    internal static DrawListKey QuickDrawDefault(MainConfigModel config, IReadOnlyList<DrawListKey> ordered)
+    {
+        var settings = config.QuickDrawSettings;
+        if (settings.DefaultList is { } saved) return saved;
+        return ordered.Count > 0 ? ordered[0] : new(None, false);
+    }
+
     /// <summary>Largest inclusive number-range span the number draw accepts, mirroring the settings UI.</summary>
     public const int MaxNumberRangeSpan = 200;
 

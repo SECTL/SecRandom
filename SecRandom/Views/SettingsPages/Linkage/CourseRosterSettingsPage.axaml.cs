@@ -179,7 +179,6 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
             CourseRosterListOption[] drawOptions = [new(null, defaultLabel),
                 .. RosterChoice.Load(_profileCatalog, true).Select(item => new CourseRosterListOption(
                     item.Key, item.WithReservedLabel(defaultLabel).Label))];
-            var quickOptions = drawOptions.Where(option => option.Key?.IsPrize != true).ToArray();
             var assignments = Settings.CourseRosterBindings ?? [];
             Rows.Clear();
             foreach (var courseName in names.Where(name =>
@@ -189,7 +188,7 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
                 var binding = assignments.FirstOrDefault(item =>
                     item.DataSource == source && string.Equals(item.CourseName, courseName, StringComparison.Ordinal));
                 binding ??= new CourseRosterBinding { DataSource = source, CourseName = courseName };
-                var row = new CourseRosterRow(binding, drawOptions, quickOptions,
+                var row = new CourseRosterRow(binding, drawOptions, drawOptions,
                     sourceNames.Contains(courseName), PersistBindings);
                 Rows.Add(row);
             }
@@ -214,7 +213,7 @@ public partial class CourseRosterSettingsPage : UserControl, INotifyPropertyChan
         otherBindings.AddRange(Rows.Select(row => row.Binding)
             .Where(binding => binding.IsCustomCourse
                               || !string.IsNullOrWhiteSpace(binding.RollCallStudentListName)
-                              || !string.IsNullOrWhiteSpace(binding.QuickDrawStudentListName)
+                              || binding.QuickDrawList is not null
                               || !string.IsNullOrWhiteSpace(binding.LotteryPrizeListName)));
         Settings.CourseRosterBindings = otherBindings;
         _configHandler.Save();
@@ -309,8 +308,7 @@ public sealed class CourseRosterRow : INotifyPropertyChanged
     public bool IsAvailable { get; }
     public IReadOnlyList<CourseRosterListOption> StudentListOptions { get; }
     public IReadOnlyList<CourseRosterListOption> DrawListOptions { get; }
-    private DrawListKey? QuickKey => RosterSelection.IsUsable(_binding.QuickDrawStudentListName)
-        ? new DrawListKey(_binding.QuickDrawStudentListName, false) : null;
+    private DrawListKey? QuickKey => _binding.QuickDrawList;
 
     public CourseRosterListOption SelectedDrawList
     {
@@ -330,7 +328,7 @@ public sealed class CourseRosterRow : INotifyPropertyChanged
         set
         {
             if (value is null || value.Key == QuickKey || !StudentListOptions.Contains(value)) return;
-            _binding.QuickDrawStudentListName = value.Key?.Name ?? string.Empty;
+            _binding.QuickDrawList = value.Key;
             PropertyChanged?.Invoke(this, new(nameof(SelectedQuickDrawStudentList)));
             _persist();
         }

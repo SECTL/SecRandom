@@ -626,6 +626,7 @@ public sealed partial class DataArchiveService(
         var model = configHandler.Data;
         if (restoredLists)
             ProfileMigrations.MigrateRosterRules(model, logger);
+        ProfileMigrations.MigrateQuickDrawDefault(configHandler, logger);
         var students = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.RollCall, model, logger);
         var prizes = ProfileRosterDatabase.ResolveProfileName(ProfileRosterKind.Lottery, model, logger);
         profileService.LoadStudentProfile(students ?? string.Empty, saveCurrent: false);
@@ -740,7 +741,8 @@ public sealed partial class DataArchiveService(
                  {
                      candidate.DefaultDrawList?.Name ?? string.Empty,
                      candidate.RollCallSettings.DefaultClass,
-                     candidate.QuickDrawSettings.DefaultClass,
+                     candidate.QuickDrawSettings.DefaultList?.Name ?? string.Empty,
+                     candidate.QuickDrawSettings.LegacyDefaultClass ?? string.Empty,
                      candidate.LotterySettings.DefaultPool
                  })
         {

@@ -21,6 +21,14 @@ namespace SecRandom.Core.Services.Profiles;
 /// </summary>
 internal static partial class ProfileRosterDatabase
 {
+    internal static IEnumerable<DrawListKey> GetRosterKeys(ILogger logger, out bool complete)
+    {
+        var members = GetProfileNames(ProfileRosterKind.RollCall, logger, out var membersRead);
+        var stock = GetProfileNames(ProfileRosterKind.Lottery, logger, out var stockRead);
+        complete = membersRead && stockRead;
+        return members.Select(name => new DrawListKey(name, false)).Concat(stock.Select(name => new DrawListKey(name, true)));
+    }
+
     private const int SchemaVersion = 3;
     private const string FormatMarker = "SecRandomRosterDatabase/v3";
 

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Models;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.HistoryStore;
 using SecRandom.Core.Services.Orchestration;
@@ -18,6 +20,19 @@ internal static class ProfileMigrations
         ProfileRosterDatabase.MigrateLegacyProfiles(ProfileRosterKind.RollCall, logger);
         ProfileRosterDatabase.MigrateLegacyProfiles(ProfileRosterKind.Lottery, logger);
         MigrateRosterRules(model, logger);
+    }
+
+    // 缺少完整名单键才执行一次。两种字段布局必须全部读到，避免暂时不可读时把默认值改成随机数。
+    internal static void MigrateQuickDrawDefault(MainConfigHandler handler, ILogger logger)
+    {
+        var model = handler.Data;
+        if (model.QuickDrawSettings.DefaultList is not null || ConfigReadGuard.IsFailed(model)) return;
+        var keys = ProfileRosterDatabase.GetRosterKeys(logger, out var complete);
+        if (!complete) return;
+        var ordered = RosterOrder.Resolve(keys, model.DrawListOrder);
+        model.QuickDrawSettings.DefaultList = RosterSelection.QuickDrawDefault(model, ordered);
+        // 明文安全设置仍待迁移时，由安全设置迁移流程完成保存。
+        if (model.PendingLegacySecuritySettings is null) handler.TrySave();
     }
 
     internal static void MigrateRosterRules(MainConfigModel model, ILogger logger)

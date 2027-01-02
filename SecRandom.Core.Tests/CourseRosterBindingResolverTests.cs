@@ -20,7 +20,7 @@ public sealed class CourseRosterBindingResolverTests
         var ordinary = new CourseRosterListOption(new DrawListKey("A", false), "A1");
         var stock = new CourseRosterListOption(new DrawListKey("A", true), "A2");
         var writes = 0;
-        var row = new CourseRosterRow(binding, [fallback, ordinary, stock], [fallback, ordinary], true, () => writes++);
+        var row = new CourseRosterRow(binding, [fallback, ordinary, stock], [fallback, ordinary, stock], true, () => writes++);
         DrawListKey? Resolve() => CourseRosterBindingResolver.ResolveDrawList([binding], LinkageDataSource.Cses, "Math");
         Assert.Equal(ordinary.Key, Resolve());
         row.SelectedDrawList = null!; // transient ComboBox write on rebind
@@ -35,6 +35,13 @@ public sealed class CourseRosterBindingResolverTests
         Assert.Null(Resolve());
         Assert.Equal(ordinary, row.SelectedQuickDrawStudentList);
         Assert.Equal(2, writes);
+        row.SelectedQuickDrawStudentList = stock;
+        Assert.Equal(stock.Key, CourseRosterBindingResolver.ResolveQuickDrawList([binding], LinkageDataSource.Cses, "Math"));
+        Assert.Empty(binding.QuickDrawStudentListName);
+        Assert.Null(Resolve());
+        row.SelectedQuickDrawStudentList = fallback;
+        Assert.Null(binding.QuickDrawList);
+        Assert.Equal(4, writes);
     }
 
     [Theory]

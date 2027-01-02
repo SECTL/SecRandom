@@ -26,6 +26,13 @@ public sealed class CourseRosterMappingService
             _linkageService.GetCurrentCourseName());
     }
 
+    public DrawListKey? ResolveQuickDrawList()
+    {
+        var settings = _configHandler.Data.EffectiveLinkageSettings;
+        return CourseRosterBindingResolver.ResolveQuickDrawList(settings.CourseRosterBindings, settings.DataSource,
+            _linkageService.GetCurrentCourseName());
+    }
+
     public string? ResolveStudentList(CourseDrawChannel channel)
     {
         var settings = _configHandler.Data.EffectiveLinkageSettings;
@@ -56,6 +63,7 @@ public sealed class CourseRosterMappingService
         binding.CourseName = binding.CourseName?.Trim() ?? string.Empty;
         binding.RollCallStudentListName = binding.RollCallStudentListName?.Trim() ?? string.Empty;
         binding.QuickDrawStudentListName = binding.QuickDrawStudentListName?.Trim() ?? string.Empty;
+        binding.QuickDrawInventoryListName = binding.QuickDrawInventoryListName?.Trim() ?? string.Empty;
         binding.LotteryPrizeListName = binding.LotteryPrizeListName?.Trim() ?? string.Empty;
     }
 }

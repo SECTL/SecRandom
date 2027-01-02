@@ -3,6 +3,7 @@ using SecRandom.Core.Abstraction;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models;
+using SecRandom.Core.Services.Profiles;
 using SecRandom.Core.Services.Stats;
 
 namespace SecRandom.Core.Tests;
@@ -10,6 +11,20 @@ namespace SecRandom.Core.Tests;
 public sealed class DrawSettingsJsonTests
 {
     private static readonly JsonSerializerOptions Options = ConfigServiceBase.JsonOptions;
+
+    [Theory]
+    [InlineData("""{"default_list":{"name":"B","is_prize":true},"default_class":"A"}""")]
+    [InlineData("""{"default_class":"A","default_list":{"name":"B","is_prize":true}}""")]
+    public void QuickDrawFullKeyWinsOverLegacyName(string settings)
+    {
+        var config = JsonSerializer.Deserialize<MainConfigModel>("{\"quick_draw_settings\":" + settings + "}", Options)!;
+        var quick = config.QuickDrawSettings;
+        Assert.Equal(new DrawListKey("B", true), quick.DefaultList);
+        Assert.Equal(string.Empty, quick.DefaultClass);
+        Assert.DoesNotContain("default_class", JsonSerializer.Serialize(quick, Options));
+        quick.DefaultClass = "C";
+        Assert.Equal(new DrawListKey("C", false), quick.DefaultList);
+    }
 
     [Fact]
     public void ImagePositionPreservesExistingIndexesAndRoundTripsQuickDrawOverride()

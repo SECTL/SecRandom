@@ -17,6 +17,7 @@
 
 - [ProfileService](../Services/Profiles/ProfileService.cs) 启动时调用 `OnStartup`，先整理历史和临时记录路径，再导入两种名单、补齐规则，最后由服务选择当前名单。
 - [DataArchiveService](../Services/Archive/DataArchiveService.cs) 校验备份后调用 `PrepareArchive`，在暂存区转换旧名单库并检查文件冲突。提交后调用 `AfterArchiveCommit` 导入旧名单、历史和编排数据。恢复了名单时，等设置重载后再调用 `MigrateRosterRules`。
+- `MigrateQuickDrawDefault` 在启动或恢复备份时检查闪抽的 `default_list`。旧配置缺少该键时，按名单管理顺序选中第一份名单，空目录选中随机数。任一布局读取失败时推迟迁移。已有完整键时保留手动选择。
 
 ## 备份和重试
 

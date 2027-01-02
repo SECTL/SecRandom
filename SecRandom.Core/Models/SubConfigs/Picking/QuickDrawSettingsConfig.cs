@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Services.Profiles;
 using System.Text.Json.Serialization;
 
 namespace SecRandom.Core.Models.SubConfigs.Picking;
@@ -10,13 +11,35 @@ public partial class QuickDrawSettingsConfig : OverridableDrawSettings, IOrchest
     [ObservableProperty] private ResultContentOverride? _contentOverride = new ResultContentOverride();
 
     // 旧文件缺少内容覆盖字段，需要等默认抽取设置也读完后再合并旧的两项覆盖。
-    void IJsonOnDeserializing.OnDeserializing() => ContentOverride = null;
+    void IJsonOnDeserializing.OnDeserializing()
+    {
+        ContentOverride = null;
+        DefaultList = null;
+    }
 
     [ObservableProperty] private DrawMode _drawMode = DrawMode.NoRepeat;
     [ObservableProperty] private int _halfRepeat = 1;
     [ObservableProperty] private DrawType _drawType = DrawType.Fair;
     [ObservableProperty] private string _algorithmId = "builtin.fair";
-    [ObservableProperty] private string _defaultClass = string.Empty;
+    // 仅旧配置缺少完整键。等名单库加载完毕后再根据名单管理顺序迁移。
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DefaultClass))]
+    private DrawListKey? _defaultList = new(RosterSelection.None, false);
+
+    // 保留旧接口。旧 JSON 只供导入校验，不能覆盖同名的库存名单或显式选择的随机数。
+    [JsonIgnore]
+    public string DefaultClass
+    {
+        get => DefaultList is { } key ? (key.IsPrize ? string.Empty : key.Name) : LegacyDefaultClass ?? string.Empty;
+        set => DefaultList = string.IsNullOrEmpty(value) ? null : new(value, false);
+    }
+
+    [JsonInclude, JsonPropertyName("default_class"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal string? LegacyDefaultClass
+    {
+        get => DefaultList is null ? field : null;
+        set => field = value;
+    }
+
     [ObservableProperty] private int _disableAfterClick = 1;
 
     /// <summary>
@@ -33,16 +56,6 @@ public partial class QuickDrawSettingsConfig : OverridableDrawSettings, IOrchest
     /// <summary>
     ///     闪抽默认锁定的历史记录组（空串 = 默认记录组，即只算未分组的记录）。
     /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         组名跟随 <see cref="SecRandom.Core.Enums.HistoryGroupKind.RollCall" /> 用途，与点名页共用
-    ///         同一批组。闪抽没有自己的选择器，所以这项配置就是它的默认值：锁在某个组时权重只读该组
-    ///         记录，新记录也写进该组。
-    ///     </para>
-    ///     <para>
-    ///         空串不是「不分组」而是「默认记录组」：功能关闭时才真正不分组。每次抽取前都会重新校验，
-    ///         组已被删除或改名时回落到默认记录组（删除组会把记录移回默认组）。
-    ///     </para>
-    /// </remarks>
+    /// <remarks>按所选名单及其字段布局读取记录组。组已删除时回到默认记录组，随机数不使用名单历史。</remarks>
     [ObservableProperty] private string _historyGroup = string.Empty;
 }

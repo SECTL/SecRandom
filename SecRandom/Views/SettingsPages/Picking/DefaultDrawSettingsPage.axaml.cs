@@ -147,13 +147,11 @@ public partial class DefaultDrawSettingsPage : UserControl
         _refreshing = true;
         try
         {
-            var lists = RosterChoice.Load(IAppHost.GetService<IProfileCatalogManager>(), true);
-            var key = RosterSelection.ResolveDefault(ViewModel.Config, lists.Select(item => item.Key));
-            RosterChoice[] options = [new(new DrawListKey(RosterSelection.None, false), PickingResources.O_NoList),
-                .. lists.Select(item => item.WithReservedLabel(PickingResources.O_NoList))];
+            var keys = RosterOrder.Load(IAppHost.GetService<IProfileCatalogManager>(), ViewModel.Config, persist: false);
+            var key = RosterSelection.ResolveDefault(ViewModel.Config, keys);
+            var options = RosterChoice.WithNumbers(keys, PickingResources.O_NoList);
             DefaultListSelector.ItemsSource = options;
             DefaultListSelector.SelectedItem = options.FirstOrDefault(item => item.Key == key) ?? options[0];
-            S_DefaultClass.IsVisible = lists.Count > 0;
             RefreshHistoryGroup(key);
             GroupDisplayPicker.SelectedIndex = ViewModel.Config.RollCallSettings.GroupMemberDisplay ==
                 GroupMemberDisplayMode.GroupAndMemberWithDash ? 1 : 0;

@@ -23,6 +23,9 @@ public static class CourseRosterBindingResolver
     public static DrawListKey? ResolveDrawList(IEnumerable<CourseRosterBinding>? bindings,
         LinkageDataSource source, string? courseName) => Find(bindings, source, courseName)?.DrawList;
 
+    public static DrawListKey? ResolveQuickDrawList(IEnumerable<CourseRosterBinding>? bindings,
+        LinkageDataSource source, string? courseName) => Find(bindings, source, courseName)?.QuickDrawList;
+
     public static string? Resolve(
         IEnumerable<CourseRosterBinding>? bindings,
         LinkageDataSource dataSource,

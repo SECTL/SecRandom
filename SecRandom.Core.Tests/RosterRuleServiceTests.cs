@@ -310,6 +310,78 @@ public sealed class RosterRuleServiceTests : IDisposable
         Assert.Equal(template with { AlgorithmId = DrawModeCatalog.OrderId }, restarted.GetRequiredService<RosterRuleService>().GetNewListDefaults());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QuickDrawMigratesOnceInManagementOrderAndPreservesExplicitNumbers(bool hasLists)
+    {
+        var numbers = new DrawListKey(RosterSelection.None, false);
+        using (var old = Provider())
+        {
+            var catalog = old.GetRequiredService<IProfileCatalogManager>();
+            var handler = old.GetRequiredService<MainConfigHandler>();
+            if (hasLists)
+            {
+                Assert.True(catalog.CreateStudentList(People.Name));
+                Assert.True(catalog.CreatePrizeList(Items.Name));
+                handler.Data.DrawListOrder = [Items, People];
+            }
+            handler.Save();
+            var path = handler.Data.ConfigFilePath;
+            var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+            if (hasLists) json["quick_draw_settings"] = new System.Text.Json.Nodes.JsonObject { ["default_class"] = People.Name };
+            else json.AsObject().Remove("quick_draw_settings");
+            File.WriteAllText(path, json.ToJsonString());
+        }
+        using (var upgraded = Provider())
+        {
+            var catalog = upgraded.GetRequiredService<IProfileCatalogManager>();
+            var handler = upgraded.GetRequiredService<MainConfigHandler>();
+            handler.Reload();
+            var settings = handler.Data.QuickDrawSettings;
+            Assert.Equal(hasLists ? Items : numbers, settings.DefaultList);
+            if (hasLists)
+            {
+                var renamed = new DrawListKey("renamed", true);
+                handler.Data.LinkageSettings.CourseRosterBindings = [new() { CourseName = "Math", QuickDrawList = Items }];
+                Assert.True(catalog.RenamePrizeList(Items.Name, renamed.Name));
+                Assert.Equal(renamed, settings.DefaultList);
+                var member = renamed with { IsPrize = false };
+                Assert.True(upgraded.GetRequiredService<RosterRuleService>().ChangeLayout(renamed, member, Random));
+                Assert.Equal(member, settings.DefaultList);
+                Assert.Equal(member, Assert.Single(handler.Data.LinkageSettings.CourseRosterBindings).QuickDrawList);
+                settings.DefaultList = numbers;
+                handler.Save();
+            }
+            else Assert.True(catalog.CreateStudentList(People.Name));
+        }
+        using var next = Provider();
+        _ = next.GetRequiredService<IProfileCatalogManager>();
+        Assert.Equal(numbers, next.GetRequiredService<MainConfigHandler>().Data.QuickDrawSettings.DefaultList);
+    }
+
+    [Fact]
+    public void QuickDrawReturnsToNumbersWhenLastRemainingListIsDeletedAfterItsDefault()
+    {
+        var numbers = new DrawListKey(RosterSelection.None, false);
+        using (var provider = Provider())
+        {
+            var catalog = provider.GetRequiredService<IProfileCatalogManager>();
+            var handler = provider.GetRequiredService<MainConfigHandler>();
+            Assert.True(catalog.CreatePrizeList(Items.Name));
+            Assert.True(catalog.CreateStudentList(People.Name));
+            handler.Data.QuickDrawSettings.DefaultList = Items;
+            handler.Save();
+
+            Assert.True(catalog.DeletePrizeList(Items.Name, false));
+            Assert.Equal(Items, handler.Data.QuickDrawSettings.DefaultList);
+            Assert.True(catalog.DeleteStudentList(People.Name, false));
+            Assert.Equal(numbers, handler.Data.QuickDrawSettings.DefaultList);
+        }
+        using var restarted = Provider();
+        Assert.Equal(numbers, restarted.GetRequiredService<MainConfigHandler>().Data.QuickDrawSettings.DefaultList);
+    }
+
     [Fact]
     public void DefaultSelectionSurvivesRestartAndFollowsOnlyTheMatchingList()
     {
