@@ -52,6 +52,7 @@ public sealed record LotteryDrawRequest(
     bool DrawGroups = false)
 {
     internal string Tag { get; init; } = string.Empty;
+    internal DrawPresentationChannel Channel { get; init; } = DrawPresentationChannel.Lottery;
 }
 
 public sealed record LotteryDrawResult(
@@ -127,14 +128,16 @@ public sealed class LotteryDrawService(
     }
 
     internal LotteryDrawSnapshot GetDrawSnapshot(string studentListName, string group, string gender, string courseName,
-        string prizePoolName, bool includeProgress = false, string tag = "")
+        string prizePoolName, bool includeProgress = false, string tag = "",
+        DrawPresentationChannel channel = DrawPresentationChannel.Lottery)
     {
-        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName, includeProgress: includeProgress, tag: tag); }
+        try { return ReadSnapshot(studentListName, group, gender, courseName, prizePoolName, includeProgress: includeProgress, tag: tag, channel: channel); }
         catch (DrawProgressReadException) { return new([], [], [], [], [], [], []); }
     }
 
     internal LotteryDrawSnapshot ReadSnapshot(string studentListName, string group, string gender, string courseName,
-        string prizePoolName, bool includeOptions = false, bool includeProgress = false, string tag = "")
+        string prizePoolName, bool includeOptions = false, bool includeProgress = false, string tag = "",
+        DrawPresentationChannel channel = DrawPresentationChannel.Lottery)
     {
         using var scope = rules?.Use(new DrawListKey(prizePoolName, true));
         using var recipients = UseStudentRules(studentListName);
@@ -145,7 +148,7 @@ public sealed class LotteryDrawService(
         var students = GetEligibleStudents(studentListName, group, gender, roster);
         // 插件候选集过滤器同时作用于奖池与参与学生（与点名通道共用同一套过滤点）。
         var filtered = pipeline?.ApplyFilters(
-            BuildLotteryContext(group, gender, courseName, 0, studentListName, prizePoolName), students, prizes);
+            BuildLotteryContext(group, gender, courseName, 0, studentListName, prizePoolName, channel), students, prizes);
         if (filtered is not null)
         {
             prizes = [.. filtered.Prizes.DistinctBy(ProfileRecordIdentity.EnsureRecordId)];
@@ -266,7 +269,7 @@ public sealed class LotteryDrawService(
         LotteryDrawSnapshot snapshot;
         using (DrawExecutionTrace.Measure("lottery.snapshot"))
             snapshot = GetDrawSnapshot(request.StudentListName, request.Group, request.Gender, request.CourseName,
-                prizePoolName, tag: request.Tag);
+                prizePoolName, tag: request.Tag, channel: request.Channel);
         if (snapshot.RemainingCount == 0)
             return default;
         var count = Math.Min(request.Count, snapshot.RemainingCount);
@@ -345,13 +348,14 @@ public sealed class LotteryDrawService(
         using (DrawExecutionTrace.Measure("lottery.plugin-postprocess"))
             edit = DrawResultPostProcessor.Apply(
                 pipeline,
-                BuildLotteryContext(request.Group, request.Gender, request.CourseName, count, request.StudentListName, prizePoolName),
+                BuildLotteryContext(request.Group, request.Gender, request.CourseName, count, request.StudentListName, prizePoolName, request.Channel),
                 new DrawResultEdit(assigned, prizes.Winners),
                 logger,
                 "抽奖");
 
         var recordGroup = HistoryRecordGroup.Resolve(historyGroupCatalog, logger, HistoryGroupKind.Lottery,
-            configHandler.Data.EffectiveLotterySettings.HistoryGroup, request.HistoryGroup);
+            request.Channel == DrawPresentationChannel.QuickDraw ? configHandler.Data.EffectiveQuickDrawSettings.HistoryGroup
+                : configHandler.Data.EffectiveLotterySettings.HistoryGroup, request.HistoryGroup);
         // 抽奖附带抽中的学生在学生历史里另算一条通道：未按组筛选时落点名通道的默认记录组，
         // 而不是奖池那一组的名字（两边是两份独立的历史文件，组名互不可见）。
         var studentRecordGroup = HistoryRecordGroup.Resolve(historyGroupCatalog, logger, HistoryGroupKind.RollCall,
@@ -419,7 +423,7 @@ public sealed class LotteryDrawService(
             usageReport.RecordLottery();
             using (DrawExecutionTrace.Measure("lottery.event-publish"))
                 eventBus?.Publish(new HostEvents.DrawCompleted(
-                    DrawPresentationChannel.Lottery, assigned, prizes.Winners,
+                    request.Channel, assigned, prizes.Winners,
                     hasStudentAssignment ? request.StudentListName : string.Empty,
                     prizePoolName, roundId, commit.DrawTime, count));
             DrawExecutionTrace.MarkMilestone("draw-service-result-ready");
@@ -475,7 +479,8 @@ public sealed class LotteryDrawService(
         int numberRangeStart,
         int numberRangeEnd,
         string courseName,
-        string? prizePoolName = null)
+        string? prizePoolName = null,
+        DrawPresentationChannel channel = DrawPresentationChannel.Lottery)
     {
         prizePoolName ??= GetPrizePoolName();
         using var scope = numberPrizeMode ? null : rules?.Use(new DrawListKey(prizePoolName, true));
@@ -490,7 +495,7 @@ public sealed class LotteryDrawService(
         }
         else
         {
-            var snapshot = GetDrawSnapshot(studentListName, group, gender, courseName, prizePoolName);
+            var snapshot = GetDrawSnapshot(studentListName, group, gender, courseName, prizePoolName, channel: channel);
             if (snapshot.ActiveOrchestration is not null && snapshot.RemainingCount == 0) return false;
             totalCount = snapshot.TotalCount;
             remainingCount = snapshot.RemainingCount;
@@ -724,8 +729,9 @@ public sealed class LotteryDrawService(
     }
 
     private DrawPipelineContext BuildLotteryContext(string group, string gender, string courseName, int requestedCount,
-        string? studentListName = null, string? prizePoolName = null) =>
-        new(DrawPresentationChannel.Lottery,
+        string? studentListName = null, string? prizePoolName = null,
+        DrawPresentationChannel channel = DrawPresentationChannel.Lottery) =>
+        new(channel,
             studentListName ?? GetStudentListName(),
             prizePoolName ?? GetPrizePoolName(),
             group ?? string.Empty,

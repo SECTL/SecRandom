@@ -51,7 +51,9 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
     private readonly DrawEngine _drawEngine;
     private readonly IProfileService _profileService;
     private readonly QuickDrawDrawService? _quickDrawDrawService;
-    private readonly MainConfigHandler _configHandler;
+    private readonly MultiListDrawService? _listDraw;
+    private DrawListKey _selectedList;
+    private bool _drawingStock;
     private readonly DrawAudioService _drawAudioService;
     private readonly ILogger<QuickDrawPageViewModel> _logger;
     private readonly ISecurityService _securityService;
@@ -67,7 +69,6 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
     private int? _notificationAutoCloseTime;
     private int _drawBlockedNoticeRevision;
     private HistoryGroupScope _historyGroupScope;
-    private string _recordGroup = string.Empty;
     private IReadOnlyDictionary<Student, double>? _displayWeightCache;
     private bool _suppressNotificationPresentation;
     private IReadOnlyList<Student> _lastResultStudents = [];
@@ -103,11 +104,12 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
         CourseRosterMappingService? courseRosterMapping = null,
         SecRandom.Core.Services.FeatureConfiguration.FeatureRuntimeSnapshot? features = null,
         QuickDrawDrawService? quickDrawDrawService = null,
-        RosterRuleService? rules = null)
+        RosterRuleService? rules = null,
+        MultiListDrawService? listDraw = null)
         : base(configHandler)
     {
-        _configHandler = configHandler;
         _rules = rules;
+        _listDraw = listDraw;
         _features = features;
         _drawEngine = drawEngine;
         _profileService = profileService;
@@ -126,8 +128,8 @@ public sealed partial class QuickDrawPageViewModel : ViewModelBase, IDisposable
         Config.EffectiveDefaultDrawSettings.PropertyChanged += SettingsOnPropertyChanged;
         if (_courseRosterMapping is not null)
             _courseRosterMapping.SelectionChanged += CourseRosterSelectionChanged;
-        RefreshHistoryGroupScope();
         RefreshStudentLists();
+        RefreshHistoryGroupScope();
     }
 
     public ObservableCollection<string> StudentListNames { get; } = [];
@@ -325,7 +327,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IsResultVisible = false;
         bool hasActiveList;
         using (DrawExecutionTrace.Measure("quick-draw.profile-selection"))
-            hasActiveList = TryLoadDefaultStudentList();
+            hasActiveList = TryLoadDefaultList();
         if (!hasActiveList)
         {
             ShowDrawBlockedNotice(StatusText);
@@ -333,20 +335,30 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         var courseName = _linkageDrawCoordinator.GetCourseName();
-        var listName = SelectedStudentListName;
+        var list = _selectedList;
+        var listName = list.Name;
+        _drawingStock = list.IsPrize;
         _drawingNumbers = RosterSelection.IsNone(listName);
         IsImageOnly = QuickDrawContent == ResultContent.Image;
         ResultGroupSize = 1;
-        using var scope = _drawingNumbers ? null : _rules?.Use(new(listName, false));
+        using var scope = _drawingNumbers ? null : _rules?.Use(list);
         _drawDisplayName = _drawingNumbers ? SecRandom.Langs.MainPages.RollCall.Resources.O_NoList : listName;
         OnPropertyChanged(nameof(IsHistoryGroupHintVisible));
         OnPropertyChanged(nameof(IsHistoryGroupMissingHintVisible));
+        var stockColumn = new DrawColumnSelection(list) { StockChannel = DrawPresentationChannel.QuickDraw };
+        LotteryDrawSnapshot? stock = null;
         RollCallNumberSnapshot? numbers;
         IReadOnlyList<Student> candidates;
         using (DrawExecutionTrace.Measure("quick-draw.page-candidate-pool"))
         {
             numbers = _drawingNumbers ? _quickDrawDrawService?.GetNumbersForDraw() : null;
-            candidates = _drawingNumbers ? numbers?.Remaining ?? []
+            if (list.IsPrize && _listDraw is not null)
+            {
+                _listDraw.Prepare(stockColumn, courseName);
+                stock = _listDraw.GetStockSnapshot(stockColumn, courseName);
+            }
+            candidates = list.IsPrize ? stock?.Remaining.Select(DrawColumn.ToDisplayStudent).ToArray() ?? []
+                : _drawingNumbers ? numbers?.Remaining ?? []
                 : _quickDrawDrawService?.GetCandidatesForDraw(listName, courseName) ?? [];
         }
         if (candidates.Count == 0)
@@ -357,26 +369,29 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         // 浮窗长按快选最多一次 5 人；候选不足时按实际人数收窄，绝不向抽样层要超过池子大小的数量。
-        count = Math.Clamp(count, 1, Math.Min(QuickDrawLongPressGesture.MaxCount, candidates.Count));
+        // 库存按剩余份数限制数量，同一条目可以有多份。
+        count = Math.Clamp(count, 1, Math.Min(QuickDrawLongPressGesture.MaxCount, stock?.RemainingCount ?? candidates.Count));
         _displayWeightCache = null;
         // 关闭后抽取期间不显示"正在抽取"：动画已经在动，多一行字反而会在结果落定前跳一次版
         StatusText = Config.QuickDrawSettings.ShowDrawingStatus ? QuickDrawResources.M_Drawing : string.Empty;
         _notificationAutoCloseTime = null;
         SetDrawCommandRunning(true);
         var textLibraryId = numbers is not null ? null
+            : list.IsPrize ? SecRandom.Core.Services.Notification.TextLibraryBinding.Get(_profileCatalogManager?.LoadPrizeList(listName))
             : SecRandom.Core.Services.Notification.TextLibraryBinding.Get(_profileService.CurrentStudentList);
         IReadOnlyList<FullscreenResultItem> fullscreenPool = [];
         // 全屏渠道要显示"还剩几人/共几人"，闪抽没有像点名页那样的 TotalCount/RemainingCount 属性，
         // 所以在这里按抽前的候选快照算一次：总数=名单里可抽的人，剩余=当前这次能抽到的人。
-        var fullscreenTotalCount = numbers?.TotalCount
+        var fullscreenTotalCount = stock?.TotalCount ?? numbers?.TotalCount
             ?? (_profileService.CurrentStudentList?.Students ?? []).Count(student => student.IsCandidate);
-        var fullscreenRemainingCount = candidates.Count;
+        var fullscreenRemainingCount = stock?.RemainingCount ?? candidates.Count;
         try
         {
             if (_notificationService is not null
                 && _notificationService.UsesFullscreenNotificationService(NotificationSettingsType.QuickDraw))
             {
-                fullscreenPool = FullscreenNotificationComposer.MapStudents(candidates, isNumber: _drawingNumbers);
+                fullscreenPool = stock is null ? FullscreenNotificationComposer.MapStudents(candidates, isNumber: _drawingNumbers)
+                    : FullscreenNotificationComposer.MapPrizes(stock.Remaining, sourceKey: "prize:" + listName);
                 _notificationService.BeginFullscreenPresentation(
                     NotificationSettingsType.QuickDraw,
                     FullscreenNotificationComposer.CreateSeed(
@@ -389,12 +404,12 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
             // 记录组与候选池在同一刻冻结（和点名页一致）：抽取中途改设置不会让这一轮读到另一个组的历史。
             var historyGroup = numbers is null ? ResolveQuickDrawHistoryGroup() : null;
-            var orchestrationPlan = numbers is null ? _quickDrawDrawService?.PrepareOrchestrationPlan(
+            var orchestrationPlan = stock is null && numbers is null ? _quickDrawDrawService?.PrepareOrchestrationPlan(
                 listName, candidates, courseName, historyGroup) : null;
             if (orchestrationPlan is { Order.Count: > 0 })
                 count = Math.Min(count, orchestrationPlan.Order.Count);
 
-            if (numbers is null && AnimationSettings.Animation != AnimationMode.NoAnimation &&
+            if (stock is null && numbers is null && AnimationSettings.Animation != AnimationMode.NoAnimation &&
                 DisplaySettings.ShowWeightTransparency && !IsImageOnly &&
                 _notificationService?.UsesBuiltInNotificationService(NotificationSettingsType.QuickDraw) == true)
                 BuildDisplayWeight(candidates[0]);
@@ -402,7 +417,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             // 先请求建窗，后台同时完成抽取。预览仍等定位和采色结束后再显示。
             var windowTask = PreparePreviewWindowAsync();
             var request = new QuickDrawExecutionRequest(listName, candidates, count, courseName, historyGroup, orchestrationPlan);
-            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => numbers is not null
+            var drawTask = DrawTaskObserver.RunDrawAsync(_profileService, () => stock is not null
+                ? DrawStockAsync(stockColumn with { HistoryGroup = historyGroup }, request.Count, courseName)
+                : numbers is not null
                 ? _quickDrawDrawService!.DrawNumbersAsync(numbers, request.Count, courseName)
                 : _quickDrawDrawService!.DrawAsync(request));
             var showBuiltInNotificationAnimation = await windowTask;
@@ -499,7 +516,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
                 await _voiceAnnouncementService.SpeakStudentsAsync(drawn).ConfigureAwait(true);
 
             StartCooldown();
-            if (numbers is null)
+            if (stock is not null)
+                _listDraw!.ResetIfExhausted(stockColumn, courseName);
+            else if (numbers is null)
                 _quickDrawDrawService?.ResetRoundIfExhausted(listName, courseName);
         }
         finally
@@ -528,7 +547,9 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private void ClearHistoryCore(bool allowStatisticsReset)
     {
         RefreshStudentLists();
-        _quickDrawDrawService?.Reset(SelectedStudentListName, allowStatisticsReset);
+        if (string.IsNullOrEmpty(SelectedStudentListName)) return;
+        if (_selectedList.IsPrize) _listDraw?.Reset(_selectedList);
+        else _quickDrawDrawService?.Reset(SelectedStudentListName, allowStatisticsReset);
         ClearPresentation();
     }
 
@@ -648,48 +669,40 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
 
     private void RefreshStudentLists()
     {
+        DrawListKey[] keys = _profileCatalogManager is not null
+            ? RosterOrder.Load(_profileCatalogManager, Config, persist: false)
+            : _profileService?.CurrentStudentList is { Name.Length: > 0 } current ? [new(current.Name, false)] : [];
         StudentListNames.Clear();
-        var names = _profileCatalogManager?.GetStudentListNames()
-                    ?? (_profileService?.CurrentStudentList is { Name.Length: > 0 } current
-                        ? [current.Name]
-                        : []);
+        foreach (var key in keys) StudentListNames.Add(key.Name);
 
-        foreach (var name in names)
-            StudentListNames.Add(name);
-
-        var mappedList = _courseRosterMapping?.ResolveStudentList(CourseDrawChannel.QuickDraw);
-        var configuredList = Config.QuickDrawSettings.DefaultClass?.Trim() ?? string.Empty;
-        // 空白仅表示尚未配置。没有任何名单时默认使用数字，不写回，以便建班后仍能选到第一份名单。
-        // 用户明确选择的数字哨兵始终保留；已删除的具名名单不能悄悄换成数字或另一个班。
-        SelectedStudentListName = !string.IsNullOrWhiteSpace(mappedList) && StudentListNames.Contains(mappedList)
-            ? mappedList
-            : configuredList.Length == 0 ? StudentListNames.FirstOrDefault() ?? RosterSelection.None
-            : RosterSelection.IsNone(configuredList) || StudentListNames.Contains(configuredList)
-                ? configuredList : string.Empty;
+        // 课程只覆盖本次选择。具名名单丢失时不能悄悄抽取同名的另一份名单。
+        _selectedList = _courseRosterMapping?.ResolveQuickDrawList() is { } mapped && keys.Contains(mapped)
+            ? mapped : RosterSelection.QuickDrawDefault(Config, keys);
+        SelectedStudentListName = RosterSelection.IsNone(_selectedList.Name) || keys.Contains(_selectedList)
+            ? _selectedList.Name : string.Empty;
     }
 
-    private bool TryLoadDefaultStudentList()
+    private bool TryLoadDefaultList()
     {
         RefreshStudentLists();
-        var defaultClass = SelectedStudentListName;
-        if (RosterSelection.IsNone(defaultClass))
-            return true;
-        if (string.IsNullOrWhiteSpace(defaultClass))
+        if (RosterSelection.IsNone(SelectedStudentListName)) return true;
+        if (!RosterSelection.IsUsable(SelectedStudentListName))
         {
             StatusText = QuickDrawResources.M_DefaultListRequired;
             return false;
         }
-
-        if (string.IsNullOrWhiteSpace(Config.QuickDrawSettings.DefaultClass)
-            && _courseRosterMapping?.ResolveStudentList(CourseDrawChannel.QuickDraw) != defaultClass)
-        {
-            Config.QuickDrawSettings.DefaultClass = defaultClass;
-            _configHandler.Save();
-        }
-
-        // 只在开抽时切换共享档案；刷新设置、课程映射和通知窗口都不能挤走点名页的活动名单。
-        _quickDrawDrawService?.SwitchList(defaultClass);
+        if (!_selectedList.IsPrize) _quickDrawDrawService?.SwitchList(SelectedStudentListName);
         return true;
+    }
+
+    // 库存与权重名单沿用抽取页的验证、提交和回滚，只有浮窗和旧 IPC 需要转换显示字段。
+    private async Task<QuickDrawDrawResult?> DrawStockAsync(DrawColumnSelection column, int count, string courseName)
+    {
+        var columns = await _listDraw!.DrawSelectedAsync([column], count, courseName).ConfigureAwait(false);
+        if (columns is not [var result]) return null;
+        return new QuickDrawDrawResult(result.Prizes.Select(DrawColumn.ToDisplayStudent).ToArray(), result.ProofId,
+            result.DrawRoundId, new Dictionary<Guid, double>(), SuppressPresentation: result.SuppressPresentation)
+            { Prizes = result.Prizes };
     }
 
     private async Task<bool> PreparePreviewWindowAsync()
@@ -737,7 +750,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             var clock = new PreviewFrameClock(delay);
             for (var i = 0; i < iterations && !token.IsCancellationRequested; i++)
             {
-                ReplaceResults(DrawTaskObserver.SamplePreview(pool, count));
+                // 同一条目可以有多份库存，预览卡片数也要与实际抽取数量一致。
+                ReplaceResults(_drawingStock && count > pool.Length
+                    ? Enumerable.Range(0, count).Select(_ => pool[Random.Shared.Next(pool.Length)]).ToArray()
+                    : DrawTaskObserver.SamplePreview(pool, count));
                 IsResultVisible = true;
                 TriggerPreviewAnimation();
                 DrawExecutionTrace.MarkMilestone("preview-first-frame");
@@ -1030,7 +1046,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             return CreateNotificationResultItem(student.Name);
         var image = content.HasFlag(ResultContent.Image) ? BuildImage(student) : null;
         return CreateVisualItem(FormatStudent(student), student.Tags, image, content, count, StudentImageSettings,
-            DisplaySettings.ShowWeightTransparency && content != ResultContent.Image ? BuildDisplayWeight(student) : null);
+            !_drawingStock && DisplaySettings.ShowWeightTransparency && content != ResultContent.Image ? BuildDisplayWeight(student) : null);
     }
 
     private QuickDrawResultItem CreateVisualItem(string text, string? tags, Bitmap? image,
@@ -1178,7 +1194,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         IReadOnlyList<string>? groups = null;
         try
         {
-            groups = _historyGroupCatalog.GetGroupNames(HistoryGroupKind.RollCall);
+            var kind = _selectedList.IsPrize ? HistoryGroupKind.Lottery : HistoryGroupKind.RollCall;
+            groups = RosterSelection.IsUsable(_selectedList.Name)
+                ? _historyGroupCatalog.GetGroupSummaries(kind, _selectedList.Name).Select(group => group.Name).ToArray()
+                : [];
         }
         catch (Exception exception)
         {
@@ -1186,10 +1205,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         _historyGroupScope = HistoryGroupScope.Resolve(Config.EffectiveQuickDrawSettings.HistoryGroup, groups);
-        // 读取范围与写入归属刻意分开：闪抽不按组筛历史时（选择器不可见）仍要盖自己配置的默认记录组，
-        // 否则闪抽、点名、抽奖的记录会一起挤进默认组。
-        _recordGroup = _historyGroupScope.Group ?? HistoryGroupScope.ResolveRecordGroup(
-            Config.EffectiveQuickDrawSettings.HistoryGroup, groups);
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1200,11 +1215,11 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         if (!isQuickDrawSettings && !isDefaultDrawSettings)
             return;
 
-        if (isQuickDrawSettings && e.PropertyName == nameof(QuickDrawSettingsConfig.DefaultClass))
+        if (isQuickDrawSettings && e.PropertyName == nameof(QuickDrawSettingsConfig.DefaultList))
             RefreshStudentLists();
 
         if (isQuickDrawSettings && (string.IsNullOrEmpty(e.PropertyName)
-                                    || e.PropertyName == nameof(QuickDrawSettingsConfig.HistoryGroup)))
+                                    || e.PropertyName is nameof(QuickDrawSettingsConfig.HistoryGroup) or nameof(QuickDrawSettingsConfig.DefaultList)))
         {
             RefreshHistoryGroupScope();
             OnPropertyChanged(nameof(IsHistoryGroupHintVisible));
@@ -1228,6 +1243,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private void CourseRosterSelectionChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
     {
         RefreshStudentLists();
+        RefreshHistoryGroupScope();
         OnPropertyChanged(nameof(CanStartDraw));
     });
 }

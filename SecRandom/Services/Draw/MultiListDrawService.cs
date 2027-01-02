@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Abstraction.Services.Presentation;
 using SecRandom.Core.Services.Draw;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared.Models.Profile;
@@ -9,6 +10,13 @@ namespace SecRandom.Services.Draw;
 /// <summary>Columns preserve selector order; element i in each column belongs to result card i.</summary>
 public sealed record DrawColumn(DrawListKey List, IReadOnlyList<Student> Students, IReadOnlyList<Prize> Prizes)
 {
+    // 浮窗、旧 IPC 和混合名单语音共用显示字段，保留专属读音与图片。
+    internal static Student ToDisplayStudent(Prize prize) => new()
+    {
+        RecordId = prize.RecordId, Id = prize.Id, Name = prize.Name, Tags = prize.Tags,
+        Exists = prize.Exists, AttachedObjects = prize.AttachedObjects
+    };
+
     internal bool IsGroupDraw { get; init; }
     public bool SuppressPresentation { get; init; }
     public Guid ProofId { get; init; }
@@ -19,6 +27,8 @@ public sealed record DrawColumn(DrawListKey List, IReadOnlyList<Student> Student
 internal readonly record struct DrawColumnSelection(DrawListKey List, string Group = "", string Gender = "",
     string? HistoryGroup = null, bool DrawGroups = false, string Tag = "")
 {
+    internal DrawPresentationChannel StockChannel { get; init; } = DrawPresentationChannel.Lottery;
+
     internal static DrawColumnSelection[] Create(IReadOnlyList<DrawListKey> lists, string group = "",
         string gender = "", string? historyGroup = null, bool drawGroups = false, string tag = "") =>
         lists.Select((list, index) => index != 0 ? new DrawColumnSelection(list)
@@ -55,7 +65,7 @@ public sealed class MultiListDrawService(
         lottery.GetPoolPrizes(listName).Select(prize => prize.Tags);
 
     internal LotteryDrawSnapshot GetStockSnapshot(DrawColumnSelection column, string courseName) =>
-        lottery.GetDrawSnapshot("", "", "", courseName, column.List.Name, tag: column.Tag);
+        lottery.GetDrawSnapshot("", "", "", courseName, column.List.Name, tag: column.Tag, channel: column.StockChannel);
 
     private RollCallDrawSnapshot GetMemberSnapshot(DrawColumnSelection column, string courseName) =>
         rollCall.GetDrawSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name, column.Tag);
@@ -100,7 +110,7 @@ public sealed class MultiListDrawService(
     // 数量库存耗尽时仍须手工确认重置，沿用各通道自己的规则。
     internal bool ResetIfExhausted(DrawColumnSelection column, string courseName) =>
         column.Tag.Length == 0 && (column.List.IsPrize
-            ? lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, column.List.Name)
+            ? lottery.ResetExhaustedTemporaryRecords("", "", "", false, false, false, 0, 0, courseName, column.List.Name, column.StockChannel)
             : rollCall.ResetIfExhausted(column.Group, column.Gender, column.DrawGroups, courseName, column.List.Name));
 
     private bool CanDraw(DrawColumnSelection column, int count, string courseName)
@@ -109,7 +119,7 @@ public sealed class MultiListDrawService(
         PrepareList(list);
         // 预检必须抛出进度读取错误。只有实际开始新一轮时才需要重读。
         int ReadRemaining() => list.IsPrize
-            ? lottery.ReadSnapshot("", "", "", courseName, list.Name, tag: column.Tag).RemainingCount
+            ? lottery.ReadSnapshot("", "", "", courseName, list.Name, tag: column.Tag, channel: column.StockChannel).RemainingCount
             : rollCall.ReadSnapshot(column.Group, column.Gender, column.DrawGroups, courseName, list.Name, tag: column.Tag).RemainingCount;
         var available = ReadRemaining();
         if (available == 0 && ResetIfExhausted(column, courseName)) available = ReadRemaining();
@@ -182,7 +192,7 @@ public sealed class MultiListDrawService(
                 if (list.IsPrize)
                 {
                     var request = new LotteryDrawRequest(list.Name, "", "", "", count, courseName, column.HistoryGroup)
-                        { Tag = column.Tag };
+                        { Tag = column.Tag, Channel = column.StockChannel };
                     var attempt = await lottery.TryDrawAsync(request, cancellationToken, pending).ConfigureAwait(false);
                     if (attempt.Result is not { } result || result.Prizes.Count != count)
                         return [];

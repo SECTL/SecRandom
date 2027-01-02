@@ -70,7 +70,10 @@ public sealed record QuickDrawDrawResult(
     string DrawRoundId,
     IReadOnlyDictionary<Guid, double> FrozenWeights,
     string? Note = null,
-    bool SuppressPresentation = false);
+    bool SuppressPresentation = false)
+{
+    internal IReadOnlyList<Prize>? Prizes { get; init; }
+}
 
 public sealed record RollCallDrawResult(
     IReadOnlyList<Student> Students,

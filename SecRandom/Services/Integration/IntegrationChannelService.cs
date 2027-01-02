@@ -554,7 +554,8 @@ public sealed class IntegrationChannelService(
     private static IntegrationResult? CreateResult(HostEvents.DrawCompleted completed,
         NotificationSettingsType type, NotificationChannelSettings basic, NotificationChannelSettings service)
     {
-        var lottery = type == NotificationSettingsType.Lottery;
+        var lottery = type == NotificationSettingsType.Lottery ||
+                      type == NotificationSettingsType.QuickDraw && completed.Prizes.Count > 0;
         var count = lottery ? completed.Prizes.Count : completed.Students.Count;
         if (count == 0 || !service.HasIntegrationNotificationTargets || !basic.Enabled
             || service.UseMainWindowWhenExceedThreshold && count > Math.Clamp(service.MainWindowDisplayThreshold, 1, 100))
