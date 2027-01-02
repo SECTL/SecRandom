@@ -139,6 +139,23 @@ public sealed class DataRootPathRewriterTests
     }
 
     [Fact]
+    public void RewriteRosterDatabase_LeavesUnrelatedDatabaseByteIdentical()
+    {
+        using var env = new DataRootTestEnvironment();
+        var path = Path.Combine(env.CreateDirectory("list"), "other.srl");
+        using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE other (payload TEXT)";
+            command.ExecuteNonQuery();
+        }
+        var original = File.ReadAllBytes(path);
+        Assert.Equal(0, DataRootPathRewriter.RewriteRosterDatabase(path, env.PathOf("old"), env.PathOf("new")));
+        Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    [Fact]
     public void RewriteRosterDatabase_LeavesOpaqueSqliteByteIdentical()
     {
         using var env = new DataRootTestEnvironment();

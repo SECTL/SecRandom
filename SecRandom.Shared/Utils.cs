@@ -36,6 +36,7 @@ public static class Utils
         bool NeedsMigrationNotice = false)
     {
         public IReadOnlyList<string> PendingDataRootChoices { get; init; } = [];
+        public bool WriteProbeFailed { get; init; }
     }
 
     /// <summary>The mode the current data root was chosen in.</summary>
@@ -155,12 +156,16 @@ public static class Utils
             var persist = ShouldPersistAnchor(resolution, options);
             var writable = false;
             string? writeError = null;
-            if (resolution.PayloadDataRootToRepair != null)
+            var probeFailed = false;
+            if (resolution.PayloadDataRootToRepair != null || resolution.DuplicatePayloadRoots.Count > 0)
             {
                 try
                 {
                     using var lease = AcquireRepairLock(resolution.PackageRoot);
-                    PayloadDataRepair.Commit(resolution, options, allowBackup: false, writeAnchor: persist);
+                    var checkedPlan = DesktopDataRootResolver.Resolve(options);
+                    if (!SamePlan(resolution, checkedPlan))
+                        throw new IOException("The data directories changed during startup. Please restart SecRandom.");
+                    PayloadDataRepair.Commit(checkedPlan, options, allowBackup: false, writeAnchor: persist);
                     writable = true;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
@@ -174,12 +179,12 @@ public static class Utils
             else
             {
                 writable = DataRootPaths.TryVerifyWritable(dataRoot, out writeError);
-                if (writable && persist)
-                    DataRootAnchorStore.TryPersist(resolution, write: true);
-            }
-            if (writable)
-            {
-                try { DataStorageLayout.Prepare(dataRoot); }
+                probeFailed = !writable;
+                try
+                {
+                    if (writable) DataStorageLayout.Prepare(dataRoot);
+                    if (writable && persist) DataRootAnchorStore.TryPersist(resolution, write: true);
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
                 {
                     writable = false;
@@ -187,7 +192,7 @@ public static class Utils
                 }
             }
             var otherDataRoots = resolution.OtherDataRoots
-                .Where(candidate => !DataRootPaths.PathEquals(candidate, dataRoot))
+                .Where(candidate => !DataRootPaths.PathEquals(candidate, dataRoot) && DataRootPaths.HasData(candidate))
                 .ToArray();
 
             _configuredDataRoot = dataRoot;
@@ -208,7 +213,7 @@ public static class Utils
                 resolution.Source,
                 resolution.AnchorPath,
                 otherDataRoots,
-                resolution.NeedsMigrationNotice);
+                resolution.NeedsMigrationNotice) { WriteProbeFailed = probeFailed };
             _desktopPreparation = result;
             return result;
         }
@@ -383,11 +388,17 @@ public static class Utils
             return false;
 
         // Development builds keep data beside the payload and otherwise litter bin/Debug with an anchor.
-        if (options.IsDevelopmentBuild && resolution.Mode == DataRootMode.Package)
+        if (options.IsDevelopmentBuild && !resolution.IsPortablePackage && resolution.Mode == DataRootMode.Package)
             return false;
 
         return options.WriteAnchor && !string.IsNullOrWhiteSpace(resolution.AnchorPath);
     }
+
+    private static bool SamePlan(DesktopDataRootResolution original, DesktopDataRootResolution current) =>
+        current.Choices.Count == 0 && original.Mode == current.Mode &&
+        DataRootPaths.PathEquals(original.DataRoot, current.DataRoot) &&
+        DataRootPaths.PathEquals(original.SourceRoot, current.SourceRoot) &&
+        original.DuplicatePayloadRoots.SequenceEqual(current.DuplicatePayloadRoots);
 
     private static FileStream AcquireRepairLock(string packageRoot) =>
         new(Path.Combine(packageRoot, DataRootPaths.MigrationLockFileName), FileMode.OpenOrCreate,
@@ -406,7 +417,7 @@ public static class Utils
             using var lease = AcquireRepairLock(Path.GetDirectoryName(pending.DataRoot)!);
             var choices = DesktopDataRootResolver.Resolve(options).Choices;
             if (!pending.PendingDataRootChoices.SequenceEqual(choices.Select(choice => choice.SourceRoot)))
-                throw new IOException(selectedRoot);
+                throw new InvalidOperationException(selectedRoot);
             var selected = choices.Single(choice => choice.SourceRoot == selectedRoot);
             PayloadDataRepair.Commit(selected, options, allowBackup: true, writeAnchor: options.WriteAnchor);
             _pendingChoiceOptions = null;

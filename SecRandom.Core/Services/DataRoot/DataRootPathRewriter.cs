@@ -50,7 +50,7 @@ public static class DataRootPathRewriter
 
     /// <summary>
     /// Rewrites image paths in roster SQLite databases copied into a migration staging tree.
-    /// Unknown, malformed, and non-roster databases are ignored without opening them for writes.
+    /// Opaque files and unrelated databases are left alone. Read and write failures must abort the move.
     /// </summary>
     public static int RewriteRosterDatabases(string stagingRoot, string oldRoot, string newRoot)
     {
@@ -59,17 +59,7 @@ public static class DataRootPathRewriter
         if (!Directory.Exists(directory))
             return changed;
 
-        IEnumerable<string> files;
-        try
-        {
-            files = Directory.EnumerateFiles(directory, "*.srl", SearchOption.AllDirectories).ToArray();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return changed;
-        }
-
-        foreach (var file in files)
+        foreach (var file in Directory.EnumerateFiles(directory, "*.srl", SearchOption.AllDirectories))
             changed += RewriteRosterDatabase(file, oldRoot, newRoot);
 
         return changed;
@@ -78,6 +68,7 @@ public static class DataRootPathRewriter
     /// <summary>Rewrites a recognized roster database transactionally.</summary>
     public static int RewriteRosterDatabase(string databasePath, string oldRoot, string newRoot)
     {
+        var recognized = false;
         try
         {
             using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -88,7 +79,8 @@ public static class DataRootPathRewriter
             }.ConnectionString);
             connection.Open();
 
-            if (!IsRosterDatabase(connection))
+            recognized = IsRosterDatabase(connection);
+            if (!recognized)
                 return 0;
 
             using var transaction = connection.BeginTransaction();
@@ -129,15 +121,22 @@ public static class DataRootPathRewriter
             transaction.Commit();
             return changed;
         }
-        catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException or
-                                           InvalidDataException or NotSupportedException)
+        catch (SqliteException exception) when (!recognized && exception.SqliteErrorCode == SQLitePCL.raw.SQLITE_NOTADB)
         {
+            // Some older packages contain opaque files with the same extension.
             return 0;
+        }
+        catch (SqliteException exception)
+        {
+            throw new IOException($"{databasePath}: {exception.Message}", exception);
         }
     }
 
     private static bool IsRosterDatabase(SqliteConnection connection)
     {
+        if (!HasColumn(connection, "meta", "key") || !HasColumn(connection, "meta", "value"))
+            return false;
+
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT value FROM meta WHERE key = 'format'";
         var format = command.ExecuteScalar() as string;
@@ -311,16 +310,7 @@ public static class DataRootPathRewriter
 
     private static int RewriteFile(string file, string oldRoot, string newRoot, bool imageOnly)
     {
-        string original;
-        try
-        {
-            original = File.ReadAllText(file);
-        }
-        catch (IOException)
-        {
-            return 0;
-        }
-
+        var original = File.ReadAllText(file);
         JsonNode? root;
         try
         {
@@ -341,7 +331,16 @@ public static class DataRootPathRewriter
         // Keep the file's existing formatting: a compact settings file must stay compact, and an indented one
         // must not be flattened, otherwise the migration would produce a spurious whole-file diff.
         var writeOptions = original.Contains('\n') ? IndentedWriteOptions : CompactWriteOptions;
-        File.WriteAllText(file, root.ToJsonString(writeOptions));
+        var temporary = file + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporary, root.ToJsonString(writeOptions));
+            File.Move(temporary, file, overwrite: true);
+        }
+        finally
+        {
+            DataRootPaths.TryDeleteFile(temporary);
+        }
         return changed;
     }
 
@@ -370,20 +369,9 @@ public static class DataRootPathRewriter
                 break;
 
             case JsonArray jsonArray:
-                for (var index = 0; index < jsonArray.Count; index++)
-                {
-                    var item = jsonArray[index];
-                    if (TryReadString(item, out var text) &&
-                        RewriteValue(text, oldRoot, newRoot) is var rewritten &&
-                        !string.Equals(rewritten, text, StringComparison.Ordinal))
-                    {
-                        jsonArray[index] = rewritten;
-                        changed++;
-                        continue;
-                    }
-
+                // A tag or other free-form array element can look exactly like a path.
+                foreach (var item in jsonArray)
                     changed += RewriteNode(item, oldRoot, newRoot, imageOnly);
-                }
 
                 break;
         }

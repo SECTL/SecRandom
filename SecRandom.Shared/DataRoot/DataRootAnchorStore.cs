@@ -63,16 +63,20 @@ public static class DataRootAnchorStore
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        var temporaryPath = anchorPath + ".tmp";
-        var json = JsonSerializer.Serialize(anchor, JsonOptions);
-        using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
+        var temporaryPath = anchorPath + $".{Guid.NewGuid():N}.tmp";
+        try
         {
-            var bytes = System.Text.Encoding.UTF8.GetBytes(json);
-            stream.Write(bytes, 0, bytes.Length);
-            stream.Flush(true);
+            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, anchor, JsonOptions);
+                stream.Flush(true);
+            }
+            File.Move(temporaryPath, anchorPath, overwrite: true);
         }
-
-        File.Move(temporaryPath, anchorPath, overwrite: true);
+        finally
+        {
+            DataRootPaths.TryDeleteFile(temporaryPath);
+        }
     }
 
     /// <summary>Writes the anchor for a resolved root unless the resolution came from an explicit override.</summary>

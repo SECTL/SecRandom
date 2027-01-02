@@ -142,6 +142,7 @@ using TextLibrarySettingsPage = SecRandom.Views.SettingsPages.Notification.TextL
 using SecuritySettingsPage = SecRandom.Views.SettingsPages.General.SecuritySettingsPage;
 using VoiceSettingsPage = SecRandom.Views.SettingsPages.Notification.VoiceSettingsPage;
 using CR = SecRandom.Langs.Common.Resources;
+using DataRootText = SecRandom.Langs.DataRootStartup.Resources;
 using SecurityResources = SecRandom.Langs.SettingsPages.Security.Resources;
 
 namespace SecRandom;
@@ -278,7 +279,8 @@ public partial class App : Application
             Utils.ConfigureMobileDataRoot();
         else if (!isDataRootMigration)
             // The migration window owns the move; it must not lock a root or read settings before the move is done.
-            _desktopDataRootPreparation = Utils.PrepareDesktopDataRoot(GlobalConstants.IsDevelopment);
+            _desktopDataRootPreparation = Utils.PrepareDesktopDataRoot(GlobalConstants.IsDevelopment, null,
+                DataRootPathRewriter.RewriteStaging);
 
         // 初始化语言
         var mainConfig = new MainConfigModel();
@@ -286,13 +288,19 @@ public partial class App : Application
             ? mainConfig
             : LoadStartupSettings(mainConfig);
         _startupSettings = settings;
-        var culture = settings.Basic.Language switch
-        {
-            LanguageMode.ChineseSimplified => @"zh-Hans",
-            LanguageMode.English => @"en-US",
-            LanguageMode.Japanese => @"ja-JP",
-            _ => @"zh-Hans"
-        };
+        var culture = _desktopDataRootPreparation is { IsWritable: false }
+            ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+            {
+                "ja" => "ja-JP",
+                "en" => "en-US",
+                _ => "zh-Hans"
+            }
+            : settings.Basic.Language switch
+            {
+                LanguageMode.English => "en-US",
+                LanguageMode.Japanese => "ja-JP",
+                _ => "zh-Hans"
+            };
         InitializeLanguages(new CultureInfo(culture));
         if (isMobile)
             ApplyMobileCulture(new CultureInfo(culture));
@@ -334,7 +342,6 @@ public partial class App : Application
         var startupProtocolUri = ProtocolActivation.ConsumeStartupUri();
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            WriteDesktopStartupDiagnostic("Desktop framework initialization started.");
             _desktopLifetime = desktop;
             IsDesktop = true;
 
@@ -347,11 +354,13 @@ public partial class App : Application
 
             if (_desktopDataRootPreparation is { IsWritable: false } preparation)
             {
-                desktop.MainWindow = CreateDataRootFailureHost(desktop, preparation);
+                desktop.MainWindow = CreateDataRootStartupWindow(desktop, preparation);
                 base.OnFrameworkInitializationCompleted();
                 return;
             }
 
+            // Logging creates a data directory. A migration or an unresolved choice must leave candidates alone.
+            WriteDesktopStartupDiagnostic("Desktop framework initialization started.");
             if (CrashRecoveryRuntime.StartupPromptOptions is { } promptOptions)
             {
                 // 保持崩溃提示在单实例获取前，但建立 Host 以提供诊断导出和应用内反馈。
@@ -1478,23 +1487,28 @@ public partial class App : Application
             .ConfigureAwait(true);
     }
 
-    private static Window CreateDataRootFailureHost(
+    internal static Window CreateDataRootStartupWindow(
         IClassicDesktopStyleApplicationLifetime desktop,
         Utils.DesktopDataRootPreparationResult preparation)
     {
+        if (preparation.PendingDataRootChoices.Count > 0)
+        {
+            var choice = new PortableDataRootChoiceWindow(preparation, Utils.ConfirmPortableDataRoot,
+                () => RestartAfterDataRootChoice(desktop.Args ?? []));
+            choice.Closed += (_, _) => RequestDesktopShutdown();
+            return choice;
+        }
+
         var host = new SecRandomTmpRootWindow();
         host.Opened += async (_, _) =>
         {
-            var isPortable = preparation.IsPortablePackage;
+            var (title, detail) = DescribeDataRootFailure(preparation);
             var dialog = new FATaskDialog
             {
                 XamlRoot = host,
-                Title = isPortable ? CR.M_PortableDataDirectoryUnavailableTitle : CR.M_DataRootUnavailableTitle,
-                Header = isPortable ? CR.M_PortableDataDirectoryUnavailableTitle : CR.M_DataRootUnavailableTitle,
-                Content = string.Format(
-                    isPortable ? CR.M_PortableDataDirectoryUnavailableContent : CR.M_DataRootUnavailableContent,
-                    preparation.DataRoot,
-                    preparation.ErrorMessage ?? CR.M_UnknownError)
+                Title = title,
+                Header = title,
+                Content = detail
             };
             dialog.Buttons.Add(new FATaskDialogButton(CR.C_Close, "close") { IsDefault = true });
 
@@ -1504,6 +1518,32 @@ public partial class App : Application
         };
 
         return host;
+    }
+
+    internal static (string Title, string Detail) DescribeDataRootFailure(Utils.DesktopDataRootPreparationResult result)
+    {
+        var (title, format) = (result.WriteProbeFailed, result.IsPortablePackage, result.Mode) switch
+        {
+            (false, _, _) => (DataRootText.M_PreparationTitle, DataRootText.M_PreparationDetail),
+            (true, true, DataRootMode.Package) => (CR.M_PortableDataDirectoryUnavailableTitle,
+                CR.M_PortableDataDirectoryUnavailableContent),
+            _ => (CR.M_DataRootUnavailableTitle, CR.M_DataRootUnavailableContent)
+        };
+        return (title, string.Format(format, result.DataRoot, result.ErrorMessage ?? CR.M_UnknownError));
+    }
+
+    private static void RestartAfterDataRootChoice(string[] args)
+    {
+        // The desktop lifetime has already stripped the crash prompt arguments.
+        if (CrashRecoveryRuntime.StartupPromptOptions is { } prompt)
+        {
+            args = [.. args, CrashRecoveryRuntime.CrashReportArgument, prompt.CrashReportPath];
+            if (prompt.AutoRestart) args = [.. args, CrashRecoveryRuntime.CrashAutoRestartArgument];
+        }
+        var start = CrashRecoveryRuntime.CreateRestartStartInfo(args)
+            ?? throw new InvalidOperationException(Langs.DataRootMigration.Resources.W_UnknownPath);
+        using var process = Process.Start(start)
+            ?? throw new InvalidOperationException(Langs.DataRootMigration.Resources.W_UnknownPath);
     }
 
     private static Window CreateDataRootMigrationHost(

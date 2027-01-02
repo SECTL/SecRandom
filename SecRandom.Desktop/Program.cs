@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using SecRandom;
 using SecRandom.Core;
+using SecRandom.Core.Services.DataRoot;
 using SecRandom.Extensions;
 using SecRandom.Services.CrashRecovery;
 using SecRandom.Services.Desktop;
@@ -55,7 +56,7 @@ internal sealed class Program
             // UiAccess startup reads the persisted topmost setting, so data-root selection must precede it.
             var dataRootPreparation = Utils.PrepareDesktopDataRoot(
                 GlobalConstants.IsDevelopment,
-                dataRootLaunch.DataRoot);
+                dataRootLaunch.DataRoot, DataRootPathRewriter.RewriteStaging);
             if (!string.IsNullOrWhiteSpace(dataRootLaunch.DataRoot))
             {
                 // A relaunch (UiAccess replacement or crash recovery) must inherit the same explicit root.

@@ -28,6 +28,12 @@ public static class DataStorageLayout
     {
         var path = Path.Combine(segments);
         if (path.Length == 0 || !IsCurrent(root)) return Path.Combine(root, path);
+        return Path.Combine(root, MapLegacyPath(path));
+    }
+
+    // Also used to compare a legacy directory with an already upgraded copy without modifying either.
+    internal static string MapLegacyPath(string path)
+    {
         var logical = path.Replace('\\', '/');
         foreach (var (source, target) in Moves)
         {
@@ -36,10 +42,10 @@ public static class DataStorageLayout
                 logical.StartsWith(source + "/", StringComparison.OrdinalIgnoreCase))
             {
                 var mapped = (target == PluginStage ? "plugins/installed" : target) + logical[source.Length..];
-                return Path.Combine(root, mapped.Replace('/', Path.DirectorySeparatorChar));
+                return mapped.Replace('/', Path.DirectorySeparatorChar);
             }
         }
-        return Path.Combine(root, path);
+        return path;
     }
 
     /// <summary>Same-volume renames keep files intact. Record each intent durably before moving it.</summary>

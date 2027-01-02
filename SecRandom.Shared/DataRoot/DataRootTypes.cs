@@ -165,6 +165,7 @@ public sealed record DesktopDataRootResolution
     /// <summary>Mutually exclusive plans. None may run before the user explicitly chooses a source.</summary>
     internal IReadOnlyList<DesktopDataRootResolution> Choices { get; init; } = [];
     internal string SourceRoot => PayloadDataRootToRepair ?? DataRoot;
+    internal IReadOnlyList<string> DuplicatePayloadRoots { get; init; } = [];
 
     /// <summary>Other known data locations that still hold data; never merged automatically.</summary>
     public IReadOnlyList<string> OtherDataRoots { get; init; } = [];

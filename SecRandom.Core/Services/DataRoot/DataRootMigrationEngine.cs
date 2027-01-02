@@ -79,6 +79,14 @@ public sealed class DataRootMigrationEngine
         return Path.GetFullPath(Path.TrimEndingDirectorySeparator(targetRoot) + StagingSuffix + suffix);
     }
 
+    private static bool IsStagingPath(string expected, string recorded)
+    {
+        var path = DataRootPaths.Normalize(recorded);
+        if (DataRootPaths.PathEquals(expected, path)) return true;
+        return path.StartsWith(expected + "-", DataRootPaths.PathComparison) &&
+               Guid.TryParseExact(path.AsSpan(expected.Length + 1), "N", out _);
+    }
+
     /// <summary>Checks a move before it starts; the migration window and the settings page both use this.</summary>
     public static DataRootMigrationErrorCode Validate(
         string? sourceRoot,
@@ -188,63 +196,58 @@ public sealed class DataRootMigrationEngine
     {
         try
         {
-            var validation = Validate(_journal.SourceRoot, _journal.TargetRoot, _appDirectory, out var validationDetail);
-            if (validation != DataRootMigrationErrorCode.None)
-                return Fail(progress, validation, validationDetail);
-
             if (string.IsNullOrWhiteSpace(_journal.AnchorPath))
             {
                 return Fail(progress, DataRootMigrationErrorCode.AnchorUnavailable,
                     "The migration does not know where to write the data-root anchor.");
             }
 
-            var target = Path.GetFullPath(_journal.TargetRoot);
+            if (string.IsNullOrWhiteSpace(_journal.TargetRoot) || !Guid.TryParseExact(_journal.TransactionId, "N", out _))
+                return Fail(progress, DataRootMigrationErrorCode.TargetInvalid, _journal.TargetRoot);
+            var target = DataRootPaths.Normalize(_journal.TargetRoot);
             var source = string.IsNullOrWhiteSpace(_journal.SourceRoot)
                 ? string.Empty
                 : Path.GetFullPath(_journal.SourceRoot);
-            var staging = _journal.StagingRoot is { Length: > 0 } recorded
-                ? Path.GetFullPath(recorded)
-                : GetStagingPath(target, _journal.TransactionId);
+            var expected = GetStagingPath(target, _journal.TransactionId);
+            var staging = _journal.StagingRoot is { Length: > 0 } recorded ? DataRootPaths.Normalize(recorded) : expected;
+            if (!IsStagingPath(expected, staging) ||
+                (source.Length > 0 && (DataRootPaths.IsSameOrNested(staging, source) ||
+                                       DataRootPaths.IsSameOrNested(source, staging))) ||
+                (Directory.Exists(staging) && (File.GetAttributes(staging) & FileAttributes.ReparsePoint) != 0))
+                return Fail(progress, DataRootMigrationErrorCode.TargetInvalid, staging);
 
-            _journal.StagingRoot = staging;
+            // A committed target is normally nonempty. Directory existence alone cannot prove a successful move.
+            if (_journal.State == DataRootMigrationState.Committing && Directory.Exists(target) &&
+                !Directory.Exists(staging) && DataRootAnchorStore.Read(_journal.AnchorPath).Anchor is { } saved &&
+                DataRootPaths.PathEquals(saved.DataRoot, target) && saved.Mode == _journal.Mode.ToStorageValue())
+                return FinishCommit(target, string.Empty, progress);
 
-            // A previous run was interrupted after the staged copy had been moved into place.
-            if (_journal.State == DataRootMigrationState.Committing)
-            {
-                if (Directory.Exists(target))
-                    return FinishCommit(target, source, progress);
-
-                if (Directory.Exists(staging))
-                    return Commit(staging, target, source, progress);
-            }
+            var validation = Validate(source, target, _appDirectory, out var validationDetail);
+            if (validation != DataRootMigrationErrorCode.None)
+                return Fail(progress, validation, validationDetail);
+            if (!Directory.Exists(source))
+                return Fail(progress, DataRootMigrationErrorCode.SourceMissing, source);
 
             progress?.Report(new DataRootMigrationProgress(DataRootMigrationPhase.Preparing, 0, 0, 0, 0, null));
 
             if (!PrepareTarget(target, out var prepareError))
                 return Fail(progress, prepareError, "The target directory could not be prepared.");
 
-            if (Directory.Exists(staging))
-                Directory.Delete(staging, true);
-
-            var entries = EnumerateSource(source, out var sourceExists);
-            if (sourceExists && entries.Count == 0)
-            {
-                // Nothing to carry over (only caches and temporary files); the move is still meaningful.
-            }
+            // An interrupted copy may be stale, or the path may belong to someone else. Never delete or
+            // publish an existing directory on retry. Record a fresh sibling for crash recovery instead.
+            if (Path.Exists(staging))
+                staging = expected + "-" + Guid.NewGuid().ToString("N");
+            _journal.StagingRoot = staging;
+            _journal.ErrorMessage = null;
+            var entries = EnumerateSource(source);
 
             var totalBytes = entries.Sum(entry => entry.Length);
             _journal.State = DataRootMigrationState.Copying;
             Save();
 
+            Directory.CreateDirectory(staging);
             if (entries.Count > 0)
-            {
-                Directory.CreateDirectory(staging);
                 CopyEntries(entries, staging, totalBytes, progress, cancellationToken);
-            }
-            else
-            {
-                Directory.CreateDirectory(staging);
-            }
 
             _journal.CopiedFileCount = entries.Count;
             _journal.CopiedByteCount = totalBytes;
@@ -258,10 +261,8 @@ public sealed class DataRootMigrationEngine
             if (mismatch is not null)
                 return Fail(progress, DataRootMigrationErrorCode.VerifyFailed, mismatch);
 
-            var rewritten = DataRootPathRewriter.RewriteStaging(staging, source, target);
-            if (rewritten > 0)
-                _journal.ErrorMessage = null;
-
+            DataRootPathRewriter.RewriteStaging(staging, source, target);
+            cancellationToken.ThrowIfCancellationRequested();
             return Commit(staging, target, source, progress);
         }
         catch (OperationCanceledException)
@@ -272,7 +273,7 @@ public sealed class DataRootMigrationEngine
                 _journal.TargetRoot);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
-                                           NotSupportedException)
+                                           NotSupportedException or InvalidDataException or ArgumentException)
         {
             return Fail(progress, DataRootMigrationErrorCode.CommitFailed, exception.Message);
         }
@@ -295,16 +296,9 @@ public sealed class DataRootMigrationEngine
         return true;
     }
 
-    private static List<SourceEntry> EnumerateSource(string source, out bool exists)
+    private static List<SourceEntry> EnumerateSource(string source)
     {
         var entries = new List<SourceEntry>();
-        if (source.Length == 0 || !Directory.Exists(source))
-        {
-            exists = false;
-            return entries;
-        }
-
-        exists = true;
         var pending = new Stack<DirectoryInfo>();
         pending.Push(new DirectoryInfo(source));
         while (pending.TryPop(out var directory))
@@ -507,8 +501,6 @@ public sealed class DataRootMigrationEngine
         string source,
         IProgress<DataRootMigrationProgress>? progress)
     {
-        WriteAnchor(target);
-
         string? warning = null;
         if (source.Length > 0 && Directory.Exists(source))
         {
@@ -525,7 +517,15 @@ public sealed class DataRootMigrationEngine
         }
 
         _journal.State = DataRootMigrationState.Completed;
-        Save();
+        try
+        {
+            Save();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The anchor is already durable. An unavailable journal cannot make a committed move retryable.
+            warning = string.IsNullOrEmpty(warning) ? exception.Message : warning + Environment.NewLine + exception.Message;
+        }
         DataRootMigrationJournalStore.Delete(_journalPath);
 
         progress?.Report(new DataRootMigrationProgress(DataRootMigrationPhase.Completed, _journal.CopiedFileCount,

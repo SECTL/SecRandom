@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="M_ChooseTitle" xml:space="preserve"><value>使用するデータフォルダーを選択</value></data>
+  <data name="M_ChooseHint" xml:space="preserve"><value>複数のデータが見つかりました、使用するフォルダーを確認してください&#10;データは統合されません、不明な場合は終了できます</value></data>
+  <data name="M_CopyHint" xml:space="preserve"><value>バージョン別フォルダーのデータを選ぶと、元のデータと移行先の既存データを残して次の場所にコピーします&#10;{0}</value></data>
+  <data name="C_Confirm" xml:space="preserve"><value>選択したフォルダーを使用して再起動</value></data>
+  <data name="M_Saving" xml:space="preserve"><value>選択したフォルダーを確認して保存しています…</value></data>
+  <data name="M_Changed" xml:space="preserve"><value>候補が変わりました、終了してから再度起動して確認してください</value></data>
+  <data name="M_SaveFailed" xml:space="preserve"><value>選択したフォルダーを使用できません、ファイルの使用状況、空き容量、読み書き権限を確認して再試行してください&#10;{0}</value></data>
+  <data name="M_RestartFailed" xml:space="preserve"><value>フォルダーの保存後に再起動できませんでした、再試行するか手動で起動してください&#10;{0}</value></data>
+  <data name="M_PreparationTitle" xml:space="preserve"><value>データフォルダーを準備できません</value></data>
+  <data name="M_PreparationDetail" xml:space="preserve"><value>データを使用中の他のアプリを閉じ、フォルダー構成、空き容量、読み書き権限を確認して再試行してください&#10;&#10;{0}&#10;{1}</value></data>
+</root>

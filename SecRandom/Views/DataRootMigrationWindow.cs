@@ -133,6 +133,7 @@ internal sealed class DataRootMigrationWindow : Window
     {
         _retry.IsVisible = false;
         _restart.IsVisible = false;
+        _progress.IsVisible = true;
         _progress.IsIndeterminate = true;
         _progress.Value = 0;
         _status.Text = R.W_Preparing;
@@ -242,19 +243,18 @@ internal sealed class DataRootMigrationWindow : Window
 
     private void RestartApplication()
     {
-        var startInfo = CrashRecoveryRuntime.CreateRestartStartInfo([]);
         try
         {
-            if (startInfo is null)
-                throw new InvalidOperationException(R.W_UnknownPath);
-            Process.Start(startInfo);
+            var startInfo = CrashRecoveryRuntime.CreateRestartStartInfo([])
+                ?? throw new InvalidOperationException(R.W_UnknownPath);
+            startInfo.Environment.Remove(Utils.DataRootEnvironmentVariable);
+            startInfo.UseShellExecute = false;
+            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException(R.W_UnknownPath);
         }
         catch (Exception exception)
         {
-            _status.Text = R.W_Failed;
-            _detail.Text = string.Format(R.W_FailedDetail, exception.Message);
-            _retry.IsVisible = true;
-            _restart.IsVisible = false;
+            // The journal has already been committed and removed. Retry only the launch.
+            _detail.Text = string.Format(Langs.DataRootStartup.Resources.M_RestartFailed, exception.Message);
             return;
         }
 

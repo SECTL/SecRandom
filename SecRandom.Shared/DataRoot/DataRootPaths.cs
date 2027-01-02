@@ -95,9 +95,9 @@ public static class DataRootPaths
         if (string.Equals(normalizedParent, normalizedCandidate, PathComparison))
             return true;
 
-        return normalizedCandidate.StartsWith(
-            normalizedParent + Path.DirectorySeparatorChar,
-            PathComparison);
+        var prefix = Path.EndsInDirectorySeparator(normalizedParent)
+            ? normalizedParent : normalizedParent + Path.DirectorySeparatorChar;
+        return normalizedCandidate.StartsWith(prefix, PathComparison);
     }
 
     /// <summary>Whether this process runs from a portable package payload (used before the resolver runs).</summary>
@@ -130,7 +130,9 @@ public static class DataRootPaths
                 return null;
 
             using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(markerPath));
-            return document.RootElement.TryGetProperty("packageKind", out var kind)
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                   document.RootElement.TryGetProperty("packageKind", out var kind) &&
+                   kind.ValueKind == System.Text.Json.JsonValueKind.String
                 ? kind.GetString()
                 : null;
         }
@@ -154,7 +156,11 @@ public static class DataRootPaths
             if (!Directory.Exists(packageRoot))
                 return [];
 
-            return Directory.EnumerateDirectories(packageRoot, PayloadDirectoryPrefix + "*")
+            return Directory.EnumerateDirectories(packageRoot, PayloadDirectoryPrefix + "*", new EnumerationOptions
+                {
+                    AttributesToSkip = FileAttributes.ReparsePoint,
+                    IgnoreInaccessible = false
+                })
                 .Where(directory => File.Exists(Path.Combine(directory, PayloadMarkerFileName)))
                 .OrderBy(directory => directory, StringComparer.Ordinal)
                 .Select(Path.GetFullPath)
@@ -174,11 +180,12 @@ public static class DataRootPaths
             return false;
         try
         {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return true;
             // Hidden/system files include the real config. Do not follow directory junctions.
             return Directory.EnumerateFiles(directory, "*", new EnumerationOptions
             {
                 RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false
-            }).Any(file => !PathEquals(file, Path.Combine(directory, "database", "layout-v1")));
+            }).Any(file => IsPortableDataFile(Path.GetRelativePath(directory, file)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -186,6 +193,12 @@ public static class DataRootPaths
             return true;
         }
     }
+
+    // Early startup used to log to the default directory even before the user chose a root.
+    internal static bool IsPortableDataFile(string relativePath) =>
+        !relativePath.Equals(Path.Combine("database", "layout-v1"), PathComparison) &&
+        !relativePath.Equals(Path.Combine("logs", "desktop-startup.log"), PathComparison) &&
+        !relativePath.Equals(Path.Combine("runtime", "logs", "desktop-startup.log"), PathComparison);
 
     /// <summary>True when the directory exists and holds at least one entry.</summary>
     public static bool HasData(string? directory)

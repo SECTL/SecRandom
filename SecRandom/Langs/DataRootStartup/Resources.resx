@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="M_ChooseTitle" xml:space="preserve"><value>选择要使用的数据目录</value></data>
+  <data name="M_ChooseHint" xml:space="preserve"><value>发现多份数据，无法确定要使用哪一份，请核对路径后选择&#10;各目录的数据不会合并，不确定时可以先退出</value></data>
+  <data name="M_CopyHint" xml:space="preserve"><value>选择版本文件夹内的数据时，会将它复制到下方位置，并保留原目录和已有数据的备份&#10;{0}</value></data>
+  <data name="C_Confirm" xml:space="preserve"><value>使用所选目录并重启</value></data>
+  <data name="M_Saving" xml:space="preserve"><value>正在检查并保存所选数据目录…</value></data>
+  <data name="M_Changed" xml:space="preserve"><value>可用的数据目录已变化，请退出后重新启动，再核对目录</value></data>
+  <data name="M_SaveFailed" xml:space="preserve"><value>无法使用所选目录，请检查文件占用、剩余空间和读写权限后重试&#10;{0}</value></data>
+  <data name="M_RestartFailed" xml:space="preserve"><value>已保存选择，但无法重启，请重试或手动打开 SecRandom&#10;{0}</value></data>
+  <data name="M_PreparationTitle" xml:space="preserve"><value>无法准备数据目录</value></data>
+  <data name="M_PreparationDetail" xml:space="preserve"><value>请关闭其他正在使用数据的程序，检查目录结构、剩余空间和读写权限后重试&#10;&#10;{0}&#10;{1}</value></data>
+</root>

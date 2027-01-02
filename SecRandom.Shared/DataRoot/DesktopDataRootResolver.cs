@@ -218,6 +218,16 @@ public static class DesktopDataRootResolver
                 return Build(root, candidate.Mode, source, IsUnprotectedLayout(root), repair ? candidate.Root : null);
             }
 
+            // Only collapse copies inside this package. An external location is a separate user preference.
+            if (candidates.Count > 1 && candidates.All(c => c.Mode == DataRootMode.Package))
+            {
+                var preferred = hasPackageData ? packageDataRoot : candidates[0].Root;
+                var copies = candidates.Where(c => !DataRootPaths.PathEquals(c.Root, preferred))
+                    .Select(c => c.Root).ToArray();
+                if (copies.Length > 0 && copies.All(path => IsPayload(path) && PayloadDataRepair.HasSameData(preferred, path)))
+                    return Plan((preferred, DataRootMode.Package)) with { DuplicatePayloadRoots = copies };
+            }
+
             return candidates.Count == 1 ? Plan(candidates[0])
                 : Build(packageDataRoot, DataRootMode.Package, DataRootSource.Unknown, false) with
                 {
