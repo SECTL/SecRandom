@@ -12,6 +12,7 @@ using SecRandom.Core.Enums.Configs;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services.Config;
+using SecRandom.Services.Ipc;
 using SecRandom.Services.Voice;
 using SecRandom.Views;
 
@@ -234,6 +235,7 @@ public sealed class FullscreenNotificationPresenter
                 var window = index == 0 ? first : new FullscreenNotificationWindow(_configHandler, kind);
                 if (index != 0) _windows.Add(window);
                 window.TargetMonitor = monitors[index];
+                NotificationVisibility.Track(window);
                 window.Closed += OnWindowClosed;
                 if (seed is not null) window.BeginIdle(seed);
                 window.Show();

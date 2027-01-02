@@ -49,6 +49,44 @@ public sealed class AutomationEventGateTests
         }
     }
 
+    [Fact]
+    public async Task NotificationSubscriptionStartsWithSnapshotAndReportsLastClose()
+    {
+        var config = new MainConfigHandler(NullLogger<MainConfigHandler>.Instance, new MemoryConfig());
+        config.Data.General.Basic.AutomationIpcEnabled = true;
+        var bus = new AutomationEventBus();
+        var server = new AutomationEventServer(bus, config, NullLogger<AutomationEventServer>.Instance)
+        {
+            PipeName = $"SecRandom.Events.Tests.{Guid.NewGuid():N}"
+        };
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await server.StartAsync(timeout.Token);
+        try
+        {
+            object first = new(), second = new();
+            bus.SetNotificationVisible(first, true);
+            using var client = await ConnectAsync(server.PipeName, timeout.Token);
+            using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
+            await using var writer = new StreamWriter(client, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
+            await writer.WriteLineAsync("""{"type":"subscribe","types":["notification.visibility"]}""");
+            using var ack = JsonDocument.Parse((await reader.ReadLineAsync(timeout.Token))!);
+            Assert.Equal("subscribed", ack.RootElement.GetProperty("type").GetString());
+            bus.Publish("config.changed");
+            bus.SetNotificationVisible(second, true);
+            bus.SetNotificationVisible(first, false);
+            bus.SetNotificationVisible(second, false);
+            foreach (var expected in new[] { true, false })
+            {
+                using var frame = JsonDocument.Parse((await reader.ReadLineAsync(timeout.Token))!);
+                Assert.Equal("notification.visibility", frame.RootElement.GetProperty("event").GetString());
+                var payload = frame.RootElement.GetProperty("data");
+                Assert.Single(payload.EnumerateObject());
+                Assert.Equal(expected, payload.GetProperty("visible").GetBoolean());
+            }
+        }
+        finally { await server.StopAsync(CancellationToken.None); }
+    }
+
     private static async Task<NamedPipeClientStream> ConnectAsync(string pipeName, CancellationToken token)
     {
         var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,

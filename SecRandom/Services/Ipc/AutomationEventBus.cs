@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 
 namespace SecRandom.Services.Ipc;
@@ -12,15 +13,41 @@ public sealed record AutomationEvent(long Seq, string Name, object? Data, DateTi
 public sealed class AutomationEventBus
 {
     private long _sequence;
-    private Action<AutomationEvent>? _published;
+    private readonly HashSet<object> _visibleNotifications = new(ReferenceEqualityComparer.Instance);
+    private readonly object _notificationLock = new();
+
+    internal bool NotificationVisible
+    {
+        get { lock (_notificationLock) return _visibleNotifications.Count > 0; }
+    }
+
+    internal void SetNotificationVisible(object surface, bool visible)
+    {
+        lock (_notificationLock)
+        {
+            var before = _visibleNotifications.Count > 0;
+            if (visible) _visibleNotifications.Add(surface);
+            else _visibleNotifications.Remove(surface);
+            if (before != (_visibleNotifications.Count > 0))
+                Publish(NotificationVisibility.EventName, new { visible });
+        }
+    }
+
+    // Capture the first state and install the handler without losing a simultaneous close.
+    internal void Subscribe(Action<AutomationEvent> enqueue, bool includeNotificationState)
+    {
+        lock (_notificationLock)
+        {
+            if (includeNotificationState)
+                enqueue(new AutomationEvent(Interlocked.Increment(ref _sequence), NotificationVisibility.EventName,
+                    new { visible = _visibleNotifications.Count > 0 }, DateTimeOffset.Now));
+            Published += enqueue;
+        }
+    }
 
     public long CurrentSequence => Interlocked.Read(ref _sequence);
 
-    public event Action<AutomationEvent>? Published
-    {
-        add => _published += value;
-        remove => _published -= value;
-    }
+    public event Action<AutomationEvent>? Published;
 
     public AutomationEvent Publish(string name, object? data = null)
     {
@@ -29,7 +56,7 @@ public sealed class AutomationEventBus
         var automationEvent = new AutomationEvent(sequence, name, data, DateTimeOffset.Now);
         try
         {
-            Volatile.Read(ref _published)?.Invoke(automationEvent);
+            Published?.Invoke(automationEvent);
         }
         catch
         {

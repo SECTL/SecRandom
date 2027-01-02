@@ -155,25 +155,33 @@ public sealed class AutomationEventServer(
                 if (config.Data.General.Basic.AutomationIpcEnabled)
                     subscription.Enqueue(automationEvent);
             }
-            eventBus.Published += OnPublished;
+            var seqStart = eventBus.CurrentSequence;
+            eventBus.Subscribe(OnPublished, requestedTypes.Contains(NotificationVisibility.EventName));
             try
             {
                 await WriteLineAsync(writer, JsonSerializer.Serialize(new
                 {
                     version = 2,
                     type = "subscribed",
-                    seqStart = eventBus.CurrentSequence,
+                    seqStart,
                     types = requestedTypes
                 }, JsonOptions)).ConfigureAwait(false);
 
-                while (!cancellationToken.IsCancellationRequested)
+                // After subscribing the client only reads. Detect a disconnect even on a quiet pipe.
+                using var listening = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                var disconnected = reader.ReadAsync(new char[1].AsMemory(), listening.Token).AsTask();
+                while (!cancellationToken.IsCancellationRequested && !disconnected.IsCompleted)
                 {
                     AutomationEvent? automationEvent;
                     try
                     {
-                        await subscription.Signal.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken)
-                            .ConfigureAwait(false);
                         automationEvent = subscription.TryDequeue();
+                        if (automationEvent is null)
+                        {
+                            await subscription.Signal.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken)
+                                .ConfigureAwait(false);
+                            automationEvent = subscription.TryDequeue();
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -202,6 +210,8 @@ public sealed class AutomationEventServer(
                     await WriteLineAsync(writer, JsonSerializer.Serialize(envelope, JsonOptions))
                         .ConfigureAwait(false);
                 }
+                listening.Cancel();
+                await disconnected.ConfigureAwait(false);
             }
             finally
             {

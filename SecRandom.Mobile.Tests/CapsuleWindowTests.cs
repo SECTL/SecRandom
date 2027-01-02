@@ -31,6 +31,41 @@ namespace SecRandom.Mobile.Tests;
 public class CapsuleWindowTests
 {
     [AvaloniaFact]
+    public void NotificationVisibilityTracksReuseMirrorsAndDismissal()
+    {
+        var previous = IAppHost.Host;
+        using var host = new HostBuilder().ConfigureServices(services =>
+            services.AddSingleton<SecRandom.Services.Ipc.AutomationEventBus>()).Build();
+        var bus = host.Services.GetRequiredService<SecRandom.Services.Ipc.AutomationEventBus>();
+        var first = new Window();
+        var second = new Window();
+        try
+        {
+            IAppHost.Host = host;
+            SecRandom.Services.Ipc.NotificationVisibility.Track(first);
+            SecRandom.Services.Ipc.NotificationVisibility.Track(second);
+            Assert.False(bus.NotificationVisible);
+            first.Show();
+            Assert.True(bus.NotificationVisible);
+            first.Hide();
+            Assert.False(bus.NotificationVisible);
+            first.Show();
+            second.Show();
+            first.Close();
+            Assert.True(bus.NotificationVisible);
+            second.Close();
+            Assert.False(bus.NotificationVisible);
+            Assert.Equal(4L, bus.CurrentSequence);
+        }
+        finally
+        {
+            IAppHost.Host = previous;
+            if (first.IsVisible) first.Close();
+            if (second.IsVisible) second.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void GraphemesUseIndividualTransformsAndSettle()
     {
         var text = new AnimatedTextBlock("A👩‍🏫e\u0301", 24, Brushes.Black, FontWeight.Normal);

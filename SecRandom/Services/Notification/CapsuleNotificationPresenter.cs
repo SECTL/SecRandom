@@ -7,6 +7,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Models;
 using SecRandom.Core.Models.Notification;
 using SecRandom.Core.Models.SubConfigs;
+using SecRandom.Services.Ipc;
 using SecRandom.Views;
 using ToolbarWindow = SecRandom.Views.FloatingWindow;
 
@@ -140,6 +141,7 @@ internal sealed class CapsuleNotificationPresenter
     {
         var window = new CapsuleNotificationWindow();
         _windows.Add(window);
+        NotificationVisibility.Track(window);
         window.Closed += (_, _) => _windows.Remove(window);
         return window;
     }

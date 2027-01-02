@@ -3606,6 +3606,7 @@ public partial class App : Application
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent]
         };
         _quickDrawWindows.Add(window);
+        NotificationVisibility.Track(window);
         // 结果卡片随名字长短变化时窗口会自适应缩放；每次尺寸变化都必须按新尺寸重新居中，
         // 否则窗口以左上角为锚点扩张，视觉中心就会漂移——这正是"名字长短不一画面就跑偏"的根因。
         EventHandler resultLayoutChanged = (_, _) => RequestQuickDrawWindowCentering(window);

@@ -123,6 +123,11 @@ public sealed class AutomationCommandRegistry(
                 automationIpcEnabled = config.Data.General.Basic.AutomationIpcEnabled,
                 singleInstancePipe = SingleInstanceService.IpcPipeName,
                 eventPipe = SingleInstanceService.EventPipeName,
+                notification = new
+                {
+                    visible = events.NotificationVisible,
+                    topCapsule = NotificationVisibility.UsesTopCapsule(config.Data)
+                },
                 quickDraw = QuickDrawStatus(IsQuickDrawEnabled, drawCoordinator.EvaluateGate(
                     [SecurityOperation.QuickDrawStart, SecurityOperation.LinkageAction]))
             }), cancellationToken),
