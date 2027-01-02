@@ -164,6 +164,13 @@ internal sealed class CapsuleNotificationWindow : Window
         var countdownStyle = (NotificationCountdownStyle)settings.CountdownStyle;
         _countdown.IsVisible = countdownStyle == NotificationCountdownStyle.Text;
         _countdownRing.IsVisible = countdownStyle == NotificationCountdownStyle.Edge;
+        if (_countdownRing.IsVisible)
+        {
+            var gradient = settings.CountdownColorMode == (int)NotificationCountdownColorMode.Gradient;
+            _countdownRing.SetPalette(gradient,
+                gradient ? settings.CountdownGradientStart : settings.CountdownSolidColor,
+                gradient ? settings.CountdownGradientEnd : settings.CountdownSolidColor);
+        }
         _pill.BorderThickness = new Thickness(_countdownRing.IsVisible ? 0 : 1);
         if (_countdown.IsVisible)
         {

@@ -168,7 +168,7 @@
   <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>マーケットへのアクセスまたは検証に失敗したため、SecRandom を更新して再試行してください</value></data>
   <data name="Page_Capsule" xml:space="preserve"><value>カプセル通知チャンネル</value></data>
   <data name="S_Capsule_Preview" xml:space="preserve"><value>カプセルのプレビュー</value></data>
-  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>追従時はテストボタンにサンプルを表示し、抽選履歴には残しません</value></data>
+  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>通知がオフでも試せます&#10;追従時はテストボタンの上にサンプルを表示し、抽選履歴には残しません</value></data>
   <data name="S_Capsule_Faces" xml:space="preserve"><value>顔文字</value></data>
   <data name="S_Capsule_Mode" xml:space="preserve"><value>顔文字の選び方</value></data>
   <data name="S_Capsule_Group" xml:space="preserve"><value>顔文字グループ</value></data>
@@ -185,7 +185,7 @@
   <data name="S_Capsule_Pop_D" xml:space="preserve"><value>長い結果は折り返してまとめて表示します</value></data>
   <data name="S_Capsule_Layout" xml:space="preserve"><value>位置</value></data>
   <data name="O_Capsule_Follow" xml:space="preserve"><value>抽選位置に追従</value></data>
-  <data name="S_Capsule_Position_D" xml:space="preserve"><value>「抽選位置に追従」ではクイック抽選のツールバーの横か抽選ボタンの上に表示し、その他の場合は前回の固定位置を使用します</value></data>
+  <data name="S_Capsule_Position_D" xml:space="preserve"><value>抽選とクイック抽選の通知はそれぞれの通知設定で有効にしてください&#10;「抽選位置に追従」では抽選ボタンの上かクイック抽選のツールバーの横に表示し、その他の場合は固定位置を使います</value></data>
   <data name="S_Capsule_Position" xml:space="preserve"><value>表示位置</value></data>
   <data name="S_Capsule_Monitors" xml:space="preserve"><value>通知モニター</value></data>
   <data name="S_Capsule_Monitors_D" xml:space="preserve"><value>固定位置でのみ使用し、選択した画面が接続されていない場合はメイン画面に表示します</value></data>
@@ -200,13 +200,15 @@
   <data name="S_Capsule_Copy_D" xml:space="preserve"><value>結果の文字だけをリストごとに列を分けてコピーし、画像のみの場合はボタンを隠します</value></data>
   <data name="S_Capsule_DoNotStealFocus" xml:space="preserve"><value>フォーカスを奪わない</value></data>
   <data name="S_Capsule_DoNotStealFocus_D" xml:space="preserve"><value>カプセルのクリック時や結果のコピー時に、元のウィンドウのフォーカスを維持します</value></data>
-  <data name="S_Capsule_AutoCloseTime" xml:space="preserve"><value>自動で閉じるまでの時間（秒）</value></data>
-  <data name="S_Capsule_AutoCloseTime_D" xml:space="preserve"><value>結果が表示されてから閉じるまでの時間を、同じ設定を使う通知チャンネルと共有します</value></data>
   <data name="S_Capsule_CountdownStyle" xml:space="preserve"><value>カウントダウンの表示</value></data>
   <data name="S_Capsule_CountdownStyle_D" xml:space="preserve"><value>「非表示」を選ぶと輪郭と残り秒数が消え、設定した時間で通知が閉じます</value></data>
+  <data name="S_Capsule_CountdownColorMode" xml:space="preserve"><value>カラーモード</value></data>
+  <data name="S_Capsule_CountdownColorMode_D" xml:space="preserve"><value>カプセルの輪郭をグラデーションにするか単色にするかを選びます</value></data>
+  <data name="S_Capsule_CountdownGradient" xml:space="preserve"><value>グラデーションの色</value></data>
+  <data name="S_Capsule_CountdownGradient_D" xml:space="preserve"><value>カウントダウンに合わせて輪郭が始点の色から終点の色へ徐々に変化します</value></data>
+  <data name="S_Capsule_CountdownSolidColor" xml:space="preserve"><value>単色</value></data>
+  <data name="S_Capsule_CountdownSolidColor_D" xml:space="preserve"><value>カウントダウン中は輪郭を同じ色で表示します</value></data>
   <data name="O_CountdownStyle_Hidden" xml:space="preserve"><value>非表示</value></data>
-  <data name="C_CapsuleDefaultDuration" xml:space="preserve"><value>既定の表示時間</value></data>
-  <data name="C_CapsuleDurationSummary" xml:space="preserve"><value>抽選 {0} 秒 | クイック抽選 {1} 秒</value></data>
   <data name="C_CapsuleSeconds" xml:space="preserve"><value>{0} 秒</value></data>
   <data name="C_CapsuleAutoCloseHint" xml:space="preserve"><value>自動で閉じるまで残り {0} 秒</value></data>
   <data name="S_Capsule_Pause" xml:space="preserve"><value>マウスを重ねるとカウントダウンを一時停止</value></data>

@@ -168,7 +168,8 @@ public class SettingsSearchService
             "S_Capsule_Theme" or "S_Capsule_Size" or "S_Capsule_Opacity" => "S_Capsule_Appearance",
             "S_Capsule_Mode" or "S_Capsule_Group" or "S_Capsule_Fixed" or "S_Capsule_Manage" => "S_Capsule_Faces",
             "S_Capsule_Motion" or "S_Capsule_Speed" or "S_Capsule_Amplitude" or "S_Capsule_Pop" => "S_Capsule_Play",
-            "S_Capsule_DoNotStealFocus" or "S_Capsule_AutoCloseTime" or "S_Capsule_CountdownStyle" or
+            "S_Capsule_DoNotStealFocus" or "S_Capsule_CountdownStyle" or "S_Capsule_CountdownColorMode" or
+                "S_Capsule_CountdownGradient" or "S_Capsule_CountdownSolidColor" or
                 "S_Capsule_Copy" or "S_Capsule_Pause" or "S_Capsule_Preview" => "S_Capsule_Actions",
             "S_FloatingWindow_CountdownStyle" => "S_FloatingWindow_Playback",
             "S_Fullscreen_CountdownStyle" => "S_Fullscreen_Playback",

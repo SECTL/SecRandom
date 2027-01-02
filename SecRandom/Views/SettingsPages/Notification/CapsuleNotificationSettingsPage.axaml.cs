@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -10,7 +9,6 @@ using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Attributes;
-using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Models.SubConfigs;
@@ -32,9 +30,9 @@ public sealed partial class CapsuleNotificationSettingsPage : UserControl
     public NotificationSettingsConfig Channels { get; }
     public CapsuleNotificationSettings Settings => Channels.Capsule;
     public bool SupportsNoActivate => CapsuleNotificationWindow.SupportsNoActivate;
-    public string[] PreviewChannels { get; } = [Langs.Common.Resources.Feat_RollCall, Langs.Common.Resources.Feat_QuickDraw];
     public string[] Modes { get; } = [LR.O_Capsule_Random, LR.O_Capsule_Group, LR.O_Capsule_Fixed, LR.O_Capsule_Hidden];
     public CountdownStyleOption[] CountdownStyles { get; } = CountdownStyleOption.CreateOptions();
+    public CountdownColorModeOption[] CountdownColorModeOptions { get; } = CountdownColorModeOption.CreateOptions();
     public CapsuleMotionOption[] Motions { get; } =
     [
         new((int)CapsuleMotion.Shuffle, LR.O_Capsule_Shuffle),
@@ -67,10 +65,7 @@ public sealed partial class CapsuleNotificationSettingsPage : UserControl
         Loaded += (_, _) =>
         {
             Settings.PropertyChanged += Changed;
-            Channels.Default.PropertyChanged += DurationChanged;
-            Channels.RollCall.PropertyChanged += DurationChanged;
-            Channels.QuickDraw.PropertyChanged += DurationChanged;
-            RefreshDurations();
+            RefreshCountdownColors();
             _screens = TopLevel.GetTopLevel(this)?.Screens;
             if (_screens is not null) _screens.Changed += RefreshMonitors;
             RefreshMonitors(this, EventArgs.Empty);
@@ -81,37 +76,28 @@ public sealed partial class CapsuleNotificationSettingsPage : UserControl
             if (_screens is not null) _screens.Changed -= RefreshMonitors;
             _screens = null;
             Settings.PropertyChanged -= Changed;
-            Channels.Default.PropertyChanged -= DurationChanged;
-            Channels.RollCall.PropertyChanged -= DurationChanged;
-            Channels.QuickDraw.PropertyChanged -= DurationChanged;
             Commit();
         };
     }
 
-    private void RefreshDurations()
+    private void RefreshCountdownColors()
     {
-        int Seconds(NotificationSettingsType type) => Math.Clamp(_config.Data.GetOverrideNotificationSettings(
-            type, OverridableNotificationSettingsType.Service).DisplayDuration, 1, 60);
-        DurationSummary.Text = string.Format(LR.C_CapsuleDurationSummary,
-            Seconds(NotificationSettingsType.RollCall), Seconds(NotificationSettingsType.QuickDraw));
-    }
-
-    private void DurationChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is not (nameof(NotificationChannelSettings.DisplayDuration) or
-            nameof(OverridableNotificationChannelSettings.OverrideServiceSettings))) return;
-        RefreshDurations();
-        if (e.PropertyName == nameof(NotificationChannelSettings.DisplayDuration)) ScheduleSave();
+        var outline = Settings.CountdownStyle == (int)NotificationCountdownStyle.Edge;
+        var gradient = Settings.CountdownColorMode == (int)NotificationCountdownColorMode.Gradient;
+        S_Capsule_CountdownColorMode.IsVisible = outline;
+        S_Capsule_CountdownGradient.IsVisible = outline && gradient;
+        S_Capsule_CountdownSolidColor.IsVisible = outline && !gradient;
+        if (outline && gradient)
+            CountdownGradientPreview.Background = CountdownColorModeOption.CreateGradientPreview(
+                Settings.CountdownGradientStart, Settings.CountdownGradientEnd);
     }
 
     private void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(Settings.FaceMode) or nameof(Settings.Faces)) RefreshFaces();
-        ScheduleSave();
-    }
-
-    private void ScheduleSave()
-    {
+        if (e.PropertyName is nameof(Settings.CountdownStyle) or nameof(Settings.CountdownColorMode)
+            or nameof(Settings.CountdownGradientStart) or nameof(Settings.CountdownGradientEnd))
+            RefreshCountdownColors();
         _save.Stop();
         _save.Start();
     }
@@ -184,8 +170,7 @@ public sealed partial class CapsuleNotificationSettingsPage : UserControl
 
     private void PreviewClick(object? sender, RoutedEventArgs e)
     {
-        var type = PreviewChannel.SelectedIndex == 0 ? NotificationSettingsType.RollCall : NotificationSettingsType.QuickDraw;
-        if (!IAppHost.GetService<NotificationService>().PreviewCapsule(CapsuleAnchor.FromButton(sender), type))
+        if (!IAppHost.GetService<NotificationService>().PreviewCapsule(CapsuleAnchor.FromButton(sender)))
             this.ShowWarningToast(LR.M_NotificationTestUnavailable);
     }
 }

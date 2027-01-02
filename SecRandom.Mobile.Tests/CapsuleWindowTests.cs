@@ -330,40 +330,25 @@ public class CapsuleWindowTests
     }
 
     [AvaloniaFact]
-    public void DurationEditorsAndPreviewsUseEffectiveServiceSettings() => WithSettingsPage(page =>
+    public void CapsulePreviewUsesSharedDefaultWithoutDurationOrSourceEditors() => WithSettingsPage(page =>
     {
         Assert.False(page.FindControl<Control>("S_Capsule_DoNotStealFocus")!.IsVisible);
-        var style = page.FindControl<ComboBox>("CountdownStylePicker")!;
-        Assert.Equal(0, style.SelectedIndex);
-        Assert.Equal(LR.O_CountdownStyle_Edge, Assert.IsType<CountdownStyleOption>(style.SelectedItem).Label);
-        style.SelectedIndex = 1;
-        Assert.Equal((int)NotificationCountdownStyle.Text, page.Settings.CountdownStyle);
-        Assert.Equal((int)NotificationCountdownStyle.Edge, page.Channels.Default.CountdownStyle);
-        var summary = page.FindControl<TextBlock>("DurationSummary")!;
-        Assert.Equal(string.Format(LR.C_CapsuleDurationSummary, 3, 3), summary.Text);
-        page.FindControl<FASettingsExpander>("S_Capsule_AutoCloseTime")!.IsExpanded = true;
-        Dispatcher.UIThread.RunJobs();
-        page.FindControl<NumericUpDown>("DefaultDuration")!.Value = 7;
-        Assert.Equal(7, page.Channels.Default.DisplayDuration);
+        Assert.Null(page.FindControl<Control>("S_Capsule_AutoCloseTime"));
+        Assert.Null(page.FindControl<Control>("PreviewChannel"));
+        page.Channels.Default.DisplayDuration = 7;
         page.Channels.QuickDraw.OverrideServiceSettings = true;
-        Dispatcher.UIThread.RunJobs();
-        var quick = page.FindControl<NumericUpDown>("QuickDrawDuration")!;
-        Assert.True(quick.IsEffectivelyVisible);
-        quick.Value = 11;
-        Assert.Equal(11, page.Channels.QuickDraw.DisplayDuration);
-        Assert.Equal(string.Format(LR.C_CapsuleDurationSummary, 7, 11), summary.Text);
+        page.Channels.QuickDraw.DisplayDuration = 11;
+        page.Channels.RollCall.OverrideServiceSettings = true;
+        page.Channels.RollCall.DisplayDuration = 4;
         page.Settings.Motion = (int)CapsuleMotion.Still;
+        var style = page.FindControl<ComboBox>("CountdownStylePicker")!;
+        style.SelectedIndex = 1;
         var opened = new List<CapsuleNotificationWindow>();
         using var subscription = Window.WindowOpenedEvent.AddClassHandler<CapsuleNotificationWindow>(
             (window, _) => opened.Add(window));
         var preview = page.FindControl<Button>("PreviewButton")!;
-        var picker = page.FindControl<ComboBox>("PreviewChannel")!;
-        Assert.Equal(1, picker.SelectedIndex);
         preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var capsule = Assert.Single(opened);
-        Assert.Equal(Seconds(11), Countdown(capsule).Text);
-        picker.SelectedIndex = 0;
-        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal(Seconds(7), Countdown(capsule).Text);
         page.Settings.CountdownStyle = (int)NotificationCountdownStyle.Edge;
         Assert.Equal(0, style.SelectedIndex);
@@ -373,20 +358,72 @@ public class CapsuleWindowTests
         capsule.Advance(3.5);
         Assert.Equal(.5, Outline(capsule).Progress, 5);
         style.SelectedIndex = 2;
+        page.Channels.Default.DisplayDuration = 5;
         preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.False(Outline(capsule).IsVisible);
         Assert.False(Countdown(capsule).IsVisible);
-        capsule.Advance(6.9);
+        capsule.Advance(4.9);
         Assert.True(capsule.IsVisible);
-        capsule.Advance(7);
+        capsule.Advance(5);
         Assert.False(capsule.IsVisible);
-        page.Channels.RollCall.OverrideServiceSettings = true;
-        Dispatcher.UIThread.RunJobs();
-        page.FindControl<NumericUpDown>("DrawDuration")!.Value = 4;
-        Assert.Equal(string.Format(LR.C_CapsuleDurationSummary, 4, 11), summary.Text);
-        page.Channels.RollCall.OverrideServiceSettings = false;
-        Assert.Equal(string.Format(LR.C_CapsuleDurationSummary, 7, 11), summary.Text);
+        Assert.Equal(4, page.Channels.RollCall.DisplayDuration);
+        Assert.Equal(11, page.Channels.QuickDraw.DisplayDuration);
         Assert.Single(opened);
+    });
+
+    [AvaloniaFact]
+    public void OutlinePickersUpdateTheSwatchAndReusedCapsuleOnly() => WithSettingsPage(page =>
+    {
+        var mode = page.FindControl<ComboBox>("CountdownColorModePicker")!;
+        var gradient = page.FindControl<FASettingsExpander>("S_Capsule_CountdownGradient")!;
+        var solid = page.FindControl<FASettingsExpander>("S_Capsule_CountdownSolidColor")!;
+        Assert.Equal(0, mode.SelectedIndex);
+        Assert.True(gradient.IsVisible);
+        Assert.False(solid.IsVisible);
+        page.FindControl<ColorPicker>("GradientStartPicker")!.Color = Colors.Lime;
+        page.FindControl<ColorPicker>("GradientEndPicker")!.Color = Colors.Magenta;
+        var swatch = Assert.IsType<LinearGradientBrush>(page.FindControl<Border>("CountdownGradientPreview")!.Background);
+        Assert.Equal([Colors.Lime, Colors.Magenta], swatch.GradientStops.Select(stop => stop.Color));
+
+        page.Settings.Motion = (int)CapsuleMotion.Still;
+        page.Channels.Default.DisplayDuration = 6;
+        var opened = new List<CapsuleNotificationWindow>();
+        using var subscription = Window.WindowOpenedEvent.AddClassHandler<CapsuleNotificationWindow>(
+            (window, _) => opened.Add(window));
+        var preview = page.FindControl<Button>("PreviewButton")!;
+        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var capsule = Assert.Single(opened);
+        var ring = Outline(capsule);
+        Assert.Equal(Colors.Lime, ring.CurrentColor);
+        capsule.Advance(3);
+        Assert.Equal(NotificationCountdownPalette.Sample(Colors.Lime, Colors.Magenta, .5), ring.CurrentColor);
+
+        mode.SelectedIndex = 1;
+        Assert.False(gradient.IsVisible);
+        Assert.True(solid.IsVisible);
+        page.FindControl<ColorPicker>("SolidColorPicker")!.Color = Colors.Coral;
+        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Single(opened);
+        Assert.Equal(Colors.Coral, ring.CurrentColor);
+        capsule.Advance(4);
+        Assert.Equal(Colors.Coral, ring.CurrentColor);
+        Assert.Equal(NotificationCountdownPalette.DefaultStart, page.Channels.Default.CountdownSolidColor);
+        Assert.Equal(NotificationCountdownPalette.DefaultStart, page.Channels.Default.CountdownGradientStart);
+        Assert.Equal((int)NotificationCountdownColorMode.Gradient, page.Channels.Default.CountdownColorMode);
+
+        foreach (var style in new[] { NotificationCountdownStyle.Text, NotificationCountdownStyle.Hidden })
+        {
+            page.Settings.CountdownStyle = (int)style;
+            Assert.False(page.FindControl<Control>("S_Capsule_CountdownColorMode")!.IsVisible);
+            Assert.False(gradient.IsVisible);
+            Assert.False(solid.IsVisible);
+        }
+        page.Settings.CountdownStyle = (int)NotificationCountdownStyle.Edge;
+        Assert.True(solid.IsVisible);
+        mode.SelectedIndex = 0;
+        preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(Colors.Lime, ring.CurrentColor);
+        capsule.Close();
     });
 
     [AvaloniaFact]

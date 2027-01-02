@@ -168,7 +168,7 @@
   <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>Market access or verification failed — update SecRandom and try again</value></data>
   <data name="Page_Capsule" xml:space="preserve"><value>Capsule Notification Channel</value></data>
   <data name="S_Capsule_Preview" xml:space="preserve"><value>Preview capsule</value></data>
-  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>Follow mode shows the capsule on the test button using sample results without recording a draw</value></data>
+  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>Preview works even with notifications off and adds no history&#10;In follow mode the sample appears over the test button</value></data>
   <data name="S_Capsule_Faces" xml:space="preserve"><value>Kaomoji</value></data>
   <data name="S_Capsule_Mode" xml:space="preserve"><value>Kaomoji selection</value></data>
   <data name="S_Capsule_Group" xml:space="preserve"><value>Kaomoji group</value></data>
@@ -185,7 +185,7 @@
   <data name="S_Capsule_Pop_D" xml:space="preserve"><value>Long results wrap and appear together</value></data>
   <data name="S_Capsule_Layout" xml:space="preserve"><value>Placement</value></data>
   <data name="O_Capsule_Follow" xml:space="preserve"><value>Follow draw location</value></data>
-  <data name="S_Capsule_Position_D" xml:space="preserve"><value>Follow draw location shows the capsule beside the Quick Draw toolbar or over the Draw button, using the last fixed position for other triggers</value></data>
+  <data name="S_Capsule_Position_D" xml:space="preserve"><value>Enable notifications separately for Draw and Quick Draw&#10;Follow draw location shows the capsule over the Draw button or beside the Quick Draw toolbar, with a fixed position for other triggers</value></data>
   <data name="S_Capsule_Position" xml:space="preserve"><value>Display position</value></data>
   <data name="S_Capsule_Monitors" xml:space="preserve"><value>Notification monitors</value></data>
   <data name="S_Capsule_Monitors_D" xml:space="preserve"><value>Applies to fixed positions and uses the primary display if no selected monitor is connected</value></data>
@@ -200,13 +200,15 @@
   <data name="S_Capsule_Copy_D" xml:space="preserve"><value>Copy result text only, with a column per list and no button for image-only results</value></data>
   <data name="S_Capsule_DoNotStealFocus" xml:space="preserve"><value>Focus-free mode</value></data>
   <data name="S_Capsule_DoNotStealFocus_D" xml:space="preserve"><value>Keep focus on the current window when clicking the capsule or copying results</value></data>
-  <data name="S_Capsule_AutoCloseTime" xml:space="preserve"><value>Auto-close time (seconds)</value></data>
-  <data name="S_Capsule_AutoCloseTime_D" xml:space="preserve"><value>The countdown starts after the reveal and changes here apply to all channels sharing that duration</value></data>
   <data name="S_Capsule_CountdownStyle" xml:space="preserve"><value>Countdown style</value></data>
   <data name="S_Capsule_CountdownStyle_D" xml:space="preserve"><value>Choose Hide countdown to hide the outline and seconds while keeping the same auto-close time</value></data>
+  <data name="S_Capsule_CountdownColorMode" xml:space="preserve"><value>Color mode</value></data>
+  <data name="S_Capsule_CountdownColorMode_D" xml:space="preserve"><value>Choose a gradient or a single color for the capsule outline</value></data>
+  <data name="S_Capsule_CountdownGradient" xml:space="preserve"><value>Gradient colors</value></data>
+  <data name="S_Capsule_CountdownGradient_D" xml:space="preserve"><value>The outline changes from the start color to the end color as the countdown runs</value></data>
+  <data name="S_Capsule_CountdownSolidColor" xml:space="preserve"><value>Single color</value></data>
+  <data name="S_Capsule_CountdownSolidColor_D" xml:space="preserve"><value>Keep the same outline color throughout the countdown</value></data>
   <data name="O_CountdownStyle_Hidden" xml:space="preserve"><value>Hide countdown</value></data>
-  <data name="C_CapsuleDefaultDuration" xml:space="preserve"><value>Default duration</value></data>
-  <data name="C_CapsuleDurationSummary" xml:space="preserve"><value>Draw {0} s | Quick Draw {1} s</value></data>
   <data name="C_CapsuleSeconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="C_CapsuleAutoCloseHint" xml:space="preserve"><value>Auto-close countdown, {0} s remaining</value></data>
   <data name="S_Capsule_Pause" xml:space="preserve"><value>Pause countdown on hover</value></data>

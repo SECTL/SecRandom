@@ -175,34 +175,6 @@
                     <ToggleSwitch x:Name="FocusFreeSwitch" IsChecked="{Binding Settings.DoNotStealFocus, Mode=TwoWay}" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
-            <fa:FASettingsExpander x:Name="S_Capsule_AutoCloseTime"
-                                   Header="{x:Static lsp:Resources.S_Capsule_AutoCloseTime}"
-                                   Description="{x:Static lsp:Resources.S_Capsule_AutoCloseTime_D}"
-                                   IconSource="{sr:FluentIconSource {sr:Fi TimePickerFilled}}">
-                <fa:FASettingsExpander.Footer>
-                    <TextBlock x:Name="DurationSummary" VerticalAlignment="Center" />
-                </fa:FASettingsExpander.Footer>
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_CapsuleDefaultDuration}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <NumericUpDown x:Name="DefaultDuration" Minimum="1" Maximum="60"
-                                       Value="{Binding Channels.Default.DisplayDuration, Mode=TwoWay}" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_RollCall_DisplayDuration}"
-                                           IsVisible="{Binding Channels.RollCall.OverrideServiceSettings}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <NumericUpDown x:Name="DrawDuration" Minimum="1" Maximum="60"
-                                       Value="{Binding Channels.RollCall.DisplayDuration, Mode=TwoWay}" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.S_QuickDraw_DisplayDuration}"
-                                           IsVisible="{Binding Channels.QuickDraw.OverrideServiceSettings}">
-                    <fa:FASettingsExpanderItem.Footer>
-                        <NumericUpDown x:Name="QuickDrawDuration" Minimum="1" Maximum="60"
-                                       Value="{Binding Channels.QuickDraw.DisplayDuration, Mode=TwoWay}" />
-                    </fa:FASettingsExpanderItem.Footer>
-                </fa:FASettingsExpanderItem>
-            </fa:FASettingsExpander>
             <fa:FASettingsExpander x:Name="S_Capsule_CountdownStyle"
                                    Header="{x:Static lsp:Resources.S_Capsule_CountdownStyle}"
                                    Description="{x:Static lsp:Resources.S_Capsule_CountdownStyle_D}"
@@ -214,6 +186,49 @@
                               SelectedValue="{Binding Settings.CountdownStyle, Mode=TwoWay}" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Capsule_CountdownColorMode"
+                                   Header="{x:Static lsp:Resources.S_Capsule_CountdownColorMode}"
+                                   Description="{x:Static lsp:Resources.S_Capsule_CountdownColorMode_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ColorFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ComboBox x:Name="CountdownColorModePicker" MinWidth="180" ItemsSource="{Binding CountdownColorModeOptions}"
+                              DisplayMemberBinding="{Binding Label, x:DataType=notification:CountdownColorModeOption}"
+                              SelectedValueBinding="{Binding Value, x:DataType=notification:CountdownColorModeOption}"
+                              SelectedValue="{Binding Settings.CountdownColorMode, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+            <fa:FASettingsExpander x:Name="S_Capsule_CountdownGradient"
+                                   IsExpanded="True"
+                                   Header="{x:Static lsp:Resources.S_Capsule_CountdownGradient}"
+                                   Description="{x:Static lsp:Resources.S_Capsule_CountdownGradient_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ColorFilled}}">
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_CountdownColors_Gradient}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                            <ColorPicker x:Name="GradientStartPicker" Width="180"
+                                         Color="{Binding Settings.CountdownGradientStart, Mode=TwoWay}" />
+                            <ColorPicker x:Name="GradientEndPicker" Width="180"
+                                         Color="{Binding Settings.CountdownGradientEnd, Mode=TwoWay}" />
+                        </StackPanel>
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+                <fa:FASettingsExpanderItem Content="{x:Static lsp:Resources.C_CountdownColors_Preview}">
+                    <fa:FASettingsExpanderItem.Footer>
+                        <Border x:Name="CountdownGradientPreview" Width="240" Height="10" CornerRadius="5" />
+                    </fa:FASettingsExpanderItem.Footer>
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
+
+            <fa:FASettingsExpander x:Name="S_Capsule_CountdownSolidColor"
+                                   Header="{x:Static lsp:Resources.S_Capsule_CountdownSolidColor}"
+                                   Description="{x:Static lsp:Resources.S_Capsule_CountdownSolidColor_D}"
+                                   IconSource="{sr:FluentIconSource {sr:Fi ColorFilled}}">
+                <fa:FASettingsExpander.Footer>
+                    <ColorPicker x:Name="SolidColorPicker" Width="180"
+                                 Color="{Binding Settings.CountdownSolidColor, Mode=TwoWay}" />
+                </fa:FASettingsExpander.Footer>
+            </fa:FASettingsExpander>
+
             <fa:FASettingsExpander x:Name="S_Capsule_Copy"
                                    Header="{x:Static lsp:Resources.S_Capsule_Copy}"
                                    Description="{x:Static lsp:Resources.S_Capsule_Copy_D}"
@@ -234,11 +249,8 @@
                                    Description="{x:Static lsp:Resources.S_Capsule_Preview_D}"
                                    IconSource="{sr:FluentIconSource {sr:Fi ButtonFilled}}">
                 <fa:FASettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ComboBox x:Name="PreviewChannel" ItemsSource="{Binding PreviewChannels}" SelectedIndex="1" />
-                        <Button x:Name="PreviewButton" Classes="accent" Content="{x:Static lsp:Resources.C_TestNotification}"
-                                Click="PreviewClick" />
-                    </StackPanel>
+                    <Button x:Name="PreviewButton" Classes="accent" Content="{x:Static lsp:Resources.C_TestNotification}"
+                            Click="PreviewClick" />
                 </fa:FASettingsExpander.Footer>
             </fa:FASettingsExpander>
         </StackPanel>

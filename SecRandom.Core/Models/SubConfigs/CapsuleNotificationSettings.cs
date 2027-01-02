@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace SecRandom.Core.Models.SubConfigs;
@@ -41,6 +42,10 @@ public sealed partial class CapsuleNotificationSettings : ObservableObject, IJso
     // 空值表示跟随内置库，用户实际编辑过的列表才随备份保存。
     [ObservableProperty] private string[]? _faces;
 
+    private int _countdownColorMode = (int)NotificationCountdownColorMode.Gradient;
+    private Color _countdownSolidColor = NotificationCountdownPalette.DefaultStart;
+    private Color _countdownGradientStart = NotificationCountdownPalette.DefaultStart;
+    private Color _countdownGradientEnd = NotificationCountdownPalette.DefaultEnd;
     private int _countdownStyle = (int)NotificationCountdownStyle.Edge;
 
     /// <summary>仅控制倒计时的显示方式，关闭时间沿用本次通知的显示时长。</summary>
@@ -48,6 +53,38 @@ public sealed partial class CapsuleNotificationSettings : ObservableObject, IJso
     {
         get => _countdownStyle;
         set => SetProperty(ref _countdownStyle, NotificationCountdownStyles.Normalize(value));
+    }
+
+    /// <summary>倒计时颜色模式：0 = 渐变，1 = 纯色。</summary>
+    public int CountdownColorMode
+    {
+        get => _countdownColorMode;
+        set => SetProperty(
+            ref _countdownColorMode,
+            value is (int)NotificationCountdownColorMode.Gradient or (int)NotificationCountdownColorMode.Solid
+                ? value
+                : (int)NotificationCountdownColorMode.Gradient);
+    }
+
+    /// <summary>纯色模式的描边颜色；透明度归一为不透明，胶囊整体透明度另有设置。</summary>
+    public Color CountdownSolidColor
+    {
+        get => _countdownSolidColor;
+        set => SetProperty(ref _countdownSolidColor, NotificationCountdownPalette.ToOpaque(value));
+    }
+
+    /// <summary>渐变模式的起始色。</summary>
+    public Color CountdownGradientStart
+    {
+        get => _countdownGradientStart;
+        set => SetProperty(ref _countdownGradientStart, NotificationCountdownPalette.ToOpaque(value));
+    }
+
+    /// <summary>渐变模式的终止色。</summary>
+    public Color CountdownGradientEnd
+    {
+        get => _countdownGradientEnd;
+        set => SetProperty(ref _countdownGradientEnd, NotificationCountdownPalette.ToOpaque(value));
     }
 
     public static bool ValidFace(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 128

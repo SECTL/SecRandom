@@ -67,6 +67,11 @@ public sealed class EdgeCountdownRing : Control
         InvalidateVisual();
     }
 
+    // 整圈同一时刻使用一种颜色，随倒计时从起始色过渡到终止色。
+    internal Color CurrentColor => _gradient
+        ? NotificationCountdownPalette.Sample(_startColor, _endColor, 1 - Progress)
+        : _startColor;
+
     public override void Render(DrawingContext context)
     {
         var size = Bounds.Size;
@@ -99,12 +104,7 @@ public sealed class EdgeCountdownRing : Control
         if (visible <= 0)
             return;
 
-        // 颜色跟着「过去了多少时间」走：整圈同一时刻是一种颜色，从起始色平滑过渡到终止色。
-        // 满圈时是起始色（蓝），时间走完时是终止色（红）；不是把蓝和红同时铺在左右两端。
-        var elapsed = 1 - visible;
-        var color = _gradient
-            ? NotificationCountdownPalette.Sample(_startColor, _endColor, elapsed)
-            : _startColor;
+        var color = CurrentColor;
         var pen = new ImmutablePen(
             new ImmutableSolidColorBrush(Color.FromArgb(235, color.R, color.G, color.B)),
             thickness,

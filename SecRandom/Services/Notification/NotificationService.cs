@@ -170,11 +170,11 @@ public sealed class NotificationService : IDisposable
 
     private static bool CanUseCapsule => PlatformStartupContext.Current is not MobilePlatformServiceRoot;
 
-    internal bool PreviewCapsule(CapsuleAnchor? origin, NotificationSettingsType type = NotificationSettingsType.QuickDraw)
+    internal bool PreviewCapsule(CapsuleAnchor? origin)
     {
         if (_isDisposed || !CanUseCapsule) return false;
-        var service = _configHandler.Data.GetOverrideNotificationSettings(type, OverridableNotificationSettingsType.Service);
-        return ShowCapsule(CapsuleResult.Create(CreateTestNotification(type), 1), origin, service.DisplayDuration, true);
+        var sample = CapsuleResult.Create(CreateTestNotification(NotificationSettingsType.QuickDraw), 1);
+        return ShowCapsule(sample, origin, _configHandler.Data.NotificationSettings.Default.DisplayDuration, true);
     }
 
     private bool ShowCapsule(CapsuleResult result, CapsuleAnchor? origin, int seconds, bool animate)

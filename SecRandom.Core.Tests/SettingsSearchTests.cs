@@ -70,7 +70,9 @@ public class SettingsSearchTests
             Assert.True(SettingsView.SearchFilter(SecRandom.Langs.SettingsPages.Notification.Resources.O_Capsule_Follow, position));
             Assert.DoesNotContain(("settings.notification.capsule", "S_Capsule_Follow"), index.Keys);
             Assert.Equal("S_Capsule_Play", index[("settings.notification.capsule", "S_Capsule_Motion")].CategoryControlId);
-            Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", "S_Capsule_AutoCloseTime")].CategoryControlId);
+            Assert.DoesNotContain(("settings.notification.capsule", "S_Capsule_AutoCloseTime"), index.Keys);
+            foreach (var id in new[] { "S_Capsule_CountdownColorMode", "S_Capsule_CountdownGradient", "S_Capsule_CountdownSolidColor" })
+                Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", id)].CategoryControlId);
             Assert.Equal("S_Capsule_Actions", index[("settings.notification.capsule", "S_Capsule_CountdownStyle")].CategoryControlId);
             Assert.Equal("S_FloatingWindow_Playback", index[("settings.notification.floatingWindow", "S_FloatingWindow_CountdownStyle")].CategoryControlId);
             Assert.Equal("S_Fullscreen_Playback", index[("settings.notification.fullscreen", "S_Fullscreen_CountdownStyle")].CategoryControlId);

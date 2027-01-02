@@ -52,13 +52,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
         Settings = ConfigHandler.Data.NotificationSettings.Default;
         Presentation = new(ConfigHandler.Data, () => ConfigHandler.Save(), floating: true);
         Settings.PropertyChanged += SettingsOnPropertyChanged;
-        CountdownColorModeOptions =
-        [
-            new CountdownColorModeOption((int)NotificationCountdownColorMode.Gradient,
-                Text("Gradient", "O_CountdownColorMode_Gradient")),
-            new CountdownColorModeOption((int)NotificationCountdownColorMode.Solid,
-                Text("Single color", "O_CountdownColorMode_Solid"))
-        ];
+        CountdownColorModeOptions = CountdownColorModeOption.CreateOptions();
         BackgroundStyleOptions = NotificationBackgroundCatalog.FloatingStyles.Select(style =>
             new BackgroundStyleOption(style, Text(style.ToString(),
                 $"O_FullscreenBackground_{NotificationBackgroundCatalog.ToFullscreenMode(style)}"))).ToArray();
@@ -209,16 +203,7 @@ public partial class NotificationFloatingWindowSettingsPage : UserControl, INoti
             if (Settings.CountdownColorMode != (int)NotificationCountdownColorMode.Gradient)
                 return new SolidColorBrush(start);
 
-            return new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(start, 0),
-                    new GradientStop(end, 1)
-                }
-            };
+            return CountdownColorModeOption.CreateGradientPreview(start, end);
         }
     }
 
@@ -543,7 +528,21 @@ public sealed record CountdownStyleOption(int Value, string Label)
 }
 
 /// <summary>倒计时配色模式下拉框的一项。</summary>
-public sealed record CountdownColorModeOption(int Value, string Label);
+public sealed record CountdownColorModeOption(int Value, string Label)
+{
+    public static CountdownColorModeOption[] CreateOptions() =>
+    [
+        new((int)NotificationCountdownColorMode.Gradient, LR.O_CountdownColorMode_Gradient),
+        new((int)NotificationCountdownColorMode.Solid, LR.O_CountdownColorMode_Solid)
+    ];
+
+    internal static LinearGradientBrush CreateGradientPreview(Color start, Color end) => new()
+    {
+        StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+        GradientStops = { new GradientStop(start, 0), new GradientStop(end, 1) }
+    };
+}
 
 /// <summary>通知浮窗背景材质选项。</summary>
 public sealed record BackgroundStyleOption(WindowBackgroundStyle Value, string Label);

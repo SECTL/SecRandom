@@ -506,7 +506,7 @@
   <data name="M_ThemeMarketInvalid" xml:space="preserve"><value>动画包市场访问或校验失败，请更新客户端后重试</value></data>
   <data name="Page_Capsule" xml:space="preserve"><value>胶囊通知渠道</value></data>
   <data name="S_Capsule_Preview" xml:space="preserve"><value>试播胶囊</value></data>
-  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>跟随抽取位置时在测试按钮上显示，使用示例结果，不写入抽取历史</value></data>
+  <data name="S_Capsule_Preview_D" xml:space="preserve"><value>即使通知已关闭也能试播，跟随模式下示例显示在测试按钮上，不写入抽取历史</value></data>
   <data name="S_Capsule_Faces" xml:space="preserve"><value>颜文字</value></data>
   <data name="S_Capsule_Mode" xml:space="preserve"><value>颜文字选择方式</value></data>
   <data name="S_Capsule_Group" xml:space="preserve"><value>表情分组</value></data>
@@ -523,7 +523,7 @@
   <data name="S_Capsule_Pop_D" xml:space="preserve"><value>较长的结果会自动换行并直接显示全文</value></data>
   <data name="S_Capsule_Layout" xml:space="preserve"><value>位置</value></data>
   <data name="O_Capsule_Follow" xml:space="preserve"><value>跟随抽取位置</value></data>
-  <data name="S_Capsule_Position_D" xml:space="preserve"><value>跟随抽取位置时，胶囊显示在闪抽浮窗旁或抽取按钮上，其他入口沿用上次选定的固定位置</value></data>
+  <data name="S_Capsule_Position_D" xml:space="preserve"><value>在「抽取通知设置」和「闪抽通知设置」中分别启用需要的通知&#10;跟随抽取位置时，胶囊显示在抽取按钮上或闪抽浮窗旁，其他入口沿用固定位置</value></data>
   <data name="S_Capsule_Position" xml:space="preserve"><value>显示位置</value></data>
   <data name="S_Capsule_Monitors" xml:space="preserve"><value>通知显示器</value></data>
   <data name="S_Capsule_Monitors_D" xml:space="preserve"><value>仅用于固定位置，未选择或所选屏幕都断开时使用主显示器</value></data>
@@ -538,13 +538,15 @@
   <data name="S_Capsule_Copy_D" xml:space="preserve"><value>仅复制结果文字，多名单按行分列，仅图片时隐藏按钮</value></data>
   <data name="S_Capsule_DoNotStealFocus" xml:space="preserve"><value>无焦点模式</value></data>
   <data name="S_Capsule_DoNotStealFocus_D" xml:space="preserve"><value>点击胶囊或复制结果时，尽量让当前窗口保持焦点</value></data>
-  <data name="S_Capsule_AutoCloseTime" xml:space="preserve"><value>自动关闭时间（秒）</value></data>
-  <data name="S_Capsule_AutoCloseTime_D" xml:space="preserve"><value>结果显示后开始计时，修改时长会影响共用该设置的通知渠道</value></data>
   <data name="S_Capsule_CountdownStyle" xml:space="preserve"><value>倒计时样式</value></data>
   <data name="S_Capsule_CountdownStyle_D" xml:space="preserve"><value>选择「不显示」可隐藏描边和秒数，通知仍会按时自动关闭</value></data>
+  <data name="S_Capsule_CountdownColorMode" xml:space="preserve"><value>颜色模式</value></data>
+  <data name="S_Capsule_CountdownColorMode_D" xml:space="preserve"><value>选择胶囊倒计时描边使用渐变还是纯色</value></data>
+  <data name="S_Capsule_CountdownGradient" xml:space="preserve"><value>渐变颜色</value></data>
+  <data name="S_Capsule_CountdownGradient_D" xml:space="preserve"><value>倒计时开始时使用起始色，随后逐渐变为终止色</value></data>
+  <data name="S_Capsule_CountdownSolidColor" xml:space="preserve"><value>纯色</value></data>
+  <data name="S_Capsule_CountdownSolidColor_D" xml:space="preserve"><value>倒计时全程使用同一种描边颜色</value></data>
   <data name="O_CountdownStyle_Hidden" xml:space="preserve"><value>不显示</value></data>
-  <data name="C_CapsuleDefaultDuration" xml:space="preserve"><value>默认时长</value></data>
-  <data name="C_CapsuleDurationSummary" xml:space="preserve"><value>抽取 {0} 秒 | 闪抽 {1} 秒</value></data>
   <data name="C_CapsuleSeconds" xml:space="preserve"><value>{0} 秒</value></data>
   <data name="C_CapsuleAutoCloseHint" xml:space="preserve"><value>自动关闭剩余 {0} 秒</value></data>
   <data name="S_Capsule_Pause" xml:space="preserve"><value>悬停时暂停倒计时</value></data>

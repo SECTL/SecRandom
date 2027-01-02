@@ -1,13 +1,20 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Abstraction.Services.Messaging;
 using SecRandom.Core.Enums.Configs;
+using SecRandom.Core.Models.Notification;
+using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Core.Services;
 using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.ControlNode;
@@ -27,7 +34,9 @@ using SecRandom.Services.Security;
 using SecRandom.Services.Verification;
 using SecRandom.Shared;
 using SecRandom.Shared.Models.Profile;
+using SecRandom.ViewModels;
 using SecRandom.ViewModels.MainPages;
+using SecRandom.Views;
 using SecRandom.Views.MainPages;
 
 namespace SecRandom.Mobile.Tests;
@@ -91,6 +100,67 @@ public sealed class DrawPreviewTests
         Assert.True(vm.CanEditDrawSettings);
         if (!numbers)
             Assert.Equal(1, session.Get<IProfileService>().CurrentStudentHistory!.TotalRounds);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(RollCallControlPanelPosition.Left)]
+    [InlineData(RollCallControlPanelPosition.Right)]
+    public async Task CapsuleFollowsDrawButtonOnlyWhenDrawNotificationsAreEnabled(RollCallControlPanelPosition side)
+    {
+        using var session = new DrawSession(AnimationMode.NoAnimation);
+        var config = session.Get<MainConfigHandler>().Data;
+        config.MoreSettings.RollCallControlPanelPosition = side;
+        var channels = config.NotificationSettings;
+        channels.Default.NotificationServiceTargets = [NotificationChannelSettings.CapsuleTarget];
+        channels.Capsule.FollowSource = true;
+        channels.Capsule.Motion = (int)CapsuleMotion.Still;
+        channels.RollCall.Enabled = false;
+        channels.QuickDraw.Enabled = true;
+        var opened = new List<CapsuleNotificationWindow>();
+        using var subscription = Window.WindowOpenedEvent.AddClassHandler<CapsuleNotificationWindow>(
+            (window, _) => opened.Add(window));
+
+        // 给两侧留出空间，避免胶囊接近屏幕边缘时自动移位。
+        var page = new RollCallPage { Margin = new Thickness(240, 0) };
+        var host = new Window { Content = page, Width = 1440, Height = 720 };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            var button = page.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Name == "TutRollCallStart" && b.IsEffectivelyVisible);
+
+            async Task<PixelPoint> ClickDrawAsync()
+            {
+                host.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), host)!.Value;
+                var clicked = host.PointToScreen(center);
+                host.MouseDown(center, MouseButton.Left, RawInputModifiers.None);
+                host.MouseUp(center, MouseButton.Left, RawInputModifiers.None);
+                var draw = page.ViewModel.StartDrawCommand.ExecutionTask;
+                Assert.NotNull(draw);
+                await draw.WaitAsync(TimeSpan.FromSeconds(5));
+                Dispatcher.UIThread.RunJobs();
+                return clicked;
+            }
+
+            await ClickDrawAsync();
+            Assert.Single(page.ViewModel.LastResultStudents);
+            Assert.Empty(opened);
+            channels.RollCall.Enabled = true;
+            var clicked = await ClickDrawAsync();
+            var capsule = Assert.Single(opened);
+            Assert.True(capsule.IsVisible);
+            if (!App.SupportsProgrammaticWindowPositioning) return;
+
+            // Headless 的 PointToScreen 不包含窗口位移，从窗口位置换算胶囊中心。
+            var pill = Assert.IsType<Grid>(capsule.Content).Children[0];
+            var center = pill.Bounds.Center;
+            Assert.InRange(Math.Abs(capsule.Position.X + center.X * capsule.RenderScaling - clicked.X), 0, 2);
+            Assert.InRange(Math.Abs(capsule.Position.Y + center.Y * capsule.RenderScaling - clicked.Y), 0, 2);
+        }
+        finally { host.Close(); }
     }
 
     [AvaloniaFact]
@@ -354,9 +424,10 @@ public sealed class DrawPreviewTests
                 .AddSingleton(new FeatureRuntimeSnapshot([StartupFeatureCatalog.Lottery, StartupFeatureCatalog.QuickDraw]))
                 .AddSingleton<CourseLinkageService>().AddSingleton<IControlDrawGate, UnlockedControlDrawGate>()
                 .AddSingleton<LinkageDrawCoordinator>().AddSingleton<MusicLibraryService>().AddSingleton<DrawAudioService>()
+                .AddSingleton<NotificationService>().AddSingleton<ViewModelBase>()
                 .AddSingleton<RollCallPageViewModel>().AddSingleton<LotteryPageViewModel>());
             if (quickDraw)
-                builder.ConfigureServices(services => services.AddSingleton<NotificationService>().AddSingleton<QuickDrawPageViewModel>().AddTransient<QuickDrawPage>());
+                builder.ConfigureServices(services => services.AddSingleton<QuickDrawPageViewModel>().AddTransient<QuickDrawPage>());
             _host = builder.Build();
             IAppHost.Host = _host;
             var config = Get<MainConfigHandler>().Data;

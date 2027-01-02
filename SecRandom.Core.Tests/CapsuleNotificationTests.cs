@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Media;
 using SecRandom.Core.Abstraction;
 using SecRandom.Core.Models.SubConfigs;
 using SecRandom.Services.Notification;
@@ -35,6 +36,29 @@ public class CapsuleNotificationTests
         Assert.Equal(settings.Capsule.Faces, copy.Capsule.Faces);
         Assert.Equal(settings.Capsule.EnabledMonitors, copy.Capsule.EnabledMonitors);
         Assert.Empty(copy.Default.EnabledMonitors);
+    }
+
+    [Fact]
+    public void CapsuleOutlineColorsAreIndependentAndSurviveRoundTrip()
+    {
+        var settings = JsonSerializer.Deserialize<NotificationSettingsConfig>(
+            """{"capsule":{"countdown_color_mode":99}}""", ConfigServiceBase.JsonOptions)!;
+        var capsule = settings.Capsule;
+        Assert.Equal((int)NotificationCountdownColorMode.Gradient, capsule.CountdownColorMode);
+        Assert.Equal(NotificationCountdownPalette.DefaultStart, capsule.CountdownGradientStart);
+        Assert.Equal(NotificationCountdownPalette.DefaultEnd, capsule.CountdownGradientEnd);
+        capsule.CountdownColorMode = (int)NotificationCountdownColorMode.Solid;
+        capsule.CountdownSolidColor = Color.FromArgb(10, 1, 2, 3);
+        capsule.CountdownGradientStart = Colors.Gold;
+        capsule.CountdownGradientEnd = Colors.Purple;
+        var saved = JsonSerializer.Serialize(settings, ConfigServiceBase.JsonOptions);
+        var copy = JsonSerializer.Deserialize<NotificationSettingsConfig>(saved, ConfigServiceBase.JsonOptions)!;
+        Assert.Equal((int)NotificationCountdownColorMode.Solid, copy.Capsule.CountdownColorMode);
+        Assert.Equal(Color.FromRgb(1, 2, 3), copy.Capsule.CountdownSolidColor);
+        Assert.Equal(Colors.Gold, copy.Capsule.CountdownGradientStart);
+        Assert.Equal(Colors.Purple, copy.Capsule.CountdownGradientEnd);
+        Assert.Equal(NotificationCountdownPalette.DefaultStart, copy.Default.CountdownGradientStart);
+        Assert.Equal((int)NotificationCountdownColorMode.Gradient, copy.Default.CountdownColorMode);
     }
 
     [Theory]
