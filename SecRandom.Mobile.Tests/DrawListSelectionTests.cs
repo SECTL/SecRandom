@@ -333,6 +333,68 @@ public sealed class DrawListSelectionTests
     }
 
     [AvaloniaFact]
+    public void NumberedFiltersPreserveFixedItemsSelectionsAndListOrder()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.NumberedFilters-");
+        var previous = IAppHost.Host;
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHost();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            config.General.PrivacySettings.OnlineStatusMode = OnlineStatusMode.Off;
+            config.EffectiveMoreSettings.RollCallHistoryGroupSelector = true;
+            config.EffectiveMoreSettings.RollCallTagSelector = true;
+            var rules = host.Services.GetRequiredService<RosterRuleService>();
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var history = host.Services.GetRequiredService<IHistoryGroupCatalog>();
+            var first = new DrawListKey("10班", false);
+            var second = new DrawListKey("2班", false);
+            foreach (var key in new[] { first, second })
+                Assert.True(rules.Create(key, rules.GetDefaults(false)));
+            Assert.True(catalog.ReplaceStudents(first.Name, [
+                new Student { Name = "A", Group = "十组", Tags = "周十" },
+                new Student { Name = "B", Group = "二组", Tags = "周二" },
+                new Student { Name = "C", Group = "2组", Tags = "周3" }
+            ]));
+            Assert.True(catalog.ReplaceStudents(second.Name, [new Student { Name = "D", Group = "一组" }]));
+            foreach (var name in new[] { "活动十", "活动二", "活动3" })
+                Assert.True(history.TryCreate(HistoryGroupKind.RollCall, first.Name, name, out _));
+            config.DefaultDrawList = first;
+            config.DrawListOrder = [second, first];
+            var vm = host.Services.GetRequiredService<RollCallPageViewModel>();
+            vm.ApplyListPicker([first, second], new HashSet<DrawListKey> { first, second });
+            Assert.Equal([Langs.MainPages.RollCall.Resources.O_AllGroups, Langs.MainPages.RollCall.Resources.O_DrawGroups,
+                "2组", "二组", "十组"], vm.GroupOptions);
+            Assert.Equal(["", "周二", "周3", "周十"], vm.TagOptions.Select(t => t.Value));
+            Assert.Equal([Langs.MainPages.RollCall.Resources.O_HistoryGroupDefault, "活动二", "活动3", "活动十"], vm.HistoryGroupOptions);
+            vm.SelectedGroup = "二组";
+            vm.SelectedHistoryGroup = "活动3";
+            vm.SelectedTag = vm.TagOptions.Single(t => t.Value == "周二");
+            vm.RefreshAfterProfileChange();
+            Assert.Equal([first, second], vm.SelectedLists);
+            Assert.Equal([first, second], config.DrawListOrder);
+            Assert.Equal([first, second], vm.Choices.Select(choice => choice.Key).OfType<DrawListKey>());
+            Assert.Equal("二组", vm.SelectedGroup);
+            Assert.Equal("活动3", vm.SelectedHistoryGroup);
+            Assert.Equal("周二", vm.SelectedTag.Value);
+            Assert.Equal(1, vm.RemainingCount);
+            var setting = new DrawHistoryGroupSetting("Default", HistoryGroupKind.RollCall, history,
+                () => false, () => "活动3", _ => Assert.Fail("Refreshing must keep the configured group"));
+            setting.Refresh(first);
+            Assert.Equal(["Default", "活动二", "活动3", "活动十"], setting.Options);
+            Assert.Equal(2, setting.SelectedIndex);
+        }
+        finally
+        {
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
     public void PhoneMoreMenuFiltersOnlyTheFirstSelectedList()
     {
         var root = Directory.CreateTempSubdirectory("SecRandom.PhoneListFilters-");
@@ -742,6 +804,50 @@ public sealed class DrawListSelectionTests
             Assert.All(rows.Children, row => Assert.Null(row.RenderTransform));
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void DefaultPickersReadManualOrderWithoutOverwritingItOrChangingTheDefault()
+    {
+        var root = Directory.CreateTempSubdirectory("SecRandom.ListPickerOrder-");
+        var previous = IAppHost.Host;
+        var window = new Window { Width = 980, Height = 720 };
+        SetRoot("ConfigureDataRoot", root.FullName);
+        try
+        {
+            using var host = CreateHostBuilder().ConfigureServices(services => services.AddSingleton<ViewModelBase>()).Build();
+            IAppHost.Host = host;
+            var config = host.Services.GetRequiredService<MainConfigHandler>().Data;
+            var catalog = host.Services.GetRequiredService<IProfileCatalogManager>();
+            var first = new DrawListKey("B班", false);
+            var second = new DrawListKey("A班", false);
+            var inventory = new DrawListKey("A班", true);
+            Assert.True(catalog.ReplaceStudents(first.Name, [new Student { Name = "B" }]));
+            Assert.True(catalog.ReplaceStudents(second.Name, [new Student { Name = "A" }]));
+            Assert.True(catalog.ReplacePrizes(inventory.Name, [new Prize { Name = "Book", Count = 1 }]));
+            config.DefaultDrawList = second;
+            config.DrawListOrder = [first, inventory, second];
+            var page = new DefaultDrawSettingsPage();
+            window.Content = page;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var selector = page.FindControl<ComboBox>("DefaultListSelector")!;
+            Assert.Equal([first, inventory, second], selector.Items.Cast<RosterChoice>().Skip(1).Select(c => c.Key));
+            Assert.Equal(second, Assert.IsType<RosterChoice>(selector.SelectedItem).Key);
+            var quick = new DefaultRosterSettingSource("roll_call_list", catalog, "None", () => second.Name,
+                _ => Assert.Fail("Changing the display order must keep the default"), () => false);
+            quick.Refresh(null);
+            Assert.Equal(["None", first.Name, second.Name], quick.Options);
+            Assert.Equal([first, inventory, second], config.DrawListOrder);
+            Assert.Equal(second, config.DefaultDrawList);
+        }
+        finally
+        {
+            window.Close();
+            IAppHost.Host = previous;
+            SetRoot("ResetDataRootForTests");
+            root.Delete(true);
+        }
     }
 
     [AvaloniaFact]

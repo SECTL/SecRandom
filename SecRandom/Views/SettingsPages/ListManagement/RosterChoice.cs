@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SecRandom.Core.Abstraction;
 using SecRandom.Core.Abstraction.Services;
+using SecRandom.Core.Services.Config;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Langs.SettingsPages.ListManagement.RosterTransfer;
 
@@ -22,8 +24,12 @@ public sealed record RosterChoice(DrawListKey Key, string Label)
         var keys = catalog.GetStudentListNames().Select(name => new DrawListKey(name, false));
         if (allowInventory)
             keys = keys.Concat(catalog.GetPrizeListNames().Select(name => new DrawListKey(name, true)));
-        return Merge(keys);
+        return InOrder(LocalOrder(keys));
     }
+
+    // 设置页可能只显示一种名单。按完整键读取已存顺序，不把局部结果写回配置。
+    internal static DrawListKey[] LocalOrder(IEnumerable<DrawListKey> keys) =>
+        RosterOrder.Resolve(keys, IAppHost.TryGetService<MainConfigHandler>()?.Data.DrawListOrder ?? []);
 
     internal static IReadOnlyList<RosterChoice> Merge(IEnumerable<DrawListKey> keys) =>
         InOrder(keys.OrderBy(key => key.Name, StringComparer.CurrentCultureIgnoreCase).ToArray());

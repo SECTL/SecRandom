@@ -96,6 +96,11 @@ public sealed class MobileHistoryPageTests
             studentHistory.Students[student.RecordId.ToString("D")] = new History { TotalCount = items.Count, Histories = new(items) };
             var prizeHistory = new PrizeHistory(name);
             prizeHistory.Prizes[prize.RecordId.ToString("D")] = new History { TotalCount = items.Count, Histories = new(items) };
+            foreach (var group in new[] { "A十", "A2", "A三" })
+            {
+                studentHistory.HistoryGroups[group] = new();
+                prizeHistory.HistoryGroups[group] = new();
+            }
             provider = CreateProvider(
                 historyQueryService: new TestHistoryQueryService(studentHistory, prizeHistory),
                 catalogManager: new TestProfileCatalogManager(
@@ -115,6 +120,11 @@ public sealed class MobileHistoryPageTests
             Assert.Equal(25, lottery.Rows.Count);
             Assert.True(rollCall.ShouldShowHistoryGroupColumn);
             Assert.True(lottery.ShouldShowHistoryGroupColumn);
+            string?[] expected = [null, "", "A", "A2", "A三", "A十"];
+            Assert.Equal(expected, rollCall.HistoryGroupOptions.Select(o => o.Value));
+            Assert.Equal(expected, lottery.HistoryGroupOptions.Select(o => o.Value));
+            Assert.Equal(expected.Skip(1), rollCall.MoveTargetOptions.Select(o => o.Value));
+            Assert.Equal(expected.Skip(1), lottery.MoveTargetOptions.Select(o => o.Value));
 
             rollCall.SelectedHistoryGroupFilter = rollCall.HistoryGroupOptions.Single(option => option.Value == "A");
             lottery.SelectedHistoryGroupFilter = lottery.HistoryGroupOptions.Single(option => option.Value == "A");

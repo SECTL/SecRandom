@@ -820,9 +820,7 @@ public sealed class LotteryDrawService(
     }
 
     private static IReadOnlyList<string> GetStudentScopeValues(IEnumerable<Student> students, Func<Student, string> selector) =>
-        students.Where(student => student.IsCandidate)
-            .Select(selector).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim())
-            .Distinct(StringComparer.CurrentCulture).OrderBy(value => value, StringComparer.CurrentCulture).ToArray();
+        DrawFilterOptions.Names(students.Where(student => student.IsCandidate).Select(selector)).ToArray();
 
     private string GetPrizePoolName() => profileService.PrizeListConfig?.Name ?? "default";
     private string GetStudentListName() => profileService.StudentListConfig?.Name ?? "default";

@@ -82,6 +82,7 @@
                         <DataGridTextColumn Width="*"
                                             MinWidth="200"
                                             Header="{x:Static lsp:Resources.E_HistoryGroups_Name}"
+                                            SortMemberPath="NameSortValue"
                                             Binding="{Binding Name}" />
 
                         <DataGridTextColumn Width="160"

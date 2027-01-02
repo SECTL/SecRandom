@@ -28,6 +28,27 @@ public sealed class HistoryPaginationTests
         Assert.Equal(1, pagination.Page);
     }
 
+    [Theory]
+    [InlineData(nameof(HistoryDisplayRow.GroupSortValue))]
+    [InlineData(nameof(HistoryDisplayRow.DrawGroupSortValue))]
+    [InlineData(nameof(HistoryDisplayRow.HistoryGroupSortValue))]
+    public void GroupsSortByEveryNumberBeforePaging(string member)
+    {
+        var pagination = new HistoryPagination();
+        pagination.SetRows(Enumerable.Range(1, 51).Reverse().Select(i =>
+        {
+            var group = i == 2 ? "一班二组" : $"一班{i}组";
+            return new HistoryDisplayRow { Group = group, DrawGroup = group, HistoryGroup = group };
+        }));
+        pagination.Sort(member);
+        Assert.Equal("一班二组", pagination.Rows[1].Group);
+        Assert.Equal("一班10组", pagination.Rows[9].Group);
+        pagination.Page = 2;
+        Assert.Equal("一班51组", Assert.Single(pagination.Rows).Group);
+        pagination.Sort(member);
+        Assert.Equal("一班51组", pagination.Rows[0].Group);
+    }
+
     [Fact]
     public void SortingAppliesToAllRowsBeforePaging()
     {

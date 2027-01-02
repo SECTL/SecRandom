@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Enums;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Services.Draw;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
@@ -163,11 +164,7 @@ public sealed class DrawHistoryGroupSetting : ObservableObject
             return;
         }
 
-        foreach (var group in groups
-                     .Select(name => name.Trim())
-                     .Where(name => !string.IsNullOrWhiteSpace(name))
-                     .Distinct(StringComparer.CurrentCulture)
-                     .OrderBy(name => name, StringComparer.CurrentCulture))
+        foreach (var group in DrawFilterOptions.Names(groups))
         {
             if (!Options.Contains(group))
                 Options.Add(group);

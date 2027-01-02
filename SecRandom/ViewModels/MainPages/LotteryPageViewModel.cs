@@ -1904,9 +1904,8 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         _isRefreshingFilters = true;
         try
         {
-            ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(student => student.Group));
-            GroupOptions.Insert(1, DrawGroupsOption);
-            ReplaceOptions(GenderOptions, AllGendersOption, students.Select(student => student.Gender));
+            DrawFilterOptions.Replace(GroupOptions, students.Select(student => student.Group), AllGroupsOption, DrawGroupsOption);
+            DrawFilterOptions.Replace(GenderOptions, students.Select(student => student.Gender), AllGendersOption);
             SelectedGroup = GroupOptions.Contains(group) ? group : AllGroupsOption;
             SelectedGender = GenderOptions.Contains(gender) ? gender : AllGendersOption;
         }
@@ -1944,7 +1943,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         _isRefreshingFilters = true;
         try
         {
-            ReplaceOptions(HistoryGroupOptions, DefaultHistoryGroupOption, groups);
+            DrawFilterOptions.Replace(HistoryGroupOptions, groups, DefaultHistoryGroupOption);
             SelectedHistoryGroup = HistoryGroupOptions.Contains(previous) ? previous : DefaultHistoryGroupOption;
         }
         finally
@@ -2080,18 +2079,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
     private static string JoinLines(params string[] values)
     {
         return string.Join("\n", values.Select(value => value.Trim()).Where(value => !string.IsNullOrWhiteSpace(value)));
-    }
-
-    private static void ReplaceOptions(ObservableCollection<string> target, string firstOption, IEnumerable<string> values)
-    {
-        target.Clear();
-        target.Add(firstOption);
-        foreach (var value in values
-                     .Select(value => value.Trim())
-                     .Where(value => !string.IsNullOrWhiteSpace(value))
-                     .Distinct(StringComparer.CurrentCulture)
-                     .OrderBy(value => value, StringComparer.CurrentCulture))
-            target.Add(value);
     }
 
     private IBrush? ResolveAccentBrush()

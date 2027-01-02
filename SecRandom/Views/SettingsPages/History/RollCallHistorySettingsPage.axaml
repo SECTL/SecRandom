@@ -192,7 +192,7 @@
 
                     <DataGridTextColumn Width="1*" MinWidth="100" IsVisible="False"
                                         Header="{x:Static hsr:Resources.S_HistoryGroup}"
-                                        SortMemberPath="HistoryGroup"
+                                        SortMemberPath="HistoryGroupSortValue"
                                         Binding="{Binding HistoryGroup}" />
 
                     <DataGridTextColumn Width="0.8*" MinWidth="100" IsVisible="False"

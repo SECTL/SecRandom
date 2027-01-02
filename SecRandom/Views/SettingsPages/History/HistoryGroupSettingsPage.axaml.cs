@@ -19,6 +19,7 @@ using SecRandom.Core.Enums;
 using SecRandom.Core.Helpers.UI;
 using SecRandom.Core.Icons;
 using SecRandom.Core.Services.Profiles;
+using SecRandom.Helpers;
 using SecRandom.Views.SettingsPages.ListManagement;
 using LR = SecRandom.Langs.SettingsPages.HistoryManagement.Resources;
 
@@ -135,7 +136,8 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
         {
             try
             {
-                foreach (var summary in catalog.GetGroupSummaries(Kind(key), key.Name))
+                foreach (var summary in catalog.GetGroupSummaries(Kind(key), key.Name)
+                             .OrderBy(item => NaturalNameKey.Create(item.Name)))
                     Rows.Add(new HistoryGroupRow(summary.Name, summary.Count));
             }
             catch (Exception exception)
@@ -451,4 +453,7 @@ public partial class HistoryGroupSettingsPage : UserControl, INotifyPropertyChan
 }
 
 /// <summary>表格里的一行：记录组名就是身份，记录数由目录按记录实时统计。</summary>
-public sealed record HistoryGroupRow(string Name, int Count);
+public sealed record HistoryGroupRow(string Name, int Count)
+{
+    public IComparable NameSortValue => NaturalNameKey.Create(Name);
+}

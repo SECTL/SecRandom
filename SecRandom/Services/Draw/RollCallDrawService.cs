@@ -68,9 +68,8 @@ public sealed class RollCallDrawService(
     {
         using var scope = rules?.Use(new DrawListKey(listName, false));
         var students = ResolveList(listName)?.Students ?? [];
-        IReadOnlyList<string> Values(Func<Student, string> selector) => !includeOptions ? [] : students.Where(s => s.IsCandidate)
-            .Select(selector).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim())
-            .Distinct(StringComparer.CurrentCulture).OrderBy(value => value, StringComparer.CurrentCulture).ToArray();
+        IReadOnlyList<string> Values(Func<Student, string> selector) => !includeOptions ? []
+            : DrawFilterOptions.Names(students.Where(s => s.IsCandidate).Select(selector)).ToArray();
         var candidates = students.Where(student => DrawCandidateFilter.MatchesScope(student, group, gender, tag))
             .OrderForList().ToArray();
         // 插件候选集过滤器在"谁可能被抽到"这一层生效：预览与真正抽签共用同一份候选集，

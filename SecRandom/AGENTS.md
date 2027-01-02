@@ -17,6 +17,8 @@ Use `SECTL.Sdk` via the shared `SectlSdk.props` import for OAuth, reports, contr
 
 `MultiListButton` and the list manager use `RosterDragHandle` for all real lists, including unchecked rows. Apply saves the full order and uses the checked rows in display order for this session. Dismissing the picker discards both edits. Defer order changes during a draw or proof playback.
 
+Use `Services/Draw/DrawFilterOptions` for draw filter options and `Helpers/NaturalNameKey` for sorting group names in history views. Only the display keys interpret numbers. Match and deduplicate using the original trimmed value with ordinal equality. Keep fixed choices first and never apply the filter sort to the list picker or candidate pool. Local settings pickers read `RosterChoice.LocalOrder` without saving filtered subsets. Remote rosters have their own catalog.
+
 Multi-list filters belong to the topmost checked `DrawListKey` only. Read its member and history group options by name without switching the active profile. Use `DrawColumnSelection.Create` for counts, preview, draw and reset. A leading stock or weighted list never forwards member filters to a later list. Group draws use the same staged batch commit with separate group progress.
 
 Desktop control links open the SecRandom product console at `/control/?site=…&class=…` when enrolled. Only public IDs go in links. Device assignment changes refresh the binding through the device tree. They notify the UI without changing the credential generation or restarting the node session. The v4 draw and reset handlers use `ControlCommandOutcome.SuccessWith` so the Hub receives successful results through `cmd.result.payload.data`.

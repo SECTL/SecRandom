@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using SecRandom.Core.Abstraction.Services;
 using SecRandom.Core.Services.Profiles;
 using SecRandom.Shared;
+using SecRandom.Views.SettingsPages.ListManagement;
 
 namespace SecRandom.Views.SettingsPages.Picking;
 
@@ -22,7 +23,7 @@ namespace SecRandom.Views.SettingsPages.Picking;
 /// </remarks>
 public sealed class DefaultRosterSettingSource
 {
-    private readonly string _listDirectory;
+    private readonly bool _inventory;
     private readonly IProfileCatalogManager _catalogManager;
     private readonly Func<string> _readValue;
     private readonly Action<string> _writeValue;
@@ -37,7 +38,7 @@ public sealed class DefaultRosterSettingSource
         Action<string> writeValue,
         Func<bool> isPreviewMode)
     {
-        _listDirectory = listDirectory;
+        _inventory = string.Equals(listDirectory, "lottery_list", StringComparison.Ordinal);
         _catalogManager = catalogManager;
         _readValue = readValue;
         _writeValue = writeValue;
@@ -68,9 +69,10 @@ public sealed class DefaultRosterSettingSource
         {
             Options.Clear();
             Options.Add(NoListOption);
-            foreach (var name in names)
-                Options.Add(name);
+            foreach (var key in RosterChoice.LocalOrder(names.Select(name => new DrawListKey(name, _inventory))))
+                Options.Add(key.Name);
 
+            // 只改下拉框的显示顺序，保留未配置时与闪抽服务相同的默认选择。
             ApplySelection(selector, Resolve(names));
         }
         finally
@@ -149,7 +151,7 @@ public sealed class DefaultRosterSettingSource
 
     private List<string> GetListNames()
     {
-        var names = string.Equals(_listDirectory, "lottery_list", StringComparison.Ordinal)
+        var names = _inventory
             ? _catalogManager.GetPrizeListNames()
             : _catalogManager.GetStudentListNames();
 

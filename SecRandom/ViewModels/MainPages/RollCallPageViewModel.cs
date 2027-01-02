@@ -1583,12 +1583,10 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         {
             _filterSource = first;
             if (changed) _historyGroupDefaultApplied = false;
-            ReplaceOptions(GroupOptions, AllGroupsOption, students.Select(s => s.Group));
-            GroupOptions.Insert(1, DrawGroupsOption);
-            ReplaceOptions(GenderOptions, AllGendersOption, students.Select(s => s.Gender));
-            DrawTagChoice[] options = [DrawTagChoice.All, .. tags.SelectMany(RosterImportParser.SplitTags)
-                .Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.CurrentCulture)
-                .Select(value => new DrawTagChoice(value))];
+            DrawFilterOptions.Replace(GroupOptions, students.Select(s => s.Group), AllGroupsOption, DrawGroupsOption);
+            DrawFilterOptions.Replace(GenderOptions, students.Select(s => s.Gender), AllGendersOption);
+            DrawTagChoice[] options = [DrawTagChoice.All, .. DrawFilterOptions.Names(
+                tags.SelectMany(RosterImportParser.SplitTags)).Select(value => new DrawTagChoice(value))];
             if (!TagOptions.SequenceEqual(options))
             {
                 TagOptions = options;
@@ -1638,7 +1636,7 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
         }
 
         var selected = SelectedHistoryGroup;
-        ReplaceOptions(HistoryGroupOptions, DefaultHistoryGroupOption, groups);
+        DrawFilterOptions.Replace(HistoryGroupOptions, groups, DefaultHistoryGroupOption);
         SelectedHistoryGroup = HistoryGroupOptions.Contains(selected) ? selected : DefaultHistoryGroupOption;
 
         if (_historyGroupDefaultApplied)
@@ -2003,18 +2001,6 @@ public string PluginAnimationId => AnimationSettings.PluginAnimationId;
             font = "avares://SecRandom/Assets/Fonts/MiSans/#MiSans";
 
         return new FontFamily(font);
-    }
-
-    private static void ReplaceOptions(ObservableCollection<string> target, string firstOption, IEnumerable<string> values)
-    {
-        target.Clear();
-        target.Add(firstOption);
-        foreach (var value in values
-                     .Select(value => value.Trim())
-                     .Where(value => !string.IsNullOrWhiteSpace(value))
-                     .Distinct(StringComparer.CurrentCulture)
-                     .OrderBy(value => value, StringComparer.CurrentCulture))
-            target.Add(value);
     }
 
     private string ToStatusMessage(DrawStatus status)

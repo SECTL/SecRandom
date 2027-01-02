@@ -322,7 +322,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
         }
     }
 
-    /// <summary>当前所选班级的已存在记录组名（Ordinal 排序，不含默认组）。</summary>
+    /// <summary>当前所选班级的已存在记录组名（不含默认组）。</summary>
     private IEnumerable<string> CollectHistoryGroupNames()
     {
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -337,7 +337,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
             if (!string.IsNullOrWhiteSpace(item.HistoryGroup))
                 names.Add(item.HistoryGroup.Trim());
 
-        return names.OrderBy(name => name, StringComparer.Ordinal);
+        return names.OrderBy(NaturalNameKey.Create);
     }
 
     /// <summary>
@@ -659,7 +659,7 @@ public sealed partial class RollCallHistoryViewModel : ViewModelBase
             });
         }
 
-        return rows.OrderBy(row => row.Name, StringComparer.CurrentCulture);
+        return rows.OrderBy(row => NaturalNameKey.Create(row.Name));
     }
 
     /// <summary>逐条记录模式下的小组记录：与学生的记录同处一条时间线，但「对象」列标明它是整组而非某人。</summary>

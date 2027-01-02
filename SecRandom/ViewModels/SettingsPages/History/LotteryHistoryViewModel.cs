@@ -235,7 +235,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
         }
     }
 
-    /// <summary>当前所选奖池的已存在记录组名（Ordinal 排序，不含默认组）。</summary>
+    /// <summary>当前所选奖池的已存在记录组名（不含默认组）。</summary>
     private IEnumerable<string> CollectHistoryGroupNames()
     {
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -250,7 +250,7 @@ public sealed partial class LotteryHistoryViewModel : ViewModelBase
             if (!string.IsNullOrWhiteSpace(item.HistoryGroup))
                 names.Add(item.HistoryGroup.Trim());
 
-        return names.OrderBy(name => name, StringComparer.Ordinal);
+        return names.OrderBy(NaturalNameKey.Create);
     }
 
     /// <summary>就地同步具名组，理由同点名页：SelectedItem 绑在实例上，换实例等于把选中项清空。</summary>
