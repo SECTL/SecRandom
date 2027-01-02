@@ -25,6 +25,8 @@
 
 SecRandom はオープンソースの抽選ソフトです。リストから人や役割、物品を選んだり、指定した範囲から乱数を抽出したりできます。抽選ルールはリストごとに設定できます。
 
+[v3.3.0 正式版の更新履歴（中国語）](https://secrandom.sectl.cn/updates/) · [Bilibili で紹介動画を見る（中国語）](https://www.bilibili.com/video/BV1EgmgzAEdh/)
+
 ![パソコンとスマートフォンの「リモート抽選」に表示された同じ抽選結果](ScreenShots/preview-ja.webp)
 
 デモでは[思拓创联（SECTL）全 25 人のサンプル名簿](sectl-team.csv)と[メンバーのニックネームと画像](ScreenShots/sectl-team.webp)を使用しています。主開発者は黎泽懿_Aionfluxです。
